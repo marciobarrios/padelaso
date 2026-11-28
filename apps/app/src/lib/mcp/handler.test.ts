@@ -128,6 +128,27 @@ const updatedAs = (status: string, changed: string[]) => (request: UpdateRequest
   };
 };
 
+/** What get_group_event_stats answers; tests replace it to simulate other outcomes. */
+let eventStatsAnswer: (request: { p_group_id: string }) => unknown;
+const groupEventStats = () => ({
+  status: "found",
+  events: [
+    { matchId: "m1", playerId: ANA, type: "vibora" },
+    { matchId: "m1", playerId: ANA, type: "vibora" },
+    { matchId: "m2", playerId: GONE, type: "ace" },
+    { matchId: "m3", playerId: ANA, type: "vibora" },
+    { matchId: "m3", playerId: PABLO, type: "vibora" },
+    { matchId: "m3", playerId: LUCIA, type: "globo" },
+  ],
+  votes: [
+    { matchId: "m1", voteType: "mvp", votedForPlayerId: ANA },
+    { matchId: "m2", voteType: "jugada_del_partido", votedForPlayerId: LUCIA },
+    { matchId: "m3", voteType: "mvp", votedForPlayerId: PABLO },
+    { matchId: "m3", voteType: "mvp", votedForPlayerId: ANA },
+    { matchId: "m3", voteType: "jugada_del_partido", votedForPlayerId: LUCIA },
+  ],
+});
+
 /** Rate limit counters by window, as public.hit_mcp_rate_limit keeps them. */
 let rateWindows: Map<string, number>;
 
@@ -161,6 +182,9 @@ function stubSupabase(overrides: Route = () => undefined) {
     if (url.pathname === "/rest/v1/rpc/hit_mcp_rate_limit") return Response.json(hitRateLimit(init));
     if (url.pathname === "/rest/v1/rpc/get_match_detail") {
       return Response.json(matchDetailAnswer(JSON.parse(String(init?.body))));
+    }
+    if (url.pathname === "/rest/v1/rpc/get_group_event_stats") {
+      return Response.json(eventStatsAnswer(JSON.parse(String(init?.body))));
     }
     if (url.pathname === "/rest/v1/rpc/add_match_events") {
       return Response.json(addEventsAnswer(JSON.parse(String(init?.body)).p_request));
@@ -232,6 +256,7 @@ beforeEach(() => {
   rateWindows = new Map();
   createMatchAnswer = savedAs("created");
   matchDetailAnswer = foundMatch;
+  eventStatsAnswer = groupEventStats;
   addEventsAnswer = addedAs("added");
   removeEventAnswer = removedAs("removed");
   updateMatchAnswer = updatedAs("updated", ["sets"]);
@@ -597,6 +622,80 @@ describe("group, pair and rivalry stats", () => {
     expect(result.pairs.top).toHaveLength(5);
     expect(result.rivalries.total).toBe(12);
     expect(result.rivalries.top).toHaveLength(5);
+  });
+
+  it("adds event leaderboards with single-match records, as the stats page computes them", async () => {
+    const result = await stats("get_group_stats", { group_id: GROUP_ID });
+    const [request] = restCalls().filter(([u]) => String(u).includes("/rpc/get_group_event_stats"));
+    expect(JSON.parse(String(request[1]?.body))).toEqual({ p_group_id: GROUP_ID });
+    expect(result.events).toEqual({
+      total: 6,
+      types: 3,
+      minimumMatches: 3,
+      leaderboards: [
+        {
+          type: "vibora", label: "Víbora letal", total: 4,
+          leaders: [
+            { player: ana, count: 3, matchesPlayed: 3, perMatch: 1, eligible: true },
+            { player: pablo, count: 1, matchesPlayed: 3, perMatch: 0.333, eligible: true },
+          ],
+          record: { player: ana, count: 2, matchId: "m1", date: "2026-10-27T19:00:00.000Z" },
+        },
+        {
+          // A deleted player keeps their events, without a name.
+          type: "ace", label: "Ace", total: 1,
+          leaders: [{ player: gone, count: 1, matchesPlayed: 1, perMatch: 1, eligible: false }],
+          record: { player: gone, count: 1, matchId: "m2", date: "2026-11-03T19:00:00.000Z" },
+        },
+        {
+          type: "globo", label: "Globo perfecto", total: 1,
+          leaders: [{ player: lucia, count: 1, matchesPlayed: 3, perMatch: 0.333, eligible: true }],
+          record: { player: lucia, count: 1, matchId: "m3", date: "2026-11-10T19:00:00.000Z" },
+        },
+      ],
+    });
+  });
+
+  it("counts only the range's events, but MVP votes for all time", async () => {
+    const all = await stats("get_group_stats", { group_id: GROUP_ID });
+    const recent = await stats("get_group_stats", { group_id: GROUP_ID, range: "30d" });
+    expect(recent.events).toMatchObject({ total: 4, types: 3 });
+    expect(recent.events.leaderboards[0]).toEqual({
+      type: "vibora", label: "Víbora letal", total: 2,
+      leaders: [
+        { player: ana, count: 1, matchesPlayed: 2, perMatch: 0.5, eligible: false },
+        { player: pablo, count: 1, matchesPlayed: 2, perMatch: 0.5, eligible: false },
+      ],
+      record: { player: ana, count: 1, matchId: "m3", date: "2026-11-10T19:00:00.000Z" },
+    });
+    // Play-of-the-match votes are left out; m1's vote still counts in the 30-day range.
+    const mvp = { range: "all", votes: 3, top: [{ player: ana, votes: 2 }, { player: pablo, votes: 1 }] };
+    expect(all.mvp).toEqual(mvp);
+    expect(recent.mvp).toEqual(mvp);
+  });
+
+  it("caps event types at ten and leaders at three", async () => {
+    const types = ["vibora", "globo", "ace", "bandeja", "remate", "cinta", "chiquita", "cano", "magic", "tomahawk", "pelotazo"];
+    const events = types.flatMap((type, i) => Array.from({ length: types.length - i }, (_, n) => ({
+      matchId: "m3", playerId: [ANA, PABLO, LUCIA, MARTA][n % 4], type,
+    })));
+    eventStatsAnswer = () => ({ status: "found", events, votes: [] });
+    const result = await stats("get_group_stats", { group_id: GROUP_ID });
+    expect(result.events.types).toBe(11);
+    expect(result.events.leaderboards).toHaveLength(10);
+    expect(result.events.leaderboards.map((b: { type: string }) => b.type)).not.toContain("pelotazo");
+    expect(result.events.leaderboards[0].leaders).toHaveLength(3);
+    // An event type Padelaso no longer offers keeps its stored name as its label.
+    expect(result.events.leaderboards.find((b: { type: string }) => b.type === "bandeja").label).toBe("bandeja");
+    expect(result.mvp).toEqual({ range: "all", votes: 0, top: [] });
+  });
+
+  it("treats the group as missing when the event stats find no membership", async () => {
+    eventStatsAnswer = () => ({ status: "rejected", code: "GROUP_NOT_FOUND", message: "Group not found." });
+    const result = await callTool("get_group_stats", { group_id: GROUP_ID });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/Group not found/);
+    expect(result.structuredContent).toBeUndefined();
   });
 
   it("compares two players, as partners and against each other", async () => {

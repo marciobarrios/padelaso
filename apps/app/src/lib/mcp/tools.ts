@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   addMatchEvents,
   createMatchRecord,
+  getGroupEventStats,
   getMatchDetail,
   getMemberGroup,
   listAllGroupMatches,
@@ -36,7 +37,10 @@ import {
   canonicalPairKey as pairKey,
   filterMatchesFrom,
   getGroupRanking,
+  getEventLeaderboards,
+  getEventRecords,
   getHeadToHeadStats,
+  getMvpRankings,
   getPairRivalries,
   getPairStats,
   getPartnerStats,
@@ -49,7 +53,7 @@ import {
   type PairOrder,
   type TimeRange,
 } from "@padelaso/domain/stats";
-import type { Match, MatchEventType } from "@padelaso/domain/types";
+import type { Match, MatchEventType, StatsVote } from "@padelaso/domain/types";
 import { createUserSupabaseClient } from "@/lib/supabase-user";
 import { mcpUserFrom } from "./auth";
 
@@ -111,6 +115,9 @@ const MAX_PARTNERS = 5;
 const MAX_RANKING = 10;
 const MAX_PAIRS = 5;
 const MAX_RIVALRIES = 5;
+const MAX_EVENT_TYPES = 10;
+const MAX_EVENT_LEADERS = 3;
+const MAX_MVPS = 5;
 
 /** An expected failure the model can act on; its message is shown as-is. */
 class ToolInputError extends Error {}
@@ -250,6 +257,34 @@ const outputs = {
     rivalries: z.object({
       total: z.number().describe("Distinct pair-against-pair matchups with a decided match."),
       top: z.array(rivalry).describe(`The ${MAX_RIVALRIES} most played.`),
+    }),
+    events: z.object({
+      total: z.number().describe("Events recorded in the range's matches."),
+      types: z.number().describe("Distinct event types recorded in the range."),
+      minimumMatches: z.number().describe("Matches a player needs for a per-match rate to count (eligible)."),
+      leaderboards: z.array(z.object({
+        type: z.string(),
+        label: z.string().describe("Display name of the event in Padelaso."),
+        total: z.number(),
+        leaders: z.array(z.object({
+          player: teamMember,
+          count: z.number(),
+          matchesPlayed: z.number().describe("The player's matches in the range."),
+          perMatch: z.number().describe("count / matchesPlayed."),
+          eligible: z.boolean().describe("True with at least minimumMatches matches; eligible players rank first."),
+        })).describe(`Up to ${MAX_EVENT_LEADERS}, ordered as on the stats page: eligible first, then by perMatch, then by count.`),
+        record: z.object({
+          player: teamMember,
+          count: z.number().describe("The most of this event by one player in one match."),
+          matchId: z.string(),
+          date: z.string().describe("ISO 8601 date and time of that match."),
+        }).nullable(),
+      })).describe(`The ${MAX_EVENT_TYPES} most recorded event types.`),
+    }),
+    mvp: z.object({
+      range: z.literal("all").describe("MVP votes are always counted for all time, as on the stats page, whatever the range."),
+      votes: z.number().describe("MVP votes cast in the group. Play-of-the-match votes are not counted."),
+      top: z.array(z.object({ player: teamMember, votes: z.number() })).describe(`Up to ${MAX_MVPS}, most voted first.`),
     }),
   }),
   compare_players: z.object({
@@ -813,8 +848,71 @@ function findPair(matches: Match[], a: string, b: string) {
   return { matches: played, wins, losses, winRate: round(winRate), currentStreak };
 }
 
+/** The group's events and votes, with only the fields event and MVP stats need. */
+async function readEventStats(caller: Caller, groupId: string) {
+  const result = await getGroupEventStats(caller.client, groupId);
+  if (result.status === "rejected") {
+    // The token was verified moments ago, so this is a server fault, not bad input.
+    if (result.code === "AUTH_REQUIRED") throw new Error("get_group_event_stats saw no user");
+    throw new ToolInputError("Group not found. Use list_groups to see your groups.");
+  }
+  return result;
+}
+
+function eventStats(events: { matchId: string; playerId: string; type: string }[], matches: Match[],
+  member: (id: string) => { id: string; name: string | null }) {
+  // As the stats page: only the events of the range's matches.
+  const inRange = new Set(matches.map((m) => m.id));
+  const counted = events
+    .filter((e) => inRange.has(e.matchId))
+    .map((e) => ({ ...e, type: e.type as MatchEventType }));
+  const leaderboards = getEventLeaderboards(counted, matches);
+  const records = getEventRecords(counted, matches);
+  return {
+    total: counted.length,
+    types: leaderboards.length,
+    minimumMatches: MIN_MATCHES_FOR_RATE,
+    leaderboards: leaderboards.slice(0, MAX_EVENT_TYPES).map((board) => {
+      const best = records.get(board.type);
+      return {
+        type: board.type,
+        label: getEventConfig(board.type).label,
+        total: board.totalCount,
+        leaders: board.entries.slice(0, MAX_EVENT_LEADERS).map((e) => ({
+          player: member(e.playerId),
+          count: e.count,
+          matchesPlayed: e.matchesPlayed,
+          perMatch: round(e.perMatch),
+          eligible: e.eligible,
+        })),
+        record: best ? {
+          player: member(best.playerId),
+          count: best.count,
+          matchId: best.matchId,
+          date: new Date(best.date).toISOString(),
+        } : null,
+      };
+    }),
+  };
+}
+
+function mvpStats(votes: { voteType: string; votedForPlayerId: string; matchId: string }[],
+  member: (id: string) => { id: string; name: string | null }) {
+  // Always all time, as on the stats page.
+  const rankings = getMvpRankings(votes as StatsVote[]);
+  return {
+    range: "all" as const,
+    votes: rankings.reduce((sum, r) => sum + r.count, 0),
+    top: rankings.slice(0, MAX_MVPS).map((r) => ({ player: member(r.playerId), votes: r.count })),
+  };
+}
+
 async function getGroupStats(caller: Caller, args: { group_id: string; range: TimeRange; pairs_by: PairOrder }) {
-  const { found, players, names, members, matches } = await readStats(caller, args.group_id, args.range);
+  const [{ found, players, names, members, matches }, { events, votes }] = await Promise.all([
+    readStats(caller, args.group_id, args.range),
+    readEventStats(caller, args.group_id),
+  ]);
+  const member = (id: string) => ({ id, name: names.get(id) ?? null });
   const { minimumMatches, ranked } = getGroupRanking(players.map((p) => p.id), matches);
   const pairs = sortPairStats(getPairStats(matches), args.pairs_by);
   const rivalries = getHeadToHeadStats(matches);
@@ -851,6 +949,8 @@ async function getGroupStats(caller: Caller, args: { group_id: string; range: Ti
         matches: h.matches, pair1Wins: h.pair1Wins, pair2Wins: h.pair2Wins,
       })),
     },
+    events: eventStats(events, matches, member),
+    mvp: mvpStats(votes, member),
   };
 }
 
@@ -964,10 +1064,11 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("get_group_stats", {
     title: "Get group stats",
-    description: `A group's ranking (top ${MAX_RANKING}), top pairs and most played pair-against-pair rivalries, ` +
-      "for all time or the last 90 or 30 days, computed with Padelaso's own rules as on its stats page. " +
-      "Use it for \"who's top?\" or \"which pair wins most?\" (pairs_by winRate); use compare_players for two players " +
-      "and get_pair_stats for one pair.",
+    description: `A group's ranking (top ${MAX_RANKING}), top pairs, most played pair-against-pair rivalries ` +
+      "and event leaderboards with single-match records, for all time or the last 90 or 30 days, plus all-time MVP votes, " +
+      "computed with Padelaso's own rules as on its stats page. " +
+      "Use it for \"who's top?\", \"which pair wins most?\" (pairs_by winRate), \"who hits the most víboras?\" " +
+      "or \"who's MVP most?\"; use compare_players for two players and get_pair_stats for one pair.",
     inputSchema: z.object({
       group_id: groupId,
       range: timeRange,

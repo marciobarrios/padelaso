@@ -197,6 +197,35 @@ export async function getMatchDetail(client: SupabaseClient, groupId: string,
   return matchDetailResultSchema.parse(data);
 }
 
+// ---------- Event and vote facts for group stats ----------
+
+const groupEventStats = z.object({
+  status: z.literal('found'),
+  events: z.array(z.object({ matchId: z.string(), playerId: uuid, type: z.string() })),
+  /** Never who voted. vote_type has no check constraint, so any text may come back. */
+  votes: z.array(z.object({ matchId: z.string(), voteType: z.string(), votedForPlayerId: uuid })),
+});
+
+const missingGroup = z.object({
+  status: z.literal('rejected'),
+  code: z.enum(['AUTH_REQUIRED', 'GROUP_NOT_FOUND']),
+  message: z.string(),
+});
+
+export const groupEventStatsResultSchema = z.union([groupEventStats, missingGroup]);
+export type GroupEventStatsResult = z.infer<typeof groupEventStatsResultSchema>;
+
+/**
+ * Every event and vote of a group, as the caller, with only the fields event
+ * and MVP stats need. GROUP_NOT_FOUND covers missing groups and groups the
+ * caller isn't in alike.
+ */
+export async function getGroupEventStats(client: SupabaseClient, groupId: string): Promise<GroupEventStatsResult> {
+  const { data, error } = await client.rpc('get_group_event_stats', { p_group_id: uuid.parse(groupId) });
+  if (error) throw error;
+  return groupEventStatsResultSchema.parse(data);
+}
+
 // ---------- Adding events to a match ----------
 
 /** The add_match_events request. IDs only: callers resolve names first. */
