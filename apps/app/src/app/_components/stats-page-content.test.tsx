@@ -102,7 +102,7 @@ describe("player cards in statistics", () => {
     render(<StatsPageContent />);
 
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
-      "Stats", "Ranking de rendimiento", "🏆 MVP", "Logros",
+      "Stats", "Ranking de rendimiento", "🏆 MVP", "Logros", "Pregúntale a tu asistente",
     ]);
     const sections = [
       { element: screen.getByText(/Provisionales · menos de/), player: "Eva" },

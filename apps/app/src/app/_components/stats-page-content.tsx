@@ -32,6 +32,7 @@ import { TimeRangeFilter } from "@/app/stats/_components/time-range-filter";
 import { GeneralTab } from "@/app/stats/_components/general-tab";
 import { ParejasTab } from "@/app/stats/_components/parejas-tab";
 import { EventosTab } from "@/app/stats/_components/eventos-tab";
+import { AskAssistant } from "@/app/stats/_components/ask-assistant";
 import { StatsPageSkeleton } from "@/components/layout/skeletons";
 import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
@@ -212,6 +213,8 @@ export function StatsPageContent() {
             />
           </TabsContent>
         </Tabs>
+
+        <AskAssistant />
       </div>
     </PlayerCardDialog>
   );
