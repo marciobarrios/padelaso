@@ -150,11 +150,11 @@ SELECT is(
   pg_temp.stats('20000000-0000-0000-0000-000000000071') -> 'votes',
   jsonb_build_array(
     jsonb_build_object('matchId', '60000000-0000-0000-0000-000000000071',
-      'voteType', 'mvp', 'votedForPlayerId', '50000000-0000-0000-0000-000000000071'),
+      'voteType', 'jugada_del_partido', 'votedForPlayerId', '50000000-0000-0000-0000-000000000073'),
     jsonb_build_object('matchId', '60000000-0000-0000-0000-000000000071',
-      'voteType', 'jugada_del_partido', 'votedForPlayerId', '50000000-0000-0000-0000-000000000073')
+      'voteType', 'mvp', 'votedForPlayerId', '50000000-0000-0000-0000-000000000071')
   ),
-  'votes of both types are the group''s own, with only their match, type and voted player'
+  'votes of both types are the group''s own, with only their match, type and voted player, not in casting order'
 );
 
 SELECT ok(

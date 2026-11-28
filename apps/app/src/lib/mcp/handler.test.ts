@@ -630,7 +630,6 @@ describe("group, pair and rivalry stats", () => {
     expect(JSON.parse(String(request[1]?.body))).toEqual({ p_group_id: GROUP_ID });
     expect(result.events).toEqual({
       total: 6,
-      types: 3,
       minimumMatches: 3,
       leaderboards: [
         {
@@ -659,7 +658,8 @@ describe("group, pair and rivalry stats", () => {
   it("counts only the range's events, but MVP votes for all time", async () => {
     const all = await stats("get_group_stats", { group_id: GROUP_ID });
     const recent = await stats("get_group_stats", { group_id: GROUP_ID, range: "30d" });
-    expect(recent.events).toMatchObject({ total: 4, types: 3 });
+    expect(recent.events.total).toBe(4);
+    expect(recent.events.leaderboards).toHaveLength(3);
     expect(recent.events.leaderboards[0]).toEqual({
       type: "vibora", label: "Víbora letal", total: 2,
       leaders: [
@@ -674,16 +674,14 @@ describe("group, pair and rivalry stats", () => {
     expect(recent.mvp).toEqual(mvp);
   });
 
-  it("caps event types at ten and leaders at three", async () => {
+  it("lists every event type, with up to three leaders each", async () => {
     const types = ["vibora", "globo", "ace", "bandeja", "remate", "cinta", "chiquita", "cano", "magic", "tomahawk", "pelotazo"];
     const events = types.flatMap((type, i) => Array.from({ length: types.length - i }, (_, n) => ({
       matchId: "m3", playerId: [ANA, PABLO, LUCIA, MARTA][n % 4], type,
     })));
     eventStatsAnswer = () => ({ status: "found", events, votes: [] });
     const result = await stats("get_group_stats", { group_id: GROUP_ID });
-    expect(result.events.types).toBe(11);
-    expect(result.events.leaderboards).toHaveLength(10);
-    expect(result.events.leaderboards.map((b: { type: string }) => b.type)).not.toContain("pelotazo");
+    expect(result.events.leaderboards.map((b: { type: string }) => b.type)).toEqual(types);
     expect(result.events.leaderboards[0].leaders).toHaveLength(3);
     // An event type Padelaso no longer offers keeps its stored name as its label.
     expect(result.events.leaderboards.find((b: { type: string }) => b.type === "bandeja").label).toBe("bandeja");

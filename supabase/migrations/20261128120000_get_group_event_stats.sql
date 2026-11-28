@@ -44,10 +44,11 @@ begin
       join public.matches as m on m.id = e.match_id
       where m.group_id = p_group_id
     ), '[]'::jsonb),
+    -- Ordered by what is returned, so the order says nothing about when anyone voted.
     'votes', coalesce((
       select jsonb_agg(jsonb_build_object(
         'matchId', v.match_id, 'voteType', v.vote_type, 'votedForPlayerId', v.voted_for_player_id
-      ) order by v.created_at, v.id)
+      ) order by v.match_id, v.vote_type, v.voted_for_player_id)
       from public.match_votes as v
       join public.matches as m on m.id = v.match_id
       where m.group_id = p_group_id

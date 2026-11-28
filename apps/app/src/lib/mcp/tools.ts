@@ -116,7 +116,6 @@ const MAX_PARTNERS = 5;
 const MAX_RANKING = 10;
 const MAX_PAIRS = 5;
 const MAX_RIVALRIES = 5;
-const MAX_EVENT_TYPES = 10;
 const MAX_EVENT_LEADERS = 3;
 const MAX_MVPS = 5;
 
@@ -263,7 +262,6 @@ const outputs = {
     }),
     events: z.object({
       total: z.number().describe("Events recorded in the range's matches."),
-      types: z.number().describe("Distinct event types recorded in the range."),
       minimumMatches: z.number().describe("Matches a player needs for a per-match rate to count (eligible)."),
       leaderboards: z.array(z.object({
         type: z.string(),
@@ -282,7 +280,7 @@ const outputs = {
           matchId: z.string(),
           date: z.string().describe("ISO 8601 date and time of that match."),
         }).nullable(),
-      })).describe(`The ${MAX_EVENT_TYPES} most recorded event types.`),
+      })).describe("Every event type recorded in the range, most recorded first."),
     }),
     mvp: z.object({
       range: z.literal("all").describe("MVP votes are always counted for all time, as on the stats page, whatever the range."),
@@ -874,9 +872,8 @@ function eventStats(events: StatsEvent[], matches: Match[], member: Member) {
   const records = getEventRecords(counted, matches);
   return {
     total: counted.length,
-    types: leaderboards.length,
     minimumMatches: MIN_MATCHES_FOR_RATE,
-    leaderboards: leaderboards.slice(0, MAX_EVENT_TYPES).map((board) => {
+    leaderboards: leaderboards.map((board) => {
       const best = records.get(board.type);
       return {
         type: board.type,
