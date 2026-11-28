@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculatePlayerStats,
+  filterEventsToMatches,
   filterMatchesFrom,
   getEventLeaderboards,
   getEventRecords,
@@ -232,6 +233,10 @@ describe("event and MVP stats from stats-only rows", () => {
     { matchId: "m2", playerId: "ana", type: "vibora" },
     { matchId: "m2", playerId: "pablo", type: "ace" },
   ];
+
+  it("keeps only the events of the given matches", () => {
+    expect(filterEventsToMatches(events, [matches[0]])).toEqual([events[0]]);
+  });
 
   it("ranks event leaderboards", () => {
     expect(getEventLeaderboards(events, matches)).toEqual([

@@ -42,6 +42,15 @@ export function filterMatchesFrom<M extends Pick<Match, "date">>(matches: M[], c
   return cutoffMs == null ? matches : matches.filter((m) => new Date(m.date).getTime() >= cutoffMs);
 }
 
+/** Events of the given matches only, e.g. those of a time range. */
+export function filterEventsToMatches<E extends Pick<StatsEvent, "matchId">>(
+  events: E[],
+  matches: Pick<Match, "id">[],
+): E[] {
+  const ids = new Set(matches.map((m) => m.id));
+  return events.filter((e) => ids.has(e.matchId));
+}
+
 export function getMinimumMatchesForRanking(groupMatches: number): number {
   return Math.min(
     MAX_MATCHES_FOR_RANKING,

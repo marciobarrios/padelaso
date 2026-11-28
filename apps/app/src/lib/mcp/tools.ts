@@ -35,6 +35,7 @@ import {
 import {
   calculatePlayerStats,
   canonicalPairKey as pairKey,
+  filterEventsToMatches,
   filterMatchesFrom,
   getGroupRanking,
   getEventLeaderboards,
@@ -53,7 +54,7 @@ import {
   type PairOrder,
   type TimeRange,
 } from "@padelaso/domain/stats";
-import type { Match, MatchEventType, StatsVote } from "@padelaso/domain/types";
+import type { Match, MatchEventType, StatsEvent, StatsVote } from "@padelaso/domain/types";
 import { createUserSupabaseClient } from "@/lib/supabase-user";
 import { mcpUserFrom } from "./auth";
 
@@ -118,6 +119,8 @@ const MAX_RIVALRIES = 5;
 const MAX_EVENT_TYPES = 10;
 const MAX_EVENT_LEADERS = 3;
 const MAX_MVPS = 5;
+
+const GROUP_NOT_FOUND = "Group not found. Use list_groups to see your groups.";
 
 /** An expected failure the model can act on; its message is shown as-is. */
 class ToolInputError extends Error {}
@@ -399,7 +402,7 @@ const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").to
 async function requireGroup(caller: Caller, id: string) {
   const found = await getMemberGroup(caller.client, id);
   // RLS hides groups the caller is not in, so "missing" and "forbidden" look the same.
-  if (!found) throw new ToolInputError("Group not found. Use list_groups to see your groups.");
+  if (!found) throw new ToolInputError(GROUP_NOT_FOUND);
   return found;
 }
 
@@ -413,7 +416,7 @@ type Rejection = Extract<CreateMatchResult, { status: "rejected" }>;
 
 /** Guidance for the model, replacing the database's terser messages. */
 const REJECTION_HINTS: Partial<Record<Rejection["code"], string>> = {
-  GROUP_NOT_FOUND: "Group not found. Use list_groups to see your groups.",
+  GROUP_NOT_FOUND,
   PLAYER_NOT_IN_GROUP: "Some players are not in this group. Use list_players to find player IDs.",
   INVALID_DATE: "The match date is invalid: it must be within the last year and not in the future. Check the date and time zone with the user.",
   IDEMPOTENCY_KEY_REUSED: "This idempotency_key was already used for a different match. Use a new key for each new match.",
@@ -820,6 +823,9 @@ async function getPlayerStats(caller: Caller, args: { group_id: string; player_i
   };
 }
 
+/** A player as a team member: the name is null once the player is deleted. */
+type Member = (id: string) => { id: string; name: string | null };
+
 /** Players and the matches of a range, as the stats page reads them. */
 async function readStats(caller: Caller, groupId: string, range: TimeRange) {
   const [found, players, matches] = await Promise.all([
@@ -828,8 +834,9 @@ async function readStats(caller: Caller, groupId: string, range: TimeRange) {
     listAllGroupMatches(caller.client, groupId),
   ]);
   const names = new Map(players.map((p) => [p.id, p.name]));
-  const members = (ids: string[]) => ids.map((id) => ({ id, name: names.get(id) ?? null }));
-  return { found, players, names, members, matches: filterMatchesFrom(matches, getTimeRangeCutoff(range)) };
+  const member: Member = (id) => ({ id, name: names.get(id) ?? null });
+  const members = (ids: string[]) => ids.map(member);
+  return { found, players, names, member, members, matches: filterMatchesFrom(matches, getTimeRangeCutoff(range)) };
 }
 
 function requireTwoPlayers(players: PlayerSummary[], ids: string[]) {
@@ -854,18 +861,15 @@ async function readEventStats(caller: Caller, groupId: string) {
   if (result.status === "rejected") {
     // The token was verified moments ago, so this is a server fault, not bad input.
     if (result.code === "AUTH_REQUIRED") throw new Error("get_group_event_stats saw no user");
-    throw new ToolInputError("Group not found. Use list_groups to see your groups.");
+    throw new ToolInputError(GROUP_NOT_FOUND);
   }
-  return result;
+  // Stored names may be retired types; the domain functions and getEventConfig handle any name.
+  return { events: result.events as StatsEvent[], votes: result.votes as StatsVote[] };
 }
 
-function eventStats(events: { matchId: string; playerId: string; type: string }[], matches: Match[],
-  member: (id: string) => { id: string; name: string | null }) {
+function eventStats(events: StatsEvent[], matches: Match[], member: Member) {
   // As the stats page: only the events of the range's matches.
-  const inRange = new Set(matches.map((m) => m.id));
-  const counted = events
-    .filter((e) => inRange.has(e.matchId))
-    .map((e) => ({ ...e, type: e.type as MatchEventType }));
+  const counted = filterEventsToMatches(events, matches);
   const leaderboards = getEventLeaderboards(counted, matches);
   const records = getEventRecords(counted, matches);
   return {
@@ -896,10 +900,9 @@ function eventStats(events: { matchId: string; playerId: string; type: string }[
   };
 }
 
-function mvpStats(votes: { voteType: string; votedForPlayerId: string; matchId: string }[],
-  member: (id: string) => { id: string; name: string | null }) {
+function mvpStats(votes: StatsVote[], member: Member) {
   // Always all time, as on the stats page.
-  const rankings = getMvpRankings(votes as StatsVote[]);
+  const rankings = getMvpRankings(votes);
   return {
     range: "all" as const,
     votes: rankings.reduce((sum, r) => sum + r.count, 0),
@@ -908,11 +911,10 @@ function mvpStats(votes: { voteType: string; votedForPlayerId: string; matchId: 
 }
 
 async function getGroupStats(caller: Caller, args: { group_id: string; range: TimeRange; pairs_by: PairOrder }) {
-  const [{ found, players, names, members, matches }, { events, votes }] = await Promise.all([
+  const [{ found, players, names, member, members, matches }, { events, votes }] = await Promise.all([
     readStats(caller, args.group_id, args.range),
     readEventStats(caller, args.group_id),
   ]);
-  const member = (id: string) => ({ id, name: names.get(id) ?? null });
   const { minimumMatches, ranked } = getGroupRanking(players.map((p) => p.id), matches);
   const pairs = sortPairStats(getPairStats(matches), args.pairs_by);
   const rivalries = getHeadToHeadStats(matches);

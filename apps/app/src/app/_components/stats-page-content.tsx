@@ -12,6 +12,7 @@ import {
 } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import {
+  filterEventsToMatches,
   filterMatchesFrom,
   getGroupRanking,
   getTimeRangeCutoff,
@@ -62,12 +63,7 @@ export function StatsPageContent() {
   const timeFilteredMatches = filterMatchesFrom(matches, cutoffMs);
 
   const timeFilteredEvents =
-    cutoffMs == null
-      ? events
-      : (() => {
-          const ids = new Set(timeFilteredMatches.map((m) => m.id));
-          return events.filter((e) => ids.has(e.matchId));
-        })();
+    cutoffMs == null ? events : filterEventsToMatches(events, timeFilteredMatches);
 
   const filteredEvents = selectedPlayer
     ? timeFilteredEvents.filter((e) => e.playerId === selectedPlayer)
