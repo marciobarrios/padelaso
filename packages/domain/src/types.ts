@@ -56,6 +56,9 @@ export interface MatchEvent {
   createdAt: string | Date;
 }
 
+/** What event stats need from an event: who did what in which match. */
+export type StatsEvent = Pick<MatchEvent, "matchId" | "playerId" | "type">;
+
 export type MatchEventType =
   | "bola_fuera"
   | "por_4_metros"
@@ -96,6 +99,9 @@ export interface MatchVote {
   voteType: VoteType;
   createdAt: string | Date;
 }
+
+/** What vote stats need from a vote. Never who voted. */
+export type StatsVote = Pick<MatchVote, "matchId" | "voteType" | "votedForPlayerId">;
 
 export interface Profile {
   id: string;

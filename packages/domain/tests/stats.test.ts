@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   calculatePlayerStats,
   filterMatchesFrom,
+  getEventLeaderboards,
+  getEventRecords,
   getGroupRanking,
   getMinimumMatchesForRanking,
+  getMvpRankings,
   getPairRivalries,
   getPlayerVersusStats,
   getRankedPlayerStats,
@@ -14,7 +17,7 @@ import {
   type PairStats,
   type PlayerStats,
 } from "../src/stats";
-import type { Match, MatchSet } from "../src/types";
+import type { Match, MatchSet, StatsEvent, StatsVote } from "../src/types";
 
 const GROUP_ID = "group-1";
 
@@ -214,5 +217,55 @@ describe("pair rivalries", () => {
     expect(getPairRivalries("b", "a", matches)).toEqual(rivals);
     expect(getPairRivalries("a", "b", matches)).toEqual(rivals);
     expect(getPairRivalries("a", "e", matches)).toEqual([]);
+  });
+});
+
+describe("event and MVP stats from stats-only rows", () => {
+  // Only what get_group_event_stats returns: no IDs, timestamps or voters.
+  const matches = [
+    match("m1", "2026-11-01T19:00:00Z", ["ana", "pablo"], ["lucia", "marta"], [{ team1Score: 6, team2Score: 3 }]),
+    match("m2", "2026-11-08T19:00:00Z", ["ana", "lucia"], ["pablo", "marta"], [{ team1Score: 6, team2Score: 4 }]),
+  ];
+  const events: StatsEvent[] = [
+    { matchId: "m1", playerId: "ana", type: "vibora" },
+    { matchId: "m2", playerId: "ana", type: "vibora" },
+    { matchId: "m2", playerId: "ana", type: "vibora" },
+    { matchId: "m2", playerId: "pablo", type: "ace" },
+  ];
+
+  it("ranks event leaderboards", () => {
+    expect(getEventLeaderboards(events, matches)).toEqual([
+      {
+        type: "vibora",
+        totalCount: 3,
+        entries: [{ playerId: "ana", count: 3, matchesPlayed: 2, perMatch: 1.5, eligible: false }],
+      },
+      {
+        type: "ace",
+        totalCount: 1,
+        entries: [{ playerId: "pablo", count: 1, matchesPlayed: 2, perMatch: 0.5, eligible: false }],
+      },
+    ]);
+  });
+
+  it("finds the most of each event in one match", () => {
+    expect(getEventRecords(events, matches).get("vibora")).toEqual({
+      type: "vibora", playerId: "ana", count: 2, matchId: "m2", date: "2026-11-08T19:00:00Z",
+    });
+  });
+
+  it("counts only MVP votes in the MVP ranking, not play-of-the-match votes", () => {
+    const votes: StatsVote[] = [
+      { matchId: "m1", voteType: "mvp", votedForPlayerId: "ana" },
+      { matchId: "m1", voteType: "jugada_del_partido", votedForPlayerId: "pablo" },
+      { matchId: "m2", voteType: "mvp", votedForPlayerId: "ana" },
+      { matchId: "m2", voteType: "mvp", votedForPlayerId: "lucia" },
+      { matchId: "m2", voteType: "jugada_del_partido", votedForPlayerId: "pablo" },
+      { matchId: "m2", voteType: "jugada_del_partido", votedForPlayerId: "marta" },
+    ];
+    expect(getMvpRankings(votes)).toEqual([
+      { playerId: "ana", count: 2 },
+      { playerId: "lucia", count: 1 },
+    ]);
   });
 });

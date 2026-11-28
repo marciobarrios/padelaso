@@ -1,10 +1,11 @@
 import {
   Match,
   MatchEvent,
-  MatchVote,
   PlayerId,
   MatchId,
   MatchEventType,
+  StatsEvent,
+  StatsVote,
 } from "./types";
 import { getSetWins } from "./matches";
 import { type FunAwardConfig } from "./events";
@@ -194,7 +195,7 @@ export interface EventLeaderboard {
 }
 
 export function getEventLeaderboards(
-  events: MatchEvent[],
+  events: StatsEvent[],
   matches: Match[],
 ): EventLeaderboard[] {
   const matchCountByPlayer = new Map<PlayerId, number>();
@@ -249,7 +250,7 @@ export interface EventRecord {
 }
 
 export function getEventRecords(
-  events: MatchEvent[],
+  events: StatsEvent[],
   matches: Match[],
 ): Map<MatchEventType, EventRecord> {
   const matchById = new Map<MatchId, Match>();
@@ -501,7 +502,7 @@ export function getRecentForm(
 // ---------- MVP rankings ----------
 
 export function getMvpRankings(
-  votes: MatchVote[]
+  votes: StatsVote[]
 ): { playerId: PlayerId; count: number }[] {
   const counts = new Map<PlayerId, number>();
   for (const vote of votes) {
