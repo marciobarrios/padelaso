@@ -1,10 +1,11 @@
 import {
   Match,
   MatchEvent,
-  MatchVote,
   PlayerId,
   MatchId,
   MatchEventType,
+  StatsEvent,
+  StatsVote,
 } from "./types";
 import { getSetWins } from "./matches";
 import { type FunAwardConfig } from "./events";
@@ -39,6 +40,15 @@ export function getTimeRangeCutoff(range: TimeRange, now = Date.now()): number |
 /** Matches played at or after the cutoff; all of them without one. */
 export function filterMatchesFrom<M extends Pick<Match, "date">>(matches: M[], cutoffMs: number | null): M[] {
   return cutoffMs == null ? matches : matches.filter((m) => new Date(m.date).getTime() >= cutoffMs);
+}
+
+/** Events of the given matches only, e.g. those of a time range. */
+export function filterEventsToMatches<E extends Pick<StatsEvent, "matchId">>(
+  events: E[],
+  matches: Pick<Match, "id">[],
+): E[] {
+  const ids = new Set(matches.map((m) => m.id));
+  return events.filter((e) => ids.has(e.matchId));
 }
 
 export function getMinimumMatchesForRanking(groupMatches: number): number {
@@ -194,7 +204,7 @@ export interface EventLeaderboard {
 }
 
 export function getEventLeaderboards(
-  events: MatchEvent[],
+  events: StatsEvent[],
   matches: Match[],
 ): EventLeaderboard[] {
   const matchCountByPlayer = new Map<PlayerId, number>();
@@ -249,7 +259,7 @@ export interface EventRecord {
 }
 
 export function getEventRecords(
-  events: MatchEvent[],
+  events: StatsEvent[],
   matches: Match[],
 ): Map<MatchEventType, EventRecord> {
   const matchById = new Map<MatchId, Match>();
@@ -501,7 +511,7 @@ export function getRecentForm(
 // ---------- MVP rankings ----------
 
 export function getMvpRankings(
-  votes: MatchVote[]
+  votes: StatsVote[]
 ): { playerId: PlayerId; count: number }[] {
   const counts = new Map<PlayerId, number>();
   for (const vote of votes) {

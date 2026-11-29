@@ -399,6 +399,42 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     });
   });
 
+  it("computes event and MVP stats through the membership-checked RPC (MAR-206)", async () => {
+    const [first] = must(await admin.from("matches").select("id").eq("group_id", groupId)
+      .eq("date", "2026-10-01T19:00:00Z")) as { id: string }[];
+    must(await admin.from("match_events").insert([
+      { match_id: first.id, player_id: ana, type: "vibora", created_by: memberId },
+      { match_id: first.id, player_id: ana, type: "vibora", created_by: memberId },
+    ]));
+    must(await admin.from("match_votes").insert([
+      { match_id: first.id, voter_player_id: ids.Pablo, voted_for_player_id: ana, vote_type: "mvp" },
+      { match_id: first.id, voter_player_id: ids.Marta, voted_for_player_id: ids.Pablo, vote_type: "jugada_del_partido" },
+    ]));
+    try {
+      const stats = (await callTool("get_group_stats", { group_id: groupId })).structuredContent;
+      expect(stats.events).toMatchObject({
+        total: 2,
+        leaderboards: [{
+          type: "vibora", total: 2,
+          leaders: [{ player: { id: ana, name: "Ana" }, count: 2, matchesPlayed: 2 }],
+          record: { player: { id: ana, name: "Ana" }, count: 2, matchId: first.id },
+        }],
+      });
+      expect(stats.mvp).toEqual({ range: "all", votes: 1, top: [{ player: { id: ana, name: "Ana" }, votes: 1 }] });
+
+      // The token reaches the RPC directly too, but only for its own group, and never sees voters.
+      const direct = dataClient(oauthToken);
+      const own = must(await direct.rpc("get_group_event_stats", { p_group_id: groupId })) as { votes: object[] };
+      expect(own.votes).toHaveLength(2);
+      expect(JSON.stringify(own)).not.toContain(ids.Marta);
+      expect(must(await direct.rpc("get_group_event_stats", { p_group_id: otherGroupId })))
+        .toMatchObject({ status: "rejected", code: "GROUP_NOT_FOUND" });
+    } finally {
+      must(await admin.from("match_events").delete().eq("match_id", first.id));
+      must(await admin.from("match_votes").delete().eq("match_id", first.id));
+    }
+  });
+
   it("does not reveal other groups", async () => {
     const result = await callTool("list_players", { group_id: otherGroupId });
     expect(result.isError).toBe(true);
@@ -737,6 +773,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
         "read group_members": await direct.from("group_members").select("*"),
         "read profiles": await direct.from("profiles").select("*"),
         "read match_events": await direct.from("match_events").select("*"),
+        "read match_votes": await direct.from("match_votes").select("*"),
         "insert a match": await direct.from("matches").insert({
           group_id: groupId, created_by: memberId, team1: [ids.Ana, ids.Pablo], team2: [ids["Lucía"], ids.Marta],
           sets: [{ team1Score: 6, team2Score: 0 }],
