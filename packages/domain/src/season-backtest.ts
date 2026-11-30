@@ -17,6 +17,8 @@ export interface ReplayMatch {
   team1: [string, string];
   team2: [string, string];
   sets: MatchSet[];
+  /** False for a match known to be unfinished or void; it scores nothing. */
+  finished?: boolean;
 }
 
 /** Parses "6-4 3-6 7-5" into sets, team 1's games first. */
@@ -59,6 +61,7 @@ export function matchOutcome(match: Pick<ReplayMatch, "sets">): Outcome | null {
  * leaving a team of one; those matches drop out of seasons and Elo.
  */
 export function matchResult(match: ReplayMatch): Outcome | null {
+  if (match.finished === false) return null;
   const players = [...match.team1, ...match.team2];
   if (match.team1.length !== 2 || match.team2.length !== 2 || new Set(players).size !== 4) return null;
   return matchOutcome(match);
@@ -68,8 +71,8 @@ export function matchResult(match: ReplayMatch): Outcome | null {
 export function sortChronologically<T extends ReplayMatch>(matches: T[]): T[] {
   return [...matches].sort(
     (a, b) =>
-      a.date.localeCompare(b.date) ||
-      (a.createdAt ?? "").localeCompare(b.createdAt ?? "") ||
+      Date.parse(a.date) - Date.parse(b.date) ||
+      Date.parse(a.createdAt ?? a.date) - Date.parse(b.createdAt ?? b.date) ||
       a.id.localeCompare(b.id),
   );
 }
@@ -158,7 +161,7 @@ export interface StandingRow {
   /** The value the method ranks by (points, best-week sum or mean). */
   score: number;
   gameDifference: number;
-  /** Game difference per match, the format-neutral tie-break. */
+  /** Game difference per match, shown for comparison across formats. */
   gameDifferencePerMatch: number;
   /** False when the method excludes the player (mean below the minimum). */
   qualified: boolean;
@@ -166,7 +169,7 @@ export interface StandingRow {
 
 /**
  * Season standings for one method. Tie-break order (confirmed): score, wins,
- * then game difference per match; a remaining exact tie shares the rank.
+ * then total game difference; a remaining exact tie shares the rank.
  *
  * - uncapped: sum of 3/2/1 points over every eligible match.
  * - bestWeeks: each week's round score is the player's mean points per match
@@ -179,9 +182,8 @@ export function seasonStandings(
   matches: ReplayMatch[],
   method: RankingMethod,
   timeZone: string,
-  options: { bestWeeks?: number; meanMinMatches?: number } = {},
+  options: { meanMinMatches?: number } = {},
 ): StandingRow[] {
-  const bestWeeks = options.bestWeeks ?? BEST_WEEKS;
   const meanMin = options.meanMinMatches ?? MEAN_MIN_MATCHES;
   const byPlayer = new Map<string, PlayerResult[]>();
   for (const match of matches) {
@@ -200,7 +202,7 @@ export function seasonStandings(
       method === "uncapped"
         ? points
         : method === "bestWeeks"
-          ? roundScores.slice(0, bestWeeks).reduce((a, b) => a + b, 0)
+          ? roundScores.slice(0, BEST_WEEKS).reduce((a, b) => a + b, 0)
           : points / results.length;
     return {
       playerId,
@@ -222,7 +224,7 @@ export function seasonStandings(
     Number(b.qualified) - Number(a.qualified) ||
     b.score - a.score ||
     b.wins - a.wins ||
-    b.gameDifferencePerMatch - a.gameDifferencePerMatch;
+    b.gameDifference - a.gameDifference;
   rows.sort((a, b) => compare(a, b) || a.playerId.localeCompare(b.playerId));
   rows.forEach((row, index) => {
     if (!row.qualified) return;
@@ -249,7 +251,6 @@ export function expectedScore(team: number, opponents: number): number {
 
 export interface EloOptions {
   k?: number;
-  start?: number;
   /** Matches with a higher K while a player is new; 0 disables it. */
   provisionalMatches?: number;
   provisionalK?: number;
@@ -281,7 +282,7 @@ export interface EloReplay {
  */
 export function replayElo(matches: ReplayMatch[], options: EloOptions = {}): EloReplay {
   const k = options.k ?? ELO_K;
-  const start = options.start ?? ELO_START;
+  const start = ELO_START;
   const provisionalMatches = options.provisionalMatches ?? 0;
   const provisionalK = options.provisionalK ?? k;
   const ratings = new Map<string, number>();

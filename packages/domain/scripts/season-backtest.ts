@@ -6,8 +6,24 @@
 // Export format (player ids may be anonymised aliases):
 //   { "label": "Group A", "timezone": "Europe/Madrid",
 //     "matches": [["2026-04-07T21:15:39Z", "P04,P02", "P01,P03", "7-5 6-4"], ...] }
-// Rows must already be in recording order for equal dates; the row index is the
-// tie-breaker after the date. The synthetic scenarios always run.
+// An optional fifth element `false` marks a match known to be unfinished or
+// void. Rows must be in recording order for equal dates; the row index breaks
+// ties after the date. The synthetic scenarios always run.
+//
+// Read-only export query (one group; aliases P01.. by first appearance, then
+// player id; ordered by date, created_at, id). Today no column records whether
+// a match is finished, so every row is exported as finished:
+//
+//   with m as (select * from matches where group_id = :group_id),
+//   ids as (select pid, min(date) d from (select unnest(team1 || team2) pid, date from m) s group by pid),
+//   alias as (select pid, 'P' || lpad(row_number() over (order by d, pid)::text, 2, '0') a from ids)
+//   select json_agg(json_build_array(
+//     to_char(m.date at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+//     (select string_agg(a.a, ',' order by o) from unnest(m.team1) with ordinality t(pid, o) join alias a using (pid)),
+//     (select string_agg(a.a, ',' order by o) from unnest(m.team2) with ordinality t(pid, o) join alias a using (pid)),
+//     (select string_agg((s ->> 'team1Score') || '-' || (s ->> 'team2Score'), ' ' order by o)
+//        from jsonb_array_elements(m.sets) with ordinality j(s, o))
+//   ) order by m.date, m.created_at, m.id) from m;
 
 import { readFileSync } from "node:fs";
 
@@ -24,6 +40,7 @@ import {
   replayElo,
   round,
   seasonStandings,
+  sortChronologically,
   spearman,
   type EloOptions,
   type RankingMethod,
@@ -48,17 +65,18 @@ function parseExport(path: string): Dataset {
   const raw = JSON.parse(readFileSync(path, "utf8")) as {
     label: string;
     timezone: string;
-    matches: [string, string, string, string][];
+    matches: [string, string, string, string, boolean?][];
   };
   return {
     label: raw.label,
     timezone: raw.timezone,
-    matches: raw.matches.map(([date, t1, t2, score], index) => ({
+    matches: raw.matches.map(([date, t1, t2, score, finished], index) => ({
       id: `r${String(index).padStart(5, "0")}`,
       date,
       team1: t1.split(",") as [string, string],
       team2: t2.split(",") as [string, string],
       sets: parseScore(score),
+      finished,
     })),
   };
 }
@@ -224,14 +242,16 @@ function champions(rows: StandingRow[]): string[] {
 
 function reportDataset(dataset: Dataset): string {
   const out: string[] = [];
-  const { matches, timezone } = dataset;
-  const decided = matches.filter((match) => matchResult(match));
-  const draws = decided.filter((match) => matchResult(match) === "draw").length;
+  const { timezone } = dataset;
+  // Everything below uses only eligible matches, in replay order.
+  const matches = sortChronologically(dataset.matches.filter((match) => matchResult(match)));
+  const excluded = dataset.matches.length - matches.length;
+  const draws = matches.filter((match) => matchResult(match) === "draw").length;
   const players = new Set(matches.flatMap((match) => [...match.team1, ...match.team2]));
   const multiSet = matches.filter((match) => match.sets.length > 1).length;
   out.push(`## ${dataset.label}`, "");
   out.push(
-    `${matches.length} matches (${draws} draw, ${multiSet} with more than one set), ${players.size} players, ` +
+    `${matches.length} eligible matches (${excluded} excluded, ${draws} draw, ${multiSet} with more than one set), ${players.size} players, ` +
       `timezone ${timezone}, ${matches[0].date.slice(0, 10)} to ${matches.at(-1)!.date.slice(0, 10)}.`,
     "",
   );
@@ -388,7 +408,7 @@ function reportDataset(dataset: Dataset): string {
   out.push("### Elo trajectories (K=32)", "");
   const ids = [...elo.ratings.keys()].sort((a, b) => elo.ratings.get(b)! - elo.ratings.get(a)!);
   const winRate = (id: string) => {
-    const played = decided.filter((match) => [...match.team1, ...match.team2].includes(id));
+    const played = matches.filter((match) => [...match.team1, ...match.team2].includes(id));
     const wins = played.filter((match) => {
       const outcome = matchResult(match);
       return outcome === (match.team1.includes(id) ? "team1" : "team2");

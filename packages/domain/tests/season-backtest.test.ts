@@ -55,6 +55,10 @@ describe("matchResult", () => {
     expect(seasonStandings([short], "uncapped", TZ)).toEqual([]);
     expect(replayElo([short]).predictions).toEqual([]);
   });
+
+  it("drops matches marked unfinished", () => {
+    expect(matchResult({ ...m("2026-01-05T20:00:00Z", "a,b", "c,d", "6-1"), finished: false })).toBeNull();
+  });
 });
 
 describe("season and week boundaries", () => {
@@ -108,6 +112,25 @@ describe("seasonStandings", () => {
     // b and c tie on points and wins; b's game difference (+5-2 = +3) beats c's (-5+2 = -3).
     expect(rows.find((r) => r.playerId === "b")!.rank).toBe(2);
     expect(rows.find((r) => r.playerId === "c")!.rank).toBe(3);
+  });
+
+  it("breaks a points-and-wins tie on total, not per-match, game difference", () => {
+    const list = [
+      // a: W, D, L = 6 points, 1 win, GD +4 in 3 matches (1.33 per match).
+      m("2026-01-05T20:00:00Z", "a,p", "q,r", "6-0"),
+      m("2026-01-05T20:10:00Z", "a,p", "q,r", "2-2"),
+      m("2026-01-05T20:20:00Z", "a,p", "q,r", "4-6"),
+      // b: W, L, L, L = 6 points, 1 win, GD +5 in 4 matches (1.25 per match).
+      m("2026-01-06T20:00:00Z", "b,s", "q,r", "8-0"),
+      m("2026-01-06T20:10:00Z", "b,s", "q,r", "5-6"),
+      m("2026-01-06T20:20:00Z", "b,s", "q,r", "5-6"),
+      m("2026-01-06T20:30:00Z", "b,s", "q,r", "5-6"),
+    ];
+    const rows = seasonStandings(list, "uncapped", TZ);
+    const a = rows.find((r) => r.playerId === "a")!;
+    const b = rows.find((r) => r.playerId === "b")!;
+    expect([a.points, a.wins, a.gameDifference, b.points, b.wins, b.gameDifference]).toEqual([6, 1, 4, 6, 1, 5]);
+    expect(b.rank).toBeLessThan(a.rank!);
   });
 
   it("shares the rank on an exact tie", () => {

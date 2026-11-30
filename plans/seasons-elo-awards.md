@@ -21,9 +21,10 @@ node packages/domain/scripts/season-backtest.ts <export.json> > report.md
 
 - Logic: `packages/domain/src/season-backtest.ts` (not exported; MAR-234 and
   MAR-235 build the production engines).
-- Export format and the SQL used are in the script header. The real export
-  is not in the repository: player ids are replaced with aliases (`P01` =
-  first to appear) and only dates, aliases and set scores are kept. Running
+- The export format and the read-only SQL that produces it are in the script
+  header. The real export is not in the repository: player ids are replaced
+  with aliases (`P01` = first to appear, then by id) and only dates, aliases
+  and set scores are kept, ordered by date, recording time and id. Running
   the script twice on the same export gives byte-identical output.
 - Data: the largest real group, 147 matches, 14 players, 7 April to
   25 November 2026 (Q2, Q3 and Q4 to date). That is 2.4 quarters, not the
@@ -68,13 +69,16 @@ the owner must confirm.
 - **Result**: more sets won wins. **Equal sets won is a draw** (a single tied
   set such as 8-8, or 1-1 in sets). Games never break a set tie. Group A has
   one draw in 147 matches.
-- **Unfinished**: today a match has no finished state. Live scoring (score
-  tokens, native scoring commands) edits the `matches` row in place, so a
-  match in progress looks like a recorded one. **Requirement for MAR-233**:
-  add an explicit completion marker (for example `finished_at`); only
-  finished matches count. Backfill treats every existing match with a played
-  set as finished, except one that has an unexpired score token or native
-  scoring session, which waits until it is finished.
+- **Unfinished**: today nothing records whether a match is finished. Live
+  scoring (score tokens, native scoring commands) edits the `matches` row in
+  place, so a match in progress looks like a recorded one. The live-scoring
+  tables do not tell us either: score tokens get a far-future expiry, and
+  native scoring state exists for every match. **Requirement for MAR-233**:
+  add an explicit completion marker (for example `finished_at`), set when a
+  match is recorded or live scoring ends; only finished matches count.
+  **Decide** for existing rows, which have no signal: treat every match with
+  a played set as finished (recommended: the backtest does this, and the
+  stats page already counts them), or ask groups to confirm.
 - **Formats**: one match is one result whatever its length (one set,
   best of three, timed). 4 of 199 production matches have more than one set,
   so per-format weighting is not worth its complexity in v1.
@@ -100,14 +104,17 @@ the owner must confirm.
 
 ### Standings
 
-- Rank by the method's score, then wins, then **game difference per match**.
-  Per match, not total, so a long best-of-three does not outweigh one short
-  set when two players are otherwise level.
+- Rank by the method's score, then wins, then **total game difference**, as
+  confirmed. **Decide**: whether to normalise it per match instead. Per
+  match stops a long best-of-three outweighing a short set, but it can
+  reverse the order of two players level on points and wins who played a
+  different number of matches (covered by a test). With 4 multi-set matches
+  in 199, total is the simpler choice. The report shows both columns.
 - A remaining exact tie **shares the rank** (1, 1, 3). Two players tied for
   first are **co-champions**. No coin flips, no head-to-head (with rotating
   partners, head-to-head is rarely meaningful). This happened in the backtest:
-  in Q4 P01 and P02 are level on 64 points and 18 wins; game difference per
-  match (1.32 vs 1.21) separates them.
+  in Q4 P01 and P02 are level on 64 points and 18 wins, and game difference
+  (+37 vs +34) separates them.
 
 ### Elo
 
@@ -254,11 +261,12 @@ A coin flip scores Brier 0.25 and log loss 0.693. Lower is better.
   of matches have at least three of them), so the same players meet
   repeatedly. Team-average Elo
   handles this: beating the same weaker team again earns less each time.
-- Holidays (S3: 4 empty weeks) lower every method's totals equally for
-  regulars; uncapped and best-8 still favour whoever attends most.
-- Busy weeks inflate uncapped totals for those who attend them. Best-8's
-  weekly mean neutralises busy weeks, which is its main benefit; on real data
-  that benefit did not change rankings.
+- S3 combines 4 holiday weeks and 3 busy weeks, so it does not separate
+  their effects. With both, uncapped and best-8 still favour whoever attends
+  most (ρ 0.93 and 0.86), and occasionals took 3% and 6% of titles.
+- Busy weeks add matches, so they add uncapped points for those who attend
+  them. Best-8's weekly mean is designed to neutralise that. On real data
+  rankings barely moved (ρ 0.95–0.99), though it did change the Q3 champion.
 
 ## Decisions the owner must confirm
 
@@ -273,5 +281,7 @@ A coin flip scores Brier 0.25 and log loss 0.693. Lower is better.
    or leave them without awards.
 6. Closure grace period of 7 days after a quarter ends.
 7. Award list and minimums in the table above.
-8. UX wording: "Season", "Champion", "co-champions", "provisional",
+8. Game-difference tie-break: total (as confirmed) or per match.
+9. Existing matches without a completion signal: count all as finished.
+10. UX wording: "Season", "Champion", "co-champions", "provisional",
    "awarded retroactively", "corrected on <date>" (MAR-236 owns the final copy).
