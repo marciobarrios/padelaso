@@ -16,9 +16,11 @@ import {
   calibration,
   ELO_K,
   ELO_START,
+  expectedScore,
   groupBySeason,
   MEAN_MIN_MATCHES,
   matchResult,
+  parseScore,
   replayElo,
   round,
   seasonStandings,
@@ -56,10 +58,7 @@ function parseExport(path: string): Dataset {
       date,
       team1: t1.split(",") as [string, string],
       team2: t2.split(",") as [string, string],
-      sets: score.split(" ").map((set) => {
-        const [a, b] = set.split("-").map(Number);
-        return { team1Score: a, team2Score: b };
-      }),
+      sets: parseScore(score),
     })),
   };
 }
@@ -153,9 +152,7 @@ function simulateSeason(scenario: Scenario, random: () => number, seasonIndex: n
           [[a, c], [b, d]],
           [[a, d], [b, c]],
         ] as [SimPlayer[], SimPlayer[]][]) {
-          const s1 = (t1[0].skill + t1[1].skill) / 2;
-          const s2 = (t2[0].skill + t2[1].skill) / 2;
-          const p1 = 1 / (1 + 10 ** ((s2 - s1) / 400));
+          const p1 = expectedScore((t1[0].skill + t1[1].skill) / 2, (t2[0].skill + t2[1].skill) / 2);
           const roll = random();
           const draw = roll < 0.02;
           const team1Wins = random() < p1;
@@ -249,6 +246,7 @@ function reportDataset(dataset: Dataset): string {
     seasonEnd.set(key, replayElo(soFar).ratings);
   }
 
+  const lastSeason = [...seasons.keys()].at(-1);
   const summary: (string | number)[][] = [];
   for (const [key, list] of seasons) {
     const tables = Object.fromEntries(
@@ -256,7 +254,7 @@ function reportDataset(dataset: Dataset): string {
     ) as Record<RankingMethod, StandingRow[]>;
     const base = tables.uncapped;
     const days = new Set(list.map((match) => match.date.slice(0, 10))).size;
-    out.push(`### ${key}${key === "2026-Q4" ? " (in progress)" : ""}`, "");
+    out.push(`### ${key}${key === lastSeason ? " (latest; may be in progress)" : ""}`, "");
     out.push(`${list.length} matches on ${days} days, ${base.length} players.`, "");
     const ratings = seasonEnd.get(key)!;
     const rows = base.map((row) => {
@@ -440,10 +438,10 @@ function reportScenarios(): string {
   );
   for (const [index, scenario] of SCENARIOS.entries()) {
     const random = rng(20261130 + index);
-    const titles: Record<RankingMethod, { occasional: number; strongest: number; none: number; total: number }> = {
-      uncapped: { occasional: 0, strongest: 0, none: 0, total: 0 },
-      bestWeeks: { occasional: 0, strongest: 0, none: 0, total: 0 },
-      mean: { occasional: 0, strongest: 0, none: 0, total: 0 },
+    const titles: Record<RankingMethod, { occasional: number; strongest: number; none: number }> = {
+      uncapped: { occasional: 0, strongest: 0, none: 0 },
+      bestWeeks: { occasional: 0, strongest: 0, none: 0 },
+      mean: { occasional: 0, strongest: 0, none: 0 },
     };
     const rho: Record<RankingMethod, number[]> = { uncapped: [], bestWeeks: [], mean: [] };
     const skillRho: Record<RankingMethod, number[]> = { uncapped: [], bestWeeks: [], mean: [] };
@@ -459,7 +457,6 @@ function reportScenarios(): string {
         if (!winners.length) titles[method].none++;
         for (const w of winners) {
           const share = 1 / winners.length;
-          titles[method].total += share;
           if (!scenario.players.find((p) => p.id === w.playerId)!.regular) titles[method].occasional += share;
           if (hasStrongest && w.playerId === strongest.id) titles[method].strongest += share;
         }

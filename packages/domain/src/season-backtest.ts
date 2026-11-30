@@ -3,6 +3,11 @@
 // not exported from the package; scripts/season-backtest.ts drives it and
 // plans/seasons-elo-awards.md records the results and the rules it assumes.
 
+// It imports only types so Node can run it without a build step; MAR-234
+// should reuse getSetWins and validateMatchTeams from ./matches instead of
+// the equivalent checks below.
+import type { MatchSet } from "./types";
+
 export interface ReplayMatch {
   id: string;
   /** ISO instant the match was played. */
@@ -11,7 +16,15 @@ export interface ReplayMatch {
   createdAt?: string;
   team1: [string, string];
   team2: [string, string];
-  sets: { team1Score: number; team2Score: number }[];
+  sets: MatchSet[];
+}
+
+/** Parses "6-4 3-6 7-5" into sets, team 1's games first. */
+export function parseScore(score: string): MatchSet[] {
+  return score.split(" ").map((set) => {
+    const [team1Score, team2Score] = set.split("-").map(Number);
+    return { team1Score, team2Score };
+  });
 }
 
 export type Outcome = "team1" | "team2" | "draw";
@@ -29,16 +42,15 @@ export const MEAN_MIN_MATCHES = 15;
  * (none recorded, or every set 0-0) is void and scores nothing.
  */
 export function matchOutcome(match: Pick<ReplayMatch, "sets">): Outcome | null {
-  const played = match.sets.filter((set) => set.team1Score + set.team2Score > 0);
-  if (played.length === 0) return null;
-  let team1 = 0;
-  let team2 = 0;
-  for (const set of played) {
-    if (set.team1Score > set.team2Score) team1++;
-    else if (set.team2Score > set.team1Score) team2++;
+  if (!match.sets.some((set) => set.team1Score + set.team2Score > 0)) return null;
+  let team1Wins = 0;
+  let team2Wins = 0;
+  for (const set of match.sets) {
+    if (set.team1Score > set.team2Score) team1Wins++;
+    else if (set.team2Score > set.team1Score) team2Wins++;
   }
-  if (team1 === team2) return "draw";
-  return team1 > team2 ? "team1" : "team2";
+  if (team1Wins === team2Wins) return "draw";
+  return team1Wins > team2Wins ? "team1" : "team2";
 }
 
 /**
@@ -64,12 +76,20 @@ export function sortChronologically<T extends ReplayMatch>(matches: T[]): T[] {
 
 /** Calendar date (YYYY-MM-DD) of an instant in the group's timezone. */
 export function localDate(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
+  let formatter = dateFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    dateFormatters.set(timeZone, formatter);
+  }
+  return formatter.format(new Date(iso));
+}
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function append<K, V>(map: Map<K, V[]>, key: K, value: V) {
+  const list = map.get(key);
+  if (list) list.push(value);
+  else map.set(key, [value]);
 }
 
 /** Calendar quarter in the group's timezone, e.g. "2026-Q4". */
@@ -165,18 +185,14 @@ export function seasonStandings(
   const meanMin = options.meanMinMatches ?? MEAN_MIN_MATCHES;
   const byPlayer = new Map<string, PlayerResult[]>();
   for (const match of matches) {
-    for (const result of playerResults(match, timeZone)) {
-      const list = byPlayer.get(result.playerId) ?? [];
-      list.push(result);
-      byPlayer.set(result.playerId, list);
-    }
+    for (const result of playerResults(match, timeZone)) append(byPlayer, result.playerId, result);
   }
 
   const rows: StandingRow[] = [...byPlayer].map(([playerId, results]) => {
     const points = results.reduce((sum, r) => sum + r.points, 0);
     const gameDifference = results.reduce((sum, r) => sum + r.gamesFor - r.gamesAgainst, 0);
     const weekly = new Map<string, number[]>();
-    for (const r of results) weekly.set(r.week, [...(weekly.get(r.week) ?? []), r.points]);
+    for (const r of results) append(weekly, r.week, r.points);
     const roundScores = [...weekly.values()]
       .map((list) => list.reduce((a, b) => a + b, 0) / list.length)
       .sort((a, b) => b - a);
@@ -219,13 +235,17 @@ export function seasonStandings(
 export function groupBySeason<T extends ReplayMatch>(matches: T[], timeZone: string): Map<string, T[]> {
   const seasons = new Map<string, T[]>();
   for (const match of sortChronologically(matches)) {
-    const key = seasonKey(match.date, timeZone);
-    seasons.set(key, [...(seasons.get(key) ?? []), match]);
+    append(seasons, seasonKey(match.date, timeZone), match);
   }
   return seasons;
 }
 
 // ---------- Elo ----------
+
+/** Chance that a team rated `team` beats one rated `opponents`. */
+export function expectedScore(team: number, opponents: number): number {
+  return 1 / (1 + 10 ** ((opponents - team) / 400));
+}
 
 export interface EloOptions {
   k?: number;
@@ -275,7 +295,7 @@ export function replayElo(matches: ReplayMatch[], options: EloOptions = {}): Elo
     if (!outcome) continue;
     const team1 = (rating(match.team1[0]) + rating(match.team1[1])) / 2;
     const team2 = (rating(match.team2[0]) + rating(match.team2[1])) / 2;
-    const expected = 1 / (1 + 10 ** ((team2 - team1) / 400));
+    const expected = expectedScore(team1, team2);
     const actual = outcome === "team1" ? 1 : outcome === "team2" ? 0 : 0.5;
     const players = [...match.team1, ...match.team2];
     predictions.push({
@@ -288,10 +308,10 @@ export function replayElo(matches: ReplayMatch[], options: EloOptions = {}): Elo
       const played = matchesPlayed.get(id) ?? 0;
       const playerK = played < provisionalMatches ? provisionalK : k;
       const onTeam1 = match.team1.includes(id);
-      const delta = playerK * ((onTeam1 ? actual : 1 - actual) - (onTeam1 ? expected : 1 - expected));
-      ratings.set(id, rating(id) + delta);
+      const updated = rating(id) + (onTeam1 ? 1 : -1) * playerK * (actual - expected);
+      ratings.set(id, updated);
       matchesPlayed.set(id, played + 1);
-      history.set(id, [...(history.get(id) ?? []), ratings.get(id)!]);
+      append(history, id, updated);
     }
   }
   return { ratings, matchesPlayed, predictions, history };

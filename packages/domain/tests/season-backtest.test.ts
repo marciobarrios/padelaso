@@ -5,6 +5,7 @@ import {
   groupBySeason,
   matchOutcome,
   matchResult,
+  parseScore,
   replayElo,
   seasonKey,
   seasonStandings,
@@ -25,10 +26,7 @@ function m(date: string, team1: string, team2: string, score: string, createdAt?
     createdAt,
     team1: team1.split(",") as [string, string],
     team2: team2.split(",") as [string, string],
-    sets: score.split(" ").map((set) => {
-      const [a, b] = set.split("-").map(Number);
-      return { team1Score: a, team2Score: b };
-    }),
+    sets: parseScore(score),
   };
 }
 
