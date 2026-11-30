@@ -31,6 +31,11 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    # Explicit bash adds pipefail, so a failed command in a pipe fails the step.
+    shell: bash
+
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: true
@@ -68,7 +73,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           fingerprint() {
-            (cd "$1/apps/mobile" && pnpm exec fingerprint fingerprint:generate --platform "$2" | jq -r .hash)
+            (cd "$1/apps/mobile" && pnpm exec fingerprint fingerprint:generate --platform "$2" | jq -er .hash)
           }
           base="$RUNNER_TEMP/base"
           git worktree add --detach "$base" "$BASE_SHA"
@@ -181,7 +186,17 @@ jobs:
       - name: Generate the native project
         run: pnpm run native:generate --platform android --clean
 
-      - name: Assemble Release
-        # Signed only with the template's debug key; no upload key in CI.
+      - name: Leave the Release build unsigned
+        # The Expo template signs Release with its debug key. CI has no upload key.
         working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        run: |
+          perl -0pi -e 's/(\brelease \{\n(?:[ \t]*\/\/[^\n]*\n)*)[ \t]*signingConfig signingConfigs\.debug\n/$1/' app/build.gradle
+          if sed -n '/^ *release {/,/^ *}/p' app/build.gradle | grep -q signingConfig; then
+            echo "::error::Release build type still has a signingConfig"; exit 1
+          fi
+
+      - name: Assemble Release
+        working-directory: apps/mobile/android
+        run: |
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk

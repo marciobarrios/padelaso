@@ -97,7 +97,7 @@ Actions tab (`workflow_dispatch`).
 | Job | What it checks |
 | --- | --- |
 | **iPhone + Watch (Release, unsigned)** (macOS) | `native:generate --platform ios --clean`, `watch:verify-project`, `watch:test`, then an unsigned Release `xcodebuild` of the phone app and its embedded `PadelasoWatch.app` |
-| **Android (Release)** (Linux) | `native:generate --platform android --clean`, then `./gradlew assembleRelease` (arm64 only, signed with the template's debug key) |
+| **Android (Release)** (Linux) | `native:generate --platform android --clean`, then `./gradlew assembleRelease` (arm64 only, unsigned: the template's debug signing is removed first) |
 | **fingerprint** (PRs only) | Compares the iOS and Android fingerprints with the base branch. When either changes, the PR gets the **needs native build** label and a notice: it ships as a new store build, never as a JavaScript update. The job summary shows both hashes. |
 
 All jobs use the `production` environment and no credentials. Signing,
