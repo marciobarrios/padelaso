@@ -155,7 +155,7 @@ function SetupView({ matchId }: { matchId: string }) {
       await finishMatch(matchId);
       invalidate(keys.match(matchId));
       if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
-      setToken(await fetchUserScoreToken(userId));
+      setToken((t) => (t?.currentMatchId === matchId ? { ...t, currentMatchId: null } : t));
     } finally {
       setBusy(false);
     }
