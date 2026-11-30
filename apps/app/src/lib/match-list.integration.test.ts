@@ -23,9 +23,12 @@ beforeAll(async () => {
   const options = { auth: { persistSession: false, autoRefreshToken: false } };
   admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, options);
   const email = `match-list-${run}@example.com`;
-  userId = must(await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true })).user.id;
+  const created = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+  if (created.error) throw created.error;
+  userId = created.data.user.id;
   member = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options);
-  must(await member.auth.signInWithPassword({ email, password: PASSWORD }));
+  const signedIn = await member.auth.signInWithPassword({ email, password: PASSWORD });
+  if (signedIn.error) throw signedIn.error;
 
   groupId = (must(await admin.from("groups")
     .insert({ name: `Match list ${run}`, emoji: "P", invite_code: `list-${run}`, created_by: userId })
