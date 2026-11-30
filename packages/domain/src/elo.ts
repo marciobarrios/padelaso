@@ -96,7 +96,15 @@ export function eloOutcome(match: Pick<EloMatch, "team1" | "team2" | "sets" | "f
   return team1Wins > team2Wins ? "team1" : "team2";
 }
 
-const time = (value: string | Date) => (value instanceof Date ? value.getTime() : Date.parse(value));
+/**
+ * Microseconds since the epoch. Postgres stores timestamps to the microsecond
+ * and orders by them; Date.parse alone would drop the last three digits.
+ */
+function time(value: string | Date): number {
+  if (value instanceof Date) return value.getTime() * 1000;
+  const fraction = /:\d{2}\.(\d+)/.exec(value)?.[1] ?? "";
+  return Date.parse(value) * 1000 + Number(fraction.padEnd(6, "0").slice(3, 6));
+}
 const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Played date, then recording time, then id: deterministic for same-day matches. */
@@ -133,7 +141,7 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
     const outcome = eloOutcome(match);
     if (!outcome) continue;
     const teams = { 1: mean(match.team1), 2: mean(match.team2) } as const;
-    const playedAt = new Date(playedTime).toISOString();
+    const playedAt = new Date(Math.floor(playedTime / 1000)).toISOString();
 
     // Expectations come from pre-match ratings; apply deltas only afterwards.
     const changes = ([1, 2] as const).flatMap((team) => {

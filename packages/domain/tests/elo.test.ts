@@ -203,6 +203,15 @@ describe("chronology and replay", () => {
     expect(results[0]).toEqual(results[1]);
   });
 
+  it("orders by the microseconds Postgres stores, not just milliseconds", () => {
+    const date = "2026-01-05T20:00:00+00:00";
+    const later = m(date, "a,b", "c,d", "6-4", { id: "a-first-by-id", createdAt: "2026-01-05T21:00:00.123456+00:00" });
+    const earlier = m(date, "a,c", "b,d", "6-4", { id: "b-second-by-id", createdAt: "2026-01-05T21:00:00.123455+00:00" });
+    const { events } = computeGroupElo(GROUP, [later, earlier]);
+    expect(events.map((e) => e.matchId).filter((id, i, all) => all.indexOf(id) === i)).toEqual([earlier.id, later.id]);
+    expect(events[0].playedAt).toBe("2026-01-05T20:00:00.000Z");
+  });
+
   it("accepts Date values and ISO strings alike", () => {
     const iso = m("2026-01-05T20:00:00Z", "a,b", "c,d", "6-4");
     const dated = { ...iso, date: new Date(String(iso.date)), createdAt: new Date(String(iso.createdAt)) };
