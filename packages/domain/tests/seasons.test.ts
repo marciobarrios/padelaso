@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getEligibleMatchResult } from "../src/matches";
 import { calculatePlayerStats } from "../src/stats";
@@ -75,6 +75,17 @@ describe("getSeasonKey and getSeasonDates", () => {
   it("formats the local calendar day in the group's timezone", () => {
     expect(getLocalDate("2026-09-30T23:30:00Z", TZ)).toBe("2026-10-01");
     expect(getLocalDate("2026-09-30T23:30:00Z", "UTC")).toBe("2026-09-30");
+  });
+
+  it("does not depend on the runtime's en-CA date pattern", () => {
+    const format = vi
+      .spyOn(Intl.DateTimeFormat.prototype as unknown as { format: unknown }, "format", "get")
+      .mockReturnValue(() => "10/1/2026");
+    try {
+      expect(getSeasonKey("2026-09-30T23:30:00Z", TZ)).toBe("2026-Q4");
+    } finally {
+      format.mockRestore();
+    }
   });
 
   it("returns the first and last local day of a quarter", () => {

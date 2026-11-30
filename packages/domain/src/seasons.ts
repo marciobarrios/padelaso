@@ -48,7 +48,10 @@ export function getLocalDate(date: string | Date, timeZone: string): string {
     formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
     dateFormatters.set(timeZone, formatter);
   }
-  return formatter.format(toMs(date));
+  // Assemble from parts: some runtimes (Hermes on native) do not format en-CA as YYYY-MM-DD.
+  const parts = formatter.formatToParts(toMs(date));
+  const part = (type: "year" | "month" | "day") => parts.find((p) => p.type === type)!.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 /** The calendar quarter, in the group's timezone, a match belongs to, e.g. "2026-Q4". */
