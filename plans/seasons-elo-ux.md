@@ -22,8 +22,8 @@ one gets fixed.
    - **Nivel Elo**: our estimate of how well you play. Never resets.
    - **Índice** (existing "Ranking de rendimiento" on Stats): historical
      performance over a chosen period. Unchanged by this project.
-2. **Celebrate playing, not only winning.** Every finished match adds points
-   (a loss adds 1). Copy never ranks people as "worst", "last" or "bottom".
+2. **Celebrate playing, not only winning.** Every eligible finished match
+   adds points (a loss adds 1); unfinished or void matches add nothing. Copy never ranks people as "worst", "last" or "bottom".
    The last row of a table looks exactly like every other row.
 3. **No pay-to-win.** Nothing in seasons, Elo or awards is behind a payment
    or a paid badge. Event highlights and MVP votes never add points (rules
@@ -80,11 +80,11 @@ Icons are decoration: every award also has its name in text, and the icon is
 
 | Key | Copy |
 | --- | --- |
-| `season.points.explainer` | «Cada partido suma: 3 puntos por victoria, 2 por empate y 1 por derrota. No hay límite: cuantos más partidos juegas, más puntos sumas. Cada temporada empieza de cero.» |
+| `season.points.explainer` | «Cada partido terminado suma: 3 puntos por victoria, 2 por empate y 1 por derrota. Los partidos sin terminar no cuentan. No hay límite: cuantos más partidos juegas, más puntos sumas. Cada temporada empieza de cero.» |
 | `season.points.short` | «Victoria 3 · Empate 2 · Derrota 1» |
 | `elo.explainer` | «El nivel Elo estima cómo juegas. Sube si ganas y baja si pierdes, y se mueve más cuando el resultado sorprende: ganar a una pareja más fuerte suma más que ganar a una más débil. No se reinicia entre temporadas.» |
 | `elo.calibration` | «Durante tus primeros diez partidos, tu nivel Elo se ajusta más rápidamente para encontrar tu nivel de juego.» |
-| `elo.calibration.badge` | «En calibración · <n>/10» |
+| `elo.calibration.badge` | «Nivel en calibración · <n>/10» (n = partidos terminados que cuentan) |
 | `elo.factor.help` | «El factor de ajuste decide cuánto se mueve tu nivel en cada partido. Es mayor durante la calibración y luego se estabiliza.» |
 | `elo.delta.provisional` | «Variación mayor: <nombre> está en calibración.» |
 | `compare.explainer` | «Los puntos de temporada premian jugar y ganar este trimestre. El nivel Elo estima tu nivel de juego a largo plazo. El índice resume tu rendimiento histórico.» |
@@ -92,7 +92,8 @@ Icons are decoration: every award also has its name in text, and the icon is
 | `grace.banner` | «La temporada T<n> está en cierre hasta el <fecha>. Los partidos de esas fechas que se registren ahora todavía cuentan.» |
 | `next.position` | «A <n> pts de <puesto>» (e.g. «A 2 pts del 3.º puesto») |
 | `next.position.leader` | «Vas primero» |
-| `next.position.tied` | «Empatado con <nombre>» / «Empatado con <n> jugadores» |
+| `next.position.tied` | «Empatado con <nombre>» / «Empatado con <n> jugadores» (exact ties only) |
+| `next.position.tiebreak` | «Mismos puntos que <nombre>: decide el desempate» |
 | `retroactive.label` | «Otorgado con carácter retroactivo el <fecha>» |
 | `corrected.label` | «Corregido el <fecha>» |
 | `below.minimum` | «Necesita <n> partidos para optar a este trofeo» |
@@ -124,7 +125,9 @@ flowchart TD
 - **Stats gets a new first tab, «Temporada»**, shown only when seasons are
   enabled. When disabled, Stats opens on «General» as today.
 - The existing time-range filter does not apply to the Temporada tab: the
-  season selector replaces it there (hide the filter on that tab).
+  season selector replaces it there (hide the filter on that tab). On that
+  tab the «Partidos» counter shows the selected season's eligible matches,
+  and the player filter highlights that player's row.
 - **Nivel Elo lives on «General»** as its own card, below «Ranking de
   rendimiento», with its own heading. It is not seasonal, so it is not on the
   Temporada tab, except as the secondary «Nivel Elo» line in player rows
@@ -149,13 +152,15 @@ A single-line control at the top of the Temporada tab:
 - Opens a bottom sheet (web `Drawer`, native sheet) listing seasons newest
   first, each with a status chip: «En curso», «En cierre», «Cerrada»,
   «Retroactiva».
-- Arrows step to the previous/next season; disabled at the ends.
+- Arrows step to the previous/next selectable season, skipping «Sin partidos»
+  quarters; disabled at the ends.
 - Default selection: the current quarter. During the grace period the
   default stays on the **current** quarter, and the grace banner (§4.6) links
   to the closing one.
 - Seasons are listed from the group's first eligible quarter. Quarters with
   no eligible matches inside that range are shown as «Sin partidos» and are
-  not selectable.
+  not selectable, except the current quarter, which is always selectable
+  (it shows `low.data` until its first match).
 
 ### 4.2 Season standings (current season)
 
@@ -167,8 +172,8 @@ A single-line control at the top of the Temporada tab:
 ├──────────────────────────────────────┤
 │ TÚ  4.º · 41 pts · A 2 pts del 3.º   │
 ├──────────────────────────────────────┤
-│ 1  🦊 Ana        64 pts  18V 1E 3D  │
-│ 1  🐻 Luis       64 pts  18V 0E 4D  │  ← tie only if wins & games equal
+│ 1  🦊 Ana        58 pts  18V 0E 4D  │
+│ 1  🐻 Luis       58 pts  18V 0E 4D  │  ← same pts, wins and +37 juegos
 │ 3  🐙 Marta      45 pts  12V 0E 9D  │
 │ 4  🐢 Tú         41 pts  ...         │  ← highlighted row
 │ …                                    │
@@ -182,8 +187,8 @@ Row anatomy (shared `StandingRow`):
 - Rank number; shared ranks repeat the number (1, 1, 3). Screen-reader text:
   «Puesto 1, empatado».
 - Avatar, name.
-- Main figure: «64 pts» (`tabular-nums`).
-- Secondary line: «18V 1E 3D · 22 partidos · Nivel Elo 1612». The Elo figure
+- Main figure: «58 pts» (`tabular-nums`).
+- Secondary line: «18V 0E 4D · 22 partidos · +37 juegos · Nivel Elo 1612». The Elo figure
   is muted and labelled so it never reads as part of the points.
 - Podium rows (1–3) get a subtle medal tint and 🥇🥈🥉, plus the rank number,
   so position never depends on colour.
@@ -203,7 +208,10 @@ minimums are shown on the awards, not here.
 
 - `next.position` is the gap to the next **distinct** higher points total,
   named by that rank: «A 2 pts del 3.º puesto».
-- Leader: «Vas primero». Shared first place: «Empatado con Luis en cabeza».
+- If the player directly above has the same points but ranks higher on the
+  tie-break, show `next.position.tiebreak` instead of a gap.
+- Leader: «Vas primero». Shared rank (exact tie): `next.position.tied`, e.g.
+  «Empatado con Luis en cabeza». Never say «empatado» for a tie-break split.
 - Hint, not pressure: one line, muted, no red, no countdowns.
 - Show «Una victoria suma 3 pts» under the gap only when the gap is ≤ 3.
 
@@ -244,7 +252,7 @@ stateDiagram-v2
 - Corrected seasons show `corrected.label` next to the season title and on
   any trophy whose holder changed. Tapping it opens a sheet with the change
   in plain words: «El 3 de febrero se editó un partido del 12 de diciembre.
-  Antes: Campeón Ana. Ahora: Campeones Ana y Luis.» Who made the edit is
+  Antes, campeona: Ana. Ahora, campeones: Ana y Luis.» Who made the edit is
   shown only to group admins (privacy; MAR-240 decides the exact audit
   surface).
 
@@ -289,6 +297,11 @@ Opened from the archive or the closing announcement.
 - A player below a minimum appears in the final table but not under the
   trophy; the trophy row shows `below.minimum` only when **nobody** met it:
   «Desierto: nadie llegó a 15 partidos».
+- Champion and podium need 6 matches in the quarter. A ranked player below
+  that keeps their rank in the final table, but their podium place is shown
+  as «Desierto» and nobody below is promoted. If nobody in ranks 1–3 met the
+  minimum, the summary shows the final table and «Sin campeón esta
+  temporada: nadie del podio llegó a 6 partidos».
 - The final table uses the same `StandingRow`, with a «Cerrada» chip and no
   `next.position`.
 
@@ -313,7 +326,9 @@ Opened from the archive or the closing announcement.
 
 Closing announcement (once per player per season, in the app on next open,
 not a push notification in v1): a sheet «¡Se cerró la temporada T3!» with the
-podium and «Ver resumen». The champion sees «¡Eres campeón de la T3!». Nobody
+podium as awarded (empty places «Desierto») and «Ver resumen». The champion
+sees «¡Eres campeón de la T3!». With no champion, the sheet says «¡Se cerró la
+temporada T3!» with the final top 3 by rank and no trophy wording. Nobody
 sees their own low position.
 
 ### 4.10 Nivel Elo on «General»
@@ -327,18 +342,21 @@ sees their own low position.
 │ 2  🐻 Luis    1702  ▅▄▅▆▆   −8      │
 │ …                                    │
 ├──────────────────────────────────────┤
-│ En calibración                       │
-│ —  🐙 Marta   1540  En calibración · 4/10 │
+│ Nivel en calibración                 │
+│ —  🐙 Marta   1540  · 4/10           │
 └──────────────────────────────────────┘
 ```
 
 - Ranked by rating; players with fewer than 10 eligible matches are listed
-  below under «En calibración», with rank «—», mirroring the existing
+  below under «Nivel en calibración», with rank «—», mirroring the existing
   «Provisionales» split in «Ranking de rendimiento».
 - Sparkline = last 10 ratings (decorative, `aria-hidden`); the text value is
   the source of truth. The trailing figure is the last match's
   «Variación de Elo».
 - The section is visible whether or not seasons are enabled.
+- The Elo ranking and «Variación de Elo» always use the group's full eligible
+  history: the time-range filter does not apply to this card. The player
+  filter only highlights that player's row.
 
 ### 4.11 Player card and player page
 
@@ -346,7 +364,7 @@ New sections, in order, after existing stats:
 
 1. **Esta temporada** (if enabled): rank, pts, record, `next.position`,
    live logros.
-2. **Nivel Elo**: big number, «En calibración · n/10» badge when needed,
+2. **Nivel Elo**: big number, «Nivel en calibración · n/10» badge when needed,
    trend chart over the last 20 matches (MAR-241), highest rating reached.
 3. **Trofeos**: badges grouped by season, newest first, with retroactive and
    corrected labels.
@@ -359,11 +377,12 @@ Under the score, one compact table:
              Puntos   Variación de Elo
 🦊 Ana        +3          +11
 🐻 Luis       +3          +11
-🐙 Marta      +1          −21  ⓘ
-🐢 Pablo      +1           −9
+🐙 Marta      +1          −22  ⓘ
+🐢 Pablo      +1          −11
 ```
 
-- «+3» is always the season points earned (hidden when seasons are disabled).
+- «Puntos» is the season points earned: +3 win, +2 draw, +1 loss (column
+  hidden when seasons are disabled).
 - Variación de Elo is per player; partners can differ because calibrating
   players move more. A player in calibration gets ⓘ with
   `elo.delta.provisional`.
@@ -465,15 +484,14 @@ section:
 | `SeasonStatusChip` | En curso / En cierre / Cerrada / Retroactiva / Corregida | Selector, summary, cards |
 | `StandingRow` | Rank, avatar, pts, record, Elo, «Tú», tie text | Standings, summary, Inicio card |
 | `NextPositionHint` | `next.position` copy | Standings, Inicio card |
-| `EloBadge` | Rating + «En calibración · n/10» | Elo card, player card, rows |
+| `EloBadge` | Rating + «Nivel en calibración · n/10» | Elo card, player card, rows |
 | `EloDelta` | Signed «Variación de Elo» with a11y label | Match detail, Elo card |
 | `EloTrend` | Sparkline / chart + text summary | Elo card, player page |
 | `AwardBadge` | Logro (outlined) vs Trofeo (filled) variants | Tab, summary, player, Hall of Fame |
 | `ProvenanceNote` | Retroactive / corrected labels and sheet | Summary, trophies, match detail |
 | `HowItWorksSheet` | Help sheet (§7) | Every ⓘ |
 
-Copy strings live in one place per client (web: next to the components;
-native: `apps/mobile/src/strings.ts`) using the keys in §2, so wording stays
+Every client uses the copy keys in §2, so wording stays
 identical across platforms.
 
 ## 10. Scope for v1 and later
