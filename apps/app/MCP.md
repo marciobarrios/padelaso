@@ -708,3 +708,4 @@ validation failures send a fixed exception tagged with tool and client; raw
 errors, arguments, results, tokens and inherited request context are excluded.
 Wire-schema denials are included. Authentication failures are handled before
 this boundary and do not represent an executed tool call.
+<!-- MAR-168 trigger test, do not merge -->
