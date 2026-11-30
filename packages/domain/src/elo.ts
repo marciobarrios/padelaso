@@ -3,7 +3,7 @@
 // group's full eligible history gives the current rating and every rating
 // change. Persisting and invalidating them on match edits is MAR-237.
 
-import { getSetWins } from "./matches";
+import { getSetWins, validateMatchTeams } from "./matches";
 import type { GroupId, Match, MatchId, PlayerId } from "./types";
 
 export const ELO_INITIAL_RATING = 1500;
@@ -89,8 +89,7 @@ export function roundRating(value: number, decimals = 1): number {
  */
 export function eloOutcome(match: Pick<EloMatch, "team1" | "team2" | "sets" | "finished">): EloOutcome | null {
   if (match.finished === false) return null;
-  if (match.team1.length !== 2 || match.team2.length !== 2) return null;
-  if (new Set([...match.team1, ...match.team2]).size !== 4) return null;
+  if (validateMatchTeams(match.team1, match.team2)) return null;
   if (!match.sets.some((set) => set.team1Score + set.team2Score > 0)) return null;
   const { team1Wins, team2Wins } = getSetWins(match.sets);
   if (team1Wins === team2Wins) return "draw";
@@ -98,10 +97,19 @@ export function eloOutcome(match: Pick<EloMatch, "team1" | "team2" | "sets" | "f
 }
 
 const time = (value: string | Date) => (value instanceof Date ? value.getTime() : Date.parse(value));
+const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Played date, then recording time, then id: deterministic for same-day matches. */
-function compareChronologically(a: EloMatch, b: EloMatch): number {
-  return time(a.date) - time(b.date) || time(a.createdAt) - time(b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+function chronological(matches: Iterable<EloMatch>) {
+  return [...matches]
+    .map((match) => ({ match, playedAt: time(match.date), recordedAt: time(match.createdAt) }))
+    .sort((a, b) => a.playedAt - b.playedAt || a.recordedAt - b.recordedAt || compareIds(a.match.id, b.match.id));
+}
+
+interface PlayerState {
+  rating: number;
+  matches: number;
+  lastMatchId: MatchId;
 }
 
 /**
@@ -115,19 +123,17 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
     if (match.groupId === groupId && !unique.has(match.id)) unique.set(match.id, match);
   }
 
-  const ratings = new Map<PlayerId, number>();
-  const played = new Map<PlayerId, number>();
-  const last = new Map<PlayerId, MatchId>();
+  const players = new Map<PlayerId, PlayerState>();
   const events: RatingEvent[] = [];
-  const rating = (id: PlayerId) => ratings.get(id) ?? ELO_INITIAL_RATING;
+  const rating = (id: PlayerId) => players.get(id)?.rating ?? ELO_INITIAL_RATING;
+  const mean = (team: PlayerId[]) => (rating(team[0]) + rating(team[1])) / 2;
   let sequence = 0;
 
-  for (const match of [...unique.values()].sort(compareChronologically)) {
+  for (const { match, playedAt: playedTime } of chronological(unique.values())) {
     const outcome = eloOutcome(match);
     if (!outcome) continue;
-    const mean = (team: PlayerId[]) => (rating(team[0]) + rating(team[1])) / 2;
     const teams = { 1: mean(match.team1), 2: mean(match.team2) } as const;
-    const playedAt = new Date(time(match.date)).toISOString();
+    const playedAt = new Date(playedTime).toISOString();
 
     // Expectations come from pre-match ratings; apply deltas only afterwards.
     const changes = ([1, 2] as const).flatMap((team) => {
@@ -137,7 +143,7 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
       const result: EloResult = outcome === "draw" ? "draw" : outcome === `team${team}` ? "win" : "loss";
       const actual = result === "win" ? 1 : result === "draw" ? 0.5 : 0;
       return (team === 1 ? match.team1 : match.team2).map((playerId) => {
-        const prior = played.get(playerId) ?? 0;
+        const prior = players.get(playerId)?.matches ?? 0;
         const provisional = prior < ELO_CALIBRATION_MATCHES;
         const k = provisional ? ELO_CALIBRATION_K : ELO_K;
         const before = rating(playerId);
@@ -165,25 +171,20 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
     });
 
     for (const { playerId, after, event } of changes) {
-      ratings.set(playerId, after);
-      played.set(playerId, event.matchNumber);
-      last.set(playerId, match.id);
+      players.set(playerId, { rating: after, matches: event.matchNumber, lastMatchId: match.id });
       events.push(event);
     }
     sequence++;
   }
 
-  const table: PlayerRating[] = [...ratings].map(([playerId, value]) => {
-    const matchesPlayed = played.get(playerId)!;
-    return {
-      playerId,
-      rating: roundRating(value),
-      matches: matchesPlayed,
-      provisional: matchesPlayed < ELO_CALIBRATION_MATCHES,
-      lastMatchId: last.get(playerId)!,
-    };
-  });
-  table.sort((a, b) => b.rating - a.rating || (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
+  const table: PlayerRating[] = [...players].map(([playerId, state]) => ({
+    playerId,
+    rating: roundRating(state.rating),
+    matches: state.matches,
+    provisional: state.matches < ELO_CALIBRATION_MATCHES,
+    lastMatchId: state.lastMatchId,
+  }));
+  table.sort((a, b) => b.rating - a.rating || compareIds(a.playerId, b.playerId));
   return { groupId, ratings: table, events };
 }
 

@@ -8,7 +8,7 @@ const row = (i: number) => ({ id: `m${i}`, date: '2026-11-01T00:00:00Z', created
   group_id: GROUP, team1: [PLAYER], team2: ['p2'], sets: [{ team1Score: 6, team2Score: 4 }] });
 
 /** A PostgREST stub that caps every response at `maxRows`, like the API's max_rows setting. */
-function capped(total: number, maxRows: number) {
+function capped(total: number, maxRows: number, makeRow: (i: number) => object = row) {
   const requests: URL[] = [];
   const client = createClient('https://example.supabase.co', 'anon', {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -18,7 +18,7 @@ function capped(total: number, maxRows: number) {
       const from = Number(url.searchParams.get('offset') ?? 0);
       const limit = Number(url.searchParams.get('limit') ?? total);
       const end = Math.min(from + limit - 1, from + maxRows - 1, total - 1);
-      const rows = Array.from({ length: Math.max(0, end - from + 1) }, (_, i) => row(from + i));
+      const rows = Array.from({ length: Math.max(0, end - from + 1) }, (_, i) => makeRow(from + i));
       return Response.json(rows, { headers: { 'Content-Range': `${from}-${end}/${total}` } });
     } },
   });
@@ -62,22 +62,7 @@ describe('getGroupElo', () => {
     sets: [{ team1Score: i % 3 ? 6 : 2, team2Score: 4 }],
   });
 
-  function stub(total: number, maxRows: number) {
-    const requests: URL[] = [];
-    const client = createClient('https://example.supabase.co', 'anon', {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: async (input) => {
-        const url = new URL(String(input));
-        requests.push(url);
-        const from = Number(url.searchParams.get('offset') ?? 0);
-        const limit = Number(url.searchParams.get('limit') ?? total);
-        const end = Math.min(from + limit - 1, from + maxRows - 1, total - 1);
-        const rows = Array.from({ length: Math.max(0, end - from + 1) }, (_, i) => eloRow(from + i));
-        return Response.json(rows, { headers: { 'Content-Range': `${from}-${end}/${total}` } });
-      } },
-    });
-    return { client, requests };
-  }
+  const stub = (total: number, maxRows: number) => capped(total, maxRows, eloRow);
 
   it('replays the full history across capped pages, oldest first, scoped to the group', async () => {
     const { client, requests } = stub(1500, 1000);
