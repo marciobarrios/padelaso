@@ -64,3 +64,28 @@ export type NativeSnapshot = z.infer<typeof snapshotSchema>;
 export type NativeCommand = z.infer<typeof commandSchema>;
 export type NativeAcknowledgement = z.infer<typeof acknowledgementSchema>;
 export type NativeError = z.infer<typeof errorSchema>;
+
+// ---------- Group seasons (MAR-233): public.get_group_seasons ----------
+
+const instant = z.iso.datetime({ offset: true });
+export const groupSeasonSchema = z.object({
+  id: z.uuid(),
+  year: z.number().int().min(2000).max(9999),
+  quarter: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+  timezone: z.string().min(1),
+  startsAt: instant,
+  endsAt: instant,
+  closesAt: instant,
+  ruleVersion: z.number().int().min(1),
+  status: z.enum(['active', 'closing', 'closed']),
+  backfilledAt: instant.nullable(),
+  closedAt: instant.nullable(),
+});
+export const groupSeasonsSchema = z.object({
+  groupId: z.uuid(),
+  timezone: z.string().min(1),
+  seasonsEnabled: z.boolean(),
+  seasons: z.array(groupSeasonSchema),
+});

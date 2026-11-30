@@ -19,6 +19,7 @@ const matchRow = z.object({
   id: z.string().min(1), date: z.string().min(1), court_number: z.number().int().nullable().optional(),
   team1: z.array(z.string()), team2: z.array(z.string()), sets: scoreSchema,
   group_id: z.string().min(1), created_by: z.string().nullish(), created_at: z.string().min(1),
+  finished_at: z.string().nullish(),
 });
 
 export function mapMatch(input: unknown): Match {
@@ -33,6 +34,8 @@ export function mapMatch(input: unknown): Match {
     groupId: row.group_id as string,
     createdBy: row.created_by ?? undefined,
     createdAt: row.created_at as string,
+    // Undefined when the select left the column out.
+    finishedAt: row.finished_at,
   };
 }
 
@@ -55,6 +58,8 @@ export function mapGroup(row: Record<string, unknown>): Group {
     inviteCode: row.invite_code as string,
     createdBy: row.created_by as string,
     createdAt: row.created_at as string,
+    timezone: row.timezone as string | undefined,
+    seasonsEnabled: row.seasons_enabled as boolean | undefined,
   };
 }
 

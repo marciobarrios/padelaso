@@ -12,11 +12,11 @@ import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar"
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Pencil, Plus, Trash2, Radio } from "lucide-react";
+import { Pencil, Plus, Trash2, Radio, Flag } from "lucide-react";
 import { EventFeed } from "@/components/events/event-feed";
 import { useMatch, useMatchEvents, useMatchVotes, usePlayers, invalidate, keys } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
-import { addMatchEvent, removeMatchEvent, deleteMatch } from "@/lib/supabase-mutations";
+import { addMatchEvent, removeMatchEvent, deleteMatch, finishMatch } from "@/lib/supabase-mutations";
 import { revalidateGroupData } from "@/lib/server-actions";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getBrowserClient } from "@/lib/supabase";
@@ -58,6 +58,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteMounted, setDeleteMounted] = useState(false);
   const [addingEvents, setAddingEvents] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [pickerEventType, setPickerEventType] = useState<MatchEventType | null>(null);
 
   useEffect(() => {
@@ -132,6 +133,17 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
     if (activeGroup?.id) invalidate(keys.allMatchEvents(activeGroup.id));
   }
 
+  async function handleFinish() {
+    setFinishing(true);
+    try {
+      await finishMatch(matchId);
+      invalidate(keys.match(matchId));
+      if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
+    } finally {
+      setFinishing(false);
+    }
+  }
+
   async function handleDelete() {
     await deleteMatch(matchId);
     invalidate(keys.match(matchId));
@@ -193,6 +205,24 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         }
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
+        {/* Live scoring still open: it only counts for the season once finished. */}
+        {match.finishedAt === null && (
+          <Card>
+            <CardContent className="p-4 space-y-3">
+              <p className="text-sm">
+                <span className="font-medium">🔴 Partido en juego.</span>{" "}
+                <span className="text-muted-foreground">
+                  Cuenta para la temporada cuando lo finalices.
+                </span>
+              </p>
+              <Button onClick={handleFinish} disabled={finishing} className="min-h-11 w-full">
+                <Flag className="size-4 mr-1.5" />
+                Finalizar partido
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Score */}
         <Card>
           <CardContent className="p-6">

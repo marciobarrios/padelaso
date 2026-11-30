@@ -1,5 +1,7 @@
-import { incrementMatchScore as incrementScore } from "@padelaso/data/queries";
+import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore } from "@padelaso/data/queries";
+import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
+import { mapGroup } from "./mappers";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 
 function supabase() {
@@ -30,18 +32,12 @@ export async function createGroup(
     group_name: name,
     group_emoji: emoji,
     group_invite_code: inviteCode,
+    // Seasons follow the creator's calendar.
+    group_timezone: deviceTimeZone(),
   });
   if (error) throw error;
 
-  const g = data as Record<string, unknown>;
-  return {
-    id: g.id as string,
-    name: g.name as string,
-    emoji: g.emoji as string,
-    inviteCode: g.invite_code as string,
-    createdBy: g.created_by as string,
-    createdAt: g.created_at as string,
-  };
+  return mapGroup(data as Record<string, unknown>);
 }
 
 export async function joinGroupByCode(code: string): Promise<Group> {
@@ -49,15 +45,7 @@ export async function joinGroupByCode(code: string): Promise<Group> {
     code: code.toUpperCase().trim(),
   });
   if (error) throw error;
-  const g = data as Record<string, unknown>;
-  return {
-    id: g.id as string,
-    name: g.name as string,
-    emoji: g.emoji as string,
-    inviteCode: g.invite_code as string,
-    createdBy: g.created_by as string,
-    createdAt: g.created_at as string,
-  };
+  return mapGroup(data as Record<string, unknown>);
 }
 
 export async function deleteGroup(groupId: GroupId) {
@@ -154,7 +142,8 @@ export async function createMatch(
   sets: MatchSet[],
   userId: string,
   events: { playerId: PlayerId; type: MatchEventType }[] = [],
-  groupId?: GroupId
+  groupId?: GroupId,
+  { live = false }: { live?: boolean } = {}
 ) {
   const { data: match, error: matchError } = await supabase()
     .from("matches")
@@ -164,6 +153,9 @@ export async function createMatch(
       sets,
       created_by: userId,
       ...(groupId ? { group_id: groupId } : {}),
+      // Recordings are finished by the column default; live scoring is not
+      // until someone finishes it.
+      ...(live ? { finished_at: null } : {}),
     })
     .select("id")
     .single();
@@ -195,6 +187,11 @@ export async function updateMatch(
     .update(data)
     .eq("id", matchId);
   if (error) throw error;
+}
+
+/** Ends live scoring so the match counts for the season, and unpoints the caller's Shortcut token. Safe to repeat. */
+export async function finishMatch(matchId: MatchId) {
+  return finishMatchQuery(supabase(), matchId);
 }
 
 // Atomic increment that row-locks the match in Postgres, so concurrent
@@ -353,21 +350,6 @@ export async function repointScoreToken(
     .from("score_tokens")
     .update({ current_match_id: matchId })
     .eq("created_by", userId)
-    .select(TOKEN_COLUMNS)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapScoreToken(data) : null;
-}
-
-export async function deactivateScoreToken(
-  userId: string,
-  matchId: MatchId
-): Promise<ScoreToken | null> {
-  const { data, error } = await supabase()
-    .from("score_tokens")
-    .update({ current_match_id: null })
-    .eq("created_by", userId)
-    .eq("current_match_id", matchId)
     .select(TOKEN_COLUMNS)
     .maybeSingle();
   if (error) throw error;

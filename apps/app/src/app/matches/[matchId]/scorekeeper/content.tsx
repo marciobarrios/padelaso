@@ -18,10 +18,10 @@ import {
   rotateScoreToken,
   revokeScoreToken,
   repointScoreToken,
-  deactivateScoreToken,
   fetchUserScoreToken,
   incrementMatchScore,
   addMatchEvent,
+  finishMatch,
 } from "@/lib/supabase-mutations";
 import { buildPlayerMap, dateFormatter } from "@/lib/utils";
 import { getBrowserClient } from "@/lib/supabase";
@@ -151,8 +151,11 @@ function SetupView({ matchId }: { matchId: string }) {
     if (!userId) return;
     setBusy(true);
     try {
-      const t = await deactivateScoreToken(userId, matchId);
-      setToken(t ?? (await fetchUserScoreToken(userId)));
+      // Also stops this user's token from pointing at the match.
+      await finishMatch(matchId);
+      invalidate(keys.match(matchId));
+      if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
+      setToken((t) => (t?.currentMatchId === matchId ? { ...t, currentMatchId: null } : t));
     } finally {
       setBusy(false);
     }

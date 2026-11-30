@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { computeGroupElo, type GroupElo } from '@padelaso/domain/elo';
 import { mapMatch } from './mappers';
-import { scoreSchema } from './contracts';
+import { groupSeasonsSchema, scoreSchema } from './contracts';
+import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 
 /** The caller supplies an authenticated client; RLS remains authoritative. */
 export async function listMatches(client: SupabaseClient, groupId: string) {
@@ -375,4 +376,36 @@ export async function updateMatch(client: SupabaseClient,
   const { data, error } = await client.rpc('update_match', { p_request: request });
   if (error) throw error;
   return updateMatchResultSchema.parse(data);
+}
+
+// ---------- Group seasons (MAR-233) ----------
+
+/**
+ * The group's seasons, oldest first, brought up to date first (rollover is
+ * idempotent, so this is safe to retry). Members only. Seasons are returned
+ * even when the group has them disabled: check seasonsEnabled and hide them.
+ */
+export async function getGroupSeasons(client: SupabaseClient, groupId: string): Promise<GroupSeasons> {
+  const { data, error } = await client.rpc('get_group_seasons', { p_group_id: uuid.parse(groupId) });
+  if (error) throw error;
+  return groupSeasonsSchema.parse(data);
+}
+
+/** Admins only (RLS). Disabling hides seasons and pauses awards; nothing is deleted. */
+export async function setGroupSeasonsEnabled(client: SupabaseClient, groupId: string, enabled: boolean) {
+  const { data, error } = await client.from('groups').update({ seasons_enabled: enabled })
+    .eq('id', uuid.parse(groupId)).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Only group admins can change seasons');
+}
+
+/**
+ * Ends live scoring so the match counts for seasons, and stops the caller's
+ * Shortcut token pointing at it. Safe to retry: a finished match keeps its
+ * first finish time, which is returned.
+ */
+export async function finishMatch(client: SupabaseClient, matchId: string): Promise<string> {
+  const { data, error } = await client.rpc('finish_match', { p_match_id: uuid.parse(matchId) });
+  if (error) throw error;
+  return z.string().min(1).parse(data);
 }

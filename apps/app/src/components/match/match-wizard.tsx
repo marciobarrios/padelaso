@@ -135,7 +135,8 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       [{ team1Score: 0, team2Score: 0 }],
       user.id,
       pendingEvents,
-      groupId
+      groupId,
+      { live: true }
     );
     // If the user already has a Shortcut token, repoint it at this fresh
     // live match so Siri/Watch flows automatically target it. No-op when

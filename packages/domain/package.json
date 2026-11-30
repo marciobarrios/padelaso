@@ -9,6 +9,7 @@
     "./matches": "./src/matches.ts",
     "./stats": "./src/stats.ts",
     "./player-card": "./src/player-card.ts",
+    "./season-lifecycle": "./src/season-lifecycle.ts",
     "./seasons": "./src/seasons.ts",
     "./elo": "./src/elo.ts"
   },
