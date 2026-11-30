@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getGroupElo, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers } from '../src/queries';
+import { getGroupElo, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const PLAYER = '44444444-4444-4444-8444-444444444444';
@@ -24,6 +24,17 @@ function capped(total: number, maxRows: number, makeRow: (i: number) => object =
   });
   return { client, requests };
 }
+
+describe('web match list', () => {
+  it('reads every match of a group when it has more than one page', async () => {
+    const { client, requests } = capped(1001, 1000);
+    const matches = await listMatches(client, GROUP);
+    expect(matches.map((m) => m.id)).toEqual(Array.from({ length: 1001 }, (_, i) => `m${i}`));
+    expect(requests).toHaveLength(2);
+    // Newest recorded first, as the home and matches pages show it; id keeps pages stable.
+    expect(requests.every((url) => url.searchParams.get('order') === 'created_at.desc,id.desc')).toBe(true);
+  });
+});
 
 describe('MCP read queries', () => {
   it('reads every match even when the API caps rows per response', async () => {
