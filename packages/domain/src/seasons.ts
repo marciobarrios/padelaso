@@ -1,0 +1,302 @@
+// Quarterly season points and standings (MAR-234). The rules were approved
+// on 30 November 2026 and are recorded in plans/seasons-elo-awards.md:
+//
+// - Only eligible matches count (getEligibleMatchResult): finished (legacy
+//   rows count as finished), two teams of two distinct players, a scored set.
+//   More sets won wins; equal sets won is a draw. One match, one result.
+// - Every player in the match scores 3 for a win, 2 for a draw, 1 for a loss.
+//   Uncapped; events and MVP votes never add points.
+// - Season = calendar quarter in the group's timezone; each starts at zero.
+// - Rank by points, then wins, then total game difference. A remaining exact
+//   tie shares the rank (1, 1, 3): tied leaders are co-champions.
+//
+// Pure and deterministic so web, native and MCP produce identical tables from
+// the same matches.
+import { getEligibleMatchResult, type ResultMatch } from "./matches";
+import type { MatchId, MatchSet, PlayerId } from "./types";
+
+/** Season points for each player in a match. */
+export const SEASON_POINTS = { win: 3, draw: 2, loss: 1 } as const;
+
+/**
+ * Matches in a quarter a player needs to be champion or on the podium. Players
+ * below it still appear in the table, ranked normally.
+ */
+export const SEASON_MIN_MATCHES = 6;
+
+/** What the engine reads from a match. A full `Match` fits. */
+export interface SeasonMatch extends ResultMatch {
+  id: MatchId;
+  /** When the match was played. */
+  date: string | Date;
+  /** Recording time; breaks ties between matches with the same date. */
+  createdAt?: string | Date;
+}
+
+export type SeasonOutcome = keyof typeof SEASON_POINTS;
+
+const toMs = (value: string | Date) => (value instanceof Date ? value.getTime() : Date.parse(value));
+
+const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** The calendar day (YYYY-MM-DD) of an instant in the group's timezone. */
+export function getLocalDate(date: string | Date, timeZone: string): string {
+  let formatter = dateFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    dateFormatters.set(timeZone, formatter);
+  }
+  // Assemble from parts: some runtimes (Hermes on native) do not format en-CA as YYYY-MM-DD.
+  const parts = formatter.formatToParts(toMs(date));
+  const part = (type: "year" | "month" | "day") => parts.find((p) => p.type === type)!.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+/** The calendar quarter, in the group's timezone, a match belongs to, e.g. "2026-Q4". */
+export function getSeasonKey(date: string | Date, timeZone: string): string {
+  const [year, month] = getLocalDate(date, timeZone).split("-").map(Number);
+  return `${year}-Q${Math.floor((month - 1) / 3) + 1}`;
+}
+
+/** First and last local calendar day (YYYY-MM-DD) of a season such as "2026-Q4". */
+export function getSeasonDates(season: string): { start: string; end: string } {
+  const match = /^(\d{4})-Q([1-4])$/.exec(season);
+  if (!match) throw new Error(`Invalid season: ${season}`);
+  const year = Number(match[1]);
+  const firstMonth = (Number(match[2]) - 1) * 3;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  // Day 0 of the following month is the last day of the quarter's last month.
+  const lastDay = new Date(Date.UTC(year, firstMonth + 3, 0)).getUTCDate();
+  return {
+    start: `${year}-${pad(firstMonth + 1)}-01`,
+    end: `${year}-${pad(firstMonth + 3)}-${pad(lastDay)}`,
+  };
+}
+
+/** Date, then recording time, then id. Parses each date once. */
+function sortChronologically(matches: readonly SeasonMatch[]): SeasonMatch[] {
+  return matches
+    .map((match) => ({ match, date: toMs(match.date), created: toMs(match.createdAt ?? match.date) }))
+    .sort((a, b) => a.date - b.date || a.created - b.created || compareIds(a.match.id, b.match.id))
+    .map(({ match }) => match);
+}
+
+export interface SeasonStanding {
+  playerId: PlayerId;
+  /** 1-based; an exact tie on points, wins and game difference shares the rank. */
+  rank: number;
+  matches: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  points: number;
+  /** Wins / matches, 0 to 1. */
+  winRate: number;
+  gamesFor: number;
+  gamesAgainst: number;
+  /** Total game difference; the third tie-break. */
+  gameDifference: number;
+  /** Game difference per match, for display only; never used to rank. */
+  gameDifferencePerMatch: number;
+  /** Points behind the nearest player ranked above; 0 when level on points; null for the leaders. */
+  pointsToNextPosition: number | null;
+  /** At least SEASON_MIN_MATCHES matches this season. */
+  meetsMinimum: boolean;
+}
+
+export interface SeasonMatchPlayer {
+  playerId: PlayerId;
+  outcome: SeasonOutcome;
+  /** Points this match added. */
+  points: number;
+  /** Season points after this match. */
+  totalPoints: number;
+  /** Rank before the match; null for the player's first match of the season. */
+  rankBefore: number | null;
+  rankAfter: number;
+  /** rankBefore - rankAfter: positive moved up, negative moved down; null for a first match. */
+  rankDelta: number | null;
+}
+
+export interface SeasonMatchPoints {
+  matchId: MatchId;
+  /** Team 1 first, in the match's player order. */
+  players: SeasonMatchPlayer[];
+}
+
+export interface SeasonTable {
+  /** e.g. "2026-Q4". */
+  season: string;
+  standings: SeasonStanding[];
+  /** Rank 1 players: more than one means co-champions. */
+  leaders: PlayerId[];
+  /** Every eligible match of the season, chronologically. */
+  matches: SeasonMatchPoints[];
+  metrics: {
+    /** Eligible matches counted. */
+    matches: number;
+    /** Matches dated in the season that scored nothing (unfinished, void or invalid). */
+    excludedMatches: number;
+    draws: number;
+    players: number;
+    /** Points awarded to all players. */
+    points: number;
+  };
+}
+
+type Tally = Pick<
+  SeasonStanding,
+  "playerId" | "matches" | "wins" | "draws" | "losses" | "points" | "gamesFor" | "gamesAgainst"
+>;
+
+const newTally = (playerId: PlayerId): Tally => ({
+  playerId,
+  matches: 0,
+  wins: 0,
+  draws: 0,
+  losses: 0,
+  points: 0,
+  gamesFor: 0,
+  gamesAgainst: 0,
+});
+
+const gameDifference = (tally: Tally) => tally.gamesFor - tally.gamesAgainst;
+
+const compareTallies = (a: Tally, b: Tally) =>
+  b.points - a.points || b.wins - a.wins || gameDifference(b) - gameDifference(a);
+
+/** Sorted tallies with shared ranks; player id orders exact ties for a stable output. */
+function rankTallies(tallies: Iterable<Tally>): { tally: Tally; rank: number }[] {
+  let previous: { tally: Tally; rank: number } | undefined;
+  return [...tallies]
+    .sort((a, b) => compareTallies(a, b) || compareIds(a.playerId, b.playerId))
+    .map((tally, index) => {
+      const rank = previous && compareTallies(previous.tally, tally) === 0 ? previous.rank : index + 1;
+      previous = { tally, rank };
+      return previous;
+    });
+}
+
+const rankMap = (tallies: Iterable<Tally>) =>
+  new Map(rankTallies(tallies).map(({ tally, rank }) => [tally.playerId, rank]));
+
+const sumGames = (sets: readonly MatchSet[], team: "team1Score" | "team2Score") =>
+  sets.reduce((sum, set) => sum + set[team], 0);
+
+/** Standings for one season from its matches, already in chronological order. */
+function buildTable(season: string, sortedMatches: readonly SeasonMatch[]): SeasonTable {
+  const tallies = new Map<PlayerId, Tally>();
+  const matchPoints: SeasonMatchPoints[] = [];
+  let ranks = new Map<PlayerId, number>();
+  let excludedMatches = 0;
+  let draws = 0;
+
+  for (const match of sortedMatches) {
+    const result = getEligibleMatchResult(match);
+    if (!result) {
+      excludedMatches++;
+      continue;
+    }
+    if (result === "draw") draws++;
+    const games = { team1: sumGames(match.sets, "team1Score"), team2: sumGames(match.sets, "team2Score") };
+    const entries = [
+      ...match.team1.map((playerId) => ({ playerId, team: "team1" as const, other: "team2" as const })),
+      ...match.team2.map((playerId) => ({ playerId, team: "team2" as const, other: "team1" as const })),
+    ];
+    const outcomes = entries.map(({ playerId, team, other }) => {
+      const outcome: SeasonOutcome = result === "draw" ? "draw" : result === team ? "win" : "loss";
+      let tally = tallies.get(playerId);
+      if (!tally) tallies.set(playerId, (tally = newTally(playerId)));
+      tally.matches++;
+      if (outcome === "win") tally.wins++;
+      else if (outcome === "draw") tally.draws++;
+      else tally.losses++;
+      tally.points += SEASON_POINTS[outcome];
+      tally.gamesFor += games[team];
+      tally.gamesAgainst += games[other];
+      return { tally, outcome };
+    });
+    const ranksBefore = ranks;
+    ranks = rankMap(tallies.values());
+    matchPoints.push({
+      matchId: match.id,
+      players: outcomes.map(({ tally, outcome }) => {
+        const rankBefore = ranksBefore.get(tally.playerId) ?? null;
+        const rankAfter = ranks.get(tally.playerId)!;
+        return {
+          playerId: tally.playerId,
+          outcome,
+          points: SEASON_POINTS[outcome],
+          totalPoints: tally.points,
+          rankBefore,
+          rankAfter,
+          rankDelta: rankBefore === null ? null : rankBefore - rankAfter,
+        };
+      }),
+    });
+  }
+
+  const ranked = rankTallies(tallies.values());
+  const standings = ranked.map(({ tally, rank }): SeasonStanding => {
+    // A rank is its tie group's first index + 1, so the entry just before the
+    // group is the nearest one ranked above.
+    const above = ranked[rank - 2];
+    return {
+      ...tally,
+      rank,
+      winRate: tally.wins / tally.matches,
+      gameDifference: gameDifference(tally),
+      gameDifferencePerMatch: gameDifference(tally) / tally.matches,
+      pointsToNextPosition: above ? above.tally.points - tally.points : null,
+      meetsMinimum: tally.matches >= SEASON_MIN_MATCHES,
+    };
+  });
+
+  return {
+    season,
+    standings,
+    leaders: standings.filter((standing) => standing.rank === 1).map((standing) => standing.playerId),
+    matches: matchPoints,
+    metrics: {
+      matches: matchPoints.length,
+      excludedMatches,
+      draws,
+      players: standings.length,
+      points: standings.reduce((sum, standing) => sum + standing.points, 0),
+    },
+  };
+}
+
+export interface SeasonOptions {
+  /** The group's IANA timezone; quarters follow its calendar. */
+  timeZone: string;
+}
+
+/**
+ * Every season with at least one eligible match, oldest first. Each starts at
+ * zero. Pass the group's full match history: the engine never pages.
+ */
+export function computeSeasons(matches: readonly SeasonMatch[], options: SeasonOptions): SeasonTable[] {
+  const bySeason = new Map<string, SeasonMatch[]>();
+  for (const match of sortChronologically(matches)) {
+    const key = getSeasonKey(match.date, options.timeZone);
+    const list = bySeason.get(key);
+    if (list) list.push(match);
+    else bySeason.set(key, [match]);
+  }
+  return [...bySeason]
+    .sort(([a], [b]) => compareIds(a, b))
+    .map(([season, seasonMatches]) => buildTable(season, seasonMatches))
+    .filter((table) => table.metrics.matches > 0);
+}
+
+/** Standings for one season (e.g. "2026-Q4"); matches from other quarters are ignored. */
+export function computeSeasonStandings(
+  matches: readonly SeasonMatch[],
+  options: SeasonOptions & { season: string },
+): SeasonTable {
+  const seasonMatches = matches.filter((match) => getSeasonKey(match.date, options.timeZone) === options.season);
+  return buildTable(options.season, sortChronologically(seasonMatches));
+}
