@@ -89,4 +89,3 @@ export const groupSeasonsSchema = z.object({
   seasonsEnabled: z.boolean(),
   seasons: z.array(groupSeasonSchema),
 });
-export type GroupSeasonsPayload = z.infer<typeof groupSeasonsSchema>;

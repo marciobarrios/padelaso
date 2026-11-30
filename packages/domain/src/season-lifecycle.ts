@@ -3,6 +3,7 @@
 // helpers mirror its rules so web and native clients agree with it.
 // Rules: plans/seasons-elo-awards.md. Boundaries: plans/season-lifecycle.md.
 
+import { validateMatchTeams } from "./matches";
 import type { GroupId, Match } from "./types";
 
 /** Existing groups, and any new group whose device zone is unusable. */
@@ -73,12 +74,9 @@ export function isMatchFinished(match: Pick<Match, "finishedAt">): boolean {
  * players, at least one set with games. Mirrors private.match_is_season_eligible.
  */
 export function isSeasonEligible(match: Pick<Match, "finishedAt" | "team1" | "team2" | "sets">): boolean {
-  const players = [...match.team1, ...match.team2];
   return (
     isMatchFinished(match) &&
-    match.team1.length === 2 &&
-    match.team2.length === 2 &&
-    new Set(players).size === 4 &&
+    validateMatchTeams(match.team1, match.team2) === null &&
     match.sets.some((set) => set.team1Score + set.team2Score > 0)
   );
 }

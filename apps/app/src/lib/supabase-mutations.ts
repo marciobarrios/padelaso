@@ -1,6 +1,7 @@
 import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
+import { mapGroup } from "./mappers";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 
 function supabase() {
@@ -36,17 +37,7 @@ export async function createGroup(
   });
   if (error) throw error;
 
-  const g = data as Record<string, unknown>;
-  return {
-    id: g.id as string,
-    name: g.name as string,
-    emoji: g.emoji as string,
-    inviteCode: g.invite_code as string,
-    createdBy: g.created_by as string,
-    createdAt: g.created_at as string,
-    timezone: g.timezone as string,
-    seasonsEnabled: g.seasons_enabled as boolean,
-  };
+  return mapGroup(data as Record<string, unknown>);
 }
 
 export async function joinGroupByCode(code: string): Promise<Group> {
@@ -54,15 +45,7 @@ export async function joinGroupByCode(code: string): Promise<Group> {
     code: code.toUpperCase().trim(),
   });
   if (error) throw error;
-  const g = data as Record<string, unknown>;
-  return {
-    id: g.id as string,
-    name: g.name as string,
-    emoji: g.emoji as string,
-    inviteCode: g.invite_code as string,
-    createdBy: g.created_by as string,
-    createdAt: g.created_at as string,
-  };
+  return mapGroup(data as Record<string, unknown>);
 }
 
 export async function deleteGroup(groupId: GroupId) {

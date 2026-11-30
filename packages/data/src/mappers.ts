@@ -58,8 +58,8 @@ export function mapGroup(row: Record<string, unknown>): Group {
     inviteCode: row.invite_code as string,
     createdBy: row.created_by as string,
     createdAt: row.created_at as string,
-    timezone: (row.timezone as string | undefined) ?? undefined,
-    seasonsEnabled: (row.seasons_enabled as boolean | undefined) ?? undefined,
+    timezone: row.timezone as string | undefined,
+    seasonsEnabled: row.seasons_enabled as boolean | undefined,
   };
 }
 

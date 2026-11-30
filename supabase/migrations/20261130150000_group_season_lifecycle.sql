@@ -307,6 +307,12 @@ begin
       select min(private.season_quarter_start(m.date, v_timezone))
       from public.matches as m
       where m.group_id = p_group_id
+        -- Matches inside known seasons cannot move the start earlier; a day
+        -- of margin covers a timezone change shifting the boundary.
+        and m.date < coalesce(
+          (select min(s.starts_at) from public.group_seasons as s where s.group_id = p_group_id) + interval '1 day',
+          'infinity'
+        )
         and private.match_is_season_eligible(m.finished_at, m.team1, m.team2, m.sets)
     ),
     (select min(s.starts_on) from public.group_seasons as s where s.group_id = p_group_id)
