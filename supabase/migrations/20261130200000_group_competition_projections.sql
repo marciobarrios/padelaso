@@ -372,6 +372,7 @@ create table if not exists public.group_projections (
   eligible_matches integer not null,
   rating_events integer not null,
   standings integer not null,
+  -- When a refresh last changed this row; an identical replay keeps it.
   refreshed_at timestamptz not null
 );
 
@@ -386,9 +387,13 @@ comment on table public.group_projections is
 alter table public.group_rating_events enable row level security;
 alter table public.group_season_standings enable row level security;
 alter table public.group_projections enable row level security;
-revoke all on table public.group_rating_events from public, anon, authenticated;
-revoke all on table public.group_season_standings from public, anon, authenticated;
-revoke all on table public.group_projections from public, anon, authenticated;
+-- service_role too: writes go through refresh_group_projections and its lock.
+revoke all on table public.group_rating_events from public, anon, authenticated, service_role;
+revoke all on table public.group_season_standings from public, anon, authenticated, service_role;
+revoke all on table public.group_projections from public, anon, authenticated, service_role;
+grant select on table public.group_rating_events to service_role;
+grant select on table public.group_season_standings to service_role;
+grant select on table public.group_projections to service_role;
 grant select on table public.group_rating_events to authenticated;
 grant select on table public.group_season_standings to authenticated;
 grant select on table public.group_projections to authenticated;
@@ -478,7 +483,13 @@ begin
       eligible_matches = excluded.eligible_matches,
       rating_events = excluded.rating_events,
       standings = excluded.standings,
-      refreshed_at = excluded.refreshed_at;
+      refreshed_at = excluded.refreshed_at
+  -- A replay that changes nothing leaves the row (and refreshed_at) as it was.
+  where (p.projection_version, p.timezone, p.eligible_matches, p.rating_events, p.standings)
+    is distinct from (
+      excluded.projection_version, excluded.timezone, excluded.eligible_matches,
+      excluded.rating_events, excluded.standings
+    );
 
   return pg_catalog.jsonb_build_object(
     'groupId', p_group_id,

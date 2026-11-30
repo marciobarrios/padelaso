@@ -212,24 +212,24 @@ describe("persisted competition projections on the real stack", () => {
 
   it("converges on the same rows after retries and concurrent refreshes", async () => {
     await refresh(groupId);
-    const before = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]);
+    const snapshot = async () => ({
+      events: await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]),
+      standings: await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "player_id"]),
+      state: await readAll<object>(admin, "group_projections", groupId, ["group_id"]),
+    });
+    const before = await snapshot();
     await Promise.all([refresh(groupId), refresh(groupId), refresh(groupId)]);
-    const after = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]);
-    expect(after).toEqual(before);
+    expect(await snapshot()).toEqual(before);
     expect(await reconcile(groupId)).toMatchObject({ inSync: true });
   }, 120_000);
 
-  it("reports drift without writing, and a refresh repairs it", async () => {
-    const victim = must(await admin.from("group_season_standings").select("year,quarter,player_id")
-      .eq("group_id", groupId).limit(1).single()) as { year: number; quarter: number; player_id: string };
-    must(await admin.from("group_season_standings").delete()
-      .match({ group_id: groupId, year: victim.year, quarter: victim.quarter, player_id: victim.player_id }));
-    const drift = await reconcile(groupId);
-    expect(drift).toMatchObject({ inSync: false, standings: { missing: 1, unexpected: 0 } });
-    expect(await reconcile(groupId)).toEqual(drift);
-    await refresh(groupId);
+  it("only lets the service role write through refresh, never directly", async () => {
+    // Drift and its repair are covered in pgTAP, where the database owner can inject it.
+    for (const table of ["group_rating_events", "group_season_standings", "group_projections"]) {
+      expect((await admin.from(table).delete().eq("group_id", groupId)).error).not.toBeNull();
+    }
     expect(await reconcile(groupId)).toMatchObject({ inSync: true });
-  }, 120_000);
+  });
 
   it("lets members read their group's projections and nobody else", async () => {
     const own = must(await member.client.from("group_projections").select("eligible_matches").eq("group_id", groupId));

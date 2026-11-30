@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(33);
+SELECT plan(35);
 
 -- ------------------------------------------------------------
 -- Fixtures: a Madrid group with a hand-checkable history, a second group
@@ -181,7 +181,8 @@ SELECT
    WHERE s.group_id = '20000000-0000-0000-0000-000000002531') AS standings,
   (SELECT md5(string_agg(r::text, ',' ORDER BY r.sequence, r.player_id)) FROM public.group_rating_events AS r
    WHERE r.group_id = '20000000-0000-0000-0000-000000002532') AS other_events,
-  (SELECT refreshed_at FROM public.group_projections WHERE group_id = '20000000-0000-0000-0000-000000002532') AS other_refreshed;
+  (SELECT refreshed_at FROM public.group_projections WHERE group_id = '20000000-0000-0000-0000-000000002532') AS other_refreshed,
+  (SELECT refreshed_at FROM public.group_projections WHERE group_id = '20000000-0000-0000-0000-000000002531') AS refreshed_at;
 
 SELECT ok(
   (public.reconcile_group_projections('20000000-0000-0000-0000-000000002531') ->> 'inSync')::boolean,
@@ -212,6 +213,11 @@ SELECT is(
   (SELECT refreshed_at FROM public.group_projections WHERE group_id = '20000000-0000-0000-0000-000000002532'),
   (SELECT other_refreshed FROM projection_snapshot),
   'the other group''s projection state is untouched'
+);
+SELECT is(
+  (SELECT refreshed_at FROM public.group_projections WHERE group_id = '20000000-0000-0000-0000-000000002531'),
+  (SELECT refreshed_at FROM projection_snapshot),
+  'an identical replay leaves the projection state row as it was'
 );
 SELECT is(
   (SELECT md5(string_agg(m::text, ',' ORDER BY m.id)) FROM public.matches AS m
@@ -323,6 +329,11 @@ SELECT throws_ok(
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
+SELECT throws_ok(
+  $$DELETE FROM public.group_season_standings WHERE group_id = '20000000-0000-0000-0000-000000002531'$$,
+  '42501', NULL,
+  'the service role cannot write projections directly'
+);
 SELECT ok(
   (public.refresh_group_projections('20000000-0000-0000-0000-000000002531') ->> 'ratingEvents') = '20',
   'the service role can run a refresh'
