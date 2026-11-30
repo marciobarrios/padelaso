@@ -72,3 +72,4 @@ struct PadelasoWatchApp: App {
     }
   }
 }
+let brokenForCI: Int = "not a number"
