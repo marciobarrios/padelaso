@@ -5,12 +5,34 @@ import { mapMatch } from './mappers';
 import { groupSeasonsSchema, scoreSchema } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 
-/** The caller supplies an authenticated client; RLS remains authoritative. */
+/**
+ * Every match of a group, newest recorded first. The caller supplies an
+ * authenticated client; RLS remains authoritative.
+ */
 export async function listMatches(client: SupabaseClient, groupId: string) {
-  const { data, error } = await client.from('matches').select('*')
-    .eq('group_id', groupId).order('created_at', { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map(mapMatch);
+  return readAllMatches((from, to) => client.from('matches').select('*', { count: 'exact' })
+    .eq('group_id', groupId).order('created_at', { ascending: false })
+    .order('id', { ascending: false }).range(from, to));
+}
+
+type MatchPage = PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown; count: number | null }>;
+
+/**
+ * Pages a stably ordered match query until PostgREST's exact count is reached,
+ * so the API's max_rows cap can never silently truncate a group's matches.
+ */
+async function readAllMatches(page: (from: number, to: number) => MatchPage) {
+  const matches = [];
+  let total = Infinity;
+  while (matches.length < total) {
+    const offset = matches.length;
+    const { data, error, count } = await page(offset, offset + 999);
+    if (error) throw error;
+    total = count ?? 0;
+    if (!data?.length) break;
+    matches.push(...data.map(mapMatch));
+  }
+  return matches;
 }
 
 /** Legacy RPC: NOT idempotent. Never automatically retry after an unknown outcome. */
@@ -98,24 +120,10 @@ export async function listGroupMatchesPage(client: SupabaseClient, groupId: stri
   return { matches: rows.slice(0, limit).map(mapMatch), hasMore: rows.length > limit };
 }
 
-/**
- * Every match of a group (or of one player in it). Pages until the exact count is
- * reached, so the API's max_rows cap can never silently truncate stats.
- */
+/** Every match of a group (or of one player in it), newest played first. */
 export async function listAllGroupMatches(client: SupabaseClient, groupId: string,
   { playerId }: { playerId?: string } = {}) {
-  const matches = [];
-  let total = Infinity;
-  while (matches.length < total) {
-    const offset = matches.length;
-    const { data, error, count } = await groupMatches(client, groupId, playerId, 'exact')
-      .range(offset, offset + 999);
-    if (error) throw error;
-    total = count ?? 0;
-    if (!data?.length) break;
-    matches.push(...data.map(mapMatch));
-  }
-  return matches;
+  return readAllMatches((from, to) => groupMatches(client, groupId, playerId, 'exact').range(from, to));
 }
 
 /**
