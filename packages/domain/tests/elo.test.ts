@@ -6,7 +6,6 @@ import {
   ELO_INITIAL_RATING,
   ELO_K,
   computeGroupElo,
-  eloOutcome,
   expectedScore,
   playerRatingHistory,
   roundRating,
@@ -51,22 +50,6 @@ describe("approved constants (MAR-232)", () => {
     expect(ELO_CALIBRATION_K).toBe(64);
     expect(ELO_CALIBRATION_MATCHES).toBe(10);
     expect(ELO_K).toBe(32);
-  });
-});
-
-describe("eloOutcome", () => {
-  it("decides by sets won, a set tie is a draw, games never break it", () => {
-    expect(eloOutcome(m("2026-01-01T20:00:00Z", "a,b", "c,d", "6-0 4-6 7-6"))).toBe("team1");
-    expect(eloOutcome(m("2026-01-01T20:00:00Z", "a,b", "c,d", "8-8"))).toBe("draw");
-    expect(eloOutcome(m("2026-01-01T20:00:00Z", "a,b", "c,d", "6-0 0-6"))).toBe("draw");
-  });
-
-  it("is null for void, unfinished or invalid 2v2 matches", () => {
-    expect(eloOutcome(m("2026-01-01T20:00:00Z", "a,b", "c,d", "0-0"))).toBeNull();
-    expect(eloOutcome({ ...m("2026-01-01T20:00:00Z", "a,b", "c,d", "6-4"), sets: [] })).toBeNull();
-    expect(eloOutcome(m("2026-01-01T20:00:00Z", "a,b", "c,d", "6-4", { finished: false }))).toBeNull();
-    expect(eloOutcome(m("2026-01-01T20:00:00Z", "a", "c,d", "6-4"))).toBeNull();
-    expect(eloOutcome(m("2026-01-01T20:00:00Z", "a,b", "b,d", "6-4"))).toBeNull();
   });
 });
 

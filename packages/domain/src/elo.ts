@@ -3,7 +3,7 @@
 // group's full eligible history gives the current rating and every rating
 // change. Persisting and invalidating them on match edits is MAR-237.
 
-import { getSetWins, validateMatchTeams } from "./matches";
+import { getEligibleMatchResult } from "./matches";
 import type { GroupId, Match, MatchId, PlayerId } from "./types";
 
 export const ELO_INITIAL_RATING = 1500;
@@ -19,7 +19,6 @@ export type EloMatch = Pick<Match, "id" | "groupId" | "date" | "createdAt" | "te
   finished?: boolean;
 };
 
-export type EloOutcome = "team1" | "team2" | "draw";
 export type EloResult = "win" | "draw" | "loss";
 
 /** One player's rating change in one match. */
@@ -83,20 +82,6 @@ export function roundRating(value: number, decimals = 1): number {
 }
 
 /**
- * The result that counts for Elo, or null when the match is not eligible:
- * not two teams of two distinct players, explicitly unfinished, or no set
- * with a score. More sets won wins; equal sets won is a draw.
- */
-export function eloOutcome(match: Pick<EloMatch, "team1" | "team2" | "sets" | "finished">): EloOutcome | null {
-  if (match.finished === false) return null;
-  if (validateMatchTeams(match.team1, match.team2)) return null;
-  if (!match.sets.some((set) => set.team1Score + set.team2Score > 0)) return null;
-  const { team1Wins, team2Wins } = getSetWins(match.sets);
-  if (team1Wins === team2Wins) return "draw";
-  return team1Wins > team2Wins ? "team1" : "team2";
-}
-
-/**
  * Microseconds since the epoch. Postgres stores timestamps to the microsecond
  * and orders by them; Date.parse alone would drop the last three digits.
  */
@@ -138,7 +123,7 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
   let sequence = 0;
 
   for (const { match, playedAt: playedTime } of chronological(unique.values())) {
-    const outcome = eloOutcome(match);
+    const outcome = getEligibleMatchResult(match);
     if (!outcome) continue;
     const teams = { 1: mean(match.team1), 2: mean(match.team2) } as const;
     const playedAt = new Date(Math.floor(playedTime / 1000)).toISOString();
