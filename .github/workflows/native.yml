@@ -1,0 +1,187 @@
+name: Native
+
+# Builds the iPhone app with its embedded Watch app, and the Android app, in
+# Release, so native breakage shows up on the PR instead of at release time.
+# Runs only when something that reaches the mobile build changes. See
+# apps/mobile/RELEASE.md, "Native CI builds".
+
+on:
+  pull_request:
+    # Keep both path lists identical.
+    paths:
+      - apps/mobile/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - mise.toml
+      - .github/workflows/native.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - mise.toml
+      - .github/workflows/native.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Release identity. Builds are unsigned, so no Apple or Play credentials.
+  EXPO_PUBLIC_APP_ENV: production
+  CI: "1"
+
+jobs:
+  # Marks PRs whose native fingerprint differs from the base branch: those need
+  # a new store build (phone, Watch or Android), not just a JavaScript bundle.
+  fingerprint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Compare native fingerprints with the base branch
+        id: compare
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          fingerprint() {
+            (cd "$1/apps/mobile" && pnpm exec fingerprint fingerprint:generate --platform "$2" | jq -r .hash)
+          }
+          base="$RUNNER_TEMP/base"
+          git worktree add --detach "$base" "$BASE_SHA"
+          (cd "$base" && pnpm install --frozen-lockfile --prefer-offline)
+          changed=""
+          {
+            echo "## Native fingerprint"
+            echo
+            echo "| Platform | Base | This PR |"
+            echo "| --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for platform in ios android; do
+            before=$(fingerprint "$base" "$platform")
+            after=$(fingerprint . "$platform")
+            echo "| $platform | \`$before\` | \`$after\` |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$before" != "$after" ]; then changed="$changed $platform"; fi
+          done
+          echo
+          if [ -n "$changed" ]; then
+            echo "::notice title=Needs a new native build::Native fingerprint changed for:$changed. Ship it as a new store build; a JavaScript-only update can't carry it."
+            printf '\n**Needs a new native build** (%s).\n' "${changed# }" >> "$GITHUB_STEP_SUMMARY"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            printf '\nNative fingerprint unchanged: JavaScript-only change.\n' >> "$GITHUB_STEP_SUMMARY"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Label the PR
+        # Fork PRs get a read-only token; the summary above still shows the result.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ steps.compare.outputs.changed }}
+          LABEL: needs native build
+        run: |
+          gh label create "$LABEL" --color D93F0B \
+            --description "Native fingerprint changed: ship as a new store build" 2>/dev/null || true
+          if [ "$CHANGED" = "true" ]; then
+            gh pr edit "$PR" --add-label "$LABEL"
+          else
+            gh pr edit "$PR" --remove-label "$LABEL" 2>/dev/null || true
+          fi
+
+  ios:
+    name: iPhone + Watch (Release, unsigned)
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+
+      - run: xcodebuild -version
+
+      - name: Generate the native project
+        run: pnpm run native:generate --platform ios --clean
+
+      - run: pnpm run watch:verify-project
+
+      - run: pnpm run watch:test
+
+      - name: Build iPhone and Watch apps
+        run: |
+          workspace=$(ls -d ios/*.xcworkspace)
+          xcodebuild build \
+            -workspace "$workspace" \
+            -scheme "$(basename "$workspace" .xcworkspace)" \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+          app=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app)
+          test -d "$app/Watch/PadelasoWatch.app" || { echo "::error::$app does not embed PadelasoWatch.app"; exit 1; }
+          echo "Built $app with its Watch app"
+
+  android:
+    name: Android (Release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+
+      - name: Generate the native project
+        run: pnpm run native:generate --platform android --clean
+
+      - name: Assemble Release
+        # Signed only with the template's debug key; no upload key in CI.
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a

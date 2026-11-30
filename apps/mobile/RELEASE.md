@@ -86,6 +86,34 @@ same fingerprint. That keeps a Watch change from being mistaken for a JS
 update. Check a fingerprint from `apps/mobile` with
 `pnpm dlx @expo/fingerprint@0.21.9 fingerprint:generate --platform ios`.
 
+## Native CI builds
+
+`.github/workflows/native.yml` (the **Native** workflow) runs on PRs and
+pushes to `main` that change `apps/mobile/`, `packages/`, the root
+`package.json`, the lockfile, `pnpm-workspace.yaml`, `mise.toml` or the
+workflow itself. A web-only change doesn't start it. Run it by hand from the
+Actions tab (`workflow_dispatch`).
+
+| Job | What it checks |
+| --- | --- |
+| **iPhone + Watch (Release, unsigned)** (macOS) | `native:generate --platform ios --clean`, `watch:verify-project`, `watch:test`, then an unsigned Release `xcodebuild` of the phone app and its embedded `PadelasoWatch.app` |
+| **Android (Release)** (Linux) | `native:generate --platform android --clean`, then `./gradlew assembleRelease` (arm64 only, signed with the template's debug key) |
+| **fingerprint** (PRs only) | Compares the iOS and Android fingerprints with the base branch. When either changes, the PR gets the **needs native build** label and a notice: it ships as a new store build, never as a JavaScript update. The job summary shows both hashes. |
+
+All jobs use the `production` environment and no credentials. Signing,
+upload keys and store uploads stay in EAS (MAR-170, MAR-171).
+
+To reproduce a failure locally, run the same commands from `apps/mobile`
+with `EXPO_PUBLIC_APP_ENV=production`:
+
+```bash
+pnpm run native:generate --platform ios --clean
+pnpm run watch:verify-project && pnpm run watch:test
+xcodebuild build -workspace ios/Padelaso.xcworkspace -scheme Padelaso \
+  -configuration Release -destination generic/platform=iOS \
+  -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO
+```
+
 ## Credentials and settings by name
 
 None of these belong in the repository or in `EXPO_PUBLIC_` variables.
