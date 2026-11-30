@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { computeGroupElo, type GroupElo } from '@padelaso/domain/elo';
 import { mapMatch } from './mappers';
 import { scoreSchema } from './contracts';
 
@@ -114,6 +115,14 @@ export async function listAllGroupMatches(client: SupabaseClient, groupId: strin
     matches.push(...data.map(mapMatch));
   }
   return matches;
+}
+
+/**
+ * The group's current Elo ratings and full rating history, replayed from every
+ * eligible match (MAR-235). Derived on read; RLS limits it to members' groups.
+ */
+export async function getGroupElo(client: SupabaseClient, groupId: string): Promise<GroupElo> {
+  return computeGroupElo(groupId, await listAllGroupMatches(client, groupId));
 }
 
 // ---------- Recording a match ----------
