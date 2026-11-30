@@ -206,16 +206,16 @@ minimums are shown on the awards, not here.
 
 ### 4.3 Points to next position
 
-- `next.position` is the gap to the next **distinct** higher points total,
-  named by that rank: «A 2 pts del 3.º puesto».
 - Use standings ranks, not display order. Rules, first match wins:
   1. Rank 1 alone: «Vas primero».
-  2. Player shares their rank (exact tie): `next.position.tied`, e.g.
-     «Empatado con Luis en cabeza». Everyone sharing the rank gets the same
-     hint.
+  2. Player shares their rank (exact tie): `next.position.tied`, naming the
+     **other** players on that rank (Ana sees «Empatado con Luis», Luis sees
+     «Empatado con Ana»; at rank 1 add «en cabeza»). Everyone sharing a rank
+     gets this hint type.
   3. The nearest strictly higher rank has the same points (split by the
      tie-break): `next.position.tiebreak`, naming that rank's player(s).
-  4. Otherwise: the gap to the nearest strictly higher rank's points.
+  4. Otherwise: `next.position`, the gap in points to the nearest strictly
+     higher rank, named by that rank: «A 2 pts del 3.º puesto».
 - Never say «empatado» for a tie-break split.
 - Hint, not pressure: one line, muted, no red, no countdowns.
 - Show «Una victoria suma 3 pts» under the gap only when the gap is ≤ 3.
