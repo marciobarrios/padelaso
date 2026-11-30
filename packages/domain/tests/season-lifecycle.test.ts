@@ -6,8 +6,8 @@ import {
   groupTimeZoneFor,
   isMatchFinished,
   isSeasonEligible,
-  seasonQuarterOf,
 } from "../src/season-lifecycle";
+import { getSeasonKey } from "../src/seasons";
 import type { Match } from "../src/types";
 
 const match = (overrides: Partial<Match> = {}): Match => ({
@@ -24,21 +24,21 @@ const match = (overrides: Partial<Match> = {}): Match => ({
 
 // The same boundaries as supabase/tests/group_season_lifecycle_test.sql, so
 // web, native and the database agree on which season a match belongs to.
-describe("seasonQuarterOf", () => {
+describe("season of a match (getSeasonKey)", () => {
   it.each([
-    ["2026-09-30T23:30:00Z", "Europe/Madrid", { year: 2026, quarter: 4 }, "23:30 UTC on 30 September is Q4 in Madrid"],
-    ["2026-09-30T23:30:00Z", "UTC", { year: 2026, quarter: 3 }, "the same instant is Q3 in UTC"],
-    ["2026-12-31T23:30:00Z", "Europe/Madrid", { year: 2027, quarter: 1 }, "year boundary in Madrid"],
-    ["2026-06-30T21:59:59Z", "Europe/Madrid", { year: 2026, quarter: 2 }, "23:59:59 summer time on 30 June"],
-    ["2026-06-30T22:00:00Z", "Europe/Madrid", { year: 2026, quarter: 3 }, "midnight summer time on 1 July"],
-    ["2027-01-01T04:30:00Z", "America/New_York", { year: 2026, quarter: 4 }, "New York evening of 31 December"],
-  ])("%s in %s → %o (%s)", (playedAt, timeZone, expected) => {
-    expect(seasonQuarterOf(playedAt, timeZone)).toEqual(expected);
+    ["2026-09-30T23:30:00Z", "Europe/Madrid", "2026-Q4", "23:30 UTC on 30 September is Q4 in Madrid"],
+    ["2026-09-30T23:30:00Z", "UTC", "2026-Q3", "the same instant is Q3 in UTC"],
+    ["2026-12-31T23:30:00Z", "Europe/Madrid", "2027-Q1", "year boundary in Madrid"],
+    ["2026-06-30T21:59:59Z", "Europe/Madrid", "2026-Q2", "23:59:59 summer time on 30 June"],
+    ["2026-06-30T22:00:00Z", "Europe/Madrid", "2026-Q3", "midnight summer time on 1 July"],
+    ["2027-01-01T04:30:00Z", "America/New_York", "2026-Q4", "New York evening of 31 December"],
+  ])("%s in %s → %s (%s)", (playedAt, timeZone, expected) => {
+    expect(getSeasonKey(playedAt, timeZone)).toBe(expected);
   });
 
   it("uses when the match was played, not when it was recorded", () => {
     const late = match({ date: "2026-09-30T18:00:00Z", createdAt: "2026-10-02T10:00:00Z" });
-    expect(seasonQuarterOf(late.date, DEFAULT_GROUP_TIMEZONE)).toEqual({ year: 2026, quarter: 3 });
+    expect(getSeasonKey(late.date, DEFAULT_GROUP_TIMEZONE)).toBe("2026-Q3");
   });
 });
 

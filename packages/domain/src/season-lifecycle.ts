@@ -3,7 +3,7 @@
 // helpers mirror its rules so web and native clients agree with it.
 // Rules: plans/seasons-elo-awards.md. Boundaries: plans/season-lifecycle.md.
 
-import { validateMatchTeams } from "./matches";
+import { getEligibleMatchResult } from "./matches";
 import type { GroupId, Match } from "./types";
 
 /** Existing groups, and any new group whose device zone is unusable. */
@@ -46,39 +46,18 @@ export interface GroupSeasons {
   seasons: GroupSeason[];
 }
 
-const quarterFormatters = new Map<string, Intl.DateTimeFormat>();
-
-/** The calendar quarter the match was played in, in the group's timezone. */
-export function seasonQuarterOf(
-  playedAt: string | Date,
-  timeZone: string,
-): { year: number; quarter: 1 | 2 | 3 | 4 } {
-  let formatter = quarterFormatters.get(timeZone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "numeric" });
-    quarterFormatters.set(timeZone, formatter);
-  }
-  const parts = formatter.formatToParts(new Date(playedAt));
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  return { year, quarter: (Math.floor((month - 1) / 3) + 1) as 1 | 2 | 3 | 4 };
-}
-
 /** False while live scoring is in progress. */
 export function isMatchFinished(match: Pick<Match, "finishedAt">): boolean {
   return match.finishedAt != null;
 }
 
 /**
- * Counts for seasons and Elo: finished, two teams of two, four distinct
- * players, at least one set with games. Mirrors private.match_is_season_eligible.
+ * Counts for seasons and Elo: finished (a known marker, not missing), two teams
+ * of two distinct players, a scored set. Mirrors private.match_is_season_eligible.
+ * Season keys come from getSeasonKey in ./seasons (MAR-234).
  */
 export function isSeasonEligible(match: Pick<Match, "finishedAt" | "team1" | "team2" | "sets">): boolean {
-  return (
-    isMatchFinished(match) &&
-    validateMatchTeams(match.team1, match.team2) === null &&
-    match.sets.some((set) => set.team1Score + set.team2Score > 0)
-  );
+  return getEligibleMatchResult({ ...match, finished: isMatchFinished(match) }) !== null;
 }
 
 /** The zone a new group should use: the device's, when it is a usable IANA name. */

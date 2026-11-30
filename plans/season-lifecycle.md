@@ -11,7 +11,7 @@ this.
 - Tests: `supabase/tests/group_season_lifecycle_test.sql`,
   `packages/domain/tests/season-lifecycle.test.ts`, `packages/data/tests/season-lifecycle.test.ts`
 - Shared contract (web and native): `@padelaso/domain/season-lifecycle` (types,
-  `seasonQuarterOf`, `isSeasonEligible`), `@padelaso/data/queries`
+  `isSeasonEligible`; season keys via `getSeasonKey` in `@padelaso/domain/seasons`), `@padelaso/data/queries`
   (`getGroupSeasons`, `setGroupSeasonsEnabled`, `finishMatch`),
   `@padelaso/data/contracts` (`groupSeasonsSchema`, fixture
   `fixtures/group-seasons.json`).
