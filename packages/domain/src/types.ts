@@ -11,6 +11,10 @@ export interface Group {
   inviteCode: string;
   createdBy: string;
   createdAt: string | Date;
+  /** IANA zone that defines the group's season quarters. */
+  timezone?: string;
+  /** False when an admin opted out of seasons. */
+  seasonsEnabled?: boolean;
 }
 
 export interface GroupMember {
@@ -45,6 +49,8 @@ export interface Match {
   groupId: GroupId;
   createdBy?: string;
   createdAt: string | Date;
+  /** Null while live scoring is in progress; only finished matches count for seasons. */
+  finishedAt?: string | Date | null;
 }
 
 export interface MatchEvent {
