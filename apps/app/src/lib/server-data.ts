@@ -1,7 +1,8 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { listMatches } from "@padelaso/data/queries";
 import { createServerSupabaseClient } from "./supabase-server";
-import { mapMatch, mapPlayer, mapMatchEvent, mapMatchVote } from "./mappers";
+import { mapPlayer, mapMatchEvent, mapMatchVote } from "./mappers";
 import { getServerAuth } from "./server-auth";
 import {
   MATCH_EVENTS_GROUP_SELECT,
@@ -30,16 +31,13 @@ export const fetchGroupListData = cache(
     const supabase = await createServerSupabaseClient();
 
     const [
-      { data: matchesData },
+      matches,
       { data: playersData },
       { data: eventsData },
       { data: votesData },
     ] = await Promise.all([
-      supabase
-        .from("matches")
-        .select("*")
-        .eq("group_id", groupId)
-        .order("created_at", { ascending: false }),
+      // Same paged read as useMatches; a failed read still renders an empty list.
+      listMatches(supabase, groupId).catch(() => []),
       supabase
         .from("players")
         .select("*")
@@ -57,7 +55,7 @@ export const fetchGroupListData = cache(
 
     return {
       groupId,
-      matches: matchesData?.map(mapMatch) ?? [],
+      matches,
       players: playersData?.map(mapPlayer) ?? [],
       events: eventsData?.map(mapMatchEvent) ?? [],
       votes: votesData?.map(mapMatchVote) ?? [],
