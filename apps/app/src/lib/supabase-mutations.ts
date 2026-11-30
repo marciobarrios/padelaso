@@ -1,4 +1,5 @@
-import { incrementMatchScore as incrementScore } from "@padelaso/data/queries";
+import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore } from "@padelaso/data/queries";
+import { deviceTimeZone } from "@padelaso/domain/seasons";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 
@@ -30,6 +31,8 @@ export async function createGroup(
     group_name: name,
     group_emoji: emoji,
     group_invite_code: inviteCode,
+    // Seasons follow the creator's calendar.
+    group_timezone: deviceTimeZone(),
   });
   if (error) throw error;
 
@@ -41,6 +44,8 @@ export async function createGroup(
     inviteCode: g.invite_code as string,
     createdBy: g.created_by as string,
     createdAt: g.created_at as string,
+    timezone: g.timezone as string,
+    seasonsEnabled: g.seasons_enabled as boolean,
   };
 }
 
@@ -154,7 +159,8 @@ export async function createMatch(
   sets: MatchSet[],
   userId: string,
   events: { playerId: PlayerId; type: MatchEventType }[] = [],
-  groupId?: GroupId
+  groupId?: GroupId,
+  { live = false }: { live?: boolean } = {}
 ) {
   const { data: match, error: matchError } = await supabase()
     .from("matches")
@@ -164,6 +170,9 @@ export async function createMatch(
       sets,
       created_by: userId,
       ...(groupId ? { group_id: groupId } : {}),
+      // Recordings are finished by the column default; live scoring is not
+      // until someone finishes it.
+      ...(live ? { finished_at: null } : {}),
     })
     .select("id")
     .single();
@@ -195,6 +204,11 @@ export async function updateMatch(
     .update(data)
     .eq("id", matchId);
   if (error) throw error;
+}
+
+/** Ends live scoring so the match counts for the season. Safe to repeat. */
+export async function finishMatch(matchId: MatchId) {
+  return finishMatchQuery(supabase(), matchId);
 }
 
 // Atomic increment that row-locks the match in Postgres, so concurrent

@@ -22,6 +22,7 @@ import {
   fetchUserScoreToken,
   incrementMatchScore,
   addMatchEvent,
+  finishMatch,
 } from "@/lib/supabase-mutations";
 import { buildPlayerMap, dateFormatter } from "@/lib/utils";
 import { getBrowserClient } from "@/lib/supabase";
@@ -151,6 +152,9 @@ function SetupView({ matchId }: { matchId: string }) {
     if (!userId) return;
     setBusy(true);
     try {
+      await finishMatch(matchId);
+      invalidate(keys.match(matchId));
+      if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
       const t = await deactivateScoreToken(userId, matchId);
       setToken(t ?? (await fetchUserScoreToken(userId)));
     } finally {
