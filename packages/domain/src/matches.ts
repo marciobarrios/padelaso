@@ -1,7 +1,7 @@
 import { EVENT_CONFIGS } from "./events";
 import type { MatchSet, Player, PlayerId } from "./types";
 
-export function getSetWins(sets: MatchSet[]) {
+export function getSetWins(sets: readonly MatchSet[]) {
   let team1Wins = 0;
   let team2Wins = 0;
   for (const set of sets) {
@@ -9,6 +9,30 @@ export function getSetWins(sets: MatchSet[]) {
     else if (set.team2Score > set.team1Score) team2Wins++;
   }
   return { team1Wins, team2Wins };
+}
+
+/** What deciding a competitive result reads from a match. A full `Match` fits. */
+export interface ResultMatch {
+  team1: readonly PlayerId[];
+  team2: readonly PlayerId[];
+  sets: readonly MatchSet[];
+  /** False for a match known to be unfinished; it never counts. Missing means finished. */
+  finished?: boolean;
+}
+
+/**
+ * The result of a match that counts for competition (season points, Elo), or
+ * null when it does not: unfinished, not two teams of two distinct players, or
+ * no set with a score. More sets won wins; equal sets won is a draw (games
+ * never break a set tie), whatever the format. Rules approved for MAR-232.
+ */
+export function getEligibleMatchResult(match: ResultMatch): "team1" | "team2" | "draw" | null {
+  if (match.finished === false) return null;
+  if (validateMatchTeams(match.team1, match.team2)) return null;
+  if (!match.sets.some((set) => set.team1Score + set.team2Score > 0)) return null;
+  const { team1Wins, team2Wins } = getSetWins(match.sets);
+  if (team1Wins === team2Wins) return "draw";
+  return team1Wins > team2Wins ? "team1" : "team2";
 }
 
 export function buildPlayerMap(players: Player[]): Map<PlayerId, Player> {
@@ -60,7 +84,7 @@ const isScore = (value: number) => Number.isInteger(value) && value >= 0 && valu
  * Two teams of two distinct players. The team rule of validateMatchDraft, also
  * used alone when a correction changes only the teams (update_match).
  */
-export function validateMatchTeams(team1: PlayerId[], team2: PlayerId[]): MatchDraftIssue | null {
+export function validateMatchTeams(team1: readonly PlayerId[], team2: readonly PlayerId[]): MatchDraftIssue | null {
   if (team1.length !== 2 || team2.length !== 2) {
     return { code: "INVALID_TEAMS", message: "Each team must have exactly two players." };
   }

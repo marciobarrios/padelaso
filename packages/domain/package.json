@@ -8,7 +8,8 @@
     "./events": "./src/events.ts",
     "./matches": "./src/matches.ts",
     "./stats": "./src/stats.ts",
-    "./player-card": "./src/player-card.ts"
+    "./player-card": "./src/player-card.ts",
+    "./seasons": "./src/seasons.ts"
   },
   "scripts": {
     "build": "tsc",
