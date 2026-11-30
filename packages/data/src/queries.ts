@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { mapMatch } from './mappers';
 import { groupSeasonsSchema, scoreSchema } from './contracts';
-import type { GroupSeasons } from '@padelaso/domain/seasons';
+import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 
 /** The caller supplies an authenticated client; RLS remains authoritative. */
 export async function listMatches(client: SupabaseClient, groupId: string) {

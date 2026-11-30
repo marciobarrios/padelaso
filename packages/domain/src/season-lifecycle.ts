@@ -8,12 +8,11 @@ import type { GroupId, Match } from "./types";
 /** Existing groups, and any new group whose device zone is unusable. */
 export const DEFAULT_GROUP_TIMEZONE = "Europe/Madrid";
 
-/** Mirrors season_rule_versions version 1 (approved 30 November 2026). */
-export const SEASON_RULES_V1 = {
-  version: 1,
-  graceDays: 7,
-  points: { win: 3, draw: 2, loss: 1 },
-} as const;
+/**
+ * Lifecycle part of season_rule_versions version 1 (approved 30 November
+ * 2026). Points belong to the standings engine (MAR-234).
+ */
+export const SEASON_RULES_V1 = { version: 1, graceDays: 7 } as const;
 
 /** active: the current quarter. closing: the previous quarter during its grace days. */
 export type SeasonStatus = "active" | "closing" | "closed";

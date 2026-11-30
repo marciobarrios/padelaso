@@ -64,7 +64,7 @@ $$;
 
 -- Counts for seasons (and Elo): finished, two teams of two, four distinct
 -- players, at least one played set. Mirrors isSeasonEligible in
--- packages/domain/src/seasons.ts.
+-- packages/domain/src/season-lifecycle.ts.
 create or replace function private.match_is_season_eligible(
   p_finished_at timestamptz,
   p_team1 uuid[],

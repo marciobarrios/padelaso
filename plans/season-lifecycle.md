@@ -9,8 +9,8 @@ this.
 
 - Migration: `supabase/migrations/20261130150000_group_season_lifecycle.sql`
 - Tests: `supabase/tests/group_season_lifecycle_test.sql`,
-  `packages/domain/tests/seasons.test.ts`, `packages/data/tests/seasons.test.ts`
-- Shared contract (web and native): `@padelaso/domain/seasons` (types,
+  `packages/domain/tests/season-lifecycle.test.ts`, `packages/data/tests/season-lifecycle.test.ts`
+- Shared contract (web and native): `@padelaso/domain/season-lifecycle` (types,
   `seasonQuarterOf`, `isSeasonEligible`), `@padelaso/data/queries`
   (`getGroupSeasons`, `setGroupSeasonsEnabled`, `finishMatch`),
   `@padelaso/data/contracts` (`groupSeasonsSchema`, fixture

@@ -1,5 +1,5 @@
 import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore } from "@padelaso/data/queries";
-import { deviceTimeZone } from "@padelaso/domain/seasons";
+import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 

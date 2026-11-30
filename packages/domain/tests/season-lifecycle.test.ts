@@ -7,7 +7,7 @@ import {
   isMatchFinished,
   isSeasonEligible,
   seasonQuarterOf,
-} from "../src/seasons";
+} from "../src/season-lifecycle";
 import type { Match } from "../src/types";
 
 const match = (overrides: Partial<Match> = {}): Match => ({
@@ -75,10 +75,6 @@ describe("group timezone", () => {
 
 describe("approved v1 rules", () => {
   it("match the database's season_rule_versions row", () => {
-    expect(SEASON_RULES_V1).toEqual({
-      version: 1,
-      graceDays: 7,
-      points: { win: 3, draw: 2, loss: 1 },
-    });
+    expect(SEASON_RULES_V1).toEqual({ version: 1, graceDays: 7 });
   });
 });
