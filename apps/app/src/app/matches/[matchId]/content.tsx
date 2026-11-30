@@ -16,7 +16,7 @@ import { Pencil, Plus, Trash2, Radio, Flag } from "lucide-react";
 import { EventFeed } from "@/components/events/event-feed";
 import { useMatch, useMatchEvents, useMatchVotes, usePlayers, invalidate, keys } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
-import { addMatchEvent, removeMatchEvent, deleteMatch, finishMatch } from "@/lib/supabase-mutations";
+import { addMatchEvent, removeMatchEvent, deleteMatch, finishMatch, deactivateScoreToken } from "@/lib/supabase-mutations";
 import { revalidateGroupData } from "@/lib/server-actions";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getBrowserClient } from "@/lib/supabase";
@@ -139,6 +139,8 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       await finishMatch(matchId);
       invalidate(keys.match(matchId));
       if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
+      // Stop this user's Shortcut from scoring a finished match.
+      if (user) await deactivateScoreToken(user.id, matchId);
     } finally {
       setFinishing(false);
     }

@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(77);
+SELECT plan(79);
 
 -- ------------------------------------------------------------
 -- Fixtures: one existing group in Madrid with history, one outsider group.
@@ -556,6 +556,27 @@ SELECT ok(
   'every season in the read contract has the documented fields'
 );
 RESET ROLE;
+
+-- ------------------------------------------------------------
+-- Rule versions: a new version applies to new seasons only
+-- ------------------------------------------------------------
+INSERT INTO public.season_rule_versions (version, grace_days, win_points, draw_points, loss_points, approved_on, reference)
+VALUES (2, 14, 3, 1, 0, '2027-06-01', 'test');
+-- 2 July 2027 in Madrid: Q2 2027 (v1) is closing, Q3 2027 is new.
+SELECT private.sync_group_seasons('20000000-0000-0000-0000-000000002331', '2027-07-02 10:00+00');
+SELECT results_eq(
+  $$ SELECT year || '-Q' || quarter, rule_version, closes_at FROM public.group_seasons
+     WHERE group_id = '20000000-0000-0000-0000-000000002331' AND year = 2027 AND quarter IN (2, 3) ORDER BY quarter $$,
+  $$ VALUES ('2027-Q2', 1::smallint, '2027-07-07 22:00+00'::timestamptz),
+            ('2027-Q3', 2::smallint, '2027-10-14 22:00+00'::timestamptz) $$,
+  'an existing season keeps its rule version and deadline; a new season takes the latest rules'
+);
+SELECT private.sync_group_seasons('20000000-0000-0000-0000-000000002331', '2027-07-08 10:00+00');
+SELECT is(
+  (SELECT status FROM public.group_seasons WHERE group_id = '20000000-0000-0000-0000-000000002331' AND year = 2027 AND quarter = 2),
+  'closed',
+  'a v1 season closes on its own 7-day deadline after v2 exists'
+);
 
 -- ------------------------------------------------------------
 -- Concurrency: two sessions syncing one new group at once

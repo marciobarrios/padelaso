@@ -67,6 +67,7 @@ describe("season eligibility", () => {
 describe("group timezone", () => {
   it("keeps a valid IANA zone and falls back to Madrid otherwise", () => {
     expect(groupTimeZoneFor("America/Mexico_City")).toBe("America/Mexico_City");
+    expect(groupTimeZoneFor("UTC")).toBe("UTC");
     expect(groupTimeZoneFor("Nope/Zone")).toBe(DEFAULT_GROUP_TIMEZONE);
     expect(groupTimeZoneFor("")).toBe(DEFAULT_GROUP_TIMEZONE);
     expect(groupTimeZoneFor(undefined)).toBe(DEFAULT_GROUP_TIMEZONE);

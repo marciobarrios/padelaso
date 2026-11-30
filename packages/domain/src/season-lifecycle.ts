@@ -83,7 +83,7 @@ export function isSeasonEligible(match: Pick<Match, "finishedAt" | "team1" | "te
 
 /** The zone a new group should use: the device's, when it is a usable IANA name. */
 export function groupTimeZoneFor(candidate: string | null | undefined): string {
-  if (!candidate || !candidate.includes("/")) return DEFAULT_GROUP_TIMEZONE;
+  if (!candidate || (candidate !== "UTC" && !candidate.includes("/"))) return DEFAULT_GROUP_TIMEZONE;
   try {
     new Intl.DateTimeFormat("en", { timeZone: candidate });
     return candidate;

@@ -152,9 +152,10 @@ function SetupView({ matchId }: { matchId: string }) {
     if (!userId) return;
     setBusy(true);
     try {
-      const [, t] = await Promise.all([finishMatch(matchId), deactivateScoreToken(userId, matchId)]);
+      await finishMatch(matchId);
       invalidate(keys.match(matchId));
       if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
+      const t = await deactivateScoreToken(userId, matchId);
       setToken(t ?? (await fetchUserScoreToken(userId)));
     } finally {
       setBusy(false);

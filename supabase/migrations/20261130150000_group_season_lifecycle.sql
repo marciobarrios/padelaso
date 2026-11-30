@@ -157,13 +157,22 @@ comment on column public.groups.seasons_enabled is
 -- ------------------------------------------------------------
 -- Matches: explicit completion marker
 -- ------------------------------------------------------------
-alter table public.matches add column if not exists finished_at timestamptz;
-
 -- Legacy rows: approved rule, every match with a played set is finished.
-update public.matches
-set finished_at = created_at
-where finished_at is null
-  and private.has_played_set(sets);
+-- Only when the column is first added: on a re-run, a null marks a match
+-- that is being played live and must stay unfinished.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'matches' and column_name = 'finished_at'
+  ) then
+    alter table public.matches add column finished_at timestamptz;
+    update public.matches
+    set finished_at = created_at
+    where private.has_played_set(sets);
+  end if;
+end;
+$$;
 
 -- From now on, an insert that does not mention finished_at is a finished
 -- recording (wizard, create_match, MCP). Live scoring inserts null.
@@ -275,6 +284,7 @@ as $$
 declare
   v_timezone text;
   v_rule smallint;
+  v_row_rule smallint;
   v_grace smallint;
   v_current date;
   v_first date;
@@ -293,11 +303,9 @@ begin
     return;
   end if;
 
-  select r.version, r.grace_days
-  into v_rule, v_grace
-  from public.season_rule_versions as r
-  order by r.version desc
-  limit 1;
+  -- New seasons take the latest rules; existing ones keep the version they
+  -- were created under (its grace days set their deadline).
+  select max(r.version) into v_rule from public.season_rule_versions as r;
 
   v_current := private.season_quarter_start(p_now, v_timezone);
 
@@ -321,6 +329,15 @@ begin
 
   v_quarter := v_first;
   while v_quarter <= v_current loop
+    select r.version, r.grace_days
+    into v_row_rule, v_grace
+    from public.season_rule_versions as r
+    where r.version = coalesce(
+      (select s.rule_version from public.group_seasons as s
+       where s.group_id = p_group_id and s.starts_on = v_quarter),
+      v_rule
+    );
+
     v_starts_at := v_quarter::timestamp at time zone v_timezone;
     v_ends_at := (v_quarter + interval '3 months') at time zone v_timezone;
     v_closes_at := (v_quarter + interval '3 months' + pg_catalog.make_interval(days => v_grace)) at time zone v_timezone;
@@ -342,7 +359,7 @@ begin
       v_quarter,
       (v_quarter + interval '3 months' - interval '1 day')::date,
       v_timezone,
-      v_starts_at, v_ends_at, v_closes_at, v_rule, v_status,
+      v_starts_at, v_ends_at, v_closes_at, v_row_rule, v_status,
       case when p_now >= v_ends_at then p_now end,
       case when v_status = 'closed' then p_now end,
       p_now, p_now
