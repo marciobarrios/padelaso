@@ -452,7 +452,8 @@ grant execute on function public.get_group_seasons(uuid) to authenticated;
 -- ------------------------------------------------------------
 -- Ends live scoring. Idempotent: a finished match keeps its first finish
 -- time. Runs as the caller, so the matches update policy (group members)
--- decides who may finish.
+-- decides who may finish. In the same transaction, the caller's Shortcut
+-- token stops pointing at the match, so it cannot score it any more.
 create or replace function public.finish_match(p_match_id uuid)
 returns timestamptz
 language plpgsql
@@ -470,6 +471,11 @@ begin
   if not found then
     raise exception 'Match not found' using errcode = 'P0002';
   end if;
+
+  update public.score_tokens as t
+  set current_match_id = null
+  where t.created_by = (select auth.uid())
+    and t.current_match_id = p_match_id;
 
   return v_finished_at;
 end;

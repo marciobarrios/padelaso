@@ -18,7 +18,6 @@ import {
   rotateScoreToken,
   revokeScoreToken,
   repointScoreToken,
-  deactivateScoreToken,
   fetchUserScoreToken,
   incrementMatchScore,
   addMatchEvent,
@@ -152,11 +151,11 @@ function SetupView({ matchId }: { matchId: string }) {
     if (!userId) return;
     setBusy(true);
     try {
+      // Also stops this user's token from pointing at the match.
       await finishMatch(matchId);
       invalidate(keys.match(matchId));
       if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
-      const t = await deactivateScoreToken(userId, matchId);
-      setToken(t ?? (await fetchUserScoreToken(userId)));
+      setToken(await fetchUserScoreToken(userId));
     } finally {
       setBusy(false);
     }

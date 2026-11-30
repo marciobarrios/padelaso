@@ -60,7 +60,7 @@ Members can read their group's seasons; nobody but the database writes them.
 | Record a match in the wizard, `create_match` (MCP), any insert that omits the column | Set by the column default (now) |
 | Start live scoring in the wizard | Inserted as null |
 | Live scoring (`increment_match_score`, Shortcut `/api/score`, native commands) | Unchanged |
-| "Finalizar partido" on the match page, "Finalizar partido en directo" in the scorekeeper | `finish_match()` sets it once; repeats return the first time |
+| "Finalizar partido" on the match page, "Finalizar partido en directo" in the scorekeeper | `finish_match()` sets it once (repeats return the first time) and, in the same transaction, unpoints the caller's Shortcut token from the match |
 | Corrections (`update_match`, edit dialog) | Unchanged |
 | Rows before this migration with a played set | Backfilled to `created_at` (approved: treated as finished) |
 

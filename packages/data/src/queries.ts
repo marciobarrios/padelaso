@@ -391,8 +391,9 @@ export async function setGroupSeasonsEnabled(client: SupabaseClient, groupId: st
 }
 
 /**
- * Ends live scoring so the match counts for seasons. Safe to retry: a finished
- * match keeps its first finish time, which is returned.
+ * Ends live scoring so the match counts for seasons, and stops the caller's
+ * Shortcut token pointing at it. Safe to retry: a finished match keeps its
+ * first finish time, which is returned.
  */
 export async function finishMatch(client: SupabaseClient, matchId: string): Promise<string> {
   const { data, error } = await client.rpc('finish_match', { p_match_id: uuid.parse(matchId) });

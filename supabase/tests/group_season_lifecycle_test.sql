@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(79);
+SELECT plan(80);
 
 -- ------------------------------------------------------------
 -- Fixtures: one existing group in Madrid with history, one outsider group.
@@ -464,6 +464,10 @@ RESET ROLE;
 -- ------------------------------------------------------------
 -- finish_match
 -- ------------------------------------------------------------
+INSERT INTO public.score_tokens (token, created_by, current_match_id, expires_at)
+VALUES
+  ('season-token-member', '10000000-0000-0000-0000-000000002332', '30000000-0000-0000-0000-000000002332', 'infinity'),
+  ('season-token-admin', '10000000-0000-0000-0000-000000002331', '30000000-0000-0000-0000-000000002332', 'infinity');
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000002332';
 CREATE TEMP TABLE finishes (finished_at timestamptz);
@@ -473,6 +477,11 @@ SELECT is(
   (SELECT finished_at FROM public.matches WHERE id = '30000000-0000-0000-0000-000000002332'),
   (SELECT finished_at FROM finishes),
   'a member finishes a live match'
+);
+SELECT results_eq(
+  $$ SELECT token, current_match_id FROM public.score_tokens WHERE token LIKE 'season-token-%' ORDER BY token $$,
+  $$ VALUES ('season-token-admin', '30000000-0000-0000-0000-000000002332'::uuid), ('season-token-member', NULL::uuid) $$,
+  'finishing unpoints the caller''s Shortcut token only'
 );
 UPDATE public.matches SET finished_at = finished_at - interval '1 hour' WHERE id = '30000000-0000-0000-0000-000000002332';
 SET LOCAL ROLE authenticated;

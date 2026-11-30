@@ -189,7 +189,7 @@ export async function updateMatch(
   if (error) throw error;
 }
 
-/** Ends live scoring so the match counts for the season. Safe to repeat. */
+/** Ends live scoring so the match counts for the season, and unpoints the caller's Shortcut token. Safe to repeat. */
 export async function finishMatch(matchId: MatchId) {
   return finishMatchQuery(supabase(), matchId);
 }
@@ -350,21 +350,6 @@ export async function repointScoreToken(
     .from("score_tokens")
     .update({ current_match_id: matchId })
     .eq("created_by", userId)
-    .select(TOKEN_COLUMNS)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapScoreToken(data) : null;
-}
-
-export async function deactivateScoreToken(
-  userId: string,
-  matchId: MatchId
-): Promise<ScoreToken | null> {
-  const { data, error } = await supabase()
-    .from("score_tokens")
-    .update({ current_match_id: null })
-    .eq("created_by", userId)
-    .eq("current_match_id", matchId)
     .select(TOKEN_COLUMNS)
     .maybeSingle();
   if (error) throw error;
