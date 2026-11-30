@@ -80,7 +80,7 @@ Icons are decoration: every award also has its name in text, and the icon is
 
 | Key | Copy |
 | --- | --- |
-| `season.points.explainer` | «Cada partido terminado suma: 3 puntos por victoria, 2 por empate y 1 por derrota. Los partidos sin terminar no cuentan. No hay límite: cuantos más partidos juegas, más puntos sumas. Cada temporada empieza de cero.» |
+| `season.points.explainer` | «Cada partido terminado de dos contra dos suma: 3 puntos por victoria, 2 por empate y 1 por derrota. Los partidos sin terminar, anulados o con jugadores incompletos no cuentan. No hay límite: cuantos más partidos juegas, más puntos sumas. Cada temporada empieza de cero.» |
 | `season.points.short` | «Victoria 3 · Empate 2 · Derrota 1» |
 | `elo.explainer` | «El nivel Elo estima cómo juegas. Sube si ganas y baja si pierdes, y se mueve más cuando el resultado sorprende: ganar a una pareja más fuerte suma más que ganar a una más débil. No se reinicia entre temporadas.» |
 | `elo.calibration` | «Durante tus primeros diez partidos, tu nivel Elo se ajusta más rápidamente para encontrar tu nivel de juego.» |
@@ -208,10 +208,15 @@ minimums are shown on the awards, not here.
 
 - `next.position` is the gap to the next **distinct** higher points total,
   named by that rank: «A 2 pts del 3.º puesto».
-- If the player directly above has the same points but ranks higher on the
-  tie-break, show `next.position.tiebreak` instead of a gap.
-- Leader: «Vas primero». Shared rank (exact tie): `next.position.tied`, e.g.
-  «Empatado con Luis en cabeza». Never say «empatado» for a tie-break split.
+- Use standings ranks, not display order. Rules, first match wins:
+  1. Rank 1 alone: «Vas primero».
+  2. Player shares their rank (exact tie): `next.position.tied`, e.g.
+     «Empatado con Luis en cabeza». Everyone sharing the rank gets the same
+     hint.
+  3. The nearest strictly higher rank has the same points (split by the
+     tie-break): `next.position.tiebreak`, naming that rank's player(s).
+  4. Otherwise: the gap to the nearest strictly higher rank's points.
+- Never say «empatado» for a tie-break split.
 - Hint, not pressure: one line, muted, no red, no countdowns.
 - Show «Una victoria suma 3 pts» under the gap only when the gap is ≤ 3.
 
@@ -297,11 +302,12 @@ Opened from the archive or the closing announcement.
 - A player below a minimum appears in the final table but not under the
   trophy; the trophy row shows `below.minimum` only when **nobody** met it:
   «Desierto: nadie llegó a 15 partidos».
-- Champion and podium need 6 matches in the quarter. A ranked player below
-  that keeps their rank in the final table, but their podium place is shown
-  as «Desierto» and nobody below is promoted. If nobody in ranks 1–3 met the
-  minimum, the summary shows the final table and «Sin campeón esta
-  temporada: nadie del podio llegó a 6 partidos».
+- Champion and podium need 6 matches in the quarter. Each podium place is
+  handled on its own: a ranked player below the minimum keeps their rank in
+  the final table, their place shows «Desierto», and nobody below is
+  promoted. Places that were awarded are always shown. If rank 1 is vacant,
+  the champion line reads «Sin campeón esta temporada» (with any awarded 2.º
+  and 3.º places below it).
 - The final table uses the same `StandingRow`, with a «Cerrada» chip and no
   `next.position`.
 
@@ -328,7 +334,8 @@ Closing announcement (once per player per season, in the app on next open,
 not a push notification in v1): a sheet «¡Se cerró la temporada T3!» with the
 podium as awarded (empty places «Desierto») and «Ver resumen». The champion
 sees «¡Eres campeón de la T3!». With no champion, the sheet says «¡Se cerró la
-temporada T3!» with the final top 3 by rank and no trophy wording. Nobody
+temporada T3!» and the same podium (awarded places and «Desierto» slots) as
+the summary, without champion wording. Nobody
 sees their own low position.
 
 ### 4.10 Nivel Elo on «General»
