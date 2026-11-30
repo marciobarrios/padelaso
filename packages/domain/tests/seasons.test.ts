@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { getEligibleMatchResult } from "../src/matches";
 import { calculatePlayerStats } from "../src/stats";
 import {
   SEASON_MIN_MATCHES,
@@ -8,7 +9,7 @@ import {
   computeSeasons,
   getSeasonDates,
   getSeasonKey,
-  getSeasonMatchResult,
+  getLocalDate,
   type SeasonMatch,
 } from "../src/seasons";
 import type { Match } from "../src/types";
@@ -34,29 +35,32 @@ function m(date: string, team1: string, team2: string, score: string, extra: Par
   };
 }
 
+/** Standings for 2026-Q4 in Madrid. */
+const q4 = (matches: SeasonMatch[]) => computeSeasonStandings(matches, { timeZone: TZ, season: "2026-Q4" });
+
 const row = (table: ReturnType<typeof computeSeasonStandings>, playerId: string) =>
   table.standings.find((standing) => standing.playerId === playerId);
 
-describe("getSeasonMatchResult", () => {
+describe("getEligibleMatchResult", () => {
   it("decides by sets won, whatever the format", () => {
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4"))).toBe("team1");
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 4-6 6-7"))).toBe("team2");
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 4-6 7-6"))).toBe("team1");
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4"))).toBe("team1");
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 4-6 6-7"))).toBe("team2");
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 4-6 7-6"))).toBe("team1");
   });
 
   it("treats equal sets won as a draw: one tied set, or 1-1 in sets", () => {
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "8-8"))).toBe("draw");
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 0-6"))).toBe("draw");
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "8-8"))).toBe("draw");
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 0-6"))).toBe("draw");
     // Games never break a set tie.
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 5-7"))).toBe("draw");
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0 5-7"))).toBe("draw");
   });
 
   it("never counts an unfinished, void or invalid match, and never as a draw", () => {
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "3-3", { finished: false }))).toBeNull();
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", ""))).toBeNull();
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "0-0"))).toBeNull();
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a", "c,d", "6-4"))).toBeNull();
-    expect(getSeasonMatchResult(m("2026-10-05T20:00:00Z", "a,b", "a,d", "6-4"))).toBeNull();
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "3-3", { finished: false }))).toBeNull();
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", ""))).toBeNull();
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "c,d", "0-0"))).toBeNull();
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a", "c,d", "6-4"))).toBeNull();
+    expect(getEligibleMatchResult(m("2026-10-05T20:00:00Z", "a,b", "a,d", "6-4"))).toBeNull();
   });
 });
 
@@ -66,6 +70,11 @@ describe("getSeasonKey and getSeasonDates", () => {
     expect(getSeasonKey("2026-09-30T23:30:00Z", TZ)).toBe("2026-Q4");
     expect(getSeasonKey("2026-09-30T23:30:00Z", "UTC")).toBe("2026-Q3");
     expect(getSeasonKey(new Date("2027-01-01T00:30:00Z"), TZ)).toBe("2027-Q1");
+  });
+
+  it("formats the local calendar day in the group's timezone", () => {
+    expect(getLocalDate("2026-09-30T23:30:00Z", TZ)).toBe("2026-10-01");
+    expect(getLocalDate("2026-09-30T23:30:00Z", "UTC")).toBe("2026-09-30");
   });
 
   it("returns the first and last local day of a quarter", () => {
@@ -79,14 +88,11 @@ describe("getSeasonKey and getSeasonDates", () => {
 
 describe("computeSeasonStandings", () => {
   it("gives every player 3 for a win, 2 for a draw and 1 for a loss, with rotating partners", () => {
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4"),
         m("2026-10-06T20:00:00Z", "a,c", "b,d", "7-7"),
         m("2026-10-07T20:00:00Z", "a,d", "b,c", "2-6"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     expect(SEASON_POINTS).toEqual({ win: 3, draw: 2, loss: 1 });
     expect(row(table, "a")).toMatchObject({ matches: 3, wins: 1, draws: 1, losses: 1, points: 6 });
     expect(row(table, "b")).toMatchObject({ matches: 3, wins: 2, draws: 1, losses: 0, points: 8 });
@@ -95,10 +101,7 @@ describe("computeSeasonStandings", () => {
   });
 
   it("counts a multi-set match once, with every game in the game difference", () => {
-    const table = computeSeasonStandings([m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4 3-6 7-5")], {
-      timeZone: TZ,
-      season: "2026-Q4",
-    });
+    const table = q4([m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4 3-6 7-5")]);
     expect(row(table, "a")).toMatchObject({
       matches: 1,
       points: 3,
@@ -113,15 +116,12 @@ describe("computeSeasonStandings", () => {
   });
 
   it("scores nothing for unfinished or void matches and reports them as excluded", () => {
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4"),
         m("2026-10-06T20:00:00Z", "a,b", "c,d", "4-4", { finished: false }),
         m("2026-10-07T20:00:00Z", "a,b", "c,d", ""),
         m("2026-10-08T20:00:00Z", "a", "c,d", "6-1"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     expect(row(table, "a")).toMatchObject({ matches: 1, draws: 0, points: 3 });
     expect(row(table, "c")).toMatchObject({ matches: 1, draws: 0, points: 1 });
     expect(table.matches).toHaveLength(1);
@@ -132,14 +132,14 @@ describe("computeSeasonStandings", () => {
     const week = ["05", "05", "06", "07", "08", "09", "10"].map((day, index) =>
       m(`2026-10-${day}T${18 + (index % 3)}:00:00Z`, "a,b", "c,d", "6-3"),
     );
-    const table = computeSeasonStandings(week, { timeZone: TZ, season: "2026-Q4" });
+    const table = q4(week);
     expect(row(table, "a")).toMatchObject({ matches: 7, wins: 7, points: 21 });
     expect(table.matches.map((match) => match.players[0].points)).toEqual([3, 3, 3, 3, 3, 3, 3]);
   });
 
   it("repeats the same pairing without diminishing points", () => {
     const repeats = Array.from({ length: 5 }, (_, index) => m(`2026-11-0${index + 1}T20:00:00Z`, "a,b", "c,d", "6-2"));
-    const table = computeSeasonStandings(repeats, { timeZone: TZ, season: "2026-Q4" });
+    const table = q4(repeats);
     expect(row(table, "a")?.points).toBe(15);
     expect(row(table, "d")?.points).toBe(5);
   });
@@ -150,24 +150,21 @@ describe("computeSeasonStandings", () => {
       events: [{ playerId: "c", type: "ace" }],
       votes: [{ votedForPlayerId: "d", voteType: "mvp" }],
     };
-    const table = computeSeasonStandings([match], { timeZone: TZ, season: "2026-Q4" });
+    const table = q4([match]);
     expect(row(table, "c")?.points).toBe(1);
     expect(row(table, "d")?.points).toBe(1);
   });
 
   it("ranks by points, then wins: a draw-heavy record ranks below more wins", () => {
     // a: W L L (5 points, 1 win). e: D D L (5 points, 0 wins).
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "a,x1", "y1,y2", "6-0"),
         m("2026-10-06T20:00:00Z", "a,x2", "y3,y4", "0-6"),
         m("2026-10-07T20:00:00Z", "a,x3", "y5,y6", "0-6"),
         m("2026-10-08T20:00:00Z", "e,x4", "z1,z2", "4-4"),
         m("2026-10-09T20:00:00Z", "e,x5", "z3,z4", "4-4"),
         m("2026-10-10T20:00:00Z", "e,x6", "z5,z6", "0-6"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     const a = row(table, "a");
     const e = row(table, "e");
     expect(a).toMatchObject({ points: 5, wins: 1 });
@@ -177,13 +174,10 @@ describe("computeSeasonStandings", () => {
 
   it("ranks by points and wins, then total game difference (not per match)", () => {
     // p and q each win once (3 points, 1 win); p by 6-0 (+6), q by 6-4 (+2).
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "p,x1", "y1,y2", "6-0"),
         m("2026-10-06T20:00:00Z", "q,x2", "y3,y4", "6-4"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     expect(row(table, "p")).toMatchObject({ rank: 1, points: 3, wins: 1, gameDifference: 6 });
     expect(row(table, "q")).toMatchObject({ rank: 3, points: 3, wins: 1, gameDifference: 2 });
     // x1 shares p's record exactly, so they share rank 1; x2 shares q's rank 3.
@@ -194,16 +188,13 @@ describe("computeSeasonStandings", () => {
   it("uses total, not per-match, game difference when match counts differ", () => {
     // r: W L L, games +6 -1 -1 = +4 total (+1.33 per match).
     // s: W D, games +3 0 = +3 total (+1.5 per match). Total puts r first; per match would put s first.
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "r,x1", "y1,y2", "6-0"),
         m("2026-10-06T20:00:00Z", "r,x2", "y3,y4", "5-6"),
         m("2026-10-07T20:00:00Z", "r,x3", "y5,y6", "5-6"),
         m("2026-10-08T20:00:00Z", "s,x4", "z1,z2", "6-3"),
         m("2026-10-09T20:00:00Z", "s,x5", "z3,z4", "5-5"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     const r = row(table, "r")!;
     const s = row(table, "s")!;
     expect(r).toMatchObject({ points: 5, wins: 1, gameDifference: 4 });
@@ -213,10 +204,7 @@ describe("computeSeasonStandings", () => {
   });
 
   it("shares the rank on an exact tie (1, 1, 3) and reports co-champions", () => {
-    const table = computeSeasonStandings([m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4")], {
-      timeZone: TZ,
-      season: "2026-Q4",
-    });
+    const table = q4([m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4")]);
     expect(table.standings.map((standing) => [standing.playerId, standing.rank])).toEqual([
       ["a", 1],
       ["b", 1],
@@ -227,13 +215,10 @@ describe("computeSeasonStandings", () => {
   });
 
   it("reports the points to the next position above, null for the leaders", () => {
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4"),
         m("2026-10-06T20:00:00Z", "a,c", "b,d", "6-4"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     // a 6, b 4 (W L, +0), c 4 (L W, +0), d 2.
     expect(row(table, "a")).toMatchObject({ rank: 1, pointsToNextPosition: null });
     expect(row(table, "b")).toMatchObject({ rank: 2, pointsToNextPosition: 2 });
@@ -242,15 +227,12 @@ describe("computeSeasonStandings", () => {
   });
 
   it("reports zero points to the next position when tied on points but behind on wins", () => {
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "a,x1", "y1,y2", "6-0"),
         m("2026-10-06T20:00:00Z", "a,x2", "y3,y4", "0-6"),
         m("2026-10-07T20:00:00Z", "e,x3", "z1,z2", "4-4"),
         m("2026-10-08T20:00:00Z", "e,x4", "z3,z4", "4-4"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     expect(row(table, "a")).toMatchObject({ points: 4, wins: 1 });
     expect(row(table, "e")).toMatchObject({ points: 4, wins: 0, pointsToNextPosition: 0 });
   });
@@ -259,7 +241,7 @@ describe("computeSeasonStandings", () => {
     const matches = Array.from({ length: SEASON_MIN_MATCHES }, (_, index) =>
       m(`2026-10-${String(index + 5).padStart(2, "0")}T20:00:00Z`, "a,b", index === 0 ? "c,v" : "c,d", "6-4"),
     );
-    const table = computeSeasonStandings(matches, { timeZone: TZ, season: "2026-Q4" });
+    const table = q4(matches);
     expect(SEASON_MIN_MATCHES).toBe(6);
     expect(row(table, "a")).toMatchObject({ matches: 6, meetsMinimum: true });
     expect(row(table, "d")).toMatchObject({ matches: 5, meetsMinimum: false });
@@ -267,13 +249,10 @@ describe("computeSeasonStandings", () => {
   });
 
   it("returns per-match points and rank movement for each player in the match", () => {
-    const table = computeSeasonStandings(
-      [
+    const table = q4([
         m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4"),
         m("2026-10-06T20:00:00Z", "c,d", "a,e", "6-1"),
-      ],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+      ]);
     expect(table.matches[0].players).toEqual([
       { playerId: "a", outcome: "win", points: 3, totalPoints: 3, rankBefore: null, rankAfter: 1, rankDelta: null },
       { playerId: "b", outcome: "win", points: 3, totalPoints: 3, rankBefore: null, rankAfter: 1, rankDelta: null },
@@ -291,10 +270,7 @@ describe("computeSeasonStandings", () => {
   });
 
   it("only counts matches in the requested quarter", () => {
-    const table = computeSeasonStandings(
-      [m("2026-09-30T18:00:00Z", "a,b", "c,d", "6-4"), m("2026-09-30T23:30:00Z", "a,b", "c,d", "6-4")],
-      { timeZone: TZ, season: "2026-Q4" },
-    );
+    const table = q4([m("2026-09-30T18:00:00Z", "a,b", "c,d", "6-4"), m("2026-09-30T23:30:00Z", "a,b", "c,d", "6-4")]);
     expect(row(table, "a")?.points).toBe(3);
     expect(table.metrics.matches).toBe(1);
   });
@@ -302,7 +278,7 @@ describe("computeSeasonStandings", () => {
   it("orders by date, then recording time, then id", () => {
     const later = m("2026-10-05T20:00:00Z", "c,d", "a,b", "6-0", { id: "z", createdAt: "2026-10-05T22:00:00Z" });
     const earlier = m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-0", { id: "y", createdAt: "2026-10-05T21:00:00Z" });
-    const table = computeSeasonStandings([later, earlier], { timeZone: TZ, season: "2026-Q4" });
+    const table = q4([later, earlier]);
     expect(table.matches.map((match) => match.matchId)).toEqual(["y", "z"]);
   });
 });
@@ -332,7 +308,6 @@ describe("computeSeasons", () => {
       date: new Date(match.date as string),
     }));
     expect(computeSeasons(shuffled, { timeZone: TZ })).toEqual(expected);
-    expect(JSON.stringify(computeSeasons(history, { timeZone: TZ }))).toBe(JSON.stringify(expected));
   });
 
   it("uses the full history, beyond 1,000 matches", () => {

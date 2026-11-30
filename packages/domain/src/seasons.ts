@@ -1,10 +1,9 @@
 // Quarterly season points and standings (MAR-234). The rules were approved
 // on 30 November 2026 and are recorded in plans/seasons-elo-awards.md:
 //
-// - Eligible: explicitly finished (legacy rows count as finished), two teams
-//   of two distinct players, at least one set with a score.
-// - More sets won wins; equal sets won is a draw. Games never break a set tie.
-//   One match is one result, whatever its format.
+// - Only eligible matches count (getEligibleMatchResult): finished (legacy
+//   rows count as finished), two teams of two distinct players, a scored set.
+//   More sets won wins; equal sets won is a draw. One match, one result.
 // - Every player in the match scores 3 for a win, 2 for a draw, 1 for a loss.
 //   Uncapped; events and MVP votes never add points.
 // - Season = calendar quarter in the group's timezone; each starts at zero.
@@ -13,7 +12,7 @@
 //
 // Pure and deterministic so web, native and MCP produce identical tables from
 // the same matches.
-import { getSetWins, validateMatchTeams } from "./matches";
+import { getEligibleMatchResult, type ResultMatch } from "./matches";
 import type { MatchId, MatchSet, PlayerId } from "./types";
 
 /** Season points for each player in a match. */
@@ -25,54 +24,36 @@ export const SEASON_POINTS = { win: 3, draw: 2, loss: 1 } as const;
  */
 export const SEASON_MIN_MATCHES = 6;
 
-/** Timezone for groups created before groups had one. */
-export const DEFAULT_SEASON_TIME_ZONE = "Europe/Madrid";
-
 /** What the engine reads from a match. A full `Match` fits. */
-export interface SeasonMatch {
+export interface SeasonMatch extends ResultMatch {
   id: MatchId;
   /** When the match was played. */
   date: string | Date;
   /** Recording time; breaks ties between matches with the same date. */
   createdAt?: string | Date;
-  team1: readonly PlayerId[];
-  team2: readonly PlayerId[];
-  sets: readonly MatchSet[];
-  /** False for a match known to be unfinished; it scores nothing. Missing means finished. */
-  finished?: boolean;
 }
 
-export type SeasonMatchResult = "team1" | "team2" | "draw";
 export type SeasonOutcome = keyof typeof SEASON_POINTS;
-
-/** The result that scores, or null when the match is not eligible. */
-export function getSeasonMatchResult(match: SeasonMatch): SeasonMatchResult | null {
-  if (match.finished === false) return null;
-  if (validateMatchTeams([...match.team1], [...match.team2])) return null;
-  if (!match.sets.some((set) => set.team1Score + set.team2Score > 0)) return null;
-  const { team1Wins, team2Wins } = getSetWins([...match.sets]);
-  if (team1Wins === team2Wins) return "draw";
-  return team1Wins > team2Wins ? "team1" : "team2";
-}
 
 const toMs = (value: string | Date) => (value instanceof Date ? value.getTime() : Date.parse(value));
 
+const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
-function localYearMonth(date: string | Date, timeZone: string): [number, number] {
+/** The calendar day (YYYY-MM-DD) of an instant in the group's timezone. */
+export function getLocalDate(date: string | Date, timeZone: string): string {
   let formatter = dateFormatters.get(timeZone);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" });
+    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
     dateFormatters.set(timeZone, formatter);
   }
-  const parts = formatter.formatToParts(toMs(date));
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return [part("year"), part("month")];
+  return formatter.format(toMs(date));
 }
 
 /** The calendar quarter, in the group's timezone, a match belongs to, e.g. "2026-Q4". */
 export function getSeasonKey(date: string | Date, timeZone: string): string {
-  const [year, month] = localYearMonth(date, timeZone);
+  const [year, month] = getLocalDate(date, timeZone).split("-").map(Number);
   return `${year}-Q${Math.floor((month - 1) / 3) + 1}`;
 }
 
@@ -91,13 +72,12 @@ export function getSeasonDates(season: string): { start: string; end: string } {
   };
 }
 
-/** Date, then recording time, then id. */
-function compareChronologically(a: SeasonMatch, b: SeasonMatch): number {
-  return (
-    toMs(a.date) - toMs(b.date) ||
-    toMs(a.createdAt ?? a.date) - toMs(b.createdAt ?? b.date) ||
-    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  );
+/** Date, then recording time, then id. Parses each date once. */
+function sortChronologically(matches: readonly SeasonMatch[]): SeasonMatch[] {
+  return matches
+    .map((match) => ({ match, date: toMs(match.date), created: toMs(match.createdAt ?? match.date) }))
+    .sort((a, b) => a.date - b.date || a.created - b.created || compareIds(a.match.id, b.match.id))
+    .map(({ match }) => match);
 }
 
 export interface SeasonStanding {
@@ -163,34 +143,37 @@ export interface SeasonTable {
   };
 }
 
-interface Tally {
-  playerId: PlayerId;
-  matches: number;
-  wins: number;
-  draws: number;
-  losses: number;
-  points: number;
-  gamesFor: number;
-  gamesAgainst: number;
-}
+type Tally = Pick<
+  SeasonStanding,
+  "playerId" | "matches" | "wins" | "draws" | "losses" | "points" | "gamesFor" | "gamesAgainst"
+>;
+
+const newTally = (playerId: PlayerId): Tally => ({
+  playerId,
+  matches: 0,
+  wins: 0,
+  draws: 0,
+  losses: 0,
+  points: 0,
+  gamesFor: 0,
+  gamesAgainst: 0,
+});
+
+const gameDifference = (tally: Tally) => tally.gamesFor - tally.gamesAgainst;
 
 const compareTallies = (a: Tally, b: Tally) =>
-  b.points - a.points ||
-  b.wins - a.wins ||
-  b.gamesFor - b.gamesAgainst - (a.gamesFor - a.gamesAgainst);
+  b.points - a.points || b.wins - a.wins || gameDifference(b) - gameDifference(a);
 
 /** Sorted tallies with shared ranks; player id orders exact ties for a stable output. */
 function rankTallies(tallies: Iterable<Tally>): { tally: Tally; rank: number }[] {
-  const sorted = [...tallies].sort(
-    (a, b) => compareTallies(a, b) || (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0),
-  );
-  const ranked: { tally: Tally; rank: number }[] = [];
-  sorted.forEach((tally, index) => {
-    const previous = ranked[index - 1];
-    const rank = previous && compareTallies(previous.tally, tally) === 0 ? previous.rank : index + 1;
-    ranked.push({ tally, rank });
-  });
-  return ranked;
+  let previous: { tally: Tally; rank: number } | undefined;
+  return [...tallies]
+    .sort((a, b) => compareTallies(a, b) || compareIds(a.playerId, b.playerId))
+    .map((tally, index) => {
+      const rank = previous && compareTallies(previous.tally, tally) === 0 ? previous.rank : index + 1;
+      previous = { tally, rank };
+      return previous;
+    });
 }
 
 const rankMap = (tallies: Iterable<Tally>) =>
@@ -199,60 +182,51 @@ const rankMap = (tallies: Iterable<Tally>) =>
 const sumGames = (sets: readonly MatchSet[], team: "team1Score" | "team2Score") =>
   sets.reduce((sum, set) => sum + set[team], 0);
 
-/** Standings for one season from already sorted matches of that season. */
+/** Standings for one season from its matches, already in chronological order. */
 function buildTable(season: string, sortedMatches: readonly SeasonMatch[]): SeasonTable {
   const tallies = new Map<PlayerId, Tally>();
   const matchPoints: SeasonMatchPoints[] = [];
+  let ranks = new Map<PlayerId, number>();
   let excludedMatches = 0;
   let draws = 0;
 
   for (const match of sortedMatches) {
-    const result = getSeasonMatchResult(match);
+    const result = getEligibleMatchResult(match);
     if (!result) {
       excludedMatches++;
       continue;
     }
     if (result === "draw") draws++;
-    const ranksBefore = rankMap(tallies.values());
-    const games1 = sumGames(match.sets, "team1Score");
-    const games2 = sumGames(match.sets, "team2Score");
+    const games = { team1: sumGames(match.sets, "team1Score"), team2: sumGames(match.sets, "team2Score") };
     const entries = [
-      ...match.team1.map((playerId) => ({ playerId, team: "team1" as const })),
-      ...match.team2.map((playerId) => ({ playerId, team: "team2" as const })),
+      ...match.team1.map((playerId) => ({ playerId, team: "team1" as const, other: "team2" as const })),
+      ...match.team2.map((playerId) => ({ playerId, team: "team2" as const, other: "team1" as const })),
     ];
-    const outcomes = entries.map(({ playerId, team }) => {
+    const outcomes = entries.map(({ playerId, team, other }) => {
       const outcome: SeasonOutcome = result === "draw" ? "draw" : result === team ? "win" : "loss";
-      const tally = tallies.get(playerId) ?? {
-        playerId,
-        matches: 0,
-        wins: 0,
-        draws: 0,
-        losses: 0,
-        points: 0,
-        gamesFor: 0,
-        gamesAgainst: 0,
-      };
+      let tally = tallies.get(playerId);
+      if (!tally) tallies.set(playerId, (tally = newTally(playerId)));
       tally.matches++;
       if (outcome === "win") tally.wins++;
       else if (outcome === "draw") tally.draws++;
       else tally.losses++;
       tally.points += SEASON_POINTS[outcome];
-      tally.gamesFor += team === "team1" ? games1 : games2;
-      tally.gamesAgainst += team === "team1" ? games2 : games1;
-      tallies.set(playerId, tally);
-      return { playerId, outcome };
+      tally.gamesFor += games[team];
+      tally.gamesAgainst += games[other];
+      return { tally, outcome };
     });
-    const ranksAfter = rankMap(tallies.values());
+    const ranksBefore = ranks;
+    ranks = rankMap(tallies.values());
     matchPoints.push({
       matchId: match.id,
-      players: outcomes.map(({ playerId, outcome }) => {
-        const rankBefore = ranksBefore.get(playerId) ?? null;
-        const rankAfter = ranksAfter.get(playerId)!;
+      players: outcomes.map(({ tally, outcome }) => {
+        const rankBefore = ranksBefore.get(tally.playerId) ?? null;
+        const rankAfter = ranks.get(tally.playerId)!;
         return {
-          playerId,
+          playerId: tally.playerId,
           outcome,
           points: SEASON_POINTS[outcome],
-          totalPoints: tallies.get(playerId)!.points,
+          totalPoints: tally.points,
           rankBefore,
           rankAfter,
           rankDelta: rankBefore === null ? null : rankBefore - rankAfter,
@@ -263,21 +237,15 @@ function buildTable(season: string, sortedMatches: readonly SeasonMatch[]): Seas
 
   const ranked = rankTallies(tallies.values());
   const standings = ranked.map(({ tally, rank }): SeasonStanding => {
-    const above = ranked.filter((entry) => entry.rank < rank).at(-1);
-    const gameDifference = tally.gamesFor - tally.gamesAgainst;
+    // A rank is its tie group's first index + 1, so the entry just before the
+    // group is the nearest one ranked above.
+    const above = ranked[rank - 2];
     return {
-      playerId: tally.playerId,
+      ...tally,
       rank,
-      matches: tally.matches,
-      wins: tally.wins,
-      draws: tally.draws,
-      losses: tally.losses,
-      points: tally.points,
       winRate: tally.wins / tally.matches,
-      gamesFor: tally.gamesFor,
-      gamesAgainst: tally.gamesAgainst,
-      gameDifference,
-      gameDifferencePerMatch: gameDifference / tally.matches,
+      gameDifference: gameDifference(tally),
+      gameDifferencePerMatch: gameDifference(tally) / tally.matches,
       pointsToNextPosition: above ? above.tally.points - tally.points : null,
       meetsMinimum: tally.matches >= SEASON_MIN_MATCHES,
     };
@@ -309,14 +277,14 @@ export interface SeasonOptions {
  */
 export function computeSeasons(matches: readonly SeasonMatch[], options: SeasonOptions): SeasonTable[] {
   const bySeason = new Map<string, SeasonMatch[]>();
-  for (const match of [...matches].sort(compareChronologically)) {
+  for (const match of sortChronologically(matches)) {
     const key = getSeasonKey(match.date, options.timeZone);
     const list = bySeason.get(key);
     if (list) list.push(match);
     else bySeason.set(key, [match]);
   }
   return [...bySeason]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .sort(([a], [b]) => compareIds(a, b))
     .map(([season, seasonMatches]) => buildTable(season, seasonMatches))
     .filter((table) => table.metrics.matches > 0);
 }
@@ -326,8 +294,6 @@ export function computeSeasonStandings(
   matches: readonly SeasonMatch[],
   options: SeasonOptions & { season: string },
 ): SeasonTable {
-  const seasonMatches = matches
-    .filter((match) => getSeasonKey(match.date, options.timeZone) === options.season)
-    .sort(compareChronologically);
-  return buildTable(options.season, seasonMatches);
+  const seasonMatches = matches.filter((match) => getSeasonKey(match.date, options.timeZone) === options.season);
+  return buildTable(options.season, sortChronologically(seasonMatches));
 }
