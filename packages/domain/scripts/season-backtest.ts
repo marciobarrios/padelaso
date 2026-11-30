@@ -16,7 +16,8 @@
 //
 //   with m as (select * from matches where group_id = :group_id),
 //   ids as (select pid, min(date) d from (select unnest(team1 || team2) pid, date from m) s group by pid),
-//   alias as (select pid, 'P' || lpad(row_number() over (order by d, pid)::text, 2, '0') a from ids)
+//   alias as (select pid, n, 'P' || lpad(n::text, greatest(2, length(n::text)), '0') a
+//     from (select pid, row_number() over (order by d, pid) n from ids) r)
 //   select json_agg(json_build_array(
 //     to_char(m.date at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
 //     (select string_agg(a.a, ',' order by o) from unnest(m.team1) with ordinality t(pid, o) join alias a using (pid)),
@@ -65,7 +66,7 @@ function parseExport(path: string): Dataset {
   const raw = JSON.parse(readFileSync(path, "utf8")) as {
     label: string;
     timezone: string;
-    matches: [string, string, string, string, boolean?][];
+    matches: [string, string, string, string | null, boolean?][];
   };
   return {
     label: raw.label,
@@ -75,7 +76,8 @@ function parseExport(path: string): Dataset {
       date,
       team1: t1.split(",") as [string, string],
       team2: t2.split(",") as [string, string],
-      sets: parseScore(score),
+      // The export query yields null for a match with no sets; it is void.
+      sets: score ? parseScore(score) : [],
       finished,
     })),
   };
@@ -250,6 +252,10 @@ function reportDataset(dataset: Dataset): string {
   const players = new Set(matches.flatMap((match) => [...match.team1, ...match.team2]));
   const multiSet = matches.filter((match) => match.sets.length > 1).length;
   out.push(`## ${dataset.label}`, "");
+  if (matches.length === 0) {
+    out.push(`No eligible matches (${excluded} excluded).`, "");
+    return out.join("\n");
+  }
   out.push(
     `${matches.length} eligible matches (${excluded} excluded, ${draws} draw, ${multiSet} with more than one set), ${players.size} players, ` +
       `timezone ${timezone}, ${matches[0].date.slice(0, 10)} to ${matches.at(-1)!.date.slice(0, 10)}.`,
