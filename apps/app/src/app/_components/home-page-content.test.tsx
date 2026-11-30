@@ -21,7 +21,14 @@ vi.mock("@/lib/supabase", () => ({
     from: (table: string) => ({
       select() { return this; },
       eq(_column: string, groupId: string) {
-        return { order: () => query(table, groupId) };
+        return {
+          order() {
+            // Players await the ordered query; matches page it with range().
+            const result = query(table, groupId);
+            const ordered = { order: () => ordered, range: () => result };
+            return Object.assign(result, ordered);
+          },
+        };
       },
     }),
   }),
