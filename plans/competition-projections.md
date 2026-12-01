@@ -99,7 +99,7 @@ integration test.
 | | Before | Now |
 | --- | --- | --- |
 | Matches | Player removed from `team1`/`team2`: a team of one, ineligible | Untouched, still 2v2 |
-| Player row | Deleted | Anonymous placeholder: name `Jugador eliminado`, emoji `👤`, no `user_id`, `deleted_at` set. Hidden from every client by the restrictive policy "Deleted players are hidden" |
+| Player row | Deleted | Anonymous placeholder: name `Jugador eliminado`, emoji `👤`, no `user_id` or `created_by`, `deleted_at` set. Hidden from every client by the restrictive policy "Deleted players are hidden" |
 | Linked profile | `player_id` set null by the foreign key | Set null by the function |
 | Events and votes | Removed by cascade | Removed by the function (same result) |
 | Elo | Matches dropped out, ratings moved | Unchanged for everyone; the placeholder keeps its rows |
@@ -108,7 +108,9 @@ integration test.
 
 Projection version 2 carries the standings rule; `computeSeasons` mirrors it
 with the `deletedPlayers` option. The apps already show an id they can't
-resolve as "Jugador eliminado", so no client change was needed, and
+resolve as "Jugador eliminado", so no client change was needed. The
+service-role Shortcut and Watch routes (`/api/shortcut/options`,
+`/api/events`) filter `deleted_at is null` themselves, since they bypass RLS.
 `delete_player_atomic` still returns `player_id` and a numeric
 `updated_matches` (now always 0) for older web clients, plus `kept_matches`.
 

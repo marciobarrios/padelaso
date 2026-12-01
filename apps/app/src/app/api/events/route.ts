@@ -204,7 +204,8 @@ export async function POST(request: NextRequest) {
       { status: 404 }
     );
   }
-  const matchPlayers = new Set<string>([...roster.team1Ids, ...roster.team2Ids]);
+  // The roster, not the team ids: it leaves out deleted players (MAR-257).
+  const matchPlayers = new Set(roster.players.map((p) => p.id));
   if (!matchPlayers.has(playerId)) {
     return Response.json(
       {

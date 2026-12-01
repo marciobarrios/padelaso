@@ -40,7 +40,8 @@ export async function GET(request: NextRequest) {
     ...(match.team2 as string[]),
   ];
   const [{ data: playerRows }, { data: eventRows }] = await Promise.all([
-    admin.from("players").select("id, name, emoji, user_id").in("id", orderedIds),
+    // A deleted player stays in past matches as a hidden placeholder (MAR-257).
+    admin.from("players").select("id, name, emoji, user_id").in("id", orderedIds).is("deleted_at", null),
     admin
       .from("match_events")
       .select("type, matches!inner(group_id)")

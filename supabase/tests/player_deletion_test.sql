@@ -326,10 +326,10 @@ RESET ROLE;
 -- The placeholder holds no personal data.
 SELECT results_eq(
   $$
-    SELECT name, emoji, user_id, deleted_at IS NOT NULL
+    SELECT name, emoji, user_id, created_by, deleted_at IS NOT NULL
     FROM public.players WHERE id = '30000000-0000-0000-0000-000000000011'
   $$,
-  $$ VALUES ('Jugador eliminado'::text, '👤'::text, null::uuid, true) $$,
+  $$ VALUES ('Jugador eliminado'::text, '👤'::text, null::uuid, null::uuid, true) $$,
   'the player row becomes an anonymous placeholder'
 );
 

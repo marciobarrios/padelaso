@@ -13,8 +13,9 @@
 -- New semantics:
 --   * The player row stays as an anonymous placeholder: the name, emoji and
 --     account link are replaced, the linked profile no longer points at it,
---     and deleted_at records when. It keeps only its id, its group, who
---     created it and when. Matches are not touched, so they stay 2v2.
+--     and deleted_at records when. It keeps only its id, its group and when
+--     it was created; created_by is cleared too. Matches are not touched,
+--     so they stay 2v2.
 --   * The player's events and votes are removed, as before (the delete
 --     dialog promises it; awards come from results and Elo only).
 --   * Clients never see the placeholder (restrictive RLS). The apps already
@@ -211,6 +212,8 @@ begin
   set name = 'Jugador eliminado',
       emoji = '👤',
       user_id = null,
+      -- The creator may be the deleted person (a self-created, linked player).
+      created_by = null,
       deleted_at = pg_catalog.now()
   where id = p_player_id;
 
