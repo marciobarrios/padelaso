@@ -46,18 +46,18 @@ export interface GroupSeasons {
   seasons: GroupSeason[];
 }
 
-/** False while live scoring is in progress. */
+/** False while live scoring is in progress (null marker). Older data without the marker is finished. */
 export function isMatchFinished(match: Pick<Match, "finishedAt">): boolean {
-  return match.finishedAt != null;
+  return match.finishedAt !== null;
 }
 
 /**
- * Counts for seasons and Elo: finished (a known marker, not missing), two teams
- * of two distinct players, a scored set. Mirrors private.match_is_season_eligible.
+ * Counts for seasons and Elo: finished (see isMatchFinished), two teams of two
+ * distinct players, a scored set. Mirrors private.match_is_season_eligible.
  * Season keys come from getSeasonKey in ./seasons (MAR-234).
  */
 export function isSeasonEligible(match: Pick<Match, "finishedAt" | "team1" | "team2" | "sets">): boolean {
-  return getEligibleMatchResult({ ...match, finished: isMatchFinished(match) }) !== null;
+  return getEligibleMatchResult(match) !== null;
 }
 
 /** The zone a new group should use: the device's, when it is a usable IANA name. */

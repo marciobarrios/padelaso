@@ -57,8 +57,9 @@ describe("season eligibility", () => {
     expect(isSeasonEligible(match(overrides as Partial<Match>))).toBe(false);
   });
 
-  it("treats a match without the marker as unfinished", () => {
-    expect(isMatchFinished(match({ finishedAt: undefined }))).toBe(false);
+  it("treats only a null marker as live; a match without it (older data) is finished", () => {
+    expect(isMatchFinished(match({ finishedAt: undefined }))).toBe(true);
+    expect(isSeasonEligible(match({ finishedAt: undefined }))).toBe(true);
     expect(isMatchFinished(match({ finishedAt: null }))).toBe(false);
     expect(isMatchFinished(match())).toBe(true);
   });

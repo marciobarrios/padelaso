@@ -139,6 +139,16 @@ describe("computeSeasonStandings", () => {
     expect(table.metrics).toMatchObject({ matches: 1, excludedMatches: 3, draws: 0 });
   });
 
+  it("skips a live match passed straight from the database (finishedAt null)", () => {
+    const table = q4([
+      m("2026-10-05T20:00:00Z", "a,b", "c,d", "6-4", { finishedAt: "2026-10-05T21:00:00Z" }),
+      m("2026-10-06T20:00:00Z", "a,b", "c,d", "6-4", { finishedAt: null }),
+      m("2026-10-07T20:00:00Z", "a,b", "c,d", "6-4"),
+    ]);
+    expect(row(table, "a")).toMatchObject({ matches: 2, points: 6 });
+    expect(table.metrics).toMatchObject({ matches: 2, excludedMatches: 1 });
+  });
+
   it("scores the fourth and later matches in a week normally: no weekly or season cap", () => {
     const week = ["05", "05", "06", "07", "08", "09", "10"].map((day, index) =>
       m(`2026-10-${day}T${18 + (index % 3)}:00:00Z`, "a,b", "c,d", "6-3"),

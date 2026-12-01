@@ -14,7 +14,7 @@ export const ELO_CALIBRATION_K = 64;
 export const ELO_CALIBRATION_MATCHES = 10;
 
 /** What the replay needs from a match. */
-export type EloMatch = Pick<Match, "id" | "groupId" | "date" | "createdAt" | "team1" | "team2" | "sets"> & {
+export type EloMatch = Pick<Match, "id" | "groupId" | "date" | "createdAt" | "team1" | "team2" | "sets" | "finishedAt"> & {
   /** False for a match known to be unfinished or void (MAR-233); it is skipped. */
   finished?: boolean;
 };

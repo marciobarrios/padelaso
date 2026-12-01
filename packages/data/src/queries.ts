@@ -131,9 +131,8 @@ export async function listAllGroupMatches(client: SupabaseClient, groupId: strin
  * eligible match (MAR-235). Derived on read; RLS limits it to members' groups.
  */
 export async function getGroupElo(client: SupabaseClient, groupId: string): Promise<GroupElo> {
-  const matches = await listAllGroupMatches(client, groupId);
-  // A live match (finished_at null) is skipped; a row without the column counts as finished.
-  return computeGroupElo(groupId, matches.map((match) => ({ ...match, finished: match.finishedAt !== null })));
+  // The engine skips a live match (finishedAt null) on its own.
+  return computeGroupElo(groupId, await listAllGroupMatches(client, groupId));
 }
 
 // ---------- Recording a match ----------
