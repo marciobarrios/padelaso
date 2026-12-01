@@ -1,0 +1,255 @@
+import { randomUUID } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { listAllGroupMatches } from "@padelaso/data/queries";
+import { computeGroupElo, roundRating } from "@padelaso/domain/elo";
+import { computeSeasons } from "@padelaso/domain/seasons";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * MAR-253 on the local stack: the database replay of Elo and season standings
+ * (refresh_group_projections) matches the TS engines on a group with more than
+ * 1,000 matches over several quarters, retries and concurrent refreshes don't
+ * double count, match rows are untouched, and only members read the result.
+ */
+
+const PASSWORD = "integration-test-password";
+const run = randomUUID().slice(0, 8);
+const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const TIMEZONE = "Europe/Madrid";
+const MATCHES = 1_100;
+const PAGE = 1_000;
+
+let admin: SupabaseClient;
+let member: { id: string; client: SupabaseClient };
+let stranger: { id: string; client: SupabaseClient };
+let groupId: string;
+let otherGroupId: string;
+const createdUsers: string[] = [];
+
+function must<T>(result: { data: T | null; error: unknown }): T {
+  if (result.error) throw result.error;
+  return result.data as T;
+}
+
+async function createUser(name: string) {
+  const email = `projections-${name}-${run}@example.com`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+  if (error) throw error;
+  createdUsers.push(data.user.id);
+  const client = createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (session.error) throw session.error;
+  return { id: data.user.id, client };
+}
+
+/** Every row of a projection table for a group, past the API's 1,000-row cap. */
+async function readAll<T>(client: SupabaseClient, table: string, group: string, order: string[]): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let query = client.from(table).select("*").eq("group_id", group);
+    for (const column of order) query = query.order(column);
+    const page = must(await query.range(from, from + PAGE - 1)) as T[];
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
+/** Deterministic pseudo-random sequence, so a failure reproduces. */
+function sequence(seed: number) {
+  let state = seed;
+  return () => (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648;
+}
+
+/**
+ * Eight players rotating over ~16 months (six quarters in Madrid), with wins,
+ * draws, multi-set matches, same-day matches recorded in one batch (identical
+ * created_at, so the id breaks the tie), a match at 23:30 UTC on 30 September
+ * (Q4 in Madrid), and matches that must not count: still live, 0-0, a team of one.
+ */
+function fixture(group: string, userId: string, players: string[]) {
+  const random = sequence(237);
+  const pick = () => {
+    const pool = [...players];
+    return Array.from({ length: 4 }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  };
+  const start = Date.UTC(2025, 9, 1, 18);
+  return Array.from({ length: MATCHES }, (_, i) => {
+    const [a, b, c, d] = pick();
+    const roll = random();
+    const sets = roll < 0.05
+      ? [{ team1Score: 6, team2Score: 6 }]
+      : roll < 0.15
+        ? [{ team1Score: 6, team2Score: 4 }, { team1Score: 3, team2Score: 6 }, { team1Score: 7, team2Score: 5 }]
+        : roll < 0.2
+          ? [{ team1Score: 6, team2Score: 4 }, { team1Score: 4, team2Score: 6 }]
+          : [random() < 0.5 ? { team1Score: 6, team2Score: Math.floor(random() * 5) } : { team1Score: Math.floor(random() * 5), team2Score: 6 }];
+    const match = {
+      group_id: group, created_by: userId,
+      // Two or three matches share each day.
+      date: new Date(start + Math.floor(i / 2.3) * 86_400_000).toISOString(),
+      team1: [a, b], team2: [c, d], sets,
+      // Explicit: in a bulk insert PostgREST fills a key missing from one row with null.
+      finished_at: "2026-12-31T00:00:00Z" as string | null,
+    };
+    if (i === 500) return { ...match, finished_at: null };
+    if (i === 501) return { ...match, sets: [{ team1Score: 0, team2Score: 0 }] };
+    if (i === 502) return { ...match, team1: [a], team2: [c, d] };
+    if (i === 503) return { ...match, date: "2026-09-30T23:30:00Z" };
+    return match;
+  });
+}
+
+async function seedGroup(name: string, userId: string, count: number) {
+  const group = must(await admin.from("groups")
+    .insert({ name, emoji: "P", invite_code: `${name.slice(0, 2)}${run}`.slice(0, 8), created_by: userId, timezone: TIMEZONE })
+    .select("id").single()) as { id: string };
+  must(await admin.from("group_members").insert({ group_id: group.id, user_id: userId, role: "admin" }));
+  const players = (must(await admin.from("players").insert(Array.from({ length: 8 }, (_, i) => (
+    { name: `P${i} ${run}`, emoji: "P", group_id: group.id, created_by: userId }
+  ))).select("id")) as { id: string }[]).map((p) => p.id);
+  const rows = fixture(group.id, userId, players).slice(0, count);
+  // Batches of 250: every row of a batch shares one created_at.
+  for (let i = 0; i < rows.length; i += 250) must(await admin.from("matches").insert(rows.slice(i, i + 250)));
+  return group.id;
+}
+
+const refresh = async (group: string) => must(await admin.rpc("refresh_group_projections", { p_group_id: group }));
+const reconcile = async (group: string) =>
+  must(await admin.rpc("reconcile_group_projections", { p_group_id: group })) as { inSync: boolean; eligibleMatches: number };
+
+interface RatingRow {
+  match_id: string; player_id: string; sequence: number; team: number; result: string; actual: number;
+  played_at: string; team_rating: number; opponent_rating: number; expected: number; k: number;
+  provisional: boolean; match_number: number; rating_before: number; rating_after: number; projection_version: number;
+}
+interface StandingRow {
+  year: number; quarter: number; player_id: string; rank: number; matches: number; wins: number; draws: number;
+  losses: number; points: number; games_for: number; games_against: number;
+}
+
+beforeAll(async () => {
+  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  member = await createUser("member");
+  stranger = await createUser("stranger");
+  groupId = await seedGroup(`Projections ${run}`, member.id, MATCHES);
+  otherGroupId = await seedGroup(`Other ${run}`, stranger.id, 20);
+  await refresh(otherGroupId);
+}, 120_000);
+
+afterAll(async () => {
+  if (!admin) return;
+  for (const id of [groupId, otherGroupId].filter(Boolean)) {
+    await admin.from("matches").delete().eq("group_id", id);
+    await admin.from("players").delete().eq("group_id", id);
+    await admin.from("groups").delete().eq("id", id);
+  }
+  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+});
+
+describe("persisted competition projections on the real stack", () => {
+  it("replays the full history beyond 1,000 matches exactly like the TS engines", async () => {
+    const matchesBefore = await listAllGroupMatches(admin, groupId);
+    expect(matchesBefore).toHaveLength(MATCHES);
+
+    const summary = await refresh(groupId);
+    expect(summary).toMatchObject({ projectionVersion: 1, eligibleMatches: MATCHES - 3 });
+
+    // The TS engines replay the same matches; a live match is not finished.
+    const engineMatches = matchesBefore.map((match) => ({ ...match, finished: match.finishedAt !== null }));
+    const elo = computeGroupElo(groupId, engineMatches);
+    const events = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "team", "player_id"]);
+    expect(events).toHaveLength(elo.events.length);
+    expect(events.length).toBeGreaterThan(4_000);
+
+    // Within a match the engine lists team 1 then team 2 in roster order; compare per match and player.
+    const key = (matchId: string, playerId: string) => `${matchId}:${playerId}`;
+    const stored = new Map(events.map((row) => [key(row.match_id, row.player_id), row]));
+    for (const event of elo.events) {
+      const row = stored.get(key(event.matchId, event.playerId));
+      expect(row, `${event.matchId} ${event.playerId}`).toBeDefined();
+      expect({
+        sequence: row!.sequence, team: row!.team, result: row!.result, actual: Number(row!.actual),
+        playedAt: new Date(row!.played_at).toISOString(), teamRating: roundRating(row!.team_rating),
+        opponentRating: roundRating(row!.opponent_rating), expected: roundRating(row!.expected, 4), k: row!.k,
+        provisional: row!.provisional, matchNumber: row!.match_number, ratingBefore: roundRating(row!.rating_before),
+        ratingAfter: roundRating(row!.rating_after), delta: roundRating(row!.rating_after - row!.rating_before),
+      }).toEqual({
+        sequence: event.sequence, team: event.team, result: event.result, actual: event.actual,
+        playedAt: event.playedAt, teamRating: event.teamRating, opponentRating: event.opponentRating,
+        expected: event.expected, k: event.k, provisional: event.provisional, matchNumber: event.matchNumber,
+        ratingBefore: event.ratingBefore, ratingAfter: event.ratingAfter, delta: event.delta,
+      });
+    }
+
+    const tables = computeSeasons(engineMatches, { timeZone: TIMEZONE });
+    expect(tables.length).toBeGreaterThanOrEqual(5);
+    const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "rank", "player_id"]);
+    const fromEngine = tables.flatMap((table) => {
+      const [year, quarter] = table.season.split("-Q").map(Number);
+      return table.standings.map((s) => ({
+        year, quarter, player_id: s.playerId, rank: s.rank, matches: s.matches, wins: s.wins, draws: s.draws,
+        losses: s.losses, points: s.points, games_for: s.gamesFor, games_against: s.gamesAgainst,
+      }));
+    });
+    const pickStanding = ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against }: StandingRow) =>
+      ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against });
+    const byKey = (a: { year: number; quarter: number; player_id: string }, b: typeof a) =>
+      a.year - b.year || a.quarter - b.quarter || a.player_id.localeCompare(b.player_id);
+    expect(standings.map(pickStanding).sort(byKey)).toEqual(fromEngine.sort(byKey));
+
+    // The 23:30 UTC match on 30 September counts in Q4 2026 in Madrid.
+    const boundary = matchesBefore.find((m) => new Date(m.date).toISOString() === "2026-09-30T23:30:00.000Z")!;
+    expect(tables.find((t) => t.season === "2026-Q4")!.matches.some((m) => m.matchId === boundary.id)).toBe(true);
+
+    // Source matches are unchanged by the replay.
+    expect(await listAllGroupMatches(admin, groupId)).toEqual(matchesBefore);
+    expect(await reconcile(groupId)).toMatchObject({ inSync: true, eligibleMatches: MATCHES - 3 });
+  }, 120_000);
+
+  it("converges on the same rows after retries and concurrent refreshes", async () => {
+    await refresh(groupId);
+    const snapshot = async () => ({
+      events: await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]),
+      standings: await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "player_id"]),
+      state: await readAll<object>(admin, "group_projections", groupId, ["group_id"]),
+    });
+    const before = await snapshot();
+    await Promise.all([refresh(groupId), refresh(groupId), refresh(groupId)]);
+    expect(await snapshot()).toEqual(before);
+    expect(await reconcile(groupId)).toMatchObject({ inSync: true });
+  }, 120_000);
+
+  it("only lets the service role write through refresh, never directly", async () => {
+    // Drift and its repair are covered in pgTAP, where the database owner can inject it.
+    for (const table of ["group_rating_events", "group_season_standings", "group_projections"]) {
+      expect((await admin.from(table).delete().eq("group_id", groupId)).error).not.toBeNull();
+    }
+    expect(await reconcile(groupId)).toMatchObject({ inSync: true });
+  });
+
+  it("lets members read their group's projections and nobody else", async () => {
+    const own = must(await member.client.from("group_projections").select("eligible_matches").eq("group_id", groupId));
+    expect(own).toEqual([{ eligible_matches: MATCHES - 3 }]);
+    const ownEvents = await member.client.from("group_rating_events").select("match_id", { count: "exact", head: true })
+      .eq("group_id", groupId);
+    expect(ownEvents.count).toBeGreaterThan(4_000);
+
+    for (const table of ["group_rating_events", "group_season_standings", "group_projections"]) {
+      expect(must(await stranger.client.from(table).select("group_id").eq("group_id", groupId))).toEqual([]);
+      expect(must(await member.client.from(table).select("group_id").eq("group_id", otherGroupId))).toEqual([]);
+    }
+    expect(must(await stranger.client.from("group_projections").select("group_id"))).toEqual([{ group_id: otherGroupId }]);
+  });
+
+  it("refuses refresh, reconcile and direct writes from signed-in users", async () => {
+    expect((await member.client.rpc("refresh_group_projections", { p_group_id: groupId })).error).not.toBeNull();
+    expect((await member.client.rpc("reconcile_group_projections", { p_group_id: groupId })).error).not.toBeNull();
+    // No write grant: the delete fails, and nothing changed.
+    expect((await member.client.from("group_season_standings").delete().eq("group_id", groupId)).error).not.toBeNull();
+    expect(await reconcile(groupId)).toMatchObject({ inSync: true });
+  });
+});

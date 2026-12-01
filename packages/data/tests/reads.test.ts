@@ -87,6 +87,14 @@ describe('getGroupElo', () => {
     expect(elo.ratings.every((r) => !r.provisional)).toBe(true);
   });
 
+  it('skips a live match until it is finished, like the database replay', async () => {
+    // Row 0 (the newest) is still being scored; rows without the column count as finished.
+    const { client } = capped(3, 10, (i) => ({ ...eloRow(i), ...(i === 0 ? { finished_at: null } : {}),
+      ...(i === 1 ? { finished_at: '2026-12-31T00:00:00Z' } : {}) }));
+    const elo = await getGroupElo(client, GROUP);
+    expect([...new Set(elo.events.map((e) => e.matchId))]).toEqual(['e00002', 'e00001']);
+  });
+
   it('rejects a malformed group id before any request', async () => {
     const { client, requests } = stub(1, 10);
     await expect(getGroupElo(client, `${GROUP},or`)).rejects.toThrow();
