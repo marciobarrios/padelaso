@@ -42,22 +42,6 @@ standings both come from that one read.
 `private.competition_projection_version()` returns 1. When a replay's rules or
 output change, bump it in a new migration, then refresh every group.
 
-## Operations (SQL editor or the service role)
-
-```sql
--- Preview or check one group: what a refresh would change. Writes nothing.
-select public.reconcile_group_projections('<group id>');
-
--- Every group that is out of sync.
-select g.id, r
-from public.groups g, lateral public.reconcile_group_projections(g.id) r
-where not (r ->> 'inSync')::boolean;
-
--- Rebuild one group. Safe to retry or run concurrently: the result depends
--- only on the group's matches, under a per-group lock.
-select public.refresh_group_projections('<group id>');
-```
-
 ## Keeping it current (MAR-254)
 
 Every client (web, native, Watch, MCP) writes to `public.matches`, so three
@@ -80,6 +64,14 @@ with the matches. A group timezone change replays the whole group too. The
 replay runs in the writing transaction, so a rollback undoes it. It does not
 sync seasons: they still roll over on read, and a quarter without a season row
 uses the latest rules, as its season will.
+
+Lock order: a transaction that writes several matches of one group in
+separate statements holds the group lock from its first write. Another
+transaction holding a row lock on a later match can then deadlock with it, and
+Postgres aborts one of them (`40P01`). Every current writer changes one match
+per statement and transaction, or the same match again. A future writer that
+edits several matches should do it in one statement, or take the group lock
+first (`pg_advisory_xact_lock(hashtextextended('group_projections:' || group_id, 0))`).
 
 Cost on a 1,100-match group (local): about 60 ms to edit the latest match,
 110 ms the earliest, under 1 ms for an edit that changes nothing replayed.
