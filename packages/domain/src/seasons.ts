@@ -191,7 +191,7 @@ const sumGames = (sets: readonly MatchSet[], team: "team1Score" | "team2Score") 
 function buildTable(
   season: string,
   sortedMatches: readonly SeasonMatch[],
-  excluded: ReadonlySet<PlayerId> = new Set(),
+  excluded: ReadonlySet<PlayerId>,
 ): SeasonTable {
   const tallies = new Map<PlayerId, Tally>();
   const matchPoints: SeasonMatchPoints[] = [];
@@ -285,20 +285,23 @@ export interface SeasonOptions {
   deletedPlayers?: ReadonlyMap<PlayerId, string | Date>;
 }
 
+/** Season key each deleted player was deleted in. */
+const deletionSeasons = (options: SeasonOptions) =>
+  [...(options.deletedPlayers ?? [])].map(([playerId, deletedAt]) => ({
+    playerId,
+    season: getSeasonKey(deletedAt, options.timeZone),
+  }));
+
 /** Players left out of `season`: deleted in it or in an earlier quarter. */
-function excludedIn(season: string, options: SeasonOptions): Set<PlayerId> {
-  const excluded = new Set<PlayerId>();
-  for (const [playerId, deletedAt] of options.deletedPlayers ?? []) {
-    if (getSeasonKey(deletedAt, options.timeZone) <= season) excluded.add(playerId);
-  }
-  return excluded;
-}
+const excludedIn = (season: string, deleted: ReturnType<typeof deletionSeasons>) =>
+  new Set(deleted.filter((entry) => entry.season <= season).map((entry) => entry.playerId));
 
 /**
  * Every season with at least one eligible match, oldest first. Each starts at
  * zero. Pass the group's full match history: the engine never pages.
  */
 export function computeSeasons(matches: readonly SeasonMatch[], options: SeasonOptions): SeasonTable[] {
+  const deleted = deletionSeasons(options);
   const bySeason = new Map<string, SeasonMatch[]>();
   for (const match of sortChronologically(matches)) {
     const key = getSeasonKey(match.date, options.timeZone);
@@ -308,7 +311,7 @@ export function computeSeasons(matches: readonly SeasonMatch[], options: SeasonO
   }
   return [...bySeason]
     .sort(([a], [b]) => compareIds(a, b))
-    .map(([season, seasonMatches]) => buildTable(season, seasonMatches, excludedIn(season, options)))
+    .map(([season, seasonMatches]) => buildTable(season, seasonMatches, excludedIn(season, deleted)))
     .filter((table) => table.metrics.matches > 0);
 }
 
@@ -318,5 +321,5 @@ export function computeSeasonStandings(
   options: SeasonOptions & { season: string },
 ): SeasonTable {
   const seasonMatches = matches.filter((match) => getSeasonKey(match.date, options.timeZone) === options.season);
-  return buildTable(options.season, sortChronologically(seasonMatches), excludedIn(options.season, options));
+  return buildTable(options.season, sortChronologically(seasonMatches), excludedIn(options.season, deletionSeasons(options)));
 }

@@ -205,6 +205,8 @@ begin
   where voter_player_id = p_player_id or voted_for_player_id = p_player_id;
   update public.profiles set player_id = null where player_id = p_player_id;
 
+  -- Clients never read this row; they show DELETED_PLAYER_LABEL
+  -- (apps/app/src/lib/match-team.ts) for an id they can't resolve.
   update public.players
   set name = 'Jugador eliminado',
       emoji = '👤',

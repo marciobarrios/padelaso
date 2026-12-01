@@ -129,6 +129,21 @@ interface StandingRow {
   losses: number; points: number; games_for: number; games_against: number;
 }
 
+const pickStanding = ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against }: StandingRow) =>
+  ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against });
+const byKey = (a: { year: number; quarter: number; player_id: string }, b: typeof a) =>
+  a.year - b.year || a.quarter - b.quarter || a.player_id.localeCompare(b.player_id);
+
+/** computeSeasons tables as stored standing rows, sorted for comparison. */
+const engineStandings = (tables: ReturnType<typeof computeSeasons>) =>
+  tables.flatMap((table) => {
+    const [year, quarter] = table.season.split("-Q").map(Number);
+    return table.standings.map((s) => ({
+      year, quarter, player_id: s.playerId, rank: s.rank, matches: s.matches, wins: s.wins, draws: s.draws,
+      losses: s.losses, points: s.points, games_for: s.gamesFor, games_against: s.gamesAgainst,
+    }));
+  }).sort(byKey);
+
 beforeAll(async () => {
   admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -187,18 +202,7 @@ describe("persisted competition projections on the real stack", () => {
     const tables = computeSeasons(matchesBefore, { timeZone: TIMEZONE });
     expect(tables.length).toBeGreaterThanOrEqual(5);
     const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "rank", "player_id"]);
-    const fromEngine = tables.flatMap((table) => {
-      const [year, quarter] = table.season.split("-Q").map(Number);
-      return table.standings.map((s) => ({
-        year, quarter, player_id: s.playerId, rank: s.rank, matches: s.matches, wins: s.wins, draws: s.draws,
-        losses: s.losses, points: s.points, games_for: s.gamesFor, games_against: s.gamesAgainst,
-      }));
-    });
-    const pickStanding = ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against }: StandingRow) =>
-      ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against });
-    const byKey = (a: { year: number; quarter: number; player_id: string }, b: typeof a) =>
-      a.year - b.year || a.quarter - b.quarter || a.player_id.localeCompare(b.player_id);
-    expect(standings.map(pickStanding).sort(byKey)).toEqual(fromEngine.sort(byKey));
+    expect(standings.map(pickStanding).sort(byKey)).toEqual(engineStandings(tables));
 
     // The 23:30 UTC match on 30 September counts in Q4 2026 in Madrid.
     const boundary = matchesBefore.find((m) => new Date(m.date).toISOString() === "2026-09-30T23:30:00.000Z")!;
@@ -270,17 +274,10 @@ describe("persisted competition projections on the real stack", () => {
 
     const { deleted_at: deletedAt } = must(await admin.from("players").select("deleted_at").eq("id", target).single()) as
       { deleted_at: string };
-    const tables = computeSeasons(
-      matchesBefore.map((match) => ({ ...match, finished: match.finishedAt !== null })),
-      { timeZone: TIMEZONE, deletedPlayers: new Map([[target, deletedAt]]) },
-    );
-    const fromEngine = tables.flatMap((table) => {
-      const [year, quarter] = table.season.split("-Q").map(Number);
-      return table.standings.map((s) => `${year}-${quarter}:${s.playerId}:${s.rank}:${s.points}:${s.matches}`);
-    });
+    const tables = computeSeasons(matchesBefore,
+      { timeZone: TIMEZONE, deletedPlayers: new Map([[target, deletedAt]]) });
     const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "player_id"]);
-    expect(standings.map((s) => `${s.year}-${s.quarter}:${s.player_id}:${s.rank}:${s.points}:${s.matches}`).sort())
-      .toEqual(fromEngine.sort());
+    expect(standings.map(pickStanding).sort(byKey)).toEqual(engineStandings(tables));
     // Earlier quarters keep the player; the deletion quarter and later ones don't.
     expect(standings.some((s) => s.player_id === target)).toBe(true);
     const deletionSeason = getSeasonKey(deletedAt, TIMEZONE);
