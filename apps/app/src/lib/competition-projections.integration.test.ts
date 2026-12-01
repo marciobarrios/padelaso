@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { listAllGroupMatches } from "@padelaso/data/queries";
+import { getGroupElo, getGroupSeasonStandings, listAllGroupMatches } from "@padelaso/data/queries";
 import { computeGroupElo, roundRating } from "@padelaso/domain/elo";
 import { computeSeasons, getSeasonKey } from "@padelaso/domain/seasons";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,6 +12,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * double count, match rows are untouched, and only members read the result.
  * MAR-254: concurrent match edits from several clients keep the stored
  * projection equal to a fresh replay, without anyone calling a refresh.
+ * MAR-256: the client reads (getGroupElo, getGroupSeasonStandings) serve the
+ * stored projection and equal the TS engines on the full history.
  */
 
 const PASSWORD = "integration-test-password";
@@ -146,6 +148,25 @@ const engineStandings = (tables: ReturnType<typeof computeSeasons>) =>
     }));
   }).sort(byKey);
 
+/**
+ * What a member's client reads from the projection equals the TS engines on the
+ * group's raw matches. Within a match the engine lists players in roster order
+ * and the read by player id, so events are compared in one order.
+ */
+async function expectReadsMatchEngines(matches: Awaited<ReturnType<typeof listAllGroupMatches>>,
+  deletedPlayers?: Map<string, string>) {
+  const inOrder = (events: { sequence: number; team: number; playerId: string }[]) =>
+    [...events].sort((a, b) => a.sequence - b.sequence || a.team - b.team || (a.playerId < b.playerId ? -1 : 1));
+  const engine = computeGroupElo(groupId, matches);
+  const read = await getGroupElo(member.client, groupId);
+  expect(read.ratings).toEqual(engine.ratings);
+  expect(read.events).toEqual(inOrder(engine.events));
+
+  const tables = computeSeasons(matches, { timeZone: TIMEZONE, deletedPlayers });
+  expect(await getGroupSeasonStandings(member.client, groupId))
+    .toEqual(tables.map(({ season, standings, leaders }) => ({ season, standings, leaders })));
+}
+
 beforeAll(async () => {
   admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -213,6 +234,18 @@ describe("persisted competition projections on the real stack", () => {
     // Source matches are unchanged by the replay.
     expect(await listAllGroupMatches(admin, groupId)).toEqual(matchesBefore);
     expect(await reconcile(groupId)).toMatchObject({ inSync: true, eligibleMatches: MATCHES - 3 });
+  }, 120_000);
+
+  it("serves every client the engines' numbers from the projection, past 1,000 matches", async () => {
+    const matches = await listAllGroupMatches(admin, groupId);
+    await expectReadsMatchEngines(matches);
+    const elo = await getGroupElo(member.client, groupId);
+    expect(new Set(elo.events.map((e) => e.matchId)).size).toBe(MATCHES - 3);
+    expect((await getGroupSeasonStandings(member.client, groupId)).length).toBeGreaterThanOrEqual(5);
+
+    // A non-member reads nothing, through the same functions.
+    expect(await getGroupElo(stranger.client, groupId)).toEqual({ groupId, ratings: [], events: [] });
+    expect(await getGroupSeasonStandings(stranger.client, groupId)).toEqual([]);
   }, 120_000);
 
   it("converges on the same rows after retries and concurrent refreshes", async () => {
@@ -346,5 +379,8 @@ describe("persisted competition projections on the real stack", () => {
     const events = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]);
     expect(events.length).toBe(computeGroupElo(groupId, after).events.length);
     expect(events.some((e) => e.player_id === deleted[0].id)).toBe(true);
+
+    // And the clients read it straight away.
+    await expectReadsMatchEngines(after, new Map(deleted.map((d) => [d.id, d.deleted_at])));
   }, 120_000);
 });

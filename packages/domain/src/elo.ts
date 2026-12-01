@@ -1,7 +1,8 @@
 // Group-scoped individual doubles Elo (MAR-235), with the rules approved in
 // MAR-232 (plans/seasons-elo-awards.md). Ratings are derived: replaying a
 // group's full eligible history gives the current rating and every rating
-// change. Persisting and invalidating them on match edits is MAR-237.
+// change. The database stores the same replay (MAR-253, MAR-254), and
+// clients read it with getGroupElo in @padelaso/data (MAR-256).
 
 import { getEligibleMatchResult } from "./matches";
 import type { GroupId, Match, MatchId, PlayerId } from "./types";
@@ -99,10 +100,26 @@ function chronological(matches: Iterable<EloMatch>) {
     .sort((a, b) => a.playedAt - b.playedAt || a.recordedAt - b.recordedAt || compareIds(a.match.id, b.match.id));
 }
 
-interface PlayerState {
+/** A player's state after their latest eligible match, rating at full precision. */
+export interface PlayerRatingState {
   rating: number;
   matches: number;
   lastMatchId: MatchId;
+}
+
+/**
+ * The rating table from each player's latest state: rounded, highest first,
+ * then player id. Shared by the replay and the stored projection reader.
+ */
+export function ratingTable(players: Iterable<[PlayerId, PlayerRatingState]>): PlayerRating[] {
+  const table: PlayerRating[] = [...players].map(([playerId, state]) => ({
+    playerId,
+    rating: roundRating(state.rating),
+    matches: state.matches,
+    provisional: state.matches < ELO_CALIBRATION_MATCHES,
+    lastMatchId: state.lastMatchId,
+  }));
+  return table.sort((a, b) => b.rating - a.rating || compareIds(a.playerId, b.playerId));
 }
 
 /**
@@ -116,7 +133,7 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
     if (match.groupId === groupId && !unique.has(match.id)) unique.set(match.id, match);
   }
 
-  const players = new Map<PlayerId, PlayerState>();
+  const players = new Map<PlayerId, PlayerRatingState>();
   const events: RatingEvent[] = [];
   const rating = (id: PlayerId) => players.get(id)?.rating ?? ELO_INITIAL_RATING;
   const mean = (team: PlayerId[]) => (rating(team[0]) + rating(team[1])) / 2;
@@ -170,15 +187,7 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
     sequence++;
   }
 
-  const table: PlayerRating[] = [...players].map(([playerId, state]) => ({
-    playerId,
-    rating: roundRating(state.rating),
-    matches: state.matches,
-    provisional: state.matches < ELO_CALIBRATION_MATCHES,
-    lastMatchId: state.lastMatchId,
-  }));
-  table.sort((a, b) => b.rating - a.rating || compareIds(a.playerId, b.playerId));
-  return { groupId, ratings: table, events };
+  return { groupId, ratings: ratingTable(players), events };
 }
 
 /** One player's rating changes, oldest first. */
