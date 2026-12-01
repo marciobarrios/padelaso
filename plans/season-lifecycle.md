@@ -73,7 +73,9 @@ group up to date and runs:
 
 - in the migration, for every group (the backfill);
 - in `create_group`, so a new group starts with its current quarter active;
-- in `get_group_seasons`, before every read.
+- in `get_group_seasons`, before every read, through
+  `private.close_group_seasons`, which then snapshots the quarters that
+  closed (MAR-240, see [competition-projections.md](competition-projections.md)).
 
 It takes a per-group advisory lock and upserts by `(group_id, year,
 quarter)`, so retries and concurrent calls converge on the same rows and a
@@ -83,11 +85,11 @@ next sync without reopening any.
 ## Opt-out and re-enable
 
 Disabling sets `seasons_enabled = false`. Clients hide standings and awards,
-and award grants pause (MAR-240 reads the flag). Nothing is deleted or
+and closure snapshots pause (MAR-240 reads the flag). Nothing is deleted or
 rewritten: seasons, matches and Elo stay, and quarters keep rolling over.
 `get_group_seasons` still returns the seasons with `seasonsEnabled: false`.
 Re-enabling shows the same seasons again, including quarters that passed
-while disabled; their awards are granted retroactively (MAR-240).
+while disabled; the first read snapshots them as retroactive (MAR-240).
 
 ## Deploy
 
