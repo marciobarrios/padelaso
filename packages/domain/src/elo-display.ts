@@ -132,7 +132,6 @@ export interface EloTrend {
   /** Ratings: the one before the first match in the period, then after each. */
   points: number[];
   matches: number;
-  highest: number;
   summary: (name: string) => string;
 }
 
@@ -158,8 +157,9 @@ export function getEloTrend(
   return {
     points,
     matches: count,
-    highest: Math.max(...history.map((event) => event.ratingAfter)),
-    summary: (name) => `Nivel Elo de ${name}: de ${shownElo(points[0])} a ${shownElo(points[count])} ${period}`,
+    summary: (name) =>
+      `Nivel Elo de ${name}: de ${shownElo(points[0])} a ${shownElo(points[count])} ${period}` +
+      ` (mínimo ${shownElo(Math.min(...points))}, máximo ${shownElo(Math.max(...points))})`,
   };
 }
 

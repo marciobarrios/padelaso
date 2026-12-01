@@ -59,6 +59,13 @@ describe("MatchRatingChanges", () => {
     expect(screen.getByText("Variación mayor: Eva está en calibración.")).toBeTruthy();
   });
 
+  it("does not claim a larger change for a calibrating player whose rating stayed the same", () => {
+    const target = match(["ana", "bruno"], ["carla", "diego"], [[6, 4], [4, 6]]);
+    renderFor(target, []);
+    expect(screen.getByText(/todavía no hay datos suficientes/)).toBeTruthy();
+    expect(screen.queryByText(/Variación mayor/)).toBeNull();
+  });
+
   it("says an unfinished or void match does not count, with no numbers", () => {
     const live = match(["ana", "bruno"], ["carla", "diego"], [[3, 2]], { finishedAt: null });
     renderFor(live, settled);

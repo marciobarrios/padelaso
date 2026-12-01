@@ -13,7 +13,7 @@ import { getSeasonKey } from "@padelaso/domain/seasons";
 import { playerRatingHistory } from "@padelaso/domain/elo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EloHelp } from "./elo-help";
 import { EloTrendLine } from "./elo-trend";
 
@@ -41,6 +41,7 @@ export function PlayerEloCard({
     () => getEloTrend(history, period === "recent" ? { last: 20 } : period === "season" ? { season, timeZone } : {}),
     [history, period, season, timeZone],
   );
+  const highest = useMemo(() => Math.max(...history.map((event) => event.ratingAfter)), [history]);
   const periods: { value: Period; label: string }[] = [
     { value: "recent", label: "Últimos 20" },
     ...(seasonsEnabled ? [{ value: "season" as const, label: seasonLabel(season) }] : []),
@@ -75,7 +76,7 @@ export function PlayerEloCard({
               <p className="text-xs leading-relaxed text-muted-foreground">{ELO_COPY.calibration}</p>
             )}
 
-            <Tabs value={period} onValueChange={(next) => setPeriod(next as Period)}>
+            <Tabs value={period} onValueChange={(next) => setPeriod(next as Period)} className="gap-3">
               <TabsList className="w-full" aria-label="Periodo de la tendencia">
                 {periods.map(({ value, label }) => (
                   <TabsTrigger key={value} value={value}>
@@ -83,22 +84,24 @@ export function PlayerEloCard({
                   </TabsTrigger>
                 ))}
               </TabsList>
+              {periods.map(({ value }) => (
+                <TabsContent key={value} value={value}>
+                  {value !== period ? null : trend ? (
+                    <figure className="space-y-2">
+                      <EloTrendLine points={trend.points} height={64} />
+                      <figcaption className="text-xs text-muted-foreground">{trend.summary(name)}</figcaption>
+                    </figure>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Sin partidos esta temporada.</p>
+                  )}
+                </TabsContent>
+              ))}
             </Tabs>
 
-            {trend ? (
-              <>
-                <figure className="space-y-2">
-                  <EloTrendLine points={trend.points} height={64} />
-                  <figcaption className="text-xs text-muted-foreground">{trend.summary(name)}</figcaption>
-                </figure>
-                <p className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Máximo alcanzado</span>
-                  <span className="font-medium tabular-nums">{shownElo(trend.highest)}</span>
-                </p>
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">Sin partidos esta temporada.</p>
-            )}
+            <p className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Máximo alcanzado</span>
+              <span className="font-medium tabular-nums">{shownElo(highest)}</span>
+            </p>
           </>
         )}
       </CardContent>

@@ -109,7 +109,7 @@ export function MatchRatingChanges({
               <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
                 <p>{ELO_COPY.noForecast}</p>
                 {changes
-                  .filter((change) => change.provisional)
+                  .filter((change) => change.provisional && change.change !== 0)
                   .map((change) => (
                     <p key={change.playerId}>{provisionalChangeNote(name(change.playerId))}</p>
                   ))}

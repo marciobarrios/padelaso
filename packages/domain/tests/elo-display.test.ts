@@ -107,7 +107,6 @@ describe("getEloTrend", () => {
     expect(trend.points).toHaveLength(21);
     expect(trend.points[0]).toBe(history[5].ratingBefore);
     expect(trend.points.at(-1)).toBe(history.at(-1)!.ratingAfter);
-    expect(trend.highest).toBe(Math.max(...history.map((e) => e.ratingAfter)));
   });
 
   it("limits a season trend to the matches played in that quarter, in the group's timezone", () => {
@@ -125,9 +124,10 @@ describe("getEloTrend", () => {
   it("summarises the trend in words", () => {
     const trend = getEloTrend(history, { last: 20 })!;
     expect(trend.summary("Ana")).toBe(
-      `Nivel Elo de Ana: de ${shownElo(trend.points[0])} a ${shownElo(trend.points.at(-1)!)} en los últimos 20 partidos`,
+      `Nivel Elo de Ana: de ${shownElo(trend.points[0])} a ${shownElo(trend.points.at(-1)!)} en los últimos 20 partidos` +
+        ` (mínimo ${shownElo(Math.min(...trend.points))}, máximo ${shownElo(Math.max(...trend.points))})`,
     );
     const one = getEloTrend(history.slice(0, 1), {})!;
-    expect(one.summary("Ana")).toMatch(/en 1 partido$/);
+    expect(one.summary("Ana")).toMatch(/en 1 partido \(/);
   });
 });

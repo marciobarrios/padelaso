@@ -19,13 +19,13 @@ describe("PlayerEloCard", () => {
   it("shows the rating with a text alternative for the trend, per period", async () => {
     const elo = computeGroupElo("g", matches);
     render(<PlayerEloCard playerId="ana" name="Ana" elo={elo} timeZone="Europe/Madrid" seasonsEnabled />);
-    expect(screen.getByText(/en los últimos 20 partidos$/)).toBeTruthy();
+    expect(screen.getByText(/en los últimos 20 partidos \(/)).toBeTruthy();
     expect(screen.queryByText(/Nivel en calibración/)).toBeNull();
 
     await userEvent.click(screen.getByRole("tab", { name: "T4 2026" }));
-    expect(screen.getByText(/en la temporada T4 2026$/)).toBeTruthy();
+    expect(screen.getByText(/en la temporada T4 2026 \(/)).toBeTruthy();
     await userEvent.click(screen.getByRole("tab", { name: "Todo" }));
-    expect(screen.getByText(/en 24 partidos$/)).toBeTruthy();
+    expect(screen.getByText(/en 24 partidos \(/)).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Todo" }).getAttribute("aria-selected")).toBe("true");
   });
 
@@ -35,6 +35,14 @@ describe("PlayerEloCard", () => {
     expect(screen.getByText("Nivel en calibración · 3/10")).toBeTruthy();
     expect(screen.getByText(/primeros diez partidos/)).toBeTruthy();
     expect(screen.queryByRole("tab", { name: /T\d/ })).toBeNull();
+  });
+
+  it("keeps the all-time highest rating when the season has no matches", async () => {
+    const elo = computeGroupElo("g", matches.slice(0, 8));
+    render(<PlayerEloCard playerId="ana" name="Ana" elo={elo} timeZone="Europe/Madrid" seasonsEnabled />);
+    await userEvent.click(screen.getByRole("tab", { name: "T4 2026" }));
+    expect(screen.getByText("Sin partidos esta temporada.")).toBeTruthy();
+    expect(screen.getByText("Máximo alcanzado")).toBeTruthy();
   });
 
   it("has no trend for a player without rated matches", () => {
