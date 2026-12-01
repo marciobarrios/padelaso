@@ -11,25 +11,25 @@
 --     its final table and every award (champion and podium included).
 --     Version 1 is the closure: 'closure' when the season closed on time,
 --     'retroactive' when it was backfilled or closed while seasons were
---     disabled (or before this migration). Each correction record of the
+--     disabled. Each correction record of the
 --     quarter (group_season_corrections) adds the next version, kind
 --     'correction', linked to that record. Rows are never updated.
---   * private.snapshot_closed_seasons: takes version 1 of every closed season
---     without one, while the group has seasons enabled. A unique key makes a
---     second closure of the same quarter impossible, so retries and races
---     converge on one snapshot.
 --   * private.close_group_seasons: the closure step. There is no scheduler:
---     it runs on every get_group_seasons read and every refresh, after the
---     season sync, under the projection lock, so the standings and awards it
---     copies are the committed, current ones.
+--     it runs on every get_group_seasons read, every refresh and before
+--     seasons are switched on or off. It syncs the seasons and takes version 1
+--     of every closed season without one, under the projection lock, so the
+--     standings and awards it copies are the committed, current ones. A
+--     unique key makes a second closure of the same quarter impossible, so
+--     retries and races converge on one snapshot.
+--   * No backfill: quarters that closed before this migration are snapshotted,
+--     as retroactive, by each group's next read or refresh.
 --
 -- Lock order: the projection lock, then the season lock (as
 -- refresh_group_projections already did). Match triggers take only the
 -- projection lock.
 --
 -- Operations and rollback: plans/competition-projections.md.
--- Safe to re-run: every step is guarded or idempotent. It writes no match,
--- player or group data, and no standings, awards or corrections.
+-- Safe to re-run: every step is guarded or idempotent. It writes no data.
 -- ------------------------------------------------------------
 
 create table if not exists public.group_season_snapshots (
@@ -131,60 +131,28 @@ revoke all on function private.season_snapshot_content(uuid, smallint, smallint)
 -- ------------------------------------------------------------
 -- Closure
 -- ------------------------------------------------------------
--- Version 1 of every closed season of the group that has none, unless the
--- group has seasons disabled (grants pause; re-enabling takes them then,
--- as retroactive). The caller holds the projection lock and has synced the
--- seasons. Returns the snapshots taken.
-create or replace function private.snapshot_closed_seasons(p_group_id uuid, p_now timestamptz)
-returns integer
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_taken integer;
-begin
-  insert into public.group_season_snapshots (
-    group_id, year, quarter, version, kind, rule_version, projection_version, standings, awards, taken_at
-  )
-  select s.group_id, s.year, s.quarter, 1,
-    -- On time: the season existed before it ended and closes in this call.
-    -- A backfilled season, or one closed by an earlier sync (seasons were
-    -- disabled, or it predates closures), is retroactive.
-    case when s.backfilled_at is not null or s.closed_at < p_now then 'retroactive' else 'closure' end,
-    s.rule_version, private.competition_projection_version(),
-    c.standings, c.awards, p_now
-  from public.group_seasons as s
-  join public.groups as g on g.id = s.group_id
-  cross join lateral private.season_snapshot_content(s.group_id, s.year, s.quarter) as c
-  where s.group_id = p_group_id
-    and s.status = 'closed'
-    and g.seasons_enabled
-    and not exists (
-      select 1 from public.group_season_snapshots as x
-      where x.group_id = s.group_id and x.year = s.year and x.quarter = s.quarter
-    )
-  on conflict (group_id, year, quarter, version) do nothing;
-
-  get diagnostics v_taken = row_count;
-  return v_taken;
-end;
-$$;
-
-revoke all on function private.snapshot_closed_seasons(uuid, timestamptz) from public, anon, authenticated;
-
--- Season rollover and closure for one group: sync, then snapshot what closed.
+-- Season rollover and closure for one group: sync the seasons, then take
+-- version 1 of every closed season without one, unless the group has seasons
+-- disabled (closures pause; the first one after re-enabling is retroactive).
+-- There is no scheduler, so a quarter closes on the first read or refresh
+-- after its closes_at; until then nobody sees it closed, as in its grace days,
+-- and changes to it are in version 1 (and in their correction records).
+--
 -- Almost every read has nothing to close (quarters close four times a year):
 -- it only syncs, as before, without waiting for match writes. A closure is
 -- due when a season past its closes_at has no snapshot, or no season covers
 -- p_now yet (the sync is about to roll a quarter over). Quarters a sync adds
--- further back (an old match recorded) are closed by the next read.
+-- further back (an old match recorded) close on the next read.
+-- Returns the snapshots taken.
 create or replace function private.close_group_seasons(p_group_id uuid, p_now timestamptz default pg_catalog.now())
 returns integer
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_closed uuid[];
+  v_taken integer;
 begin
   if not exists (
     select 1 from public.groups as g
@@ -211,12 +179,65 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('group_projections:' || p_group_id::text, 0)
   );
+
+  -- Seasons already closed got no snapshot when they closed: seasons were
+  -- disabled then (see groups_close_seasons_before_toggle).
+  v_closed := array(
+    select s.id from public.group_seasons as s where s.group_id = p_group_id and s.status = 'closed'
+  );
   perform private.sync_group_seasons(p_group_id, p_now);
-  return private.snapshot_closed_seasons(p_group_id, p_now);
+
+  insert into public.group_season_snapshots (
+    group_id, year, quarter, version, kind, rule_version, projection_version, standings, awards, taken_at
+  )
+  select s.group_id, s.year, s.quarter, 1,
+    -- On time: the season existed before it ended and closes in this call.
+    case when s.backfilled_at is not null or s.id = any (v_closed) then 'retroactive' else 'closure' end,
+    s.rule_version, private.competition_projection_version(),
+    c.standings, c.awards, p_now
+  from public.group_seasons as s
+  join public.groups as g on g.id = s.group_id
+  cross join lateral private.season_snapshot_content(s.group_id, s.year, s.quarter) as c
+  where s.group_id = p_group_id
+    and s.status = 'closed'
+    and g.seasons_enabled
+    and not exists (
+      select 1 from public.group_season_snapshots as x
+      where x.group_id = s.group_id and x.year = s.year and x.quarter = s.quarter
+    )
+  on conflict (group_id, year, quarter, version) do nothing;
+
+  get diagnostics v_taken = row_count;
+  return v_taken;
 end;
 $$;
 
 revoke all on function private.close_group_seasons(uuid, timestamptz) from public, anon, authenticated;
+
+-- Switching seasons on or off first brings the seasons up to date under the
+-- old setting: switching off takes the closures that were due while on, and
+-- switching on records that the quarters closed in between closed while off,
+-- so their snapshots are retroactive.
+create or replace function private.close_seasons_before_toggle()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.close_group_seasons(old.id, pg_catalog.now());
+  return new;
+end;
+$$;
+
+revoke all on function private.close_seasons_before_toggle() from public, anon, authenticated;
+
+drop trigger if exists groups_close_seasons_before_toggle on public.groups;
+create trigger groups_close_seasons_before_toggle
+  before update of seasons_enabled on public.groups
+  for each row
+  when (old.seasons_enabled is distinct from new.seasons_enabled)
+  execute function private.close_seasons_before_toggle();
 
 -- ------------------------------------------------------------
 -- Corrections add a version
@@ -324,9 +345,9 @@ $$;
 revoke all on function public.get_group_seasons(uuid) from public, anon, authenticated;
 grant execute on function public.get_group_seasons(uuid) to authenticated;
 
--- As in 20261201160000_group_season_awards.sql, plus the closure after the
--- replay: a rebuild also takes any snapshot that is due. Same signature,
--- result and grants.
+-- As in 20261201160000_group_season_awards.sql, with the closure in place of
+-- the season sync: a rebuild takes any snapshot that is due from the
+-- projection as it stood, then replays. Same signature, result and grants.
 create or replace function public.refresh_group_projections(p_group_id uuid)
 returns jsonb
 language plpgsql
@@ -345,9 +366,8 @@ begin
   end if;
 
   -- Quarters must exist with their rule versions before standings use them.
-  perform private.sync_group_seasons(p_group_id, pg_catalog.now());
+  perform private.close_group_seasons(p_group_id, pg_catalog.now());
   perform private.replay_group_projections(p_group_id);
-  perform private.snapshot_closed_seasons(p_group_id, pg_catalog.now());
 
   select p.* into v_stored from public.group_projections as p where p.group_id = p_group_id;
   return pg_catalog.jsonb_build_object(
@@ -363,15 +383,3 @@ $$;
 
 revoke all on function public.refresh_group_projections(uuid) from public, anon, authenticated;
 grant execute on function public.refresh_group_projections(uuid) to service_role;
-
--- ------------------------------------------------------------
--- Backfill: every closed quarter of every group with seasons enabled, taken
--- now from the current standings and awards. They all closed before this
--- migration, so they are labelled retroactive. Groups with seasons disabled
--- get theirs when they re-enable them.
--- ------------------------------------------------------------
-do $$
-begin
-  perform private.close_group_seasons(g.id, pg_catalog.now()) from public.groups as g order by g.id;
-end;
-$$;

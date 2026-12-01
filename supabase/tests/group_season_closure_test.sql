@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(48);
+SELECT plan(50);
 
 -- MAR-240: a quarter closes 7 local days after it ends. At closure its final
 -- standings, champions, podium and awards are snapshotted once (version 1);
@@ -52,7 +52,9 @@ VALUES
   (pg_temp.g(1), 'Closure group', 'C', 'CLOS01', '10000000-0000-0000-0000-000000002401', 'Europe/Madrid', true),
   (pg_temp.g(2), 'Disabled group', 'D', 'CLOS02', '10000000-0000-0000-0000-000000002401', 'Europe/Madrid', false),
   (pg_temp.g(3), 'Gap group', 'G', 'CLOS03', '10000000-0000-0000-0000-000000002401', 'Europe/Madrid', true),
-  (pg_temp.g(4), 'Late reader group', 'L', 'CLOS04', '10000000-0000-0000-0000-000000002401', 'Europe/Madrid', true);
+  (pg_temp.g(4), 'Late reader group', 'L', 'CLOS04', '10000000-0000-0000-0000-000000002401', 'Europe/Madrid', true),
+  (pg_temp.g(7), 'Re-enabled group', 'E', 'CLOS07', '10000000-0000-0000-0000-000000002401', 'Europe/Madrid', false),
+  (pg_temp.g(8), 'Disabling group', 'O', 'CLOS08', '10000000-0000-0000-0000-000000002401', 'Europe/Madrid', true);
 
 INSERT INTO public.group_members (group_id, user_id, role)
 VALUES
@@ -84,7 +86,7 @@ SELECT pg_temp.m(8), pg_temp.g(1), '10000000-0000-0000-0000-000000002401'::uuid,
   ARRAY[pg_temp.p(3), pg_temp.p(4)], ARRAY[pg_temp.p(1), pg_temp.p(2)],
   '[{"team1Score":6,"team2Score":0}]'::jsonb, '2026-10-01 00:30Z';
 
--- Groups 2 and 4: one Q3 match each. Group 3: one Q1 match, then nothing.
+-- Groups 2, 4, 7 and 8: one Q3 match each. Group 3: one Q1 match, then nothing.
 INSERT INTO public.matches (id, group_id, created_by, date, created_at, team1, team2, sets, finished_at)
 VALUES
   (pg_temp.m(20), pg_temp.g(2), '10000000-0000-0000-0000-000000002401', '2026-07-10 18:00Z', '2026-07-10 19:00Z',
@@ -92,10 +94,14 @@ VALUES
   (pg_temp.m(30), pg_temp.g(3), '10000000-0000-0000-0000-000000002401', '2026-02-10 18:00Z', '2026-02-10 19:00Z',
    ARRAY[pg_temp.p(31), pg_temp.p(32)], ARRAY[pg_temp.p(33), pg_temp.p(34)], '[{"team1Score":6,"team2Score":2}]', '2026-02-10 19:00Z'),
   (pg_temp.m(40), pg_temp.g(4), '10000000-0000-0000-0000-000000002401', '2026-07-10 18:00Z', '2026-07-10 19:00Z',
-   ARRAY[pg_temp.p(41), pg_temp.p(42)], ARRAY[pg_temp.p(43), pg_temp.p(44)], '[{"team1Score":6,"team2Score":2}]', '2026-07-10 19:00Z');
+   ARRAY[pg_temp.p(41), pg_temp.p(42)], ARRAY[pg_temp.p(43), pg_temp.p(44)], '[{"team1Score":6,"team2Score":2}]', '2026-07-10 19:00Z'),
+  (pg_temp.m(70), pg_temp.g(7), '10000000-0000-0000-0000-000000002401', '2026-07-10 18:00Z', '2026-07-10 19:00Z',
+   ARRAY[pg_temp.p(71), pg_temp.p(72)], ARRAY[pg_temp.p(73), pg_temp.p(74)], '[{"team1Score":6,"team2Score":2}]', '2026-07-10 19:00Z'),
+  (pg_temp.m(80), pg_temp.g(8), '10000000-0000-0000-0000-000000002401', '2026-07-10 18:00Z', '2026-07-10 19:00Z',
+   ARRAY[pg_temp.p(81), pg_temp.p(82)], ARRAY[pg_temp.p(83), pg_temp.p(84)], '[{"team1Score":6,"team2Score":2}]', '2026-07-10 19:00Z');
 
--- Groups 1, 2 and 4 were in use during Q3: their season existed before it ended.
-SELECT private.sync_group_seasons(pg_temp.g(n), '2026-08-15 12:00Z') FROM generate_series(1, 4) AS n WHERE n <> 3;
+-- All but group 3 were in use during Q3: their season existed before it ended.
+SELECT private.sync_group_seasons(pg_temp.g(n), '2026-08-15 12:00Z') FROM unnest(ARRAY[1, 2, 4, 7, 8]) AS n;
 
 -- ------------------------------------------------------------
 -- Grace days: the quarter is provisional
@@ -276,6 +282,25 @@ SELECT is(
   (SELECT (kind, taken_at)::text FROM pg_temp.snap(pg_temp.g(2), 2026, 3, 1)),
   (SELECT ('retroactive', '2026-10-20 10:00Z'::timestamptz)::text),
   'a season that closed while disabled is retroactive, dated when it was taken'
+);
+
+-- Nobody read group 7 while seasons were off, past Q3's closure. Switching
+-- them on brings the seasons up to date first, so Q3 closed while off.
+UPDATE public.groups SET seasons_enabled = true WHERE id = pg_temp.g(7);
+SELECT private.close_group_seasons(pg_temp.g(7), '2026-10-20 10:00Z');
+SELECT is(
+  (SELECT kind FROM pg_temp.snap(pg_temp.g(7), 2026, 3, 1)),
+  'retroactive',
+  're-enabling without a read in between still labels the missed closure retroactive'
+);
+
+-- Group 8 switches seasons off after Q3's closure, before anyone read it: the
+-- closure is taken first, on time.
+UPDATE public.groups SET seasons_enabled = false WHERE id = pg_temp.g(8);
+SELECT is(
+  (SELECT array_agg(kind) FROM public.group_season_snapshots WHERE group_id = pg_temp.g(8)),
+  ARRAY['closure'],
+  'switching seasons off takes the closure that was due while on'
 );
 
 -- ------------------------------------------------------------

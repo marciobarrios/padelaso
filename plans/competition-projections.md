@@ -159,14 +159,18 @@ the rule and projection versions.
 | Version | Kind | When |
 | --- | --- | --- |
 | 1 | `closure` | The season existed before it ended and closes in this call |
-| 1 | `retroactive` | The season was backfilled (`backfilled_at`), or it was already `closed` with no snapshot: it closed while the group had seasons disabled, or before this migration |
+| 1 | `retroactive` | The season was backfilled (`backfilled_at`), or it was already `closed` with no snapshot: it closed while the group had seasons disabled |
 | 2, 3… | `correction` | A correction record of the closed quarter (`correction_id` links it: who, when, why, old and new champions, podium and awards) |
 
 - **No scheduler.** `private.close_group_seasons` runs on every
-  `get_group_seasons` read (instead of the bare season sync) and
-  `refresh_group_projections` runs the same step after its replay. It takes
-  the group's projection lock, syncs the seasons, then snapshots every
-  `closed` season without one. A read with nothing due (no season past its
+  `get_group_seasons` read and every `refresh_group_projections` (before its
+  replay), in place of the bare season sync, and before seasons are switched
+  on or off. It takes the group's projection lock, syncs the seasons, then
+  snapshots every `closed` season without one. So a quarter closes on the
+  first read or refresh after `closes_at`; until then nobody sees it closed,
+  as during its grace days, and a change to it is in version 1 and in its
+  correction record (owner-visible trail: who, when, old and new podium and
+  awards). A read with nothing due (no season past its
   `closes_at` without a snapshot, and a season covering now) only syncs, as
   before, without the lock. Quarters a sync adds further back (an old match
   recorded) close on the next read. A closure computed weeks late takes the
@@ -183,8 +187,12 @@ the rule and projection versions.
   replay's transaction, so it always follows the record. The latest version
   is the current result; version 1 stays as the group saw it at closure.
   A change to the evidence alone writes no correction, so no version either.
-- **Seasons disabled.** Quarters keep closing but get no snapshot. The first
-  read after re-enabling snapshots them as `retroactive`, dated then.
+- **Seasons disabled.** Quarters keep closing but get no snapshot. Switching
+  seasons off first takes any closure that was due while on; switching them
+  on first syncs the seasons while still off (trigger
+  `groups_close_seasons_before_toggle`), so the first read after
+  re-enabling snapshots the quarters that closed in between as
+  `retroactive`, dated then.
   Corrections to an already snapshotted quarter keep adding versions while
   disabled, so re-enabling shows the history as if never disabled.
 - **Empty quarters** (no eligible match) close with empty standings, no
@@ -246,17 +254,13 @@ matches stay readable, so they keep working and show the same numbers.
 MAR-240: apply `20261202100000`. It adds `group_season_snapshots`, the
 closure and correction-version functions and triggers, and replaces
 `get_group_seasons` (same payload) and `refresh_group_projections` (same
-result). Its backfill snapshots every closed quarter of every group with
-seasons enabled, as `retroactive`, from the current standings and awards. It
-writes no match, standings, award or correction rows. Check it:
+result). It writes no data and runs no backfill, so it holds no group lock
+while live writes run. Each group's quarters that closed before it are
+snapshotted, as `retroactive`, on the group's next read or refresh. To take
+them all at once afterwards (optional, safe to retry):
 
 ```sql
--- Closed seasons without a snapshot in groups with seasons enabled: none.
-select s.group_id, s.year, s.quarter
-from public.group_seasons s join public.groups g on g.id = s.group_id
-where g.seasons_enabled and s.status = 'closed'
-  and not exists (select 1 from public.group_season_snapshots x
-    where x.group_id = s.group_id and x.year = s.year and x.quarter = s.quarter);
+select g.id, private.close_group_seasons(g.id) from public.groups g order by g.id;
 ```
 
 No client reads snapshots yet (MAR-242), so the apply and merge order does
@@ -307,8 +311,9 @@ after:
 begin;
 drop trigger if exists group_season_corrections_snapshot on public.group_season_corrections;
 drop function if exists private.snapshot_corrected_season();
+drop trigger if exists groups_close_seasons_before_toggle on public.groups;
+drop function if exists private.close_seasons_before_toggle();
 drop function if exists private.close_group_seasons(uuid, timestamptz);
-drop function if exists private.snapshot_closed_seasons(uuid, timestamptz);
 drop function if exists private.season_snapshot_content(uuid, smallint, smallint);
 drop table if exists public.group_season_snapshots;
 drop function if exists private.reject_snapshot_update();
