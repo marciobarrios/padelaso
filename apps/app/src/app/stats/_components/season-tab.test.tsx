@@ -33,7 +33,7 @@ function season(year: number, quarter: 1 | 2 | 3 | 4, status: SeasonStatus, extr
     startsAt: `${year}-${pad(first)}-01T00:00:00Z`,
     endsAt: quarter === 4 ? `${year + 1}-01-01T00:00:00Z` : `${year}-${pad(first + 3)}-01T00:00:00Z`,
     closesAt: quarter === 4 ? `${year + 1}-01-08T00:00:00Z` : `${year}-${pad(first + 3)}-08T00:00:00Z`,
-    ruleVersion: 1, status, backfilledAt: null, closedAt: status === "closed" ? "2026-04-08T00:00:00Z" : null,
+    ruleVersion: 1, status, backfilledAt: null, closedAt: status === "closed" ? "2026-04-08T00:00:00Z" : null, correctedAt: null,
     ...extra,
   };
 }
@@ -80,7 +80,7 @@ function Harness({ seasons }: { seasons: GroupSeasons }) {
 }
 
 const fourSeasons = groupSeasons([
-  season(2026, 1, "closed", { backfilledAt: "2026-11-30T15:00:00Z" }),
+  season(2026, 1, "closed", { backfilledAt: "2026-11-30T15:00:00Z", correctedAt: "2026-02-03T10:00:00Z" }),
   season(2026, 2, "closed"),
   // Local midnight in Madrid (CEST), 7 days after the quarter ends.
   season(2026, 3, "closing", { closesAt: "2026-10-07T22:00:00Z" }),
@@ -116,6 +116,7 @@ describe("SeasonTab", () => {
     await user.click(screen.getByRole("button", { name: "Temporada anterior" }));
     expect(screen.getByRole("heading", { name: "Temporada T1 2026" })).toBeTruthy();
     expect(screen.getByText("Retroactiva")).toBeTruthy();
+    expect(screen.getByText("Corregido el 3 de febrero")).toBeTruthy();
     expect(screen.getByText("Clasificación final")).toBeTruthy();
     expect(screen.queryByText(/pts del|Mismos puntos|Vas primero|Empatado con/)).toBeNull();
     expect((screen.getByRole("button", { name: "Temporada anterior" }) as HTMLButtonElement).disabled).toBe(true);

@@ -39,7 +39,7 @@ function competitionFor(groupId: string): Competition {
     startsOn: `${year}-${String((quarter - 1) * 3 + 1).padStart(2, "0")}-01`,
     endsOn: quarter === 4 ? `${year}-12-31` : `${year}-03-31`,
     startsAt: "", endsAt: quarter === 4 ? `${year + 1}-01-01T00:00:00Z` : `${year}-04-01T00:00:00Z`, closesAt: "",
-    ruleVersion: 1, status, backfilledAt: null, closedAt: null,
+    ruleVersion: 1, status, backfilledAt: null, closedAt: null, correctedAt: null,
   });
   return {
     groupId,

@@ -17,6 +17,7 @@ import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar"
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import {
   SEASON_COPY,
+  correctedLabel,
   daysLeft,
   formatLocalDay,
   formatSigned,
@@ -195,6 +196,7 @@ export function SeasonTab({
             Del {formatLocalDay(season.startsOn)} al {formatLocalDay(season.endsOn)}
             {remaining != null && <> · Quedan {remaining} {remaining === 1 ? "día" : "días"}</>}
           </p>
+          {correctedLabel(season) && <p className="text-xs text-muted-foreground">{correctedLabel(season)}</p>}
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm">{SEASON_COPY.pointsShort}</p>
             <HowItWorksSheet section="points" label="Cómo funcionan los puntos de temporada" />

@@ -63,6 +63,11 @@ export function graceBanner(season: GroupSeason): string {
   return `La temporada ${seasonShortName(season)} está en cierre hasta el ${lastDay}. Los partidos de esas fechas que se registren ahora todavía cuentan.`;
 }
 
+/** «Corregido el <fecha>» for a season whose standings changed after it ended (MAR-255); null if never. */
+export function correctedLabel(season: Pick<GroupSeason, "correctedAt" | "timezone">): string | null {
+  return season.correctedAt ? `Corregido el ${formatSeasonDate(season.correctedAt, season.timezone)}` : null;
+}
+
 /** Calendar days left in a season, today included, in its timezone; null once it has ended. */
 export function daysLeft(season: Pick<GroupSeason, "endsOn" | "timezone">, now: Date = new Date()): number | null {
   const today = getLocalDate(now, season.timezone);

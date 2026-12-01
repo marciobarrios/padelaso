@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft, formatSigned, graceBanner, nextPositionText, timeZoneLabel } from "../src/season-copy";
+import { correctedLabel, daysLeft, formatSigned, graceBanner, nextPositionText, timeZoneLabel } from "../src/season-copy";
 import type { GroupSeason } from "../src/season-lifecycle";
 
 const names: Record<string, string> = { a: "Ana", b: "Luis", c: "Marta" };
@@ -30,6 +30,11 @@ describe("season copy", () => {
     expect(daysLeft({ endsOn: "2026-12-31", timezone: "Europe/Madrid" }, new Date("2026-09-30T22:30:00Z"))).toBe(92);
     expect(daysLeft(season, new Date("2026-12-01T10:00:00Z"))).toBe(31);
     expect(daysLeft(season, new Date("2027-01-01T10:00:00Z"))).toBeNull();
+  });
+
+  it("labels a corrected season with the correction date in the group's timezone", () => {
+    expect(correctedLabel({ correctedAt: "2027-02-02T23:30:00Z", timezone: "Europe/Madrid" })).toBe("Corregido el 3 de febrero");
+    expect(correctedLabel({ correctedAt: null, timezone: "Europe/Madrid" })).toBeNull();
   });
 
   it("signs numbers with a real minus sign", () => {
