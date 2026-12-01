@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
+import { getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const PLAYER = '44444444-4444-4444-8444-444444444444';
@@ -194,6 +194,58 @@ describe('getGroupSeasonAwards', () => {
     await expect(getGroupSeasonAwards(bad.client, GROUP)).rejects.toThrow();
     const { client, requests } = capped(1, 10, (i) => rows[i]);
     await expect(getGroupSeasonAwards(client, `${GROUP},or`)).rejects.toThrow();
+    expect(requests).toHaveLength(0);
+  });
+});
+
+describe('getGroupSeasonSnapshots', () => {
+  const standing = (player: string, rank: number, points: number) => ({ playerId: player, rank, matches: 7,
+    wins: points === 15 ? 4 : 3, draws: 0, losses: points === 15 ? 3 : 4, points, gamesFor: 30, gamesAgainst: 30 });
+  const snapshot = (version: number, champions: string[]) => ({
+    year: 2026, quarter: 3, version, kind: version === 1 ? 'closure' : 'correction',
+    correction_id: version === 1 ? null : '77777777-7777-4777-8777-777777777777', rule_version: 1,
+    taken_at: '2026-10-07T22:00:00.123456+00:00',
+    standings: champions[0] === 'a'
+      ? [standing('a', 1, 15), standing('b', 1, 15), standing('c', 3, 13)]
+      : [standing('c', 1, 15), standing('a', 2, 13), standing('b', 2, 13)],
+    champions,
+    podium: [{ playerId: champions[0], rank: 1, points: 15 }],
+    awards: [
+      { award: 'most_matches', playerId: 'a', weekStart: null, evidence: { matches: 7 }, grantedAt: '2026-10-07T22:00:00.5+00:00' },
+      { award: 'champion', playerId: champions[0], weekStart: null, evidence: { rank: 1, points: 15, matches: 7 },
+        grantedAt: '2026-07-20T10:00:00.123456+00:00' },
+    ],
+  });
+  const rows = [snapshot(1, ['a', 'b']), snapshot(2, ['c'])];
+
+  it('reads every version of every closed season, oldest first', async () => {
+    const { client, requests } = capped(rows.length, 1000, (i) => rows[i]);
+    const snapshots = await getGroupSeasonSnapshots(client, GROUP);
+    expect(requests[0].pathname.endsWith('/group_season_snapshots')).toBe(true);
+    expect(requests[0].searchParams.get('order')).toBe('year.asc,quarter.asc,version.asc');
+    expect(snapshots.map((s) => [s.season, s.version, s.kind, s.champions])).toEqual([
+      ['2026-Q3', 1, 'closure', ['a', 'b']],
+      ['2026-Q3', 2, 'correction', ['c']],
+    ]);
+    const [closure, correction] = snapshots;
+    expect(closure.takenAt).toBe('2026-10-07T22:00:00.123Z');
+    expect(closure.correctionId).toBeNull();
+    expect(correction.correctionId).toBe('77777777-7777-4777-8777-777777777777');
+    // The same table shape as getGroupSeasonStandings: shared ranks, leaders.
+    expect(closure.standings.season).toBe('2026-Q3');
+    expect(closure.standings.standings.map((s) => [s.playerId, s.rank])).toEqual([['a', 1], ['b', 1], ['c', 3]]);
+    expect(closure.standings.leaders).toEqual(['a', 'b']);
+    // Awards in display order, granted times in milliseconds.
+    expect(closure.awards.map((a) => [a.award, a.grantedAt])).toEqual([
+      ['champion', '2026-07-20T10:00:00.123Z'], ['most_matches', '2026-10-07T22:00:00.500Z'],
+    ]);
+  });
+
+  it('rejects an unknown kind or a malformed group id', async () => {
+    const bad = capped(1, 10, () => ({ ...rows[0], kind: 'draft' }));
+    await expect(getGroupSeasonSnapshots(bad.client, GROUP)).rejects.toThrow();
+    const { client, requests } = capped(1, 10, (i) => rows[i]);
+    await expect(getGroupSeasonSnapshots(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
   });
 });
