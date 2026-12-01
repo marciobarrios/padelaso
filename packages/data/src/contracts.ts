@@ -82,6 +82,8 @@ export const groupSeasonSchema = z.object({
   status: z.enum(['active', 'closing', 'closed']),
   backfilledAt: instant.nullable(),
   closedAt: instant.nullable(),
+  // MAR-255. Missing before that migration: never corrected.
+  correctedAt: instant.nullable().default(null),
 });
 export const groupSeasonsSchema = z.object({
   groupId: z.uuid(),

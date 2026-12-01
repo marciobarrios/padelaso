@@ -14,7 +14,8 @@
       "startsOn": "2026-07-01",
       "timezone": "Europe/Madrid",
       "ruleVersion": 1,
-      "backfilledAt": "2026-11-30T15:04:57.488041+00:00"
+      "backfilledAt": "2026-11-30T15:04:57.488041+00:00",
+      "correctedAt": "2026-12-01T13:42:07.215983+00:00"
     },
     {
       "id": "3ce65573-dcfc-4eee-8d1f-bd1a498faad9",
@@ -29,7 +30,8 @@
       "startsOn": "2026-10-01",
       "timezone": "Europe/Madrid",
       "ruleVersion": 1,
-      "backfilledAt": null
+      "backfilledAt": null,
+      "correctedAt": null
     }
   ],
   "timezone": "Europe/Madrid",
