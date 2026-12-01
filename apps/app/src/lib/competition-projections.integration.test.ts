@@ -171,7 +171,14 @@ async function expectReadsMatchEngines(matches: Awaited<ReturnType<typeof listAl
 
   const awards = computeSeasonAwards(matches, engine.events, { timeZone: TIMEZONE, deletedPlayers });
   const stored = (await getGroupSeasonAwards(member.client, groupId))
-    .map(({ season, awards: list }) => ({ season, awards: list.map(({ grantedAt: _, ...award }) => award) }));
+    .map(({ season, awards: list }) => ({
+      season,
+      awards: list.map((award) => {
+        const { grantedAt, ...rest } = award;
+        expect(Date.parse(grantedAt)).not.toBeNaN();
+        return rest;
+      }),
+    }));
   expect(stored).toEqual(awards);
   // The fixture reaches every award, so each rule is compared on real volume.
   expect(new Set(stored.flatMap((s) => s.awards.map((a) => a.award))).size).toBe(9);
