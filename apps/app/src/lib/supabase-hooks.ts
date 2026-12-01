@@ -138,13 +138,14 @@ export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
 
 /** The group's stored Elo ratings and history (members only, by RLS). */
 export function useGroupElo(groupId?: GroupId): GroupElo | undefined {
-  const { data } = useSWR(
+  const { data, error, isValidating } = useSWR(
     groupId ? keys.groupElo(groupId) : null,
     () => getGroupElo(getSupabase(), groupId!),
-    // Match edits elsewhere don't invalidate this key: refetch on every mount.
-    { revalidateOnMount: true, dedupingInterval: 0 }
+    // Match edits elsewhere don't invalidate this key: refetch on every
+    // mount, and withhold cached ratings until that refetch succeeds.
+    { revalidateOnMount: true, revalidateOnFocus: false, dedupingInterval: 0 }
   );
-  return data;
+  return error || isValidating ? undefined : data;
 }
 
 export function usePlayers(
