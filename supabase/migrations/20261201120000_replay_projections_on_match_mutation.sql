@@ -230,8 +230,8 @@ revoke all on function private.compute_group_rating_events(private.replay_match[
 --
 -- Without a starting point, or when the stored projection cannot be resumed
 -- (missing, older projection version or timezone, kept history that does not
--- line up with the matches), it replays the whole group, like
--- refresh_group_projections. Unlike a refresh it does not sync seasons:
+-- line up with the matches), it replays the whole group. Unlike
+-- refresh_group_projections (below) it does not sync seasons:
 -- seasons roll over on read (get_group_seasons), and a quarter without a
 -- season row already uses the latest rules, as its season would.
 --
@@ -386,6 +386,43 @@ $$;
 
 revoke all on function private.replay_group_projections(uuid, timestamptz, timestamptz, uuid, timestamptz[])
   from public, anon, authenticated;
+
+-- A refresh is now a season sync followed by a full replay: one replay code
+-- path for the triggers and the operators. Same signature, grants and result.
+create or replace function public.refresh_group_projections(p_group_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_stored public.group_projections;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('group_projections:' || p_group_id::text, 0)
+  );
+
+  if not exists (select 1 from public.groups as g where g.id = p_group_id) then
+    raise exception 'Group not found' using errcode = 'P0002';
+  end if;
+
+  -- Quarters must exist with their rule versions before standings use them.
+  perform private.sync_group_seasons(p_group_id, pg_catalog.now());
+  perform private.replay_group_projections(p_group_id);
+
+  select p.* into v_stored from public.group_projections as p where p.group_id = p_group_id;
+  return pg_catalog.jsonb_build_object(
+    'groupId', p_group_id,
+    'projectionVersion', v_stored.projection_version,
+    'eligibleMatches', v_stored.eligible_matches,
+    'ratingEvents', v_stored.rating_events,
+    'standings', v_stored.standings
+  );
+end;
+$$;
+
+revoke all on function public.refresh_group_projections(uuid) from public, anon, authenticated;
+grant execute on function public.refresh_group_projections(uuid) to service_role;
 
 -- ------------------------------------------------------------
 -- Match triggers

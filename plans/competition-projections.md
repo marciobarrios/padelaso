@@ -135,16 +135,17 @@ drop trigger if exists matches_replay_projections_delete on public.matches;
 drop trigger if exists groups_replay_projections_timezone on public.groups;
 drop function if exists private.replay_projections_after_match_change();
 drop function if exists private.replay_projections_after_timezone_change();
-drop function if exists private.replay_group_projections(uuid, timestamptz, timestamptz, uuid, timestamptz[]);
 delete from supabase_migrations.schema_migrations where version = '20261201120000';
 commit;
 ```
 
-The resumable `compute_group_rating_events`, the `created_at` field of
-`private.replay_match` and the dropped `match_id` foreign key can stay: the
-refresh works the same with them.
+`private.replay_group_projections` stays: `refresh_group_projections` now
+calls it. So do the resumable `compute_group_rating_events`, the `created_at`
+field of `private.replay_match` and the dropped `match_id` foreign key.
 
-Everything (MAR-253 and MAR-254), after the MAR-254 rollback above:
+Everything (MAR-253 and MAR-254), after the MAR-254 rollback above (add
+`drop function if exists private.replay_group_projections(uuid, timestamptz, timestamptz, uuid, timestamptz[]);`
+after dropping `refresh_group_projections`):
 
 ```sql
 begin;
