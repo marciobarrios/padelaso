@@ -140,7 +140,9 @@ export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
 export function useGroupElo(groupId?: GroupId): GroupElo | undefined {
   const { data } = useSWR(
     groupId ? keys.groupElo(groupId) : null,
-    () => getGroupElo(getSupabase(), groupId!)
+    () => getGroupElo(getSupabase(), groupId!),
+    // Match edits elsewhere don't invalidate this key: refetch on every mount.
+    { revalidateOnMount: true, dedupingInterval: 0 }
   );
   return data;
 }

@@ -72,7 +72,7 @@ export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse
           <span className="font-medium text-orange-500">{names(suggested.team2)}</span>{" "}
           <span className="font-medium">{100 - suggestedPercent}%</span>
         </p>
-        <p className="text-xs text-muted-foreground">El porcentaje es la probabilidad de ganar de cada pareja.</p>
+        <p className="text-xs text-muted-foreground">Opciones de cada pareja según el nivel Elo (un empate cuenta como media victoria).</p>
       </div>
 
       {inUse ? (
