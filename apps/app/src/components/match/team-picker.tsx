@@ -3,16 +3,32 @@
 import { Player, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 interface TeamPickerProps {
   players: Player[];
   team1: PlayerId[];
   team2: PlayerId[];
   onToggle: (playerId: PlayerId) => void;
+  /** A short line under each player's name. */
+  subtitles?: Map<PlayerId, string>;
+  /** Shown under the teams. */
+  footer?: ReactNode;
 }
 
-export function TeamPicker({ players, team1, team2, onToggle }: TeamPickerProps) {
+export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer }: TeamPickerProps) {
   const playerMap = new Map(players.map((p) => [p.id, p]));
+  const name = (p: Player) => {
+    const subtitle = subtitles?.get(p.id);
+    return (
+      <span className="min-w-0 text-left">
+        <span className="block font-medium text-sm truncate">{p.name}</span>
+        {subtitle && (
+          <span className="block text-xs leading-tight text-muted-foreground">{subtitle}</span>
+        )}
+      </span>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -40,9 +56,7 @@ export function TeamPicker({ players, team1, team2, onToggle }: TeamPickerProps)
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />
-                  <span className="font-medium text-sm truncate">
-                    {p.name}
-                  </span>
+                  {name(p)}
                 </button>
               );
             })}
@@ -68,15 +82,15 @@ export function TeamPicker({ players, team1, team2, onToggle }: TeamPickerProps)
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />
-                  <span className="font-medium text-sm truncate">
-                    {p.name}
-                  </span>
+                  {name(p)}
                 </button>
               );
             })}
           </div>
         </div>
       </div>
+
+      {footer}
     </div>
   );
 }
