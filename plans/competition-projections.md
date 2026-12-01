@@ -1,4 +1,4 @@
-# Persisted competition projections (MAR-253, MAR-254)
+# Persisted competition projections (MAR-253, MAR-254, MAR-256)
 
 Slices 1 and 2 of [MAR-237](https://linear.app/marciobarrios/issue/MAR-237).
 The database replays each group's full match history into stored Elo rating
@@ -92,9 +92,24 @@ where not (r ->> 'inSync')::boolean;
 select public.refresh_group_projections('<group id>');
 ```
 
-Each migration's backfill refreshes every group. Nothing reads these tables
-yet ([MAR-256](https://linear.app/marciobarrios/issue/MAR-256)); the clients
-keep calculating Elo on read.
+Each migration's backfill refreshes every group.
+
+## Reading (MAR-256)
+
+Clients read the projection through `@padelaso/data`, which web, native and
+MCP share:
+
+- `getGroupElo` pages `group_rating_events` (order `sequence`, `team`,
+  `player_id`) and rounds like `computeGroupElo`. Within a match it lists
+  players by id rather than roster order; every number is the same.
+- `getGroupSeasonStandings` pages `group_season_standings` into one table per
+  quarter (standings and leaders, as `computeSeasons`). The per-match timeline
+  is not stored; replay the quarter's matches with `computeSeasonStandings`
+  when a screen needs it.
+
+Both read past the API's 1,000-row cap and return nothing for a non-member.
+Builds released before this change still replay the matches themselves; the
+matches stay readable, so they keep working and show the same numbers.
 
 ## Deploy
 

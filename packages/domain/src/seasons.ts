@@ -148,12 +148,13 @@ export interface SeasonTable {
   };
 }
 
-type Tally = Pick<
+/** A player's counted results in one season. */
+export type SeasonTally = Pick<
   SeasonStanding,
   "playerId" | "matches" | "wins" | "draws" | "losses" | "points" | "gamesFor" | "gamesAgainst"
 >;
 
-const newTally = (playerId: PlayerId): Tally => ({
+const newTally = (playerId: PlayerId): SeasonTally => ({
   playerId,
   matches: 0,
   wins: 0,
@@ -164,14 +165,14 @@ const newTally = (playerId: PlayerId): Tally => ({
   gamesAgainst: 0,
 });
 
-const gameDifference = (tally: Tally) => tally.gamesFor - tally.gamesAgainst;
+const gameDifference = (tally: SeasonTally) => tally.gamesFor - tally.gamesAgainst;
 
-const compareTallies = (a: Tally, b: Tally) =>
+const compareTallies = (a: SeasonTally, b: SeasonTally) =>
   b.points - a.points || b.wins - a.wins || gameDifference(b) - gameDifference(a);
 
 /** Sorted tallies with shared ranks; player id orders exact ties for a stable output. */
-function rankTallies(tallies: Iterable<Tally>): { tally: Tally; rank: number }[] {
-  let previous: { tally: Tally; rank: number } | undefined;
+function rankTallies(tallies: Iterable<SeasonTally>): { tally: SeasonTally; rank: number }[] {
+  let previous: { tally: SeasonTally; rank: number } | undefined;
   return [...tallies]
     .sort((a, b) => compareTallies(a, b) || compareIds(a.playerId, b.playerId))
     .map((tally, index) => {
@@ -181,11 +182,40 @@ function rankTallies(tallies: Iterable<Tally>): { tally: Tally; rank: number }[]
     });
 }
 
-const rankMap = (tallies: Iterable<Tally>) =>
+const rankMap = (tallies: Iterable<SeasonTally>) =>
   new Map(rankTallies(tallies).map(({ tally, rank }) => [tally.playerId, rank]));
 
 const sumGames = (sets: readonly MatchSet[], team: "team1Score" | "team2Score") =>
   sets.reduce((sum, set) => sum + set[team], 0);
+
+/** A season's table without its match timeline: what the database stores (MAR-253). */
+export type SeasonStandingsTable = Pick<SeasonTable, "season" | "standings" | "leaders">;
+
+/**
+ * A season's standings from its ranked tallies, in rank order then player id
+ * (ties share a rank). Shared by the engine and the stored projection reader.
+ */
+export function standingsTable(season: string, ranked: readonly { tally: SeasonTally; rank: number }[]): SeasonStandingsTable {
+  const standings = ranked.map(({ tally, rank }): SeasonStanding => {
+    // A rank is its tie group's first index + 1, so the entry just before the
+    // group is the nearest one ranked above.
+    const above = ranked[rank - 2];
+    return {
+      ...tally,
+      rank,
+      winRate: tally.wins / tally.matches,
+      gameDifference: gameDifference(tally),
+      gameDifferencePerMatch: gameDifference(tally) / tally.matches,
+      pointsToNextPosition: above ? above.tally.points - tally.points : null,
+      meetsMinimum: tally.matches >= SEASON_MIN_MATCHES,
+    };
+  });
+  return {
+    season,
+    standings,
+    leaders: standings.filter((standing) => standing.rank === 1).map((standing) => standing.playerId),
+  };
+}
 
 /** Standings for one season from its matches, already in chronological order. */
 function buildTable(
@@ -193,7 +223,7 @@ function buildTable(
   sortedMatches: readonly SeasonMatch[],
   excluded: ReadonlySet<PlayerId>,
 ): SeasonTable {
-  const tallies = new Map<PlayerId, Tally>();
+  const tallies = new Map<PlayerId, SeasonTally>();
   const matchPoints: SeasonMatchPoints[] = [];
   let ranks = new Map<PlayerId, number>();
   let excludedMatches = 0;
@@ -244,26 +274,12 @@ function buildTable(
     });
   }
 
-  const ranked = rankTallies(tallies.values());
-  const standings = ranked.map(({ tally, rank }): SeasonStanding => {
-    // A rank is its tie group's first index + 1, so the entry just before the
-    // group is the nearest one ranked above.
-    const above = ranked[rank - 2];
-    return {
-      ...tally,
-      rank,
-      winRate: tally.wins / tally.matches,
-      gameDifference: gameDifference(tally),
-      gameDifferencePerMatch: gameDifference(tally) / tally.matches,
-      pointsToNextPosition: above ? above.tally.points - tally.points : null,
-      meetsMinimum: tally.matches >= SEASON_MIN_MATCHES,
-    };
-  });
+  const { standings, leaders } = standingsTable(season, rankTallies(tallies.values()));
 
   return {
     season,
     standings,
-    leaders: standings.filter((standing) => standing.rank === 1).map((standing) => standing.playerId),
+    leaders,
     matches: matchPoints,
     metrics: {
       matches: matchPoints.length,

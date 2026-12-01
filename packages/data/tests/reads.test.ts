@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getGroupElo, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
+import { getGroupElo, getGroupSeasonStandings, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const PLAYER = '44444444-4444-4444-8444-444444444444';
@@ -63,41 +63,98 @@ describe('MCP read queries', () => {
 });
 
 describe('getGroupElo', () => {
-  const players = ['a', 'b', 'c', 'd', 'e', 'f'];
-  const eloRow = (i: number) => ({
-    id: `e${String(i).padStart(5, '0')}`, group_id: GROUP,
-    // Newest first, like the API: row 0 is the latest match.
-    date: new Date(Date.UTC(2027, 0, 1) - i * 86_400_000).toISOString(),
-    created_at: '2026-01-01T00:00:00Z',
-    team1: [players[i % 6], players[(i + 1) % 6]], team2: [players[(i + 2) % 6], players[(i + 3) % 6]],
-    sets: [{ team1Score: i % 3 ? 6 : 2, team2Score: 4 }],
-  });
+  /** Stored rating rows: match i has sequence i, team 1 (a, b) beats team 2 (c, d). */
+  const ratingRow = (i: number) => {
+    const match = Math.floor(i / 4);
+    const slot = i % 4;
+    const team = slot < 2 ? 1 : 2;
+    const before = 1500 + (team === 1 ? match : -match) * 16.04;
+    return {
+      match_id: `m${String(match).padStart(5, '0')}`, player_id: ['a', 'b', 'c', 'd'][slot], sequence: match, team,
+      result: team === 1 ? 'win' : 'loss', actual: team === 1 ? 1 : 0,
+      played_at: `2026-01-01T10:00:00.123456+00:00`,
+      team_rating: before, opponent_rating: 1500, expected: 0.5000049, k: match < 10 ? 64 : 32,
+      provisional: match < 10, match_number: match + 1,
+      rating_before: before, rating_after: before + (team === 1 ? 16.04 : -16.04),
+    };
+  };
 
-  const stub = (total: number, maxRows: number) => capped(total, maxRows, eloRow);
-
-  it('replays the full history across capped pages, oldest first, scoped to the group', async () => {
-    const { client, requests } = stub(1500, 1000);
+  it('reads every stored rating event across capped pages, in replay order, scoped to the group', async () => {
+    const { client, requests } = capped(1500 * 4, 1000, ratingRow);
     const elo = await getGroupElo(client, GROUP);
-    expect(requests).toHaveLength(2);
+    expect(requests).toHaveLength(6);
+    expect(requests.every((url) => url.pathname.endsWith('/group_rating_events'))).toBe(true);
     expect(requests.every((url) => url.searchParams.get('group_id') === `eq.${GROUP}`)).toBe(true);
+    expect(requests.every((url) => url.searchParams.get('order') === 'sequence.asc,team.asc,player_id.asc')).toBe(true);
     expect(elo.groupId).toBe(GROUP);
     expect(new Set(elo.events.map((e) => e.matchId)).size).toBe(1500);
-    expect(elo.events[0]).toMatchObject({ matchId: 'e01499', sequence: 0, ratingBefore: 1500 });
-    expect(elo.ratings.reduce((sum, r) => sum + r.matches, 0)).toBe(1500 * 4);
-    expect(elo.ratings.every((r) => !r.provisional)).toBe(true);
+    expect(elo.ratings.map((r) => [r.playerId, r.matches, r.provisional, r.lastMatchId]))
+      .toEqual([['a', 1500, false, 'm01499'], ['b', 1500, false, 'm01499'], ['c', 1500, false, 'm01499'], ['d', 1500, false, 'm01499']]);
   });
 
-  it('skips a live match until it is finished, like the database replay', async () => {
-    // Row 0 (the newest) is still being scored; rows without the column count as finished.
-    const { client } = capped(3, 10, (i) => ({ ...eloRow(i), ...(i === 0 ? { finished_at: null } : {}),
-      ...(i === 1 ? { finished_at: '2026-12-31T00:00:00Z' } : {}) }));
+  it('rounds like the replay engine and drops the microseconds Postgres sends', async () => {
+    const { client } = capped(4, 10, ratingRow);
     const elo = await getGroupElo(client, GROUP);
-    expect([...new Set(elo.events.map((e) => e.matchId))]).toEqual(['e00002', 'e00001']);
+    expect(elo.events[0]).toEqual({
+      matchId: 'm00000', playerId: 'a', playedAt: '2026-01-01T10:00:00.123Z', sequence: 0, team: 1, result: 'win',
+      actual: 1, teamRating: 1500, opponentRating: 1500, expected: 0.5, k: 64, provisional: true, matchNumber: 1,
+      ratingBefore: 1500, ratingAfter: 1516, delta: 16,
+    });
+    // The table takes the latest full-precision rating, highest first.
+    expect(elo.ratings.map((r) => [r.playerId, r.rating])).toEqual([['a', 1516], ['b', 1516], ['c', 1484], ['d', 1484]]);
+  });
+
+  it('is empty for a group the caller cannot read', async () => {
+    const { client } = capped(0, 10, ratingRow);
+    expect(await getGroupElo(client, GROUP)).toEqual({ groupId: GROUP, ratings: [], events: [] });
   });
 
   it('rejects a malformed group id before any request', async () => {
-    const { client, requests } = stub(1, 10);
+    const { client, requests } = capped(1, 10, ratingRow);
     await expect(getGroupElo(client, `${GROUP},or`)).rejects.toThrow();
+    expect(requests).toHaveLength(0);
+  });
+});
+
+describe('getGroupSeasonStandings', () => {
+  const standing = (year: number, quarter: number, player: string, rank: number, wins: number, losses: number,
+    gamesFor: number, gamesAgainst: number) => ({
+    year, quarter, player_id: player, rank, matches: wins + losses, wins, draws: 0, losses,
+    points: wins * 3 + losses, games_for: gamesFor, games_against: gamesAgainst,
+  });
+  const rows = [
+    standing(2026, 3, 'a', 1, 6, 0, 36, 10),
+    standing(2026, 3, 'b', 1, 6, 0, 36, 10),
+    standing(2026, 3, 'c', 3, 0, 6, 10, 36),
+    standing(2026, 4, 'c', 1, 2, 0, 12, 5),
+    standing(2026, 4, 'a', 2, 0, 2, 5, 12),
+  ];
+
+  it('groups the stored rows into season tables with the engine\'s display fields', async () => {
+    const { client, requests } = capped(rows.length, 1000, (i) => rows[i]);
+    const tables = await getGroupSeasonStandings(client, GROUP);
+    expect(requests[0].pathname.endsWith('/group_season_standings')).toBe(true);
+    expect(requests[0].searchParams.get('order')).toBe('year.asc,quarter.asc,rank.asc,player_id.asc');
+    expect(tables.map((t) => [t.season, t.leaders])).toEqual([['2026-Q3', ['a', 'b']], ['2026-Q4', ['c']]]);
+    expect(tables[0].standings[2]).toEqual({
+      playerId: 'c', rank: 3, matches: 6, wins: 0, draws: 0, losses: 6, points: 6, gamesFor: 10, gamesAgainst: 36,
+      winRate: 0, gameDifference: -26, gameDifferencePerMatch: -26 / 6, pointsToNextPosition: 12, meetsMinimum: true,
+    });
+    expect(tables[1].standings.map((s) => [s.playerId, s.pointsToNextPosition, s.meetsMinimum]))
+      .toEqual([['c', null, false], ['a', 4, false]]);
+  });
+
+  it('reads past the API row cap', async () => {
+    const many = (i: number) => standing(2026, 1 + Math.floor(i / 600), `p${String(i % 600).padStart(4, '0')}`, (i % 600) + 1, 1, 0, 6, 0);
+    const { client, requests } = capped(1200, 1000, many);
+    const tables = await getGroupSeasonStandings(client, GROUP);
+    expect(requests).toHaveLength(2);
+    expect(tables.map((t) => t.standings.length)).toEqual([600, 600]);
+  });
+
+  it('rejects a malformed group id before any request', async () => {
+    const { client, requests } = capped(1, 10, (i) => rows[i]);
+    await expect(getGroupSeasonStandings(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
   });
 });
