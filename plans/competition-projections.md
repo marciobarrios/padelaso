@@ -11,14 +11,17 @@ events and quarterly standings, and keeps them current on every match change. Th
   `supabase/migrations/20261201120000_replay_projections_on_match_mutation.sql`
   (triggers) and
   `supabase/migrations/20261201140000_audit_closed_season_corrections.sql`
-  (correction audit).
+  (correction audit) and
+  `supabase/migrations/20261201160000_group_season_awards.sql` (awards,
+  MAR-239).
 - Tests: `supabase/tests/group_competition_projections_test.sql` (rules, RLS,
   retries, reconcile), `supabase/tests/group_projection_replay_test.sql`
   (every kind of match mutation, timezone, rollback, self-healing),
-  `supabase/tests/group_season_corrections_test.sql` (correction audit) and
+  `supabase/tests/group_season_corrections_test.sql` (correction audit),
+  `supabase/tests/group_season_awards_test.sql` (awards) and
   `apps/app/src/lib/competition-projections.integration.test.ts`. The
-  integration test checks parity with `computeGroupElo` and `computeSeasons` on
-  1,100 matches across six quarters.
+  integration test checks parity with `computeGroupElo`, `computeSeasons` and
+  `computeSeasonAwards` on 1,100 matches across six quarters.
 
 ## What is stored
 
@@ -26,10 +29,11 @@ events and quarterly standings, and keeps them current on every match change. Th
 | --- | --- | --- |
 | `group_rating_events` | player per eligible match | Ratings, expectations and team means at full precision. Round them like `roundRating` (1 decimal, 4 for `expected`). `delta` = `rating_after - rating_before`. |
 | `group_season_standings` | player per quarter with an eligible match | Rank (shared on exact ties), points by the quarter's `rule_version`, W/D/L, games. |
-| `group_season_corrections` | change to an ended quarter's standings | See "Corrections to ended seasons" below. |
-| `group_projections` | group | `projection_version`, timezone, the row counts and `refreshed_at` of the last replay. |
+| `group_season_awards` | holder per award per quarter (per week for `unbeaten_week`) | The evidence, and `granted_at`: when the holder first got it. A unique key on (group, quarter, award, player, week) rules out a second grant. |
+| `group_season_corrections` | change to an ended quarter's standings or awards | See "Corrections to ended seasons" below. |
+| `group_projections` | group | `projection_version`, timezone, the row counts (`awards` null until the group's awards were first computed) and `refreshed_at` of the last replay. |
 
-Members of the group can read all three tables. Only the replay functions
+Members of the group can read all these tables. Only the replay functions
 write to them. `player_id` has no foreign key, so results never depend on a
 player row (see "Player deletion" below). `match_id` has none either since
 MAR-254: its check locked the match against a concurrent delete (a deadlock),
@@ -111,13 +115,35 @@ Members read their group's records; only the replay writes them.
 or null) for the "corrected on <date>" note; older payloads without it parse as
 null.
 
-Awards ([MAR-239](https://linear.app/marciobarrios/issue/MAR-239),
-[MAR-240](https://linear.app/marciobarrios/issue/MAR-240)) plug in here: an
-award recalculation for a corrected quarter runs where the record is written
-(or from an `after insert` trigger on `group_season_corrections`), in the same
-transaction, and adds the old and new awards to the record (new nullable
-columns). Closure snapshots (MAR-240) stay as they were taken; the correction
-records are the trail from them to the current result.
+## Awards (MAR-239)
+
+The rules are in [seasons-elo-awards.md](seasons-elo-awards.md) ("Seasonal
+awards"). `private.compute_group_season_awards` mirrors `computeSeasonAwards`
+from the stored standings and rating events and the replayed matches.
+
+- The replay recomputes the awards of the quarters a change left or entered,
+  and of every quarter from the first replayed match on: a correction moves
+  the later Elo, so Most Improved and Giant Killer can change in later
+  quarters even when their standings don't.
+- Rows that stay keep `granted_at`; a changed evidence is updated in place; a
+  lost award is deleted; a new one is inserted with the replay's time.
+- A replay that changes an ended quarter's standings **or awards** writes a
+  correction record, now with `old_awards` and `new_awards`
+  (`[{award, playerId, weekStart, evidence}]`; null on records written before
+  MAR-239). A quarter whose awards alone changed (a match moved within it, a
+  correction to an earlier quarter's Elo) is a correction too.
+- A group's first awards (`group_projections.awards` null) are not a
+  correction: the migration's backfill grants every past quarter's awards
+  retrospectively, at deploy time.
+- `reconcile_group_projections` compares the stored awards with awards
+  computed from the stored standings and rating events.
+- Clients read them with `getGroupSeasonAwards` (`@padelaso/data`). Seasons
+  disabled (`seasons_enabled = false`) still keep their awards current;
+  hiding them, and pausing grants for closure snapshots, belongs to MAR-240
+  and the clients.
+
+Closure snapshots (MAR-240) stay as they were taken; the correction records
+are the trail from them to the current result.
 
 ## Operations (SQL editor or the service role)
 
@@ -156,6 +182,15 @@ matches stay readable, so they keep working and show the same numbers.
 
 ## Deploy
 
+MAR-239: apply `20261201160000`. It adds `group_season_awards`, the
+`group_projections.awards` and `group_season_corrections.old_awards` /
+`new_awards` columns, and replaces `replay_group_projections`,
+`refresh_group_projections` and `reconcile_group_projections`. Its backfill
+refreshes every group: standings and Elo are unchanged, so it writes no
+correction, and it grants every quarter's awards. Then run the "out of sync"
+check. Clients don't read awards yet (MAR-242), so the apply and merge order
+does not matter.
+
 MAR-255: apply `20261201140000`. It adds the table and the policy, and
 replaces `replay_group_projections` (new `p_cause` and `p_match_ids`
 arguments), the two trigger functions and `get_group_seasons` (adds
@@ -181,6 +216,23 @@ The migration is idempotent. Running it again rebuilds the same rows.
 
 The projections are derived data: dropping them loses nothing that a refresh
 cannot rebuild.
+
+MAR-239 only (awards stop; their `granted_at` times are lost). Re-run the
+`create or replace` statements for `replay_group_projections` from
+`20261201140000_audit_closed_season_corrections.sql`, and for
+`refresh_group_projections` (`20261201120000`) and
+`reconcile_group_projections` (`20261130200000`), after:
+
+```sql
+begin;
+drop function if exists private.compute_group_season_awards(uuid, private.replay_match[], date[]);
+drop function if exists private.ended_season_awards(uuid, text, timestamptz, date[]);
+drop table if exists public.group_season_awards;
+alter table public.group_projections drop column if exists awards;
+-- Keep group_season_corrections.old_awards/new_awards: they hold history.
+delete from supabase_migrations.schema_migrations where version = '20261201160000';
+commit;
+```
 
 MAR-255 only (keeps slices 1 and 2; corrections stop being recorded and the
 records are lost). Restore `replay_group_projections`, both trigger functions
