@@ -48,7 +48,7 @@ describe("PairingSuggestionCard", () => {
 describe("eloLabel", () => {
   it("marks new and calibrating players", () => {
     const { players: rough } = suggestPairings(["a", "b", "c", "d"], [rated("a", 1612.4), rated("b", 1500), rated("c", 1550, 3)]);
-    expect(rough.map(eloLabel)).toEqual(["Elo 1612", "Elo 1500", "Elo 1550 · en calibración 3/10", "Nuevo · sin partidos"]);
+    expect(rough.map(eloLabel)).toEqual(["Elo 1612", "Elo 1500", "Elo 1550 · Nivel en calibración · 3/10", "Nuevo · sin partidos"]);
   });
 });
 

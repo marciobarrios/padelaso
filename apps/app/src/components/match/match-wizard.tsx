@@ -65,7 +65,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
 
   // Balanced pair suggestion from the group's Elo before now (MAR-243).
   // Advice only: the teams change only when the user taps it.
-  const elo = useGroupElo(groupId);
+  const { elo } = useGroupElo(groupId);
   const pairing = useMemo(
     () =>
       elo && selectedIds.length === 4
@@ -135,7 +135,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       groupId
     );
     if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId), keys.groupElo(groupId));
+      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
     }
     router.replace(`/matches/${matchId}`);
   }
@@ -162,7 +162,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
     // scorekeeper SetupView.
     await repointScoreToken(user.id, matchId);
     if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId), keys.groupElo(groupId));
+      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
     }
     router.replace(
       destination === "pinned"

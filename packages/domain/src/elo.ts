@@ -190,6 +190,17 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
   return { groupId, ratings: ratingTable(players), events };
 }
 
+/** Every player's rating changes, oldest first, in one pass. */
+export function ratingHistoriesByPlayer(events: readonly RatingEvent[]): Map<PlayerId, RatingEvent[]> {
+  const byPlayer = new Map<PlayerId, RatingEvent[]>();
+  for (const event of events) {
+    const list = byPlayer.get(event.playerId);
+    if (list) list.push(event);
+    else byPlayer.set(event.playerId, [event]);
+  }
+  return byPlayer;
+}
+
 /** One player's rating changes, oldest first. */
 export function playerRatingHistory(events: readonly RatingEvent[], playerId: PlayerId): RatingEvent[] {
   return events.filter((event) => event.playerId === playerId);

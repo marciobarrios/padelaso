@@ -16,6 +16,7 @@ import {
   usePlayers,
   usePlayerMatches,
   usePlayerEvents,
+  useGroupElo,
   invalidate,
   keys,
   matchAll,
@@ -28,6 +29,8 @@ import { getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
 import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
 import { buildPlayerMap } from "@/lib/utils";
+import { PlayerEloCard } from "@/components/elo/player-elo-card";
+import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 
 const EditPlayerDialog = dynamic(() =>
   import("@/components/players/edit-player-dialog").then((m) => ({ default: m.EditPlayerDialog }))
@@ -54,6 +57,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
   const { players: allPlayers, loaded: playersLoaded } = usePlayers(activeGroup?.id);
   const { matches: playerMatches, loaded: matchesLoaded } = usePlayerMatches(playerId);
   const { events: playerEvents, loaded: eventsLoaded } = usePlayerEvents(playerId);
+  const { elo } = useGroupElo(activeGroup?.id);
 
   const player = allPlayers.find((p) => p.id === playerId);
   const playerMap = buildPlayerMap(allPlayers);
@@ -256,6 +260,16 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
             </CardContent>
           </Card>
         </div>
+
+        {elo && activeGroup && player.groupId === activeGroup.id && (
+          <PlayerEloCard
+            playerId={player.id}
+            name={player.name}
+            elo={elo}
+            timeZone={activeGroup.timezone ?? DEFAULT_GROUP_TIMEZONE}
+            seasonsEnabled={activeGroup.seasonsEnabled !== false}
+          />
+        )}
 
         {/* Win rate */}
         {playerMatches.length > 0 && (

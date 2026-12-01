@@ -1,7 +1,7 @@
 "use client";
 
 import type { Player, PlayerId } from "@padelaso/domain/types";
-import { ELO_CALIBRATION_MATCHES } from "@padelaso/domain/elo";
+import { calibrationBadge, shownElo } from "@padelaso/domain/elo-display";
 import { pairWinProbability, type PairingPlayer, type PairingSuggestion } from "@padelaso/domain/pairings";
 import { Button } from "@/components/ui/button";
 import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
@@ -11,8 +11,8 @@ import { Check, Scale } from "lucide-react";
 /** Short Elo label for a player in the team picker. */
 export function eloLabel(player: PairingPlayer): string {
   if (player.unrated) return "Nuevo · sin partidos";
-  const rating = `Elo ${Math.round(player.rating)}`;
-  return player.provisional ? `${rating} · en calibración ${player.matches}/${ELO_CALIBRATION_MATCHES}` : rating;
+  const rating = `Elo ${shownElo(player.rating)}`;
+  return player.provisional ? `${rating} · ${calibrationBadge(player.matches)}` : rating;
 }
 
 /** Team 1's chance to win, in percent; team 2 gets the rest, so they add up to 100. */
