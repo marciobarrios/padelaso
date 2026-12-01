@@ -57,8 +57,9 @@ export function matchOutcome(match: Pick<ReplayMatch, "sets">): Outcome | null {
 
 /**
  * Eligible for season points and Elo: four distinct players and a result.
- * Deleting a player removes them from past matches (delete_player_atomic),
- * leaving a team of one; those matches drop out of seasons and Elo.
+ * Before MAR-257, deleting a player removed them from past matches, leaving a
+ * team of one; those matches drop out of seasons and Elo. Deletion now keeps
+ * the matches 2v2 with an anonymous placeholder.
  */
 export function matchResult(match: ReplayMatch): Outcome | null {
   if (match.finished === false) return null;

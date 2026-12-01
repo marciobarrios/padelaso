@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { listAllGroupMatches } from "@padelaso/data/queries";
 import { computeGroupElo, roundRating } from "@padelaso/domain/elo";
-import { computeSeasons } from "@padelaso/domain/seasons";
+import { computeSeasons, getSeasonKey } from "@padelaso/domain/seasons";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
@@ -129,6 +129,21 @@ interface StandingRow {
   losses: number; points: number; games_for: number; games_against: number;
 }
 
+const pickStanding = ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against }: StandingRow) =>
+  ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against });
+const byKey = (a: { year: number; quarter: number; player_id: string }, b: typeof a) =>
+  a.year - b.year || a.quarter - b.quarter || a.player_id.localeCompare(b.player_id);
+
+/** computeSeasons tables as stored standing rows, sorted for comparison. */
+const engineStandings = (tables: ReturnType<typeof computeSeasons>) =>
+  tables.flatMap((table) => {
+    const [year, quarter] = table.season.split("-Q").map(Number);
+    return table.standings.map((s) => ({
+      year, quarter, player_id: s.playerId, rank: s.rank, matches: s.matches, wins: s.wins, draws: s.draws,
+      losses: s.losses, points: s.points, games_for: s.gamesFor, games_against: s.gamesAgainst,
+    }));
+  }).sort(byKey);
+
 beforeAll(async () => {
   admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -156,7 +171,7 @@ describe("persisted competition projections on the real stack", () => {
     expect(matchesBefore).toHaveLength(MATCHES);
 
     const summary = await refresh(groupId);
-    expect(summary).toMatchObject({ projectionVersion: 1, eligibleMatches: MATCHES - 3 });
+    expect(summary).toMatchObject({ projectionVersion: 2, eligibleMatches: MATCHES - 3 });
 
     // The TS engines replay the same raw matches; they skip a live match (finishedAt null) themselves.
     const elo = computeGroupElo(groupId, matchesBefore);
@@ -187,18 +202,7 @@ describe("persisted competition projections on the real stack", () => {
     const tables = computeSeasons(matchesBefore, { timeZone: TIMEZONE });
     expect(tables.length).toBeGreaterThanOrEqual(5);
     const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "rank", "player_id"]);
-    const fromEngine = tables.flatMap((table) => {
-      const [year, quarter] = table.season.split("-Q").map(Number);
-      return table.standings.map((s) => ({
-        year, quarter, player_id: s.playerId, rank: s.rank, matches: s.matches, wins: s.wins, draws: s.draws,
-        losses: s.losses, points: s.points, games_for: s.gamesFor, games_against: s.gamesAgainst,
-      }));
-    });
-    const pickStanding = ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against }: StandingRow) =>
-      ({ year, quarter, player_id, rank, matches, wins, draws, losses, points, games_for, games_against });
-    const byKey = (a: { year: number; quarter: number; player_id: string }, b: typeof a) =>
-      a.year - b.year || a.quarter - b.quarter || a.player_id.localeCompare(b.player_id);
-    expect(standings.map(pickStanding).sort(byKey)).toEqual(fromEngine.sort(byKey));
+    expect(standings.map(pickStanding).sort(byKey)).toEqual(engineStandings(tables));
 
     // The 23:30 UTC match on 30 September counts in Q4 2026 in Madrid.
     const boundary = matchesBefore.find((m) => new Date(m.date).toISOString() === "2026-09-30T23:30:00.000Z")!;
@@ -251,4 +255,34 @@ describe("persisted competition projections on the real stack", () => {
     expect((await member.client.from("group_season_standings").delete().eq("group_id", groupId)).error).not.toBeNull();
     expect(await reconcile(groupId)).toMatchObject({ inSync: true });
   });
+
+  // MAR-257. Last: it deletes a player from the shared fixture.
+  it("keeps a deleted player's results: Elo unchanged, standings as the TS engine computes them", async () => {
+    const matchesBefore = await listAllGroupMatches(admin, groupId);
+    const eventsBefore = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]);
+    const target = matchesBefore[0].team1[0];
+
+    const outcome = must(await member.client.rpc("delete_player_atomic", { p_player_id: target })) as Record<string, unknown>;
+    expect(outcome).toMatchObject({ player_id: target, updated_matches: 0 });
+    expect(outcome.kept_matches).toBeGreaterThan(100);
+
+    // Clients no longer see the player; the matches still name it, 2v2.
+    expect(must(await member.client.from("players").select("id").eq("id", target))).toEqual([]);
+    expect(await listAllGroupMatches(admin, groupId)).toEqual(matchesBefore);
+    expect(await reconcile(groupId)).toMatchObject({ inSync: true, eligibleMatches: MATCHES - 3 });
+    expect(await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"])).toEqual(eventsBefore);
+
+    const { deleted_at: deletedAt } = must(await admin.from("players").select("deleted_at").eq("id", target).single()) as
+      { deleted_at: string };
+    const tables = computeSeasons(matchesBefore,
+      { timeZone: TIMEZONE, deletedPlayers: new Map([[target, deletedAt]]) });
+    const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "player_id"]);
+    expect(standings.map(pickStanding).sort(byKey)).toEqual(engineStandings(tables));
+    // Earlier quarters keep the player; the deletion quarter and later ones don't.
+    expect(standings.some((s) => s.player_id === target)).toBe(true);
+    const deletionSeason = getSeasonKey(deletedAt, TIMEZONE);
+    for (const table of tables.filter((t) => t.season >= deletionSeason)) {
+      expect(table.standings.some((s) => s.playerId === target)).toBe(false);
+    }
+  }, 120_000);
 });

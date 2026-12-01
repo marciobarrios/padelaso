@@ -533,6 +533,22 @@ describe("existing Shortcut routes keep their contract", () => {
     expect(await eventCount(matchId)).toBe(1);
   });
 
+  it("leaves a deleted player (a hidden placeholder) out of the picker and events", async () => {
+    const ghost = (must(await admin.from("players")
+      .insert({ name: "Jugador eliminado", emoji: "G", group_id: groupId, deleted_at: new Date().toISOString() })
+      .select("id").single()) as { id: string }).id;
+    const matchId = (must(await admin.from("matches")
+      .insert({ team1: [ana, ghost], team2: [pablo, outsiderPlayer], sets: [{ team1Score: 0, team2Score: 0 }], group_id: groupId, created_by: member.id })
+      .select("id").single()) as { id: string }).id;
+    await pointToken(matchId);
+
+    const body = await (await getOptions(shortcut("/api/shortcut/options"))).json();
+    expect(body.playerOptions).toEqual(["A Ana", "P Pablo", "F Fuera"]);
+    const response = await postEvent(shortcut("/api/events", { playerId: ghost, type: "ace" }));
+    expect(response.status).toBe(400);
+    expect(await eventCount(matchId)).toBe(0);
+  });
+
   it("creates an event from explicit IDs and keeps doing so on every request", async () => {
     const matchId = await newMatch();
     await pointToken(matchId);

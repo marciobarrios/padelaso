@@ -44,7 +44,9 @@ export async function fetchMatchRoster(
   const { data } = await admin
     .from("players")
     .select("id, name, emoji, user_id")
-    .in("id", ids);
+    .in("id", ids)
+    // A deleted player stays in past matches as a hidden placeholder (MAR-257).
+    .is("deleted_at", null);
   const players: RosterPlayer[] = (data ?? []).map((p) => ({
     id: p.id as string,
     name: p.name as string,
