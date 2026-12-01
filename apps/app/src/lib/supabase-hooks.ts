@@ -1,6 +1,7 @@
 "use client";
 
-import { listMatches } from "@padelaso/data/queries";
+import { getGroupElo, listMatches } from "@padelaso/data/queries";
+import type { GroupElo } from "@padelaso/domain/elo";
 
 import useSWR, { mutate, unstable_serialize, useSWRConfig } from "swr";
 import { getBrowserClient } from "./supabase";
@@ -39,6 +40,7 @@ const KEY_PREFIXES = {
   allMatchVotes: "all-match-votes",
   playerMatches: "player-matches",
   playerEvents: "player-events",
+  groupElo: "group-elo",
 } as const;
 
 type KeyName = keyof typeof KEY_PREFIXES;
@@ -67,6 +69,7 @@ export const keys = {
     [KEY_PREFIXES.playerMatches, playerId] as const,
   playerEvents: (playerId: string) =>
     [KEY_PREFIXES.playerEvents, playerId] as const,
+  groupElo: (groupId?: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
 };
 
 /** Predicates for `invalidate()` that match every key in a family. */
@@ -131,6 +134,18 @@ export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
   );
 
   return data ?? [];
+}
+
+/** The group's stored Elo ratings and history (members only, by RLS). */
+export function useGroupElo(groupId?: GroupId): {
+  elo: GroupElo | undefined;
+  loaded: boolean;
+} {
+  const { data, isLoading } = useSWR(
+    groupId ? keys.groupElo(groupId) : null,
+    () => getGroupElo(getSupabase(), groupId!)
+  );
+  return { elo: data, loaded: !isLoading };
 }
 
 export function usePlayers(

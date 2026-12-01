@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Player, PlayerId, MatchSet, MatchEventType, GroupId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { TeamPicker } from "./team-picker";
+import { PairingSuggestionCard, team1Percent } from "./pairing-suggestion";
+import { useGroupElo } from "@/lib/db-hooks";
+import { ratingsBefore } from "@padelaso/domain/elo";
+import { suggestPairings } from "@padelaso/domain/pairings";
 import { ScoreInput } from "./score-input";
 import { EventGrid } from "@/components/events/event-grid";
 import { PlayerEventPicker } from "@/components/events/player-event-picker";
@@ -58,6 +62,15 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
     useState<MatchEventType | null>(null);
 
   const selectedPlayers = players.filter((p) => selectedIds.includes(p.id));
+
+  // Balanced pair suggestion from the group's Elo before now (MAR-243).
+  // Advice only: the teams change only when the user taps it.
+  const { elo } = useGroupElo(groupId);
+  const pairing =
+    elo && selectedIds.length === 4
+      ? suggestPairings(selectedIds, ratingsBefore(elo.events, new Date().toISOString()))
+      : undefined;
+  const pairingRatings = pairing && new Map(pairing.players.map((p) => [p.playerId, p]));
   const allMatchPlayers = [...team1, ...team2]
     .map((id) => players.find((p) => p.id === id))
     .filter(Boolean) as Player[];
@@ -241,12 +254,28 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
 
         {/* Step 1: Teams */}
         {step === 1 && (
-          <TeamPicker
-            players={selectedPlayers}
-            team1={team1}
-            team2={team2}
-            onToggle={toggleTeam}
-          />
+          <div className="space-y-6">
+            {pairing && (
+              <PairingSuggestionCard
+                suggestion={pairing}
+                players={selectedPlayers}
+                team1={team1}
+                team2={team2}
+                onUse={(suggested1, suggested2) => {
+                  setTeam1(suggested1);
+                  setTeam2(suggested2);
+                }}
+              />
+            )}
+            <TeamPicker
+              players={selectedPlayers}
+              team1={team1}
+              team2={team2}
+              onToggle={toggleTeam}
+              ratings={pairingRatings}
+              team1Percent={pairing && team1.length === 2 && team2.length === 2 ? team1Percent(team1, team2, pairing.players) : undefined}
+            />
+          </div>
         )}
 
         {/* Step 2: Score */}
