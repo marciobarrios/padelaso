@@ -194,3 +194,18 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
 export function playerRatingHistory(events: readonly RatingEvent[], playerId: PlayerId): RatingEvent[] {
   return events.filter((event) => event.playerId === playerId);
 }
+
+/**
+ * The rating table as it stood before `before` (ISO), from the stored or
+ * replayed rating events: matches played at or after it are left out, so a
+ * pre-match estimate never uses a later result.
+ */
+export function ratingsBefore(events: readonly RatingEvent[], before: string): PlayerRating[] {
+  const cutoff = Date.parse(before);
+  const players = new Map<PlayerId, PlayerRatingState>();
+  for (const event of events) {
+    if (Date.parse(event.playedAt) >= cutoff) continue;
+    players.set(event.playerId, { rating: event.ratingAfter, matches: event.matchNumber, lastMatchId: event.matchId });
+  }
+  return ratingTable(players);
+}

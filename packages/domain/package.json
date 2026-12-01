@@ -11,7 +11,8 @@
     "./player-card": "./src/player-card.ts",
     "./season-lifecycle": "./src/season-lifecycle.ts",
     "./seasons": "./src/seasons.ts",
-    "./elo": "./src/elo.ts"
+    "./elo": "./src/elo.ts",
+    "./pairings": "./src/pairings.ts"
   },
   "scripts": {
     "build": "tsc",
