@@ -190,7 +190,7 @@ function rankTallies(tallies: Iterable<SeasonTally>): { tally: SeasonTally; rank
 const rankMap = (tallies: Iterable<SeasonTally>) =>
   new Map(rankTallies(tallies).map(({ tally, rank }) => [tally.playerId, rank]));
 
-const sumGames = (sets: readonly MatchSet[], team: "team1Score" | "team2Score") =>
+export const sumGames = (sets: readonly MatchSet[], team: "team1Score" | "team2Score") =>
   sets.reduce((sum, set) => sum + set[team], 0);
 
 /** A season's table without its match timeline: what the database stores (MAR-253). */

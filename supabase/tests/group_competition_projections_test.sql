@@ -234,7 +234,8 @@ SELECT is(
     - 'groupId' - 'projectionVersion' - 'storedVersion' - 'eligibleMatches',
   '{"inSync": false,
     "ratingEvents": {"stored": 19, "fresh": 20, "missing": 1, "unexpected": 0},
-    "standings": {"stored": 10, "fresh": 10, "missing": 1, "unexpected": 1}}'::jsonb,
+    "standings": {"stored": 10, "fresh": 10, "missing": 1, "unexpected": 1},
+    "awards": {"stored": 6, "fresh": 6, "missing": 0, "unexpected": 0}}'::jsonb,
   'reconcile reports missing and changed rows'
 );
 SELECT is(

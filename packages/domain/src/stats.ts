@@ -306,7 +306,7 @@ export function canonicalPairKey(a: PlayerId, b: PlayerId): string {
   return a < b ? `${a}:${b}` : `${b}:${a}`;
 }
 
-function canonicalPairIds(a: PlayerId, b: PlayerId): [PlayerId, PlayerId] {
+export function canonicalPairIds(a: PlayerId, b: PlayerId): [PlayerId, PlayerId] {
   return a < b ? [a, b] : [b, a];
 }
 

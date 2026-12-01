@@ -162,26 +162,44 @@ details owned by the linked issues.
 - Backfilled seasons and awards are labelled "awarded retroactively on
   <date>".
 
-### Seasonal awards (input for MAR-239)
+### Seasonal awards (MAR-239)
 
-Objective only, from season results and Elo. Approved expanded catalog;
-new award details explicitly marked TBD are implementation follow-ups:
+Objective only, from a quarter's eligible matches, its standings and each
+match's pre-match Elo. Catalog approved 30 November 2026; the thresholds and
+the Dream Team metric were approved on 1 December 2026
+([MAR-239](https://linear.app/marciobarrios/issue/MAR-239)). Engine:
+`packages/domain/src/season-awards.ts`; stored by the projection replay
+(`group_season_awards`, see [competition-projections.md](competition-projections.md)).
 
 | Award | Rule | Minimum |
 | --- | --- | --- |
 | Champion | Rank 1 (co-champions on an exact tie) | 6 matches in the quarter |
-| Podium | Rank 1–3 | 6 matches |
+| Podium | Rank 1–3; a place below the minimum is vacant, nobody is promoted | 6 matches |
 | Most matches | Most eligible matches | — |
-| Best win rate | Highest win % | 15 matches (the mean method's threshold) |
-| Most Improved (Biggest Climb) | Largest Elo gain over the quarter | 10 matches |
-| On Fire | Longest consecutive win streak | TBD |
-| Giant Killer | Win with the lowest pre-match Elo expected score | TBD |
-| Dream Team | Best eligible pair (precise pair metric TBD) | 5 matches together (proposed) |
-| Unbeaten week | Every match won in one week, at least 3 matches | 3 matches that week |
+| Best win rate | Highest wins / matches, at least one win | 15 matches |
+| Most Improved (Biggest Climb) | Largest positive Elo gain: rating after the player's last quarter match minus rating before their first, as displayed (1 decimal) | 10 matches |
+| On Fire | Longest run of consecutive wins in the quarter; a draw or a loss ends it | A run of 4 |
+| Giant Killer | The win with the lowest pre-match expected score (4 decimals), at most 0.35 (about 100 Elo behind), with all four players past calibration (10+ eligible matches) | — |
+| Dream Team | Teammates with the highest win rate together, then more wins together, then game difference together; at least one win | 5 matches together |
+| Unbeaten week | Every match won in one Monday–Sunday local week (the part inside the quarter); a player can earn several per quarter | 3 matches that week |
 
-Ties share an award. A player below a minimum is listed but not awarded.
-Distinguish achievements earned during a season from final season trophies.
-[MAR-239](https://linear.app/marciobarrios/issue/MAR-239) owns the remaining thresholds and precise Dream Team metric.
+- Ties share an award. Nobody meeting a rule leaves it vacant.
+- Each award records its evidence (rank and points, the streak's first and
+  last match, the upset's match and expectation, the partners and each pair's
+  record (a player in two tied best pairs holds Dream Team once), the gain and ratings, the week's matches).
+- Awards read only the quarter's own matches and their pre-match ratings,
+  never later ones; they never change points, ranks or Elo.
+- A deleted player holds nothing from their deletion quarter on, and nor does
+  a pair that includes them (MAR-257).
+- **Live vs final**: season awards are live (*logros*) until the season is
+  closed, then final (*trofeos*); an unbeaten week is earned once its last day
+  in the quarter has passed (`getSeasonAwardState`). Correction records cover
+  ended quarters, as for standings: an edit inside the current quarter updates
+  its awards (an earned unbeaten week included) without one. `getSeasonAwardProgress` reports progress toward the match
+  minimums.
+- Retrospective grants use the same rules on the actual history; an award
+  granted after its quarter ended is shown as retroactive.
+
 Mr. Consistency is deferred until a distinct meaningful metric is found.
 
 ## Backtest results
@@ -299,7 +317,7 @@ details are not unresolved questions blocking the research spike.
 | 4 | Explicit match completion marker; only eligible finished matches count | [MAR-233](https://linear.app/marciobarrios/issue/MAR-233), [MAR-237](https://linear.app/marciobarrios/issue/MAR-237) |
 | 5 | Re-enable seasons with retrospective standings and awards; Elo keeps running | [MAR-233](https://linear.app/marciobarrios/issue/MAR-233), [MAR-240](https://linear.app/marciobarrios/issue/MAR-240) |
 | 6 | Seven local calendar days of grace; next quarter starts immediately | [MAR-233](https://linear.app/marciobarrios/issue/MAR-233), [MAR-240](https://linear.app/marciobarrios/issue/MAR-240) |
-| 7 | Expanded nine-award catalog and original minimums approved; new thresholds and pair metric tracked separately | [MAR-239](https://linear.app/marciobarrios/issue/MAR-239), [MAR-242](https://linear.app/marciobarrios/issue/MAR-242) |
+| 7 | Expanded nine-award catalog and original minimums approved; new thresholds and pair metric approved in MAR-239 (1 December 2026) | [MAR-239](https://linear.app/marciobarrios/issue/MAR-239), [MAR-242](https://linear.app/marciobarrios/issue/MAR-242) |
 | 8 | Points, wins, total game difference; exact ties share rank/co-champions | [MAR-234](https://linear.app/marciobarrios/issue/MAR-234) |
 | 9 | Legacy eligible played-set rows treated as finished | [MAR-233](https://linear.app/marciobarrios/issue/MAR-233), [MAR-237](https://linear.app/marciobarrios/issue/MAR-237) |
 | 10 | UX concepts and Spanish glossary approved; final copy in design | [MAR-236](https://linear.app/marciobarrios/issue/MAR-236), [MAR-238](https://linear.app/marciobarrios/issue/MAR-238), [MAR-241](https://linear.app/marciobarrios/issue/MAR-241), [MAR-244](https://linear.app/marciobarrios/issue/MAR-244), [MAR-245](https://linear.app/marciobarrios/issue/MAR-245) |
@@ -321,7 +339,6 @@ ajusta más rápidamente para encontrar tu nivel de juego."
 
 ### Remaining implementation follow-ups
 
-- [MAR-239](https://linear.app/marciobarrios/issue/MAR-239): finalize new award thresholds and the Dream Team metric.
 - [MAR-236](https://linear.app/marciobarrios/issue/MAR-236): finalize UX copy and design.
 - [MAR-237](https://linear.app/marciobarrios/issue/MAR-237): investigate privacy-compatible preservation of sporting
   results on player removal.

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { getGroupElo, getGroupSeasonStandings, listAllGroupMatches } from "@padelaso/data/queries";
+import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings, listAllGroupMatches } from "@padelaso/data/queries";
+import { computeSeasonAwards } from "@padelaso/domain/season-awards";
 import { computeGroupElo, roundRating } from "@padelaso/domain/elo";
 import { computeSeasons, getSeasonKey } from "@padelaso/domain/seasons";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,6 +15,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * projection equal to a fresh replay, without anyone calling a refresh.
  * MAR-256: the client reads (getGroupElo, getGroupSeasonStandings) serve the
  * stored projection and equal the TS engines on the full history.
+ * MAR-239: the stored season awards (getGroupSeasonAwards) equal
+ * computeSeasonAwards, through the same edits and the deletion.
  */
 
 const PASSWORD = "integration-test-password";
@@ -165,6 +168,20 @@ async function expectReadsMatchEngines(matches: Awaited<ReturnType<typeof listAl
   const tables = computeSeasons(matches, { timeZone: TIMEZONE, deletedPlayers });
   expect(await getGroupSeasonStandings(member.client, groupId))
     .toEqual(tables.map(({ season, standings, leaders }) => ({ season, standings, leaders })));
+
+  const awards = computeSeasonAwards(matches, engine.events, { timeZone: TIMEZONE, deletedPlayers });
+  const stored = (await getGroupSeasonAwards(member.client, groupId))
+    .map(({ season, awards: list }) => ({
+      season,
+      awards: list.map((award) => {
+        const { grantedAt, ...rest } = award;
+        expect(Date.parse(grantedAt)).not.toBeNaN();
+        return rest;
+      }),
+    }));
+  expect(stored).toEqual(awards);
+  // The fixture reaches every award, so each rule is compared on real volume.
+  expect(new Set(stored.flatMap((s) => s.awards.map((a) => a.award))).size).toBe(9);
 }
 
 beforeAll(async () => {
