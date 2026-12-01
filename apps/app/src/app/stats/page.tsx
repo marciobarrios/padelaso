@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireGroupContext } from "@/lib/server-data";
@@ -17,6 +18,14 @@ export default async function StatsPage() {
             <p className="text-muted-foreground">
               Juega partidos para ver estadísticas
             </p>
+            {activeGroup.seasonsEnabled !== false && (
+              <Link
+                href="/matches/new"
+                className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Registra un partido para empezar la temporada
+              </Link>
+            )}
           </div>
         </div>
       </MobileShell>

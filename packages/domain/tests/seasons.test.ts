@@ -10,6 +10,8 @@ import {
   getSeasonDates,
   getSeasonKey,
   getLocalDate,
+  getNextPosition,
+  getRankMovement,
   type SeasonMatch,
 } from "../src/seasons";
 import type { Match } from "../src/types";
@@ -387,5 +389,97 @@ describe("computeSeasons", () => {
       { timeZone: TZ },
     );
     expect(seasons.map((season) => season.season)).toEqual(["2026-Q2"]);
+  });
+});
+
+describe("getNextPosition", () => {
+  // a 6 pts alone at the top; b and c 4 pts with one win and level games
+  // (shared 2nd); d 4 pts from two draws (no wins: 4th on the tie-break).
+  const table = q4([
+    m("2026-10-01T20:00:00Z", "a,b", "e,f", "6-4"),
+    m("2026-10-02T20:00:00Z", "a,c", "e,f", "6-4"),
+    m("2026-10-03T20:00:00Z", "g,h", "b,c", "6-4"),
+    m("2026-10-04T20:00:00Z", "d,i", "j,k", "6-6"),
+    m("2026-10-05T20:00:00Z", "d,l", "n,o", "6-6"),
+  ]);
+  const hint = (playerId: string) => getNextPosition(table.standings, playerId);
+
+  it("tells the sole leader they are first", () => {
+    expect(row(table, "a")!.rank).toBe(1);
+    expect(hint("a")).toEqual({ kind: "leader" });
+  });
+
+  it("names the other players on a shared rank, never the player themself", () => {
+    expect(hint("b")).toEqual({ kind: "tied", playerIds: ["c"], rank: 2 });
+    expect(hint("c")).toEqual({ kind: "tied", playerIds: ["b"], rank: 2 });
+  });
+
+  it("calls a split on equal points a tie-break, not a tie", () => {
+    expect(row(table, "d")).toMatchObject({ points: 4, rank: 4 });
+    expect(hint("d")).toEqual({ kind: "tiebreak", playerIds: ["b", "c"], rank: 2 });
+  });
+
+  it("gives the gap in points to the nearest higher rank", () => {
+    const gap = q4([
+      m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4"),
+      m("2026-10-02T20:00:00Z", "a,c", "b,d", "6-4"),
+    ]);
+    // a 6; b and c 4 (shared 2nd); d 2.
+    expect(getNextPosition(gap.standings, "d")).toEqual({ kind: "gap", points: 2, rank: 2 });
+  });
+
+  it("marks co-leaders as tied at rank 1", () => {
+    const tied = q4([m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4")]);
+    expect(getNextPosition(tied.standings, "a")).toEqual({ kind: "tied", playerIds: ["b"], rank: 1 });
+  });
+
+  it("returns null for a player who is not in the table", () => {
+    expect(hint("zz")).toBeNull();
+  });
+});
+
+describe("getRankMovement", () => {
+  const options = { timeZone: TZ, season: "2026-Q4" };
+
+  it("compares each rank with the table before the season's last match day", () => {
+    const movement = getRankMovement([
+      m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4"),
+      m("2026-10-08T18:00:00Z", "c,d", "a,e", "6-1"),
+      m("2026-10-08T20:00:00Z", "c,d", "b,e", "6-1"),
+    ], options);
+    // Before 8 October: a,b 1st, c,d 3rd. After: c,d 1st, a,b 3rd.
+    expect(movement.get("c")).toBe(2);
+    expect(movement.get("d")).toBe(2);
+    expect(movement.get("a")).toBe(-2);
+    expect(movement.get("b")).toBe(-2);
+    // First match of the season on the last day: nothing to compare.
+    expect(movement.get("e")).toBeNull();
+  });
+
+  it("splits match days on the group's local calendar, not UTC", () => {
+    const movement = getRankMovement([
+      m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4"),
+      m("2026-10-08T21:30:00Z", "c,d", "a,b", "6-1"),
+      // 00:30 on 9 October in Madrid: the last match day on its own.
+      m("2026-10-08T22:30:00Z", "c,d", "a,b", "6-1"),
+    ], options);
+    // c,d already led after 8 October (better games), so nobody moved on the 9th.
+    expect(movement.get("c")).toBe(0);
+    expect(movement.get("a")).toBe(0);
+  });
+
+  it("has nothing to compare for a single match day, and is empty with no matches", () => {
+    expect(getRankMovement([m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4")], options).get("a")).toBeNull();
+    expect(getRankMovement([], options).size).toBe(0);
+  });
+
+  it("ignores unfinished matches and other quarters when finding the last match day", () => {
+    const movement = getRankMovement([
+      m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4"),
+      m("2026-10-08T20:00:00Z", "c,d", "a,b", "6-1"),
+      m("2026-10-09T20:00:00Z", "c,d", "a,b", "3-1", { finished: false }),
+      m("2027-01-09T20:00:00Z", "a,b", "c,d", "6-1"),
+    ], options);
+    expect(movement.get("c")).toBe(2);
   });
 });

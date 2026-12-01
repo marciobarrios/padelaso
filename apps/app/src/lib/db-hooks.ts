@@ -13,7 +13,9 @@ export {
   useGroups,
   useGroupMembers,
   useGroupElo,
+  useCompetition,
   invalidate,
   keys,
   matchAll,
 } from "./supabase-hooks";
+export type { Competition } from "./supabase-hooks";

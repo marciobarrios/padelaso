@@ -10,7 +10,13 @@ import {
   useAllMatchEvents,
   useAllMatchVotes,
   useGroupElo,
+  useCompetition,
 } from "@/lib/db-hooks";
+import { useAuth } from "@/components/auth/auth-provider";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
+import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import { useGroup } from "@/components/group/group-provider";
 import {
   filterEventsToMatches,
@@ -35,6 +41,7 @@ import { GeneralTab } from "@/app/stats/_components/general-tab";
 import { ParejasTab } from "@/app/stats/_components/parejas-tab";
 import { EventosTab } from "@/app/stats/_components/eventos-tab";
 import { AskAssistant } from "@/app/stats/_components/ask-assistant";
+import { SeasonTab } from "@/app/stats/_components/season-tab";
 import { StatsPageSkeleton } from "@/components/layout/skeletons";
 import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
@@ -45,6 +52,12 @@ export function StatsPageContent() {
   const { events, loaded: eventsLoaded } = useAllMatchEvents(activeGroup?.id);
   const { votes, loaded: votesLoaded } = useAllMatchVotes(activeGroup?.id);
   const { elo } = useGroupElo(activeGroup?.id);
+  const { user } = useAuth();
+  const { competition, error: competitionError, retry: retryCompetition } =
+    useCompetition(activeGroup?.id);
+
+  const [rawTab, setTab] = useState<string | null>(null);
+  const [rawSeasonId, setSeasonId] = useState<string | null>(null);
 
   const [rawSelectedPlayer, setSelectedPlayer] = useState<PlayerId | null>(null);
   const [timeRange, setTimeRange] = useState<TimeRange>("all");
@@ -62,10 +75,44 @@ export function StatsPageContent() {
 
   const playerMap = buildPlayerMap(players);
 
+  // Seasons: on unless the group opted out (MAR-233).
+  const seasonsEnabled =
+    competition?.seasons.seasonsEnabled ?? activeGroup?.seasonsEnabled !== false;
+  const tab =
+    rawTab === "temporada" && !seasonsEnabled
+      ? "general"
+      : (rawTab ?? (seasonsEnabled ? "temporada" : "general"));
+  const seasonOptions = competition
+    ? buildSeasonOptions(competition.seasons, competition.standings)
+    : [];
+  // A season of another group (or one no longer listed) falls back to the current one.
+  const selectedSeasonId = seasonOptions.some(
+    (o) => o.selectable && o.season.id === rawSeasonId,
+  )
+    ? rawSeasonId
+    : defaultSeasonId(seasonOptions);
+  const selectedSeason = seasonOptions.find(
+    (o) => o.season.id === selectedSeasonId,
+  )?.season;
+  const seasonMatches = selectedSeason
+    ? getSeasonMatches(matches, {
+        timeZone: selectedSeason.timezone,
+        season: seasonKeyOf(selectedSeason),
+      })
+    : [];
+  const seasonEvents = filterEventsToMatches(events, seasonMatches);
+  const myPlayerId = user
+    ? players.find((p) => p.userId === user.id)?.id ?? null
+    : null;
+
   const timeFilteredMatches = filterMatchesFrom(matches, cutoffMs);
 
   const timeFilteredEvents =
     cutoffMs == null ? events : filterEventsToMatches(events, timeFilteredMatches);
+
+  // The counters follow the open tab: the selected season or the time range.
+  const countedMatches = tab === "temporada" ? seasonMatches : timeFilteredMatches;
+  const countedEvents = tab === "temporada" ? seasonEvents : timeFilteredEvents;
 
   const filteredEvents = selectedPlayer
     ? timeFilteredEvents.filter((e) => e.playerId === selectedPlayer)
@@ -148,22 +195,36 @@ export function StatsPageContent() {
         }
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
-        <Tabs defaultValue="general" className="gap-4">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(String(value))}
+          className="gap-4"
+        >
           <TabsList className="w-full">
+            {seasonsEnabled && (
+              <TabsTrigger value="temporada">Temporada</TabsTrigger>
+            )}
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="parejas">Parejas</TabsTrigger>
             <TabsTrigger value="eventos">Eventos</TabsTrigger>
           </TabsList>
 
-          <TimeRangeFilter value={timeRange} onChange={onTimeRangeChange} />
+          {/* The season selector replaces the time range on Temporada. */}
+          {tab !== "temporada" && (
+            <TimeRangeFilter value={timeRange} onChange={onTimeRangeChange} />
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <Card>
               <CardContent className="p-4 text-center">
                 <p className="text-3xl font-heading font-bold">
                   {selectedPlayer
-                    ? playerMatches.length
-                    : timeFilteredMatches.length}
+                    ? countedMatches.filter(
+                        (m) =>
+                          m.team1.includes(selectedPlayer) ||
+                          m.team2.includes(selectedPlayer),
+                      ).length
+                    : countedMatches.length}
                 </p>
                 <p className="text-xs text-muted-foreground">Partidos</p>
               </CardContent>
@@ -171,12 +232,46 @@ export function StatsPageContent() {
             <Card>
               <CardContent className="p-4 text-center">
                 <p className="text-3xl font-heading font-bold">
-                  {filteredEvents.length}
+                  {selectedPlayer
+                    ? countedEvents.filter((e) => e.playerId === selectedPlayer).length
+                    : countedEvents.length}
                 </p>
                 <p className="text-xs text-muted-foreground">Eventos</p>
               </CardContent>
             </Card>
           </div>
+
+          {seasonsEnabled && (
+            <TabsContent value="temporada">
+              {competitionError && !competition ? (
+                <div role="alert" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
+                  <p>No se pudo cargar la clasificación.</p>
+                  <Button variant="outline" onClick={retryCompetition}>
+                    Reintentar
+                  </Button>
+                </div>
+              ) : competition && selectedSeason ? (
+                <SeasonTab
+                  options={seasonOptions}
+                  season={selectedSeason}
+                  tables={competition.standings}
+                  ratings={elo?.ratings ?? []}
+                  playerMap={playerMap}
+                  seasonMatches={seasonMatches}
+                  onSelectSeason={setSeasonId}
+                  myPlayerId={myPlayerId}
+                  highlightedPlayerId={selectedPlayer}
+                />
+              ) : (
+                <div className="space-y-2" aria-busy="true" aria-label="Cargando clasificación">
+                  <Skeleton className="h-11 w-full rounded-full" />
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="h-[66px] w-full rounded-2xl" />
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+          )}
 
           <TabsContent value="general">
             <GeneralTab
@@ -191,7 +286,7 @@ export function StatsPageContent() {
               selectedPlayerStats={selectedPlayerStats}
               playerMatches={playerMatches}
               elo={elo}
-              seasonsEnabled={activeGroup?.seasonsEnabled !== false}
+              seasonsEnabled={seasonsEnabled}
             />
           </TabsContent>
 

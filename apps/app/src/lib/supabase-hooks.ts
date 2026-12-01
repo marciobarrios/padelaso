@@ -1,7 +1,14 @@
 "use client";
 
-import { getGroupElo, listMatches } from "@padelaso/data/queries";
+import {
+  getGroupElo,
+  getGroupSeasonStandings,
+  getGroupSeasons,
+  listMatches,
+} from "@padelaso/data/queries";
 import type { GroupElo } from "@padelaso/domain/elo";
+import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
+import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 
 import useSWR, { mutate, unstable_serialize, useSWRConfig } from "swr";
 import { getBrowserClient } from "./supabase";
@@ -41,6 +48,7 @@ const KEY_PREFIXES = {
   playerMatches: "player-matches",
   playerEvents: "player-events",
   groupElo: "group-elo",
+  competition: "competition",
 } as const;
 
 type KeyName = keyof typeof KEY_PREFIXES;
@@ -70,6 +78,12 @@ export const keys = {
   playerEvents: (playerId: string) =>
     [KEY_PREFIXES.playerEvents, playerId] as const,
   groupElo: (groupId?: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
+  /**
+   * Seasons and season standings. invalidate() revalidates it with the
+   * group's matches: the database updates the projection in the same
+   * transaction as the match write.
+   */
+  competition: (groupId?: GroupId) => [KEY_PREFIXES.competition, groupId] as const,
 };
 
 /** Predicates for `invalidate()` that match every key in a family. */
@@ -80,25 +94,26 @@ export const matchAll = {
   matchVotes: matchesPrefix("matchVotes"),
   allMatchEvents: matchesPrefix("allMatchEvents"),
   allMatchVotes: matchesPrefix("allMatchVotes"),
+  competition: matchesPrefix("competition"),
 };
 
 type SWRKey = readonly (string | undefined)[];
 
 /**
  * Revalidate one or more SWR keys. Pass exact keys or a predicate function.
- * A group's Elo is replayed by the database on every match change, so
- * revalidating a group's matches also revalidates its Elo.
+ * A group's Elo and season standings are replayed by the database on every
+ * match change, so revalidating a group's matches also revalidates them.
  */
 export async function invalidate(
   ...keyPatterns: (SWRKey | ((key: unknown) => boolean))[]
 ): Promise<void> {
-  const eloKeys = keyPatterns.flatMap((pattern) =>
+  const projectionKeys = keyPatterns.flatMap((pattern) =>
     typeof pattern !== "function" && pattern[0] === KEY_PREFIXES.matches
-      ? [keys.groupElo(pattern[1])]
+      ? [keys.groupElo(pattern[1]), keys.competition(pattern[1])]
       : [],
   );
   await Promise.all(
-    [...keyPatterns, ...eloKeys].map((pattern) =>
+    [...keyPatterns, ...projectionKeys].map((pattern) =>
       typeof pattern === "function"
         ? mutate(pattern, undefined, { revalidate: true })
         : mutate(pattern),
@@ -319,4 +334,41 @@ export function usePlayerEvents(
   });
 
   return { events: data ?? [], loaded: !isLoading };
+}
+
+export interface Competition {
+  groupId: GroupId;
+  seasons: GroupSeasons;
+  /** Quarters with at least one eligible match, oldest first. */
+  standings: SeasonStandingsTable[];
+}
+
+/**
+ * The group's seasons (brought up to date on read, so rollover shows on the
+ * next load) and the stored season standings. Revalidated on mount and with
+ * the group's matches (see invalidate). Keyed by group, so it never shows
+ * another group's data. Elo comes from useGroupElo.
+ */
+export function useCompetition(groupId: GroupId | undefined): {
+  competition: Competition | undefined;
+  error: unknown;
+  retry: () => void;
+} {
+  const { data, error, mutate } = useSWR(
+    groupId ? keys.competition(groupId) : null,
+    async (): Promise<Competition> => {
+      const client = getSupabase();
+      const [seasons, standings] = await Promise.all([
+        getGroupSeasons(client, groupId!),
+        getGroupSeasonStandings(client, groupId!),
+      ]);
+      return { groupId: groupId!, seasons, standings };
+    },
+    { revalidateOnFocus: false },
+  );
+  return {
+    competition: data,
+    error,
+    retry: () => void mutate(),
+  };
 }
