@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
 import { standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
+import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
 import { mapMatch } from './mappers';
 import { groupSeasonsSchema, scoreSchema } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
@@ -217,6 +218,43 @@ export async function getGroupSeasonStandings(client: SupabaseClient,
     } });
   }
   return [...seasons].map(([season, ranked]) => standingsTable(season, ranked));
+}
+
+const seasonAwardRow = z.object({
+  year: z.number().int(), quarter: z.number().int().min(1).max(4), award: z.enum(SEASON_AWARD_TYPES),
+  player_id: z.string(), week_start: z.string().nullable(), evidence: z.record(z.string(), z.unknown()),
+  granted_at: z.string(),
+});
+const SEASON_AWARD_COLUMNS = Object.keys(seasonAwardRow.shape).join(',');
+
+/** A stored award and when its holder first got it (ISO, milliseconds). */
+export type StoredSeasonAward = SeasonAward & { grantedAt: string };
+
+/**
+ * Every quarter's awards, oldest first, read from the stored projection the
+ * database keeps current on every match change (MAR-239). The awards equal
+ * computeSeasonAwards on the group's matches and Elo; within a quarter they
+ * are in compareSeasonAwards order. A quarter shows as "retroactive" when its
+ * awards were granted after it ended. Members only (RLS); check
+ * getGroupSeasons' seasonsEnabled to show them.
+ */
+export async function getGroupSeasonAwards(client: SupabaseClient,
+  groupId: string): Promise<{ season: string; awards: StoredSeasonAward[] }[]> {
+  const rows = await readAll((from, to) => client.from('group_season_awards')
+    .select(SEASON_AWARD_COLUMNS, { count: 'exact' }).eq('group_id', uuid.parse(groupId))
+    .order('year').order('quarter').order('award').order('player_id').order('week_start').range(from, to)
+    .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => seasonAwardRow.parse(row));
+
+  const seasons = new Map<string, StoredSeasonAward[]>();
+  for (const row of rows) {
+    const season = `${row.year}-Q${row.quarter}`;
+    let awards = seasons.get(season);
+    if (!awards) seasons.set(season, (awards = []));
+    // The database writes the evidence for its award (season-awards.ts keys).
+    awards.push({ award: row.award, playerId: row.player_id, weekStart: row.week_start,
+      evidence: row.evidence, grantedAt: toMillisecondIso(row.granted_at) } as StoredSeasonAward);
+  }
+  return [...seasons].map(([season, awards]) => ({ season, awards: awards.sort(compareSeasonAwards) }));
 }
 
 // ---------- Recording a match ----------

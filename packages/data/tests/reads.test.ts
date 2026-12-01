@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getGroupElo, getGroupSeasonStandings, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
+import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const PLAYER = '44444444-4444-4444-8444-444444444444';
@@ -155,6 +155,45 @@ describe('getGroupSeasonStandings', () => {
   it('rejects a malformed group id before any request', async () => {
     const { client, requests } = capped(1, 10, (i) => rows[i]);
     await expect(getGroupSeasonStandings(client, `${GROUP},or`)).rejects.toThrow();
+    expect(requests).toHaveLength(0);
+  });
+});
+
+describe('getGroupSeasonAwards', () => {
+  const award = (year: number, quarter: number, kind: string, player: string, evidence: object, week: string | null = null) => ({
+    year, quarter, award: kind, player_id: player, week_start: week, evidence,
+    granted_at: '2026-04-08T10:00:00.123456+00:00',
+  });
+  // In the database's order: award names alphabetically.
+  const rows = [
+    award(2026, 3, 'champion', 'a', { rank: 1, points: 18, matches: 6 }),
+    award(2026, 3, 'most_matches', 'b', { matches: 6 }),
+    award(2026, 3, 'most_matches', 'a', { matches: 6 }),
+    award(2026, 3, 'unbeaten_week', 'a', { matches: 3 }, '2026-07-06'),
+    award(2026, 3, 'podium', 'a', { rank: 1, points: 18, matches: 6 }),
+    award(2026, 4, 'most_matches', 'c', { matches: 2 }),
+  ];
+
+  it('groups the stored awards by quarter in display order', async () => {
+    const { client, requests } = capped(rows.length, 1000, (i) => rows[i]);
+    const seasons = await getGroupSeasonAwards(client, GROUP);
+    expect(requests[0].pathname.endsWith('/group_season_awards')).toBe(true);
+    expect(seasons.map((s) => s.season)).toEqual(['2026-Q3', '2026-Q4']);
+    expect(seasons[0].awards.map((a) => [a.award, a.playerId, a.weekStart])).toEqual([
+      ['champion', 'a', null], ['podium', 'a', null], ['unbeaten_week', 'a', '2026-07-06'],
+      ['most_matches', 'a', null], ['most_matches', 'b', null],
+    ]);
+    expect(seasons[0].awards[0]).toEqual({
+      award: 'champion', playerId: 'a', weekStart: null, evidence: { rank: 1, points: 18, matches: 6 },
+      grantedAt: '2026-04-08T10:00:00.123Z',
+    });
+  });
+
+  it('rejects an unknown award or a malformed group id', async () => {
+    const bad = capped(1, 10, () => award(2026, 3, 'mvp', 'a', {}));
+    await expect(getGroupSeasonAwards(bad.client, GROUP)).rejects.toThrow();
+    const { client, requests } = capped(1, 10, (i) => rows[i]);
+    await expect(getGroupSeasonAwards(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
   });
 });
