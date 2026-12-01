@@ -18,16 +18,21 @@ export interface ResultMatch {
   sets: readonly MatchSet[];
   /** False for a match known to be unfinished; it never counts. Missing means finished. */
   finished?: boolean;
+  /**
+   * When the match finished, as loaded from the database. Null while it is
+   * scored live, so it never counts. Missing (older data) means finished.
+   */
+  finishedAt?: string | Date | null;
 }
 
 /**
  * The result of a match that counts for competition (season points, Elo), or
- * null when it does not: unfinished, not two teams of two distinct players, or
+ * null when it does not: unfinished (`finished` false or `finishedAt` null), not two teams of two distinct players, or
  * no set with a score. More sets won wins; equal sets won is a draw (games
  * never break a set tie), whatever the format. Rules approved for MAR-232.
  */
 export function getEligibleMatchResult(match: ResultMatch): "team1" | "team2" | "draw" | null {
-  if (match.finished === false) return null;
+  if (match.finished === false || match.finishedAt === null) return null;
   if (validateMatchTeams(match.team1, match.team2)) return null;
   if (!match.sets.some((set) => set.team1Score + set.team2Score > 0)) return null;
   const { team1Wins, team2Wins } = getSetWins(match.sets);

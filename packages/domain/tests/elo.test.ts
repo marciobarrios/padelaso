@@ -222,6 +222,17 @@ describe("chronology and replay", () => {
     expect(ratings.find((r) => r.playerId === "a")!.matches).toBe(2);
   });
 
+  it("skips a live match passed straight from the database (finishedAt null)", () => {
+    const matches = [
+      m("2026-01-01T20:00:00Z", "a,b", "c,d", "6-4", { finishedAt: "2026-01-01T21:00:00Z" }),
+      m("2026-01-02T20:00:00Z", "a,b", "c,d", "6-4", { finishedAt: null }),
+      m("2026-01-03T20:00:00Z", "a,b", "c,d", "6-4"),
+    ];
+    const { events, ratings } = computeGroupElo(GROUP, matches);
+    expect([...new Set(events.map((e) => e.matchId))]).toEqual([matches[0].id, matches[2].id]);
+    expect(ratings.find((r) => r.playerId === "a")!.matches).toBe(2);
+  });
+
   it("does not leak later matches into earlier predictions", () => {
     const history = [...streak(5), m("2026-02-01T20:00:00Z", "a,c", "b,d", "6-4")];
     const future = [m("2026-03-01T20:00:00Z", "c,d", "a,b", "6-0"), m("2026-03-02T20:00:00Z", "a,d", "b,c", "6-1")];
