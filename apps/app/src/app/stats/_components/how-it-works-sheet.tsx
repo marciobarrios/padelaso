@@ -1,0 +1,105 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Info } from "lucide-react";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
+import { SEASON_COPY } from "@padelaso/domain/season-copy";
+import { ELO_COPY } from "@padelaso/domain/elo-display";
+
+type HowItWorksSection = "points" | "elo";
+
+/** «¿Cómo funciona?» (MAR-236 §7), opened from every ⓘ and scrolled to `section`. */
+export function HowItWorksSheet({
+  section,
+  label,
+  children,
+}: {
+  section: HowItWorksSection;
+  label: string;
+  /** Text trigger; an ⓘ icon button when omitted. */
+  children?: ReactNode;
+}) {
+  return (
+    <Drawer
+      onAnimationEnd={(open) => {
+        if (open) document.getElementById(`how-it-works-${section}`)?.scrollIntoView({ block: "start" });
+      }}
+    >
+      <DrawerTrigger asChild>
+        {children ? (
+          <button
+            type="button"
+            aria-label={label}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {children}
+            <Info className="size-3" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={label}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Info className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </DrawerTrigger>
+      <DrawerContent>
+        <DrawerHeader>
+          <DrawerTitle>¿Cómo funciona?</DrawerTitle>
+        </DrawerHeader>
+        <div className="space-y-6 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
+          <section id="how-it-works-points" aria-labelledby="how-it-works-points-title" className="space-y-2">
+            <h3 id="how-it-works-points-title" className="font-heading font-semibold">Puntos de temporada</h3>
+            <p>{SEASON_COPY.pointsExplainer}</p>
+            <p>{SEASON_COPY.tiebreakExplainer}</p>
+            <p className="text-muted-foreground">{SEASON_COPY.highlightsDontCount}</p>
+          </section>
+          <section id="how-it-works-elo" aria-labelledby="how-it-works-elo-title" className="space-y-2">
+            <h3 id="how-it-works-elo-title" className="font-heading font-semibold">Nivel Elo</h3>
+            <p>{ELO_COPY.explainer}</p>
+            <p>{ELO_COPY.calibration}</p>
+            <p className="text-muted-foreground">{ELO_COPY.factorHelp}</p>
+          </section>
+          <section aria-labelledby="how-it-works-compare-title" className="space-y-2">
+            <h3 id="how-it-works-compare-title" className="font-heading font-semibold">¿Qué número miro?</h3>
+            <p>{ELO_COPY.compare}</p>
+            <table className="w-full text-left text-xs">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-1 pr-2 font-medium"><span className="sr-only">Número</span></th>
+                  <th scope="col" className="py-1 pr-2 font-medium">Mide</th>
+                  <th scope="col" className="py-1 font-medium">Se reinicia</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                <tr>
+                  <th scope="row" className="py-1.5 pr-2 font-medium">Puntos de temporada</th>
+                  <td className="py-1.5 pr-2">Jugar y ganar este trimestre</td>
+                  <td className="py-1.5">Cada trimestre</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="py-1.5 pr-2 font-medium">Nivel Elo</th>
+                  <td className="py-1.5 pr-2">Tu nivel de juego estimado</td>
+                  <td className="py-1.5">Nunca</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="py-1.5 pr-2 font-medium">Índice</th>
+                  <td className="py-1.5 pr-2">Rendimiento en el periodo elegido</td>
+                  <td className="py-1.5">Según el filtro</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}

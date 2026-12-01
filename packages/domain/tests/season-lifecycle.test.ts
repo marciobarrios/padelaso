@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_GROUP_TIMEZONE,
   SEASON_RULES_V1,
+  buildSeasonOptions,
+  defaultSeasonId,
   groupTimeZoneFor,
+  type GroupSeason,
   isMatchFinished,
   isSeasonEligible,
 } from "../src/season-lifecycle";
@@ -78,5 +81,28 @@ describe("group timezone", () => {
 describe("approved v1 rules", () => {
   it("match the database's season_rule_versions row", () => {
     expect(SEASON_RULES_V1).toEqual({ version: 1, graceDays: 7 });
+  });
+});
+
+describe("season picker options", () => {
+  const season = (year: number, quarter: 1 | 2 | 3 | 4, status: GroupSeason["status"]) =>
+    ({ id: `${year}-${quarter}`, year, quarter, status }) as GroupSeason;
+  const table = (key: string) => ({ season: key, standings: [], leaders: [] });
+  const seasons = (list: GroupSeason[]) => ({ groupId: "g", timezone: "Europe/Madrid", seasonsEnabled: true, seasons: list });
+
+  it("starts at the first quarter with a match, lists later empty ones as not selectable, newest first", () => {
+    const options = buildSeasonOptions(
+      seasons([season(2026, 1, "closed"), season(2026, 2, "closed"), season(2026, 3, "closed"), season(2026, 4, "closing"), season(2027, 1, "active")]),
+      [table("2026-Q2"), table("2026-Q4")],
+    );
+    expect(options.map((o) => [o.season.id, o.selectable])).toEqual([
+      ["2027-1", true], ["2026-4", true], ["2026-3", false], ["2026-2", true],
+    ]);
+    expect(defaultSeasonId(options)).toBe("2027-1");
+  });
+
+  it("keeps only the current quarter before any match", () => {
+    const options = buildSeasonOptions(seasons([season(2026, 3, "closed"), season(2026, 4, "active")]), []);
+    expect(options.map((o) => [o.season.id, o.selectable])).toEqual([["2026-4", true]]);
   });
 });

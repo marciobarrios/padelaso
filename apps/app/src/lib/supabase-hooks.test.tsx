@@ -2,11 +2,13 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GroupElo } from "@padelaso/domain/elo";
 
-const { getGroupElo } = vi.hoisted(() => ({ getGroupElo: vi.fn() }));
-vi.mock("@padelaso/data/queries", () => ({ getGroupElo, listMatches: vi.fn() }));
+const { getGroupElo, getGroupSeasons, getGroupSeasonStandings } = vi.hoisted(() => ({
+  getGroupElo: vi.fn(), getGroupSeasons: vi.fn(), getGroupSeasonStandings: vi.fn(),
+}));
+vi.mock("@padelaso/data/queries", () => ({ getGroupElo, getGroupSeasons, getGroupSeasonStandings, listMatches: vi.fn() }));
 vi.mock("./supabase", () => ({ getBrowserClient: () => ({}) }));
 
-import { invalidate, keys, useGroupElo } from "./supabase-hooks";
+import { invalidate, keys, useCompetition, useGroupElo } from "./supabase-hooks";
 
 const elo = (groupId: string, rating: number): GroupElo => ({
   groupId,
@@ -44,6 +46,24 @@ describe("useGroupElo", () => {
   it("fetches nothing without a group", () => {
     const { result } = renderHook(() => useGroupElo(undefined));
     expect(result.current.elo).toBeUndefined();
+    expect(getGroupElo).not.toHaveBeenCalled();
+  });
+});
+
+describe("useCompetition", () => {
+  it("refetches the season standings when the group's matches change, and never reads Elo", async () => {
+    let points = 3;
+    getGroupElo.mockReset();
+    getGroupSeasons.mockImplementation(async (_client: unknown, groupId: string) =>
+      ({ groupId, timezone: "Europe/Madrid", seasonsEnabled: true, seasons: [] }));
+    getGroupSeasonStandings.mockImplementation(async () => [{ season: "2026-Q4", standings: [{ points }], leaders: [] }]);
+    const { result } = renderHook(() => useCompetition("season-refresh"));
+    await waitFor(() => expect(result.current.competition?.standings[0].standings[0].points).toBe(3));
+
+    points = 6;
+    await act(() => invalidate(keys.matches("season-refresh")));
+    await waitFor(() => expect(result.current.competition?.standings[0].standings[0].points).toBe(6));
+    expect(getGroupSeasons).toHaveBeenLastCalledWith(expect.anything(), "season-refresh");
     expect(getGroupElo).not.toHaveBeenCalled();
   });
 });

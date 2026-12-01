@@ -2,14 +2,22 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Match, MatchEvent, MatchVote, Player } from "@padelaso/domain/types";
+import { computeSeasons } from "@padelaso/domain/seasons";
+import type { Competition } from "@/lib/db-hooks";
 import { StatsPageContent } from "./stats-page-content";
 
 const { state } = vi.hoisted(() => ({
-  state: { groupId: "group", players: [] as Player[], matches: [] as Match[], events: [] as MatchEvent[], votes: [] as MatchVote[] },
+  state: {
+    groupId: "group", seasonsEnabled: false, players: [] as Player[], matches: [] as Match[],
+    events: [] as MatchEvent[], votes: [] as MatchVote[], competition: undefined as Competition | undefined,
+  },
 }));
 
 vi.mock("@/components/group/group-provider", () => ({
-  useGroup: () => ({ activeGroup: { id: state.groupId } }),
+  useGroup: () => ({ activeGroup: { id: state.groupId, seasonsEnabled: state.seasonsEnabled } }),
+}));
+vi.mock("@/components/auth/auth-provider", () => ({
+  useAuth: () => ({ user: { id: "user-ana" } }),
 }));
 vi.mock("@/components/layout/page-header", () => ({
   PageHeader: () => <h1>Stats</h1>,
@@ -20,7 +28,25 @@ vi.mock("@/lib/db-hooks", () => ({
   useAllMatchEvents: () => ({ events: state.events, loaded: true }),
   useAllMatchVotes: () => ({ votes: state.votes, loaded: true }),
   useGroupElo: () => ({ elo: undefined }),
+  useCompetition: () => ({ competition: state.competition, error: undefined, retry: () => {} }),
 }));
+
+/** What the database projections hold for `state.matches` in Madrid. */
+function competitionFor(groupId: string): Competition {
+  const TZ = "Europe/Madrid";
+  const season = (year: number, quarter: 1 | 2 | 3 | 4, status: "active" | "closed") => ({
+    id: `${groupId}-${year}-${quarter}`, year, quarter, timezone: TZ,
+    startsOn: `${year}-${String((quarter - 1) * 3 + 1).padStart(2, "0")}-01`,
+    endsOn: quarter === 4 ? `${year}-12-31` : `${year}-03-31`,
+    startsAt: "", endsAt: quarter === 4 ? `${year + 1}-01-01T00:00:00Z` : `${year}-04-01T00:00:00Z`, closesAt: "",
+    ruleVersion: 1, status, backfilledAt: null, closedAt: null,
+  });
+  return {
+    groupId,
+    seasons: { groupId, timezone: TZ, seasonsEnabled: true, seasons: [season(2026, 1, "closed"), season(2026, 4, "active")] },
+    standings: computeSeasons(state.matches, { timeZone: TZ }).map(({ season: key, standings, leaders }) => ({ season: key, standings, leaders })),
+  };
+}
 
 function attribute(card: HTMLElement, label: string) {
   return within(card).getByText(label).closest("div")?.querySelector("dd")?.textContent;
@@ -31,9 +57,12 @@ describe("player cards in statistics", () => {
     vi.restoreAllMocks();
     vi.spyOn(Date, "now").mockReturnValue(new Date("2026-11-05T12:00:00Z").getTime());
     state.groupId = "group";
+    state.seasonsEnabled = false;
+    state.competition = undefined;
     state.votes = [];
     state.players = ["Ana", "Bruno", "Carla", "Diego"].map((name) => ({
       id: name.toLowerCase(), name, emoji: "🎾", groupId: "group", createdAt: "2026-01-01",
+      userId: name === "Ana" ? "user-ana" : null,
     }));
     state.matches = ["2026-01-01", "2026-11-04"].map((date, index) => ({
       id: `match-${index}`, date, createdAt: date, groupId: "group",
@@ -138,5 +167,32 @@ describe("player cards in statistics", () => {
     state.events = [];
     rerender(<StatsPageContent />);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("opens on Temporada when seasons are on, with the season selector instead of the time range", async () => {
+    const user = userEvent.setup();
+    state.seasonsEnabled = true;
+    state.competition = competitionFor("group");
+    render(<StatsPageContent />);
+
+    expect(screen.getAllByRole("tab").slice(0, 2).map((tab) => tab.textContent)).toEqual(["Temporada", "General"]);
+    expect(screen.getByRole("tab", { name: "Temporada" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("tab", { name: "30 días" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
+    // Only this season's match counts.
+    expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("1");
+    // The viewer is linked to Ana, who shares 1st with Bruno.
+    expect(screen.getByText(/Empatado con Bruno en cabeza/)).toBeTruthy();
+
+    await user.click(screen.getByRole("tab", { name: "General" }));
+    expect(screen.getByRole("tab", { name: "30 días" })).toBeTruthy();
+    expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("2");
+  });
+
+  it("hides Temporada when the group switched seasons off", () => {
+    state.competition = { ...competitionFor("group"), seasons: { ...competitionFor("group").seasons, seasonsEnabled: false } };
+    render(<StatsPageContent />);
+    expect(screen.queryByRole("tab", { name: "Temporada" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
   });
 });

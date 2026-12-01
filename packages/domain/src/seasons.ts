@@ -56,10 +56,15 @@ export function getLocalDate(date: string | Date, timeZone: string): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/** A season's key, e.g. "2026-Q4": what standings tables are keyed by. */
+export function seasonKeyOf(season: { year: number; quarter: number }): string {
+  return `${season.year}-Q${season.quarter}`;
+}
+
 /** The calendar quarter, in the group's timezone, a match belongs to, e.g. "2026-Q4". */
 export function getSeasonKey(date: string | Date, timeZone: string): string {
   const [year, month] = getLocalDate(date, timeZone).split("-").map(Number);
-  return `${year}-Q${Math.floor((month - 1) / 3) + 1}`;
+  return seasonKeyOf({ year, quarter: Math.floor((month - 1) / 3) + 1 });
 }
 
 /** First and last local calendar day (YYYY-MM-DD) of a season such as "2026-Q4". */
@@ -338,4 +343,68 @@ export function computeSeasonStandings(
 ): SeasonTable {
   const seasonMatches = matches.filter((match) => getSeasonKey(match.date, options.timeZone) === options.season);
   return buildTable(options.season, sortChronologically(seasonMatches), excludedIn(options.season, deletionSeasons(options)));
+}
+
+/** The matches that count for a season (e.g. "2026-Q4"): eligible and played in that quarter. */
+export function getSeasonMatches<T extends SeasonMatch>(
+  matches: readonly T[],
+  options: { timeZone: string; season: string },
+): T[] {
+  return matches.filter(
+    (match) => getEligibleMatchResult(match) !== null && getSeasonKey(match.date, options.timeZone) === options.season,
+  );
+}
+
+/**
+ * The «next position» hint for one player (MAR-236 §4.3), from standings in
+ * rank order. First rule that applies wins:
+ * - leader: alone at rank 1.
+ * - tied: shares their rank (exact tie); names the others on it.
+ * - tiebreak: the nearest higher rank has the same points; names its players.
+ * - gap: points behind the nearest higher rank.
+ * Null when the player is not in the table.
+ */
+export type NextPosition =
+  | { kind: "leader" }
+  | { kind: "tied"; playerIds: PlayerId[]; rank: number }
+  | { kind: "tiebreak"; playerIds: PlayerId[]; rank: number }
+  | { kind: "gap"; points: number; rank: number };
+
+export function getNextPosition(standings: readonly SeasonStanding[], playerId: PlayerId): NextPosition | null {
+  const own = standings.find((standing) => standing.playerId === playerId);
+  if (!own) return null;
+  const sameRank = standings.filter((standing) => standing.rank === own.rank && standing.playerId !== playerId);
+  if (sameRank.length > 0) return { kind: "tied", playerIds: sameRank.map((s) => s.playerId), rank: own.rank };
+  const aboveRank = Math.max(0, ...standings.filter((s) => s.rank < own.rank).map((s) => s.rank));
+  if (aboveRank === 0) return { kind: "leader" };
+  const above = standings.filter((standing) => standing.rank === aboveRank);
+  const points = above[0].points - own.points;
+  return points === 0
+    ? { kind: "tiebreak", playerIds: above.map((s) => s.playerId), rank: aboveRank }
+    : { kind: "gap", points, rank: aboveRank };
+}
+
+/**
+ * How many places each player moved on the season's last match day (a local
+ * calendar day in the group's timezone with at least one eligible match):
+ * rank before that day minus rank now, so positive means up. Null for a
+ * player whose first match of the season was on that day. Empty for a season
+ * without eligible matches.
+ */
+export function getRankMovement(
+  matches: readonly SeasonMatch[],
+  options: SeasonOptions & { season: string },
+): Map<PlayerId, number | null> {
+  const seasonMatches = getSeasonMatches(matches, options);
+  const days = seasonMatches.map((match) => getLocalDate(match.date, options.timeZone));
+  const lastDay = days.reduce((latest, day) => (day > latest ? day : latest), "");
+  const now = computeSeasonStandings(seasonMatches, options);
+  const before = new Map(
+    computeSeasonStandings(seasonMatches.filter((_, index) => days[index] < lastDay), options)
+      .standings.map((standing) => [standing.playerId, standing.rank]),
+  );
+  return new Map(now.standings.map((standing) => {
+    const previous = before.get(standing.playerId);
+    return [standing.playerId, previous === undefined ? null : previous - standing.rank];
+  }));
 }

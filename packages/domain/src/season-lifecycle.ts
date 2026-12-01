@@ -4,6 +4,7 @@
 // Rules: plans/seasons-elo-awards.md. Boundaries: plans/season-lifecycle.md.
 
 import { getEligibleMatchResult } from "./matches";
+import { seasonKeyOf, type SeasonStandingsTable } from "./seasons";
 import type { GroupId, Match } from "./types";
 
 /** Existing groups, and any new group whose device zone is unusable. */
@@ -80,4 +81,32 @@ export function groupTimeZoneFor(candidate: string | null | undefined): string {
 /** The device's IANA zone (browser or React Native Hermes with Intl). */
 export function deviceTimeZone(): string {
   return groupTimeZoneFor(Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+
+export interface SeasonOption {
+  season: GroupSeason;
+  /** False for a past quarter without eligible matches («Sin partidos»). */
+  selectable: boolean;
+}
+
+/**
+ * The group's quarters for a season picker, newest first (MAR-236 §4.1), from
+ * the first quarter with an eligible match. A later quarter without eligible
+ * matches is listed but not selectable; the current one is always listed and
+ * selectable.
+ */
+export function buildSeasonOptions(seasons: GroupSeasons, tables: readonly SeasonStandingsTable[]): SeasonOption[] {
+  const withMatches = new Set(tables.map((table) => table.season));
+  // Keys sort chronologically ("2026-Q1" < "2026-Q4").
+  const first = [...withMatches].sort()[0];
+  return [...seasons.seasons]
+    .reverse()
+    .filter((season) => season.status === "active" || (first !== undefined && seasonKeyOf(season) >= first))
+    .map((season) => ({ season, selectable: season.status === "active" || withMatches.has(seasonKeyOf(season)) }));
+}
+
+/** The picker's default: the current quarter, or the newest selectable one. */
+export function defaultSeasonId(options: readonly SeasonOption[]): string | undefined {
+  return (options.find((option) => option.season.status === "active") ?? options.find((option) => option.selectable))
+    ?.season.id;
 }

@@ -1,4 +1,4 @@
-import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore } from "@padelaso/data/queries";
+import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { mapGroup } from "./mappers";
@@ -74,6 +74,11 @@ export async function updateGroup(
     .update(data)
     .eq("id", groupId);
   if (error) throw error;
+}
+
+/** Admins only: turns quarterly seasons on or off. Nothing is deleted. */
+export async function setSeasonsEnabled(groupId: GroupId, enabled: boolean) {
+  await setGroupSeasonsEnabled(supabase(), groupId, enabled);
 }
 
 export async function regenerateInviteCode(groupId: GroupId): Promise<string> {

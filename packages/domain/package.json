@@ -11,6 +11,7 @@
     "./player-card": "./src/player-card.ts",
     "./season-lifecycle": "./src/season-lifecycle.ts",
     "./seasons": "./src/seasons.ts",
+    "./season-copy": "./src/season-copy.ts",
     "./elo": "./src/elo.ts",
     "./elo-display": "./src/elo-display.ts"
   },

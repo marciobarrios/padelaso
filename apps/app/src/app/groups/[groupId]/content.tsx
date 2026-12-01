@@ -20,6 +20,7 @@ import {
   deleteGroup,
 } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
+import { SeasonsSetting } from "@/components/group/seasons-setting";
 
 const ConfirmDialog = dynamic(() =>
   import("@/components/confirm-dialog").then((m) => ({ default: m.ConfirmDialog }))
@@ -230,6 +231,8 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
             </div>
           </CardContent>
         </Card>
+
+        <SeasonsSetting group={group} isAdmin={isAdmin} />
 
         {/* Members */}
         <div>
