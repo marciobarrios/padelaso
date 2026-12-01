@@ -9,6 +9,7 @@ import {
   useMatches,
   useAllMatchEvents,
   useAllMatchVotes,
+  useGroupElo,
 } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import {
@@ -43,6 +44,7 @@ export function StatsPageContent() {
   const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
   const { events, loaded: eventsLoaded } = useAllMatchEvents(activeGroup?.id);
   const { votes, loaded: votesLoaded } = useAllMatchVotes(activeGroup?.id);
+  const { elo } = useGroupElo(activeGroup?.id);
 
   const [rawSelectedPlayer, setSelectedPlayer] = useState<PlayerId | null>(null);
   const [timeRange, setTimeRange] = useState<TimeRange>("all");
@@ -188,6 +190,8 @@ export function StatsPageContent() {
               selectedPlayer={selectedPlayer}
               selectedPlayerStats={selectedPlayerStats}
               playerMatches={playerMatches}
+              elo={elo}
+              seasonsEnabled={activeGroup?.seasonsEnabled !== false}
             />
           </TabsContent>
 

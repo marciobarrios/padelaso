@@ -1,6 +1,7 @@
 "use client";
 
-import { listMatches } from "@padelaso/data/queries";
+import { getGroupElo, listMatches } from "@padelaso/data/queries";
+import type { GroupElo } from "@padelaso/domain/elo";
 
 import useSWR, { mutate, unstable_serialize, useSWRConfig } from "swr";
 import { getBrowserClient } from "./supabase";
@@ -39,6 +40,7 @@ const KEY_PREFIXES = {
   allMatchVotes: "all-match-votes",
   playerMatches: "player-matches",
   playerEvents: "player-events",
+  groupElo: "group-elo",
 } as const;
 
 type KeyName = keyof typeof KEY_PREFIXES;
@@ -67,6 +69,7 @@ export const keys = {
     [KEY_PREFIXES.playerMatches, playerId] as const,
   playerEvents: (playerId: string) =>
     [KEY_PREFIXES.playerEvents, playerId] as const,
+  groupElo: (groupId?: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
 };
 
 /** Predicates for `invalidate()` that match every key in a family. */
@@ -81,12 +84,21 @@ export const matchAll = {
 
 type SWRKey = readonly (string | undefined)[];
 
-/** Revalidate one or more SWR keys. Pass exact keys or a predicate function. */
+/**
+ * Revalidate one or more SWR keys. Pass exact keys or a predicate function.
+ * A group's Elo is replayed by the database on every match change, so
+ * revalidating a group's matches also revalidates its Elo.
+ */
 export async function invalidate(
   ...keyPatterns: (SWRKey | ((key: unknown) => boolean))[]
 ): Promise<void> {
+  const eloKeys = keyPatterns.flatMap((pattern) =>
+    typeof pattern !== "function" && pattern[0] === KEY_PREFIXES.matches
+      ? [keys.groupElo(pattern[1])]
+      : [],
+  );
   await Promise.all(
-    keyPatterns.map((pattern) =>
+    [...keyPatterns, ...eloKeys].map((pattern) =>
       typeof pattern === "function"
         ? mutate(pattern, undefined, { revalidate: true })
         : mutate(pattern),
@@ -173,6 +185,20 @@ export function useMatches(
     matches: data ?? [], loaded: !isLoading,
     refresh: () => groupId ? mutate(fetchMatches(), { revalidate: false }) : Promise.resolve(),
   };
+}
+
+/**
+ * The group's Elo ratings and rating history (stored projection). Refetched
+ * on mount (deduped) and whenever the group's matches are invalidated.
+ */
+export function useGroupElo(groupId?: GroupId): { elo: GroupElo | undefined } {
+  const { data } = useSWR(
+    groupId ? keys.groupElo(groupId) : null,
+    () => getGroupElo(getSupabase(), groupId!),
+    { revalidateOnMount: true },
+  );
+  // Never show another group's ratings while a switch is loading.
+  return { elo: data?.groupId === groupId ? data : undefined };
 }
 
 /**
