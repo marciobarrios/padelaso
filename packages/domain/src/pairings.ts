@@ -3,7 +3,7 @@
 // (team rating = mean of the two players, as in the Elo replay) and the most
 // even one is suggested. It is advice only: nothing here changes a rating.
 
-import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, expectedScore, roundRating, type PlayerRating } from "./elo";
+import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, compareIds, expectedScore, roundRating, type PlayerRating } from "./elo";
 import type { PlayerId } from "./types";
 
 export interface PairingPlayer {
@@ -41,7 +41,19 @@ export interface PairingSuggestion {
   uncertain: boolean;
 }
 
-const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** Mean Elo of a pair, as in the Elo replay. */
+function pairRating(players: readonly PairingPlayer[], team: readonly PlayerId[]): number {
+  const rating = (id: PlayerId) => players.find((player) => player.playerId === id)?.rating ?? ELO_INITIAL_RATING;
+  return (rating(team[0]) + rating(team[1])) / 2;
+}
+
+/**
+ * Chance that `team1` beats `team2` (4 decimals), for any split of a
+ * suggestion's players: the suggested one or the one the friends chose.
+ */
+export function pairWinProbability(players: readonly PairingPlayer[], team1: readonly PlayerId[], team2: readonly PlayerId[]): number {
+  return roundRating(expectedScore(pairRating(players, team1), pairRating(players, team2)), 4);
+}
 
 /**
  * Scores the three pairings of `playerIds` from `ratings` (the group's Elo
@@ -66,8 +78,6 @@ export function suggestPairings(playerIds: readonly PlayerId[], ratings: readonl
       unrated: !known,
     };
   });
-  const rating = new Map(players.map((player) => [player.playerId, player.rating]));
-  const mean = (team: [PlayerId, PlayerId]) => (rating.get(team[0])! + rating.get(team[1])!) / 2;
 
   const [a, b, c, d] = ids;
   const splits: [[PlayerId, PlayerId], [PlayerId, PlayerId]][] = [
@@ -77,9 +87,9 @@ export function suggestPairings(playerIds: readonly PlayerId[], ratings: readonl
   ];
   const options = splits
     .map(([team1, team2]) => {
-      const team1Rating = mean(team1);
-      const team2Rating = mean(team2);
-      const team1WinProbability = roundRating(expectedScore(team1Rating, team2Rating), 4);
+      const team1Rating = pairRating(players, team1);
+      const team2Rating = pairRating(players, team2);
+      const team1WinProbability = pairWinProbability(players, team1, team2);
       const option: PairingOption = {
         team1,
         team2,

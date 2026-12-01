@@ -69,7 +69,7 @@ export const keys = {
     [KEY_PREFIXES.playerMatches, playerId] as const,
   playerEvents: (playerId: string) =>
     [KEY_PREFIXES.playerEvents, playerId] as const,
-  groupElo: (groupId?: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
+  groupElo: (groupId: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
 };
 
 /** Predicates for `invalidate()` that match every key in a family. */
@@ -137,15 +137,12 @@ export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
 }
 
 /** The group's stored Elo ratings and history (members only, by RLS). */
-export function useGroupElo(groupId?: GroupId): {
-  elo: GroupElo | undefined;
-  loaded: boolean;
-} {
-  const { data, isLoading } = useSWR(
+export function useGroupElo(groupId?: GroupId): GroupElo | undefined {
+  const { data } = useSWR(
     groupId ? keys.groupElo(groupId) : null,
     () => getGroupElo(getSupabase(), groupId!)
   );
-  return { elo: data, loaded: !isLoading };
+  return data;
 }
 
 export function usePlayers(

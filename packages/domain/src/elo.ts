@@ -91,7 +91,7 @@ function time(value: string | Date): number {
   const fraction = /:\d{2}\.(\d+)/.exec(value)?.[1] ?? "";
   return Date.parse(value) * 1000 + Number(fraction.padEnd(6, "0").slice(3, 6));
 }
-const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+export const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Played date, then recording time, then id: deterministic for same-day matches. */
 function chronological(matches: Iterable<EloMatch>) {
@@ -201,10 +201,10 @@ export function playerRatingHistory(events: readonly RatingEvent[], playerId: Pl
  * pre-match estimate never uses a later result.
  */
 export function ratingsBefore(events: readonly RatingEvent[], before: string): PlayerRating[] {
-  const cutoff = Date.parse(before);
+  const cutoff = time(before);
   const players = new Map<PlayerId, PlayerRatingState>();
   for (const event of events) {
-    if (Date.parse(event.playedAt) >= cutoff) continue;
+    if (time(event.playedAt) >= cutoff) continue;
     players.set(event.playerId, { rating: event.ratingAfter, matches: event.matchNumber, lastMatchId: event.matchId });
   }
   return ratingTable(players);

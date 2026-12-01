@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Player, PlayerId, MatchSet, MatchEventType, GroupId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { TeamPicker } from "./team-picker";
-import { PairingSuggestionCard, team1Percent } from "./pairing-suggestion";
+import { PairingSuggestionCard, eloLabel, team1Percent } from "./pairing-suggestion";
 import { useGroupElo } from "@/lib/db-hooks";
 import { ratingsBefore } from "@padelaso/domain/elo";
 import { suggestPairings } from "@padelaso/domain/pairings";
@@ -65,12 +65,17 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
 
   // Balanced pair suggestion from the group's Elo before now (MAR-243).
   // Advice only: the teams change only when the user taps it.
-  const { elo } = useGroupElo(groupId);
-  const pairing =
-    elo && selectedIds.length === 4
-      ? suggestPairings(selectedIds, ratingsBefore(elo.events, new Date().toISOString()))
-      : undefined;
-  const pairingRatings = pairing && new Map(pairing.players.map((p) => [p.playerId, p]));
+  const elo = useGroupElo(groupId);
+  const pairing = useMemo(
+    () =>
+      elo && selectedIds.length === 4
+        ? suggestPairings(selectedIds, ratingsBefore(elo.events, new Date().toISOString()))
+        : undefined,
+    [elo, selectedIds]
+  );
+  const eloSubtitles = pairing && new Map(pairing.players.map((p) => [p.playerId, eloLabel(p)]));
+  const currentPercent =
+    pairing && team1.length === 2 && team2.length === 2 ? team1Percent(pairing.players, team1, team2) : undefined;
   const allMatchPlayers = [...team1, ...team2]
     .map((id) => players.find((p) => p.id === id))
     .filter(Boolean) as Player[];
@@ -130,7 +135,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       groupId
     );
     if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
+      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId), keys.groupElo(groupId));
     }
     router.replace(`/matches/${matchId}`);
   }
@@ -157,7 +162,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
     // scorekeeper SetupView.
     await repointScoreToken(user.id, matchId);
     if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
+      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId), keys.groupElo(groupId));
     }
     router.replace(
       destination === "pinned"
@@ -272,8 +277,17 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
               team1={team1}
               team2={team2}
               onToggle={toggleTeam}
-              ratings={pairingRatings}
-              team1Percent={pairing && team1.length === 2 && team2.length === 2 ? team1Percent(team1, team2, pairing.players) : undefined}
+              subtitles={eloSubtitles}
+              footer={
+                currentPercent !== undefined && (
+                  <p className="text-sm text-center tabular-nums">
+                    <span className="text-muted-foreground">Con estas parejas: </span>
+                    <span className="font-medium text-blue-500">Equipo 1 {currentPercent}%</span>
+                    <span className="text-muted-foreground"> · </span>
+                    <span className="font-medium text-orange-500">Equipo 2 {100 - currentPercent}%</span>
+                  </p>
+                )
+              }
             />
           </div>
         )}

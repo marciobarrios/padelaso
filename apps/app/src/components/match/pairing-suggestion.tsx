@@ -1,9 +1,11 @@
 "use client";
 
 import type { Player, PlayerId } from "@padelaso/domain/types";
-import { ELO_CALIBRATION_MATCHES, expectedScore } from "@padelaso/domain/elo";
-import type { PairingPlayer, PairingSuggestion } from "@padelaso/domain/pairings";
+import { ELO_CALIBRATION_MATCHES } from "@padelaso/domain/elo";
+import { pairWinProbability, type PairingPlayer, type PairingSuggestion } from "@padelaso/domain/pairings";
 import { Button } from "@/components/ui/button";
+import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
+import { buildPlayerMap } from "@/lib/utils";
 import { Check, Scale } from "lucide-react";
 
 /** Short Elo label for a player in the team picker. */
@@ -13,20 +15,14 @@ export function eloLabel(player: PairingPlayer): string {
   return player.provisional ? `${rating} · en calibración ${player.matches}/${ELO_CALIBRATION_MATCHES}` : rating;
 }
 
-/** Team 1's percentage; team 2 gets the rest, so the pair always adds up to 100. */
-export function team1Percent(team1: PlayerId[], team2: PlayerId[], players: PairingPlayer[]): number {
-  const rating = new Map(players.map((player) => [player.playerId, player.rating]));
-  const mean = (team: PlayerId[]) => team.reduce((sum, id) => sum + (rating.get(id) ?? 0), 0) / team.length;
-  return Math.round(expectedScore(mean(team1), mean(team2)) * 100);
+/** Team 1's chance to win, in percent; team 2 gets the rest, so they add up to 100. */
+export function team1Percent(players: PairingPlayer[], team1: PlayerId[], team2: PlayerId[]): number {
+  return Math.round(pairWinProbability(players, team1, team2) * 100);
 }
 
 const sameTeam = (a: PlayerId[], b: PlayerId[]) => a.length === b.length && a.every((id) => b.includes(id));
 
-const names = (ids: PlayerId[], playerMap: Map<PlayerId, Player>) =>
-  ids.map((id) => playerMap.get(id)?.name ?? "?").join(" y ");
-
-const list = (items: string[]) =>
-  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
+const list = (items: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(items);
 
 interface PairingSuggestionCardProps {
   suggestion: PairingSuggestion;
@@ -41,21 +37,23 @@ interface PairingSuggestionCardProps {
  * It never changes the teams by itself.
  */
 export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse }: PairingSuggestionCardProps) {
-  const playerMap = new Map(players.map((player) => [player.id, player]));
+  const playerMap = buildPlayerMap(players);
+  const nameOf = (id: PlayerId) => playerMap.get(id)?.name ?? DELETED_PLAYER_LABEL;
+  const names = (ids: PlayerId[]) => list(ids.map(nameOf));
   const { suggested } = suggestion;
   const inUse =
     (sameTeam(team1, suggested.team1) && sameTeam(team2, suggested.team2)) ||
     (sameTeam(team1, suggested.team2) && sameTeam(team2, suggested.team1));
-  const suggestedPercent = Math.round(suggested.team1WinProbability * 100);
+  const suggestedPercent = team1Percent(suggestion.players, suggested.team1, suggested.team2);
 
-  const newcomers = suggestion.players.filter((player) => player.unrated).map((player) => playerMap.get(player.playerId)?.name ?? "?");
-  const calibrating = suggestion.players
-    .filter((player) => player.provisional && !player.unrated)
-    .map((player) => playerMap.get(player.playerId)?.name ?? "?");
+  const namesWhere = (keep: (player: PairingPlayer) => boolean) =>
+    suggestion.players.filter(keep).map((player) => nameOf(player.playerId));
+  const newcomers = namesWhere((player) => player.unrated);
+  const calibrating = namesWhere((player) => player.provisional && !player.unrated);
   const caveats = [
     calibrating.length > 0 && `${list(calibrating)} ${calibrating.length === 1 ? "está" : "están"} en calibración`,
     newcomers.length > 0 && `${list(newcomers)} aún no ${newcomers.length === 1 ? "tiene" : "tienen"} partidos`,
-  ].filter(Boolean);
+  ].filter((caveat): caveat is string => Boolean(caveat));
 
   return (
     <section aria-labelledby="pairing-suggestion-title" className="rounded-xl border-2 border-dashed border-border p-4 space-y-3">
@@ -68,10 +66,10 @@ export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse
 
       <div className="space-y-1">
         <p className="text-sm tabular-nums">
-          <span className="font-medium text-blue-500">{names(suggested.team1, playerMap)}</span>{" "}
+          <span className="font-medium text-blue-500">{names(suggested.team1)}</span>{" "}
           <span className="font-medium">{suggestedPercent}%</span>
           <span className="text-muted-foreground"> contra </span>
-          <span className="font-medium text-orange-500">{names(suggested.team2, playerMap)}</span>{" "}
+          <span className="font-medium text-orange-500">{names(suggested.team2)}</span>{" "}
           <span className="font-medium">{100 - suggestedPercent}%</span>
         </p>
         <p className="text-xs text-muted-foreground">El porcentaje es la probabilidad de ganar de cada pareja.</p>
@@ -94,7 +92,7 @@ export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse
       </p>
       {caveats.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Estimación aproximada: {caveats.join(" y ")}.
+          Estimación aproximada: {list(caveats)}.
         </p>
       )}
     </section>

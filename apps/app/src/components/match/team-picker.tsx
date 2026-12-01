@@ -3,29 +3,28 @@
 import { Player, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { cn } from "@/lib/utils";
-import type { PairingPlayer } from "@padelaso/domain/pairings";
-import { eloLabel } from "./pairing-suggestion";
+import type { ReactNode } from "react";
 
 interface TeamPickerProps {
   players: Player[];
   team1: PlayerId[];
   team2: PlayerId[];
   onToggle: (playerId: PlayerId) => void;
-  /** Each player's Elo, when the group's ratings have loaded. */
-  ratings?: Map<PlayerId, PairingPlayer>;
-  /** Team 1's chance to win with these pairs, in percent. */
-  team1Percent?: number;
+  /** A short line under each player's name. */
+  subtitles?: Map<PlayerId, string>;
+  /** Shown under the teams. */
+  footer?: ReactNode;
 }
 
-export function TeamPicker({ players, team1, team2, onToggle, ratings, team1Percent }: TeamPickerProps) {
+export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer }: TeamPickerProps) {
   const playerMap = new Map(players.map((p) => [p.id, p]));
   const name = (p: Player) => {
-    const rating = ratings?.get(p.id);
+    const subtitle = subtitles?.get(p.id);
     return (
       <span className="min-w-0 text-left">
         <span className="block font-medium text-sm truncate">{p.name}</span>
-        {rating && (
-          <span className="block text-xs leading-tight text-muted-foreground">{eloLabel(rating)}</span>
+        {subtitle && (
+          <span className="block text-xs leading-tight text-muted-foreground">{subtitle}</span>
         )}
       </span>
     );
@@ -91,14 +90,7 @@ export function TeamPicker({ players, team1, team2, onToggle, ratings, team1Perc
         </div>
       </div>
 
-      {team1Percent !== undefined && (
-        <p className="text-sm text-center tabular-nums">
-          <span className="text-muted-foreground">Con estas parejas: </span>
-          <span className="font-medium text-blue-500">Equipo 1 {team1Percent}%</span>
-          <span className="text-muted-foreground"> · </span>
-          <span className="font-medium text-orange-500">Equipo 2 {100 - team1Percent}%</span>
-        </p>
-      )}
+      {footer}
     </div>
   );
 }

@@ -55,8 +55,8 @@ describe("eloLabel", () => {
 describe("team1Percent", () => {
   it("gives the chosen pairs' chance from the mean ratings", () => {
     const ratings = settled.players;
-    expect(team1Percent(["a", "b"], ["c", "d"], ratings)).toBe(76);
-    expect(team1Percent(["a", "d"], ["b", "c"], ratings)).toBe(50);
+    expect(team1Percent(ratings, ["a", "b"], ["c", "d"])).toBe(76);
+    expect(team1Percent(ratings, ["a", "d"], ["b", "c"])).toBe(50);
   });
 });
 
