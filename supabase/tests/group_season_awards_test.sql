@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(26);
+SELECT plan(28);
 
 -- MAR-239: the projection replay keeps each quarter's awards current
 -- (group_season_awards), one row per holder, never twice. A change to an
@@ -129,30 +129,17 @@ SELECT throws_ok(
 );
 
 -- ------------------------------------------------------------
--- A correction that changes only the awards
+-- Corrections that leave the standings as they were
 -- ------------------------------------------------------------
 -- An earlier first grant, to see it kept.
 UPDATE public.group_season_awards SET granted_at = '2026-04-08 00:00Z' WHERE group_id = pg_temp.g();
 
--- m6 moves to Monday 12 January: the same table, but the first week now has
--- five matches and the second one.
+-- m6 moves to Monday 12 January: the same table and the same holders; the
+-- first week now has five matches.
 UPDATE public.matches SET date = '2026-01-12 18:00Z' WHERE id = pg_temp.m(6);
 
-SELECT is(pg_temp.corrections(), 1, 'a change to an ended quarter''s awards writes a record, even with the same standings');
-CREATE TEMP TABLE c1 AS SELECT * FROM public.group_season_corrections WHERE group_id = pg_temp.g() AND version = 1;
-SELECT is((SELECT old_champions = new_champions AND old_podium = new_podium FROM c1), true, 'the standings in the record are unchanged');
-SELECT is(
-  (SELECT e -> 'evidence' FROM c1, jsonb_array_elements(old_awards) AS e
-   WHERE e ->> 'award' = 'unbeaten_week' AND e ->> 'playerId' = pg_temp.p(1)::text),
-  '{"matches": 6}'::jsonb,
-  'the record holds the old awards'
-);
-SELECT is(
-  (SELECT e -> 'evidence' FROM c1, jsonb_array_elements(new_awards) AS e
-   WHERE e ->> 'award' = 'unbeaten_week' AND e ->> 'playerId' = pg_temp.p(1)::text),
-  '{"matches": 5}'::jsonb,
-  'and the new ones'
-);
+SELECT is(pg_temp.corrections(), 0, 'a change to the evidence alone writes no record');
+SELECT is(pg_temp.evidence('unbeaten_week', pg_temp.p(1)), '{"matches": 5}'::jsonb, 'but the evidence follows it');
 SELECT is(
   (SELECT count(DISTINCT granted_at)::int FROM public.group_season_awards WHERE group_id = pg_temp.g()),
   1,
@@ -164,20 +151,41 @@ SELECT is(
   'the champion was granted when it was first computed'
 );
 
+-- m5 and m4 move into the week of 12 January too: still the same table, but
+-- p1 and p2 now have a second unbeaten week.
+UPDATE public.matches SET date = '2026-01-13 18:00Z' WHERE id = pg_temp.m(5);
+UPDATE public.matches SET date = '2026-01-14 18:00Z' WHERE id = pg_temp.m(4);
+
+SELECT is(pg_temp.corrections(), 1, 'a change to an ended quarter''s award holders writes a record, even with the same standings');
+CREATE TEMP TABLE c1 AS SELECT * FROM public.group_season_corrections WHERE group_id = pg_temp.g() AND version = 1;
+SELECT is((SELECT old_champions = new_champions AND old_podium = new_podium FROM c1), true, 'the standings in the record are unchanged');
+SELECT is(
+  (SELECT count(*)::int FROM c1, jsonb_array_elements(old_awards) AS e WHERE e ->> 'award' = 'unbeaten_week'),
+  2,
+  'the record holds the old awards'
+);
+SELECT is(
+  (SELECT jsonb_agg(e ->> 'weekStart' ORDER BY e ->> 'weekStart') FROM c1, jsonb_array_elements(new_awards) AS e
+   WHERE e ->> 'award' = 'unbeaten_week' AND e ->> 'playerId' = pg_temp.p(1)::text),
+  '["2026-01-05", "2026-01-12"]'::jsonb,
+  'and the new ones'
+);
+
 -- ------------------------------------------------------------
 -- A correction that moves an award
 -- ------------------------------------------------------------
--- p3/p4 won m1 after all: p1/p2's streak is now m2 to m6, and nobody is
--- unbeaten in the week of 5 January.
+-- p3/p4 won m1 after all: p1/p2's streak is now m2 to m4 (m2, m3, m6, m5,
+-- m4 by date), and nobody is unbeaten in the week of 5 January.
 UPDATE public.matches SET sets = '[{"team1Score":3,"team2Score":6}]' WHERE id = pg_temp.m(1);
 SELECT is(pg_temp.corrections(), 2, 'a result change writes the next version');
 SELECT is(
   pg_temp.evidence('on_fire', pg_temp.p(1)),
-  jsonb_build_object('streak', 5, 'fromMatchId', pg_temp.m(2), 'toMatchId', pg_temp.m(6)),
+  jsonb_build_object('streak', 5, 'fromMatchId', pg_temp.m(2), 'toMatchId', pg_temp.m(4)),
   'on fire follows the corrected result'
 );
 SELECT is(
-  (SELECT count(*)::int FROM public.group_season_awards WHERE group_id = pg_temp.g() AND award = 'unbeaten_week'),
+  (SELECT count(*)::int FROM public.group_season_awards
+   WHERE group_id = pg_temp.g() AND award = 'unbeaten_week' AND week_start = '2026-01-05'),
   0,
   'an unbeaten week that is no longer unbeaten is withdrawn'
 );

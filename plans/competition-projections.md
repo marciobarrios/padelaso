@@ -127,11 +127,14 @@ from the stored standings and rating events and the replayed matches.
   quarters even when their standings don't.
 - Rows that stay keep `granted_at`; a changed evidence is updated in place; a
   lost award is deleted; a new one is inserted with the replay's time.
-- A replay that changes an ended quarter's standings **or awards** writes a
-  correction record, now with `old_awards` and `new_awards`
-  (`[{award, playerId, weekStart, evidence}]`; null on records written before
-  MAR-239). A quarter whose awards alone changed (a match moved within it, a
-  correction to an earlier quarter's Elo) is a correction too.
+- A replay that changes an ended quarter's standings **or award holders**
+  (who holds which award, and for which week) writes a correction record, now
+  with `old_awards` and `new_awards` (`[{award, playerId, weekStart,
+  evidence}]`; null on records written before MAR-239). A quarter whose
+  holders alone changed is a correction too. A change to the evidence alone
+  (an edit to an earlier quarter moves Elo and nudges a Most Improved gain or
+  a Giant Killer expectation) updates the award without a record, so it does
+  not mark the season "corrected" (owner decision, 1 December 2026).
 - A group's first awards (`group_projections.awards` null) are not a
   correction: the migration's backfill grants every past quarter's awards
   retrospectively, at deploy time.

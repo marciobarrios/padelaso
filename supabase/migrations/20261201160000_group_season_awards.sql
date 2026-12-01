@@ -16,9 +16,11 @@
 --   * private.replay_group_projections recomputes the awards of every quarter
 --     the replay touched: the changed quarters, and every quarter from the
 --     first replayed match on, since a correction moves later Elo. For an
---     ended quarter whose awards or standings changed, the correction record
---     (group_season_corrections, MAR-255) now also holds the old and new
---     awards. The first award computation of a group is not a correction.
+--     ended quarter whose standings or award holders changed, the correction
+--     record (group_season_corrections, MAR-255) now also holds the old and
+--     new awards. A change to the evidence alone (a later Elo move nudging a
+--     gain) updates the award without a record. The first award computation
+--     of a group is not a correction.
 --   * group_projections.awards: rows written; null until awards are first
 --     computed, which the backfill below does for every group.
 --   * reconcile_group_projections also compares the awards.
@@ -310,6 +312,25 @@ $$;
 revoke all on function private.compute_group_season_awards(uuid, private.replay_match[], date[])
   from public, anon, authenticated;
 
+-- Who holds what in a quarter's awards (as ended_season_awards returns
+-- them), without the evidence. Only a change here is a correction: a later
+-- Elo move that only nudges a gain or an expectation is not (owner decision,
+-- 1 December 2026).
+create or replace function private.award_holders(p_awards jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(
+    pg_catalog.jsonb_agg(e.value - 'evidence' order by e.value ->> 'award', e.value ->> 'playerId', e.value ->> 'weekStart'),
+    '[]'::jsonb
+  )
+  from pg_catalog.jsonb_array_elements(coalesce(p_awards, '[]'::jsonb)) as e(value);
+$$;
+
+revoke all on function private.award_holders(jsonb) from public, anon, authenticated;
+
 -- The stored awards of the quarters that have ended by p_now, limited to
 -- p_quarters unless it is null: one row per quarter, its awards as recorded
 -- on a correction, in a stable order.
@@ -535,7 +556,7 @@ begin
       projection_version = excluded.projection_version
   where (a.evidence, a.projection_version) is distinct from (excluded.evidence, excluded.projection_version);
 
-  -- Audit every ended quarter whose standings or awards the replay changed.
+  -- Audit every ended quarter whose standings or award holders the replay changed.
   if v_audit then
     insert into public.group_season_corrections (
       group_id, year, quarter, version, season_status, cause, match_ids, changed_by, corrected_at,
@@ -578,7 +599,8 @@ begin
       left join private.ended_season_awards(p_group_id, v_timezone, v_now, v_award_quarters) as aw_new
         on aw_new.year = s.year and aw_new.quarter = s.quarter
       where s.new_standings is distinct from s.old_standings
-        or (v_audit_awards and aw_new.awards is distinct from aw_old.awards)
+        or (v_audit_awards
+          and private.award_holders(aw_new.awards) is distinct from private.award_holders(aw_old.awards))
     ) as c
     left join public.group_seasons as gs
       on gs.group_id = p_group_id and gs.year = c.year and gs.quarter = c.quarter
