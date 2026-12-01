@@ -93,51 +93,61 @@ language sql
 stable
 set search_path = ''
 as $$
-  with deleted as (
-    select d.id, private.season_quarter_start(d.deleted_at, g.timezone) as from_quarter
-    from public.players as d
-    join public.groups as g on g.id = d.group_id
-    where d.group_id = p_group_id and d.deleted_at is not null
-  ),
-  timezone as (
+  with grp as (
     select g.timezone from public.groups as g where g.id = p_group_id
+  ),
+  deleted as (
+    select d.id, private.season_quarter_start(d.deleted_at, grp.timezone) as from_quarter
+    from public.players as d
+    cross join grp
+    where d.group_id = p_group_id and d.deleted_at is not null
   ),
   scoped as (
     select m.*, m.ordinality as ord
     from pg_catalog.unnest(p_matches) with ordinality as m
     where p_quarters is null or m.quarter_start = any (p_quarters)
   ),
+  -- Each scoped match's rating events, read once. A match counts for Giant
+  -- Killer only when none of its four players was calibrating.
+  events as (
+    select r.match_id, r.player_id, r.result, r.expected, r.team_rating, r.opponent_rating,
+      r.rating_before, r.rating_after,
+      pg_catalog.bool_or(r.provisional) over (partition by r.match_id) as any_provisional
+    from public.group_rating_events as r
+    where r.group_id = p_group_id and r.match_id in (select s.id from scoped as s)
+  ),
   -- One row per counted player per match: deleted players drop out from
   -- their deletion quarter on, as in the standings.
   entries as (
     select
-      m.quarter_start, m.ord, m.id as match_id, m.played_at, p.player_id, p.team,
+      m.quarter_start, m.ord, m.id as match_id, p.player_id, p.team,
+      pg_catalog.date_trunc('week', m.played_at at time zone grp.timezone)::date as week_start,
       case
         when m.team1_sets = m.team2_sets then 'draw'
         when (m.team1_sets > m.team2_sets) = (p.team = 1) then 'win'
         else 'loss'
       end as outcome,
-      case when p.team = 1 then m.team1_games - m.team2_games else m.team2_games - m.team1_games end as game_difference
+      case when p.team = 1 then m.team1_games - m.team2_games else m.team2_games - m.team1_games end as game_difference,
+      e.rating_before, e.rating_after, e.expected, e.team_rating, e.opponent_rating, e.any_provisional
     from scoped as m
+    cross join grp
     cross join lateral (
       select t.player_id, 1 as team from pg_catalog.unnest(m.team1) as t(player_id)
       union all
       select t.player_id, 2 as team from pg_catalog.unnest(m.team2) as t(player_id)
     ) as p
+    join events as e on e.match_id = m.id and e.player_id = p.player_id
     where not exists (
       select 1 from deleted as d where d.id = p.player_id and m.quarter_start >= d.from_quarter
     )
   ),
   standings as (
-    select private.quarter_first_day(s.year, s.quarter) as quarter_start, s.*
+    select private.quarter_first_day(s.year, s.quarter) as quarter_start, s.player_id, s.rank, s.points,
+      s.matches, s.wins,
+      pg_catalog.max(s.matches) over (partition by s.year, s.quarter) as most
     from public.group_season_standings as s
     where s.group_id = p_group_id
       and (p_quarters is null or private.quarter_first_day(s.year, s.quarter) = any (p_quarters))
-  ),
-  rated as (
-    select e.*, r.rating_before, r.rating_after
-    from entries as e
-    join public.group_rating_events as r on r.group_id = p_group_id and r.match_id = e.match_id and r.player_id = e.player_id
   ),
   -- Champion and podium: ranks 1 to 3 with 6 matches; a place below it is vacant.
   podium as (
@@ -148,132 +158,132 @@ as $$
     where s.matches >= 6 and s.rank <= 3 and (a.award = 'podium' or s.rank = 1)
   ),
   most_matches as (
-    select s.quarter_start, 'most_matches' as award, s.player_id, null::date,
+    select s.quarter_start, 'most_matches', s.player_id, null::date,
       pg_catalog.jsonb_build_object('matches', s.matches)
     from standings as s
-    where s.matches = (select max(x.matches) from standings as x where x.quarter_start = s.quarter_start)
+    where s.matches = s.most
   ),
+  -- Win rates rank exactly as fractions: equal wins/matches share rank 1.
   best_win_rate as (
-    select s.quarter_start, 'best_win_rate' as award, s.player_id, null::date,
-      pg_catalog.jsonb_build_object('wins', s.wins, 'matches', s.matches)
-    from standings as s
-    where s.matches >= 15 and s.wins > 0
-      and not exists (
-        select 1 from standings as x
-        where x.quarter_start = s.quarter_start and x.matches >= 15
-          and x.wins * s.matches > s.wins * x.matches
-      )
+    select r.quarter_start, 'best_win_rate', r.player_id, null::date,
+      pg_catalog.jsonb_build_object('wins', r.wins, 'matches', r.matches)
+    from (
+      select s.*, pg_catalog.rank() over (
+        partition by s.quarter_start order by s.wins::numeric / s.matches desc
+      ) as place
+      from standings as s
+      where s.matches >= 15 and s.wins > 0
+    ) as r
+    where r.place = 1
   ),
   -- Most improved: last rating after minus first rating before, as displayed.
   climbs as (
-    select r.quarter_start, r.player_id, count(*) as matches,
-      pg_catalog.round(((pg_catalog.array_agg(r.rating_before order by r.ord))[1])::numeric, 1) as rating_before,
-      pg_catalog.round(((pg_catalog.array_agg(r.rating_after order by r.ord desc))[1])::numeric, 1) as rating_after
-    from rated as r
-    group by r.quarter_start, r.player_id
-    having count(*) >= 10
+    select c.*, c.rating_after - c.rating_before as gain,
+      pg_catalog.max(c.rating_after - c.rating_before) over (partition by c.quarter_start) as best
+    from (
+      select e.quarter_start, e.player_id, count(*) as matches,
+        pg_catalog.round(((pg_catalog.array_agg(e.rating_before order by e.ord))[1])::numeric, 1) as rating_before,
+        pg_catalog.round(((pg_catalog.array_agg(e.rating_after order by e.ord desc))[1])::numeric, 1) as rating_after
+      from entries as e
+      group by e.quarter_start, e.player_id
+      having count(*) >= 10
+    ) as c
   ),
   most_improved as (
-    select c.quarter_start, 'most_improved' as award, c.player_id, null::date,
+    select c.quarter_start, 'most_improved', c.player_id, null::date,
       pg_catalog.jsonb_build_object(
-        'gain', c.rating_after - c.rating_before, 'ratingBefore', c.rating_before,
-        'ratingAfter', c.rating_after, 'matches', c.matches
+        'gain', c.gain, 'ratingBefore', c.rating_before, 'ratingAfter', c.rating_after, 'matches', c.matches
       )
     from climbs as c
-    where c.rating_after > c.rating_before
-      and c.rating_after - c.rating_before = (
-        select max(x.rating_after - x.rating_before) from climbs as x where x.quarter_start = c.quarter_start
-      )
+    where c.gain > 0 and c.gain = c.best
   ),
   -- On fire: runs of consecutive wins (gaps and islands); the earliest of a
   -- player's longest runs is the evidence.
   islands as (
-    select e.*,
+    select e.quarter_start, e.player_id, e.match_id, e.ord, e.outcome,
       pg_catalog.row_number() over (partition by e.quarter_start, e.player_id order by e.ord)
         - pg_catalog.row_number() over (partition by e.quarter_start, e.player_id, e.outcome order by e.ord) as island
     from entries as e
   ),
   streaks as (
-    select distinct on (i.quarter_start, i.player_id)
-      i.quarter_start, i.player_id, count(*) as streak,
-      (pg_catalog.array_agg(i.match_id order by i.ord))[1] as from_match,
-      (pg_catalog.array_agg(i.match_id order by i.ord desc))[1] as to_match
-    from islands as i
-    where i.outcome = 'win'
-    group by i.quarter_start, i.player_id, i.island
-    order by i.quarter_start, i.player_id, count(*) desc, min(i.ord)
+    select s.*, pg_catalog.max(s.streak) over (partition by s.quarter_start) as best
+    from (
+      select distinct on (i.quarter_start, i.player_id)
+        i.quarter_start, i.player_id, count(*) as streak,
+        (pg_catalog.array_agg(i.match_id order by i.ord))[1] as from_match,
+        (pg_catalog.array_agg(i.match_id order by i.ord desc))[1] as to_match
+      from islands as i
+      where i.outcome = 'win'
+      group by i.quarter_start, i.player_id, i.island
+      order by i.quarter_start, i.player_id, count(*) desc, min(i.ord)
+    ) as s
   ),
   on_fire as (
-    select s.quarter_start, 'on_fire' as award, s.player_id, null::date,
+    select s.quarter_start, 'on_fire', s.player_id, null::date,
       pg_catalog.jsonb_build_object('streak', s.streak, 'fromMatchId', s.from_match, 'toMatchId', s.to_match)
     from streaks as s
-    where s.streak >= 4
-      and s.streak = (select max(x.streak) from streaks as x where x.quarter_start = s.quarter_start)
+    where s.streak >= 4 and s.streak = s.best
   ),
-  -- Giant killer: wins at 0.35 or less, every player calibrated, by counted winners.
+  -- Giant killer: wins at 0.35 or less, every player calibrated; the counted
+  -- winners of the lowest expectation hold it, each once (earliest match).
   upsets as (
-    select m.quarter_start, m.ord, m.id as match_id, w.player_id,
-      pg_catalog.round(w.expected::numeric, 4) as expected,
-      pg_catalog.round(w.team_rating::numeric, 1) as team_rating,
-      pg_catalog.round(w.opponent_rating::numeric, 1) as opponent_rating
-    from scoped as m
-    join public.group_rating_events as w on w.group_id = p_group_id and w.match_id = m.id and w.result = 'win'
-    join entries as e on e.match_id = m.id and e.player_id = w.player_id
-    where m.team1_sets <> m.team2_sets
-      and pg_catalog.round(w.expected::numeric, 4) <= 0.35
-      and not exists (
-        select 1 from public.group_rating_events as r
-        where r.group_id = p_group_id and r.match_id = m.id and r.provisional
-      )
+    select u.*, pg_catalog.min(u.rounded) over (partition by u.quarter_start) as lowest
+    from (
+      select e.quarter_start, e.ord, e.match_id, e.player_id,
+        pg_catalog.round(e.expected::numeric, 4) as rounded,
+        pg_catalog.round(e.team_rating::numeric, 1) as team_rating,
+        pg_catalog.round(e.opponent_rating::numeric, 1) as opponent_rating
+      from entries as e
+      where e.outcome = 'win' and not e.any_provisional
+        and pg_catalog.round(e.expected::numeric, 4) <= 0.35
+    ) as u
   ),
   giant_killer as (
     select distinct on (u.quarter_start, u.player_id)
-      u.quarter_start, 'giant_killer' as award, u.player_id, null::date,
+      u.quarter_start, 'giant_killer', u.player_id, null::date,
       pg_catalog.jsonb_build_object(
-        'matchId', u.match_id, 'expected', u.expected,
+        'matchId', u.match_id, 'expected', u.rounded,
         'teamRating', u.team_rating, 'opponentRating', u.opponent_rating
       )
     from upsets as u
-    where u.expected = (select min(x.expected) from upsets as x where x.quarter_start = u.quarter_start)
+    where u.rounded = u.lowest
     order by u.quarter_start, u.player_id, u.ord
   ),
-  -- Dream team: teammates with 5 matches together, both still counted.
+  -- Dream team: teammates with 5 matches together, both still counted; best
+  -- win rate together, then wins, then game difference.
   pairs as (
-    select a.quarter_start, a.player_id as first_id, b.player_id as second_id,
-      count(*) as matches,
-      count(*) filter (where a.outcome = 'win') as wins,
-      count(*) filter (where a.outcome = 'draw') as draws,
-      count(*) filter (where a.outcome = 'loss') as losses,
-      sum(a.game_difference) as game_difference
-    from entries as a
-    join entries as b on b.match_id = a.match_id and b.team = a.team and b.player_id > a.player_id
-    group by a.quarter_start, a.player_id, b.player_id
-    having count(*) >= 5 and count(*) filter (where a.outcome = 'win') > 0
-  ),
-  best_pairs as (
-    select p.* from pairs as p
-    where not exists (
-      select 1 from pairs as x
-      where x.quarter_start = p.quarter_start
-        and (x.wins * p.matches, x.wins, x.game_difference) > (p.wins * x.matches, p.wins, p.game_difference)
-    )
+    select p.*, pg_catalog.rank() over (
+      partition by p.quarter_start
+      order by p.wins::numeric / p.matches desc, p.wins desc, p.game_difference desc
+    ) as place
+    from (
+      select a.quarter_start, a.player_id as first_id, b.player_id as second_id,
+        count(*) as matches,
+        count(*) filter (where a.outcome = 'win') as wins,
+        count(*) filter (where a.outcome = 'draw') as draws,
+        count(*) filter (where a.outcome = 'loss') as losses,
+        sum(a.game_difference) as game_difference
+      from entries as a
+      join entries as b on b.match_id = a.match_id and b.team = a.team and b.player_id > a.player_id
+      group by a.quarter_start, a.player_id, b.player_id
+      having count(*) >= 5 and count(*) filter (where a.outcome = 'win') > 0
+    ) as p
   ),
   dream_team as (
-    select p.quarter_start, 'dream_team' as award, h.player_id, null::date,
+    select p.quarter_start, 'dream_team', h.player_id, null::date,
       pg_catalog.jsonb_build_object(
         'partnerId', h.partner_id, 'matches', p.matches, 'wins', p.wins, 'draws', p.draws,
         'losses', p.losses, 'gameDifference', p.game_difference
       )
-    from best_pairs as p
+    from pairs as p
     cross join lateral (values (p.first_id, p.second_id), (p.second_id, p.first_id)) as h(player_id, partner_id)
+    where p.place = 1
   ),
   unbeaten_week as (
-    select e.quarter_start, 'unbeaten_week' as award, e.player_id,
-      pg_catalog.date_trunc('week', e.played_at at time zone (select t.timezone from timezone as t))::date,
+    select e.quarter_start, 'unbeaten_week', e.player_id, e.week_start,
       pg_catalog.jsonb_build_object('matches', count(*))
     from entries as e
-    group by e.quarter_start, e.player_id,
-      pg_catalog.date_trunc('week', e.played_at at time zone (select t.timezone from timezone as t))::date
+    group by e.quarter_start, e.player_id, e.week_start
     having count(*) >= 3 and bool_and(e.outcome = 'win')
   ),
   awards as (
@@ -292,7 +302,6 @@ as $$
     a.award, a.player_id, a.week_start, a.evidence
   from awards as a(quarter_start, award, player_id, week_start, evidence);
 $$;
-
 revoke all on function private.compute_group_season_awards(uuid, private.replay_match[], date[])
   from public, anon, authenticated;
 
@@ -387,7 +396,9 @@ begin
   v_full := v_full
     or v_stored.group_id is null
     or v_stored.projection_version <> v_version
-    or v_stored.timezone <> v_timezone;
+    or v_stored.timezone <> v_timezone
+    -- Awards never computed (before MAR-239): compute every quarter's.
+    or v_stored.awards is null;
   v_audit := v_stored.group_id is not null;
   v_audit_awards := v_stored.awards is not null;
 
@@ -455,13 +466,11 @@ begin
       from pg_catalog.unnest(p_dates) as d(value)
     );
     -- Awards read Elo too, which moved from the first replayed match on.
-    if v_audit_awards then
-      v_award_quarters := array(
-        select q.value from pg_catalog.unnest(v_quarters) as q(value)
-        union
-        select m.quarter_start from pg_catalog.unnest(v_matches[v_start + 1:v_count]) as m
-      );
-    end if;
+    v_award_quarters := array(
+      select q.value from pg_catalog.unnest(v_quarters) as q(value)
+      union
+      select m.quarter_start from pg_catalog.unnest(v_matches[v_start + 1:v_count]) as m
+    );
   end if;
 
   -- The ended quarters' standings and awards before the replay.
@@ -493,7 +502,13 @@ begin
   -- Awards from the new standings and rating events. Rows that stay keep
   -- their granted_at; a changed evidence is updated in place.
   with fresh as (
-    select * from private.compute_group_season_awards(p_group_id, v_matches, v_award_quarters)
+    select * from private.compute_group_season_awards(
+      p_group_id,
+      case when v_full then v_matches
+        else array(select m from pg_catalog.unnest(v_matches) as m where m.quarter_start = any (v_award_quarters))
+      end,
+      v_award_quarters
+    )
   ),
   removed as (
     delete from public.group_season_awards as a

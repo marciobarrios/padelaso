@@ -13,7 +13,8 @@
 
 import { getEligibleMatchResult } from "./matches";
 import { roundRating, type RatingEvent } from "./elo";
-import { computeSeasons, getLocalDate, getSeasonDates, SEASON_MIN_MATCHES, type SeasonMatch, type SeasonOptions, type SeasonStanding } from "./seasons";
+import { computeSeasons, getLocalDate, getSeasonDates, SEASON_MIN_MATCHES, sumGames, type SeasonMatch, type SeasonOptions, type SeasonStanding } from "./seasons";
+import { canonicalPairIds, canonicalPairKey } from "./stats";
 import type { SeasonStatus } from "./season-lifecycle";
 import type { MatchId, PlayerId } from "./types";
 
@@ -121,7 +122,6 @@ export function getWeekStart(date: string | Date, timeZone: string): string {
 }
 
 interface QuarterInput {
-  season: string;
   standings: readonly SeasonStanding[];
   /** The quarter's eligible matches in order, with the players who count (not deleted). */
   matches: { match: SeasonMatch; players: ReadonlySet<PlayerId>; winner: "team1" | "team2" | "draw" }[];
@@ -243,16 +243,13 @@ function dreamTeam(input: QuarterInput): SeasonAward[] {
   type Pair = { players: [PlayerId, PlayerId]; matches: number; wins: number; draws: number; losses: number; gameDifference: number };
   const pairs = new Map<string, Pair>();
   for (const { match, players, winner } of input.matches) {
-    const games = { team1: 0, team2: 0 };
-    for (const set of match.sets) {
-      games.team1 += set.team1Score;
-      games.team2 += set.team2Score;
-    }
+    const games = { team1: sumGames(match.sets, "team1Score"), team2: sumGames(match.sets, "team2Score") };
     for (const team of ["team1", "team2"] as const) {
-      const ids = [...match[team]].sort(compareIds) as [PlayerId, PlayerId];
+      const [a, b] = match[team];
       // A pair with a deleted player is no longer a pair anyone can hold.
-      if (!ids.every((id) => players.has(id))) continue;
-      const key = ids.join(":");
+      if (!players.has(a) || !players.has(b)) continue;
+      const key = canonicalPairKey(a, b);
+      const ids = canonicalPairIds(a, b);
       let pair = pairs.get(key);
       if (!pair) pairs.set(key, (pair = { players: ids, matches: 0, wins: 0, draws: 0, losses: 0, gameDifference: 0 }));
       pair.matches++;
@@ -321,7 +318,6 @@ export function computeSeasonAwards(
   }
   return computeSeasons(matches, options).map((table) => {
     const input: QuarterInput = {
-      season: table.season,
       standings: table.standings,
       timeZone: options.timeZone,
       events: eventsByMatch,
@@ -365,14 +361,18 @@ export function getSeasonAwardState(
   if (award.award !== "unbeaten_week" || !award.weekStart) return season.status === "closed" ? "final" : "live";
   const sunday = new Date(`${award.weekStart}T00:00:00Z`);
   sunday.setUTCDate(sunday.getUTCDate() + 6);
+  const weekEnd = sunday.toISOString().slice(0, 10);
   const quarterEnd = getSeasonDates(season.season).end;
-  const lastDay = sunday.toISOString().slice(0, 10) < quarterEnd ? sunday.toISOString().slice(0, 10) : quarterEnd;
+  const lastDay = weekEnd < quarterEnd ? weekEnd : quarterEnd;
   return today > lastDay ? "final" : "live";
 }
 
+/** The awards with a minimum number of matches in the quarter. */
+const MIN_MATCH_AWARDS = ["champion", "podium", "most_improved", "best_win_rate"] as const;
+
 /** How far a player is from an award's match minimum. */
 export interface SeasonAwardProgress {
-  award: "champion" | "podium" | "most_improved" | "best_win_rate";
+  award: (typeof MIN_MATCH_AWARDS)[number];
   matches: number;
   required: number;
   met: boolean;
@@ -380,7 +380,7 @@ export interface SeasonAwardProgress {
 
 /** A player's progress toward each award with a match minimum, from their standing. */
 export function getSeasonAwardProgress(standing: Pick<SeasonStanding, "matches">): SeasonAwardProgress[] {
-  return (["champion", "podium", "most_improved", "best_win_rate"] as const).map((award) => {
+  return MIN_MATCH_AWARDS.map((award) => {
     const required = SEASON_AWARD_RULES[award].minMatches;
     return { award, matches: standing.matches, required, met: standing.matches >= required };
   });

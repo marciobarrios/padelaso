@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
-import { standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
+import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
 import { mapMatch } from './mappers';
 import { groupSeasonsSchema, scoreSchema } from './contracts';
@@ -247,7 +247,7 @@ export async function getGroupSeasonAwards(client: SupabaseClient,
 
   const seasons = new Map<string, StoredSeasonAward[]>();
   for (const row of rows) {
-    const season = `${row.year}-Q${row.quarter}`;
+    const season = seasonKeyOf(row);
     let awards = seasons.get(season);
     if (!awards) seasons.set(season, (awards = []));
     // The database writes the evidence for its award (season-awards.ts keys).
