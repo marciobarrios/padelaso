@@ -158,9 +158,8 @@ describe("persisted competition projections on the real stack", () => {
     const summary = await refresh(groupId);
     expect(summary).toMatchObject({ projectionVersion: 1, eligibleMatches: MATCHES - 3 });
 
-    // The TS engines replay the same matches; a live match is not finished.
-    const engineMatches = matchesBefore.map((match) => ({ ...match, finished: match.finishedAt !== null }));
-    const elo = computeGroupElo(groupId, engineMatches);
+    // The TS engines replay the same raw matches; they skip a live match (finishedAt null) themselves.
+    const elo = computeGroupElo(groupId, matchesBefore);
     const events = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "team", "player_id"]);
     expect(events).toHaveLength(elo.events.length);
     expect(events.length).toBeGreaterThan(4_000);
@@ -185,7 +184,7 @@ describe("persisted competition projections on the real stack", () => {
       });
     }
 
-    const tables = computeSeasons(engineMatches, { timeZone: TIMEZONE });
+    const tables = computeSeasons(matchesBefore, { timeZone: TIMEZONE });
     expect(tables.length).toBeGreaterThanOrEqual(5);
     const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "rank", "player_id"]);
     const fromEngine = tables.flatMap((table) => {
