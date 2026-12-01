@@ -134,8 +134,8 @@ describe("Elo awards: on fire, giant killer, most improved", () => {
   it("dream team: the pair with the best win rate together", () => {
     expect(holders(q, "dream_team")).toEqual(["a", "b"]);
     expect(q.filter((a) => a.award === "dream_team").map((a) => a.evidence)).toEqual([
-      { partnerId: "b", matches: 13, wins: 12, draws: 0, losses: 1, gameDifference: 12 * 4 - 4 },
-      { partnerId: "a", matches: 13, wins: 12, draws: 0, losses: 1, gameDifference: 12 * 4 - 4 },
+      { partners: [{ partnerId: "b", matches: 13, wins: 12, draws: 0, losses: 1, gameDifference: 12 * 4 - 4 }] },
+      { partners: [{ partnerId: "a", matches: 13, wins: 12, draws: 0, losses: 1, gameDifference: 12 * 4 - 4 }] },
     ]);
   });
 
@@ -183,6 +183,15 @@ describe("thresholds and vacancies", () => {
     // Identical: shared.
     expect(holders(awardsOf([...run(5, "a,b", "c,d"), ...run(5, "e,f", "g,h", 10)])["2026-Q1"], "dream_team"))
       .toEqual(["a", "b", "e", "f"]);
+  });
+
+  it("dream team: a player in two tied best pairs holds it once, with both partners", () => {
+    const q = awardsOf([...run(5, "a,b", "c,d"), ...run(5, "a,e", "f,g", 10)])["2026-Q1"];
+    expect(holders(q, "dream_team")).toEqual(["a", "b", "e"]);
+    const record = { matches: 5, wins: 5, draws: 0, losses: 0, gameDifference: 20 };
+    expect(q.find((a) => a.award === "dream_team" && a.playerId === "a")!.evidence).toEqual({
+      partners: [{ partnerId: "b", ...record }, { partnerId: "e", ...record }],
+    });
   });
 
   it("unbeaten week needs 3 matches", () => {

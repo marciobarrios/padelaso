@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(25);
+SELECT plan(26);
 
 -- MAR-239: the projection replay keeps each quarter's awards current
 -- (group_season_awards), one row per holder, never twice. A change to an
@@ -85,7 +85,8 @@ SELECT is(
 );
 SELECT is(
   pg_temp.evidence('dream_team', pg_temp.p(2)),
-  jsonb_build_object('partnerId', pg_temp.p(1), 'matches', 6, 'wins', 6, 'draws', 0, 'losses', 0, 'gameDifference', 18),
+  jsonb_build_object('partners', jsonb_build_array(
+    jsonb_build_object('partnerId', pg_temp.p(1), 'matches', 6, 'wins', 6, 'draws', 0, 'losses', 0, 'gameDifference', 18))),
   'dream team records the partner and the pair''s record'
 );
 SELECT is(
@@ -197,6 +198,23 @@ SELECT is(
   'the current quarter has its awards'
 );
 SELECT is(pg_temp.corrections(), 2, 'a match in the current quarter writes no record');
+
+-- Two tied best pairs sharing a player, in the current quarter: p1/p5 and
+-- p1/p8 each win 5 of 5 by the same games. p1 holds Dream Team once.
+INSERT INTO public.matches (id, group_id, created_by, date, team1, team2, sets, finished_at)
+SELECT pg_temp.m(20 + i), pg_temp.g(), '10000000-0000-0000-0000-000000002391', now() - i * interval '1 minute',
+  CASE WHEN i <= 5 THEN ARRAY[pg_temp.p(1), pg_temp.p(5)] ELSE ARRAY[pg_temp.p(1), pg_temp.p(8)] END,
+  CASE WHEN i <= 5 THEN ARRAY[pg_temp.p(6), pg_temp.p(7)] ELSE ARRAY[pg_temp.p(9), pg_temp.p(10)] END,
+  '[{"team1Score":6,"team2Score":0}]', now()
+FROM generate_series(1, 10) AS i;
+SELECT is(
+  (SELECT jsonb_agg(e -> 'partnerId' ORDER BY e ->> 'partnerId') FROM public.group_season_awards,
+     jsonb_array_elements(evidence -> 'partners') AS e
+   WHERE group_id = pg_temp.g() AND award = 'dream_team' AND player_id = pg_temp.p(1)
+     AND private.quarter_first_day(year, quarter) = private.season_quarter_start(now(), 'Europe/Madrid')),
+  jsonb_build_array(pg_temp.p(5), pg_temp.p(8)),
+  'a player in two tied best pairs holds Dream Team once, with both partners'
+);
 
 -- ------------------------------------------------------------
 -- Access

@@ -185,16 +185,17 @@ the Dream Team metric were approved on 1 December 2026
 
 - Ties share an award. Nobody meeting a rule leaves it vacant.
 - Each award records its evidence (rank and points, the streak's first and
-  last match, the upset's match and expectation, the partner and the pair's
-  record, the gain and ratings, the week's matches).
+  last match, the upset's match and expectation, the partners and each pair's
+  record (a player in two tied best pairs holds Dream Team once), the gain and ratings, the week's matches).
 - Awards read only the quarter's own matches and their pre-match ratings,
   never later ones; they never change points, ranks or Elo.
 - A deleted player holds nothing from their deletion quarter on, and nor does
   a pair that includes them (MAR-257).
 - **Live vs final**: season awards are live (*logros*) until the season is
-  closed, then final (*trofeos*); an unbeaten week is final once its last day
-  in the quarter has passed (`getSeasonAwardState`). Only a correction changes
-  a final award. `getSeasonAwardProgress` reports progress toward the match
+  closed, then final (*trofeos*); an unbeaten week is earned once its last day
+  in the quarter has passed (`getSeasonAwardState`). Correction records cover
+  ended quarters, as for standings: an edit inside the current quarter updates
+  its awards (an earned unbeaten week included) without one. `getSeasonAwardProgress` reports progress toward the match
   minimums.
 - Retrospective grants use the same rules on the actual history; an award
   granted after its quarter ended is shown as retroactive.

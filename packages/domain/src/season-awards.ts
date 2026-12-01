@@ -66,7 +66,10 @@ export interface SeasonAwardEvidence {
   best_win_rate: { wins: number; matches: number };
   on_fire: { streak: number; fromMatchId: MatchId; toMatchId: MatchId };
   giant_killer: { matchId: MatchId; expected: number; teamRating: number; opponentRating: number };
-  dream_team: { partnerId: PlayerId; matches: number; wins: number; draws: number; losses: number; gameDifference: number };
+  /** Every best pair the player is in (several on a tie), by partner id. */
+  dream_team: {
+    partners: { partnerId: PlayerId; matches: number; wins: number; draws: number; losses: number; gameDifference: number }[];
+  };
   unbeaten_week: { matches: number };
   most_matches: { matches: number };
 }
@@ -264,17 +267,21 @@ function dreamTeam(input: QuarterInput): SeasonAward[] {
     eligible,
     (a, b) => b.wins * a.matches - a.wins * b.matches || b.wins - a.wins || b.gameDifference - a.gameDifference,
   );
-  return winners.flatMap(({ players: [first, second], matches, wins, draws, losses, gameDifference }) =>
-    [
-      [first, second],
-      [second, first],
-    ].map(([playerId, partnerId]) => ({
-      award: "dream_team" as const,
-      playerId,
-      weekStart: null,
-      evidence: { partnerId, matches, wins, draws, losses, gameDifference },
-    })),
-  );
+  // One grant per player: in two tied best pairs, they hold it once, with both partners.
+  const partners = new Map<PlayerId, SeasonAwardEvidence["dream_team"]["partners"]>();
+  for (const { players: [first, second], matches, wins, draws, losses, gameDifference } of winners) {
+    for (const [playerId, partnerId] of [[first, second], [second, first]]) {
+      let list = partners.get(playerId);
+      if (!list) partners.set(playerId, (list = []));
+      list.push({ partnerId, matches, wins, draws, losses, gameDifference });
+    }
+  }
+  return [...partners].map(([playerId, list]) => ({
+    award: "dream_team",
+    playerId,
+    weekStart: null,
+    evidence: { partners: list.sort((a, b) => compareIds(a.partnerId, b.partnerId)) },
+  }));
 }
 
 function unbeatenWeeks(input: QuarterInput): SeasonAward[] {
@@ -344,14 +351,16 @@ export function computeSeasonAwards(
 
 /**
  * "live": can still change hands (a logro). "final": settled (a trofeo, or an
- * unbeaten week that has ended); only a correction changes it.
+ * unbeaten week that has ended); only an edit of its matches changes it.
  */
 export type SeasonAwardState = "live" | "final";
 
 /**
  * Whether an award is still in play. Season awards are final once the season
- * is closed. An unbeaten week is final once its last local day in the quarter
- * has passed. `today` is the group's local date (getLocalDate).
+ * is closed. An unbeaten week is earned once its last local day in the quarter
+ * has passed; like every award of a quarter that has not ended, a later edit
+ * of its matches can still withdraw it without a correction record (those
+ * cover ended quarters). `today` is the group's local date (getLocalDate).
  */
 export function getSeasonAwardState(
   award: Pick<SeasonAward, "award" | "weekStart">,

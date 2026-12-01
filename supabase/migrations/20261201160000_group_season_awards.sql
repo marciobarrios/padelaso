@@ -269,15 +269,20 @@ as $$
       having count(*) >= 5 and count(*) filter (where a.outcome = 'win') > 0
     ) as p
   ),
+  -- One grant per player: in two tied best pairs, they hold it once, with
+  -- both partners.
   dream_team as (
     select p.quarter_start, 'dream_team', h.player_id, null::date,
-      pg_catalog.jsonb_build_object(
-        'partnerId', h.partner_id, 'matches', p.matches, 'wins', p.wins, 'draws', p.draws,
-        'losses', p.losses, 'gameDifference', p.game_difference
-      )
+      pg_catalog.jsonb_build_object('partners', pg_catalog.jsonb_agg(
+        pg_catalog.jsonb_build_object(
+          'partnerId', h.partner_id, 'matches', p.matches, 'wins', p.wins, 'draws', p.draws,
+          'losses', p.losses, 'gameDifference', p.game_difference
+        ) order by h.partner_id
+      ))
     from pairs as p
     cross join lateral (values (p.first_id, p.second_id), (p.second_id, p.first_id)) as h(player_id, partner_id)
     where p.place = 1
+    group by p.quarter_start, h.player_id
   ),
   unbeaten_week as (
     select e.quarter_start, 'unbeaten_week', e.player_id, e.week_start,
