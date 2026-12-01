@@ -1,6 +1,6 @@
 # Persisted competition projections (MAR-253 to MAR-256)
 
-Slices 1 to 3 of [MAR-237](https://linear.app/marciobarrios/issue/MAR-237).
+Slices 1 to 4 of [MAR-237](https://linear.app/marciobarrios/issue/MAR-237).
 The database replays each group's full match history into stored Elo rating
 events and quarterly standings, and keeps them current on every match change. The rules are in
 [seasons-elo-awards.md](seasons-elo-awards.md), and the seasons in
