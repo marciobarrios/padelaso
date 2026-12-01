@@ -1,0 +1,45 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computeGroupElo, type EloMatch } from "@padelaso/domain/elo";
+import { PlayerEloCard } from "./player-elo-card";
+
+const matches: EloMatch[] = Array.from({ length: 24 }, (_, i) => {
+  const date = new Date(Date.UTC(2026, 7, 1 + i * 4, 18)).toISOString();
+  return {
+    id: `m${i}`, groupId: "g", date, createdAt: date, team1: ["ana", "bruno"], team2: ["carla", "diego"],
+    sets: [i % 3 ? { team1Score: 6, team2Score: 3 } : { team1Score: 3, team2Score: 6 }],
+  };
+});
+
+describe("PlayerEloCard", () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date("2026-11-20T12:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+
+  it("shows the rating with a text alternative for the trend, per period", async () => {
+    const elo = computeGroupElo("g", matches);
+    render(<PlayerEloCard playerId="ana" name="Ana" elo={elo} timeZone="Europe/Madrid" seasonsEnabled />);
+    expect(screen.getByText(/en los últimos 20 partidos$/)).toBeTruthy();
+    expect(screen.queryByText(/Nivel en calibración/)).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Temporada T4 2026" }));
+    expect(screen.getByText(/en la temporada T4 2026$/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Todo" }));
+    expect(screen.getByText(/en 24 partidos$/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Todo" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("marks a calibrating player and explains it", () => {
+    const elo = computeGroupElo("g", matches.slice(0, 3));
+    render(<PlayerEloCard playerId="ana" name="Ana" elo={elo} timeZone="Europe/Madrid" seasonsEnabled={false} />);
+    expect(screen.getByText("Nivel en calibración · 3/10")).toBeTruthy();
+    expect(screen.getByText(/primeros diez partidos/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Temporada/ })).toBeNull();
+  });
+
+  it("has no trend for a player without rated matches", () => {
+    const elo = computeGroupElo("g", matches);
+    render(<PlayerEloCard playerId="eva" name="Eva" elo={elo} timeZone="Europe/Madrid" seasonsEnabled />);
+    expect(screen.getByText(/Aún no tiene partidos terminados/)).toBeTruthy();
+  });
+});

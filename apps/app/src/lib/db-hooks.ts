@@ -12,6 +12,7 @@ export {
   usePlayerEvents,
   useGroups,
   useGroupMembers,
+  useGroupElo,
   invalidate,
   keys,
   matchAll,

@@ -14,7 +14,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Pencil, Plus, Trash2, Radio, Flag } from "lucide-react";
 import { EventFeed } from "@/components/events/event-feed";
-import { useMatch, useMatchEvents, useMatchVotes, usePlayers, invalidate, keys } from "@/lib/db-hooks";
+import { useMatch, useMatchEvents, useMatchVotes, usePlayers, useGroupElo, invalidate, keys } from "@/lib/db-hooks";
+import { MatchRatingChanges } from "@/components/elo/match-rating-changes";
 import { useGroup } from "@/components/group/group-provider";
 import { addMatchEvent, removeMatchEvent, deleteMatch, finishMatch } from "@/lib/supabase-mutations";
 import { revalidateGroupData } from "@/lib/server-actions";
@@ -50,6 +51,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const { events, loaded: eventsLoaded } = useMatchEvents(matchId);
   const votes = useMatchVotes(matchId);
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
+  const { elo } = useGroupElo(activeGroup?.id);
   const currentUserPlayerId =
     players.find((p) => p.userId === user?.id)?.id ?? null;
   const [editOpen, setEditOpen] = useState(false);
@@ -72,7 +74,10 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "matches", filter: `id=eq.${matchId}` },
-          () => invalidate(keys.match(matchId))
+          () => {
+            invalidate(keys.match(matchId));
+            if (activeGroup?.id) invalidate(keys.groupElo(activeGroup.id));
+          }
         )
         .on(
           "postgres_changes",
@@ -323,6 +328,15 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             )}
           </CardContent>
         </Card>
+
+        {elo && elo.groupId === match.groupId && (
+          <MatchRatingChanges
+            match={match}
+            events={elo.events}
+            playerMap={playerMap}
+            seasonsEnabled={activeGroup?.seasonsEnabled !== false}
+          />
+        )}
 
         {/* Voting */}
         <div className="space-y-4">

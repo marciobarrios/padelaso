@@ -15,6 +15,8 @@ import {
   type FunAwardResult,
 } from "@padelaso/domain/stats";
 import type { Player, PlayerId, Match, MatchEventType } from "@padelaso/domain/types";
+import type { GroupElo } from "@padelaso/domain/elo";
+import { EloRanking } from "./elo-ranking";
 
 function getAwardDescription(events: MatchEventType[]): string {
   const counts = new Map<MatchEventType, number>();
@@ -40,6 +42,9 @@ interface GeneralTabProps {
   selectedPlayer: PlayerId | null;
   selectedPlayerStats: PlayerStats | null;
   playerMatches: Match[];
+  /** The group's Elo; undefined while loading. */
+  elo?: GroupElo;
+  seasonsEnabled: boolean;
 }
 
 export function GeneralTab({
@@ -52,6 +57,8 @@ export function GeneralTab({
   selectedPlayer,
   selectedPlayerStats,
   playerMatches,
+  elo,
+  seasonsEnabled,
 }: GeneralTabProps) {
   const selectedPlayerObj = selectedPlayer
     ? playerMap.get(selectedPlayer)
@@ -214,6 +221,15 @@ export function GeneralTab({
             </details>
           )}
         </div>
+      )}
+
+      {elo && (
+        <EloRanking
+          elo={elo}
+          playerMap={playerMap}
+          selectedPlayer={selectedPlayer}
+          seasonsEnabled={seasonsEnabled}
+        />
       )}
 
       {/* MVP Rankings */}

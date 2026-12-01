@@ -19,6 +19,7 @@ vi.mock("@/lib/db-hooks", () => ({
   useMatches: () => ({ matches: state.matches, loaded: true }),
   useAllMatchEvents: () => ({ events: state.events, loaded: true }),
   useAllMatchVotes: () => ({ votes: state.votes, loaded: true }),
+  useGroupElo: () => ({ elo: undefined, loaded: true }),
 }));
 
 function attribute(card: HTMLElement, label: string) {
