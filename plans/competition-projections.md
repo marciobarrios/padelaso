@@ -1,14 +1,18 @@
-# Persisted competition projections (MAR-253)
+# Persisted competition projections (MAR-253, MAR-254)
 
-Slice 1 of [MAR-237](https://linear.app/marciobarrios/issue/MAR-237). The
-database replays each group's full match history into stored Elo rating events
-and quarterly standings. The rules are in
+Slices 1 and 2 of [MAR-237](https://linear.app/marciobarrios/issue/MAR-237).
+The database replays each group's full match history into stored Elo rating
+events and quarterly standings, and keeps them current on every match change. The rules are in
 [seasons-elo-awards.md](seasons-elo-awards.md), and the seasons in
 [season-lifecycle.md](season-lifecycle.md).
 
-- Migration: `supabase/migrations/20261130200000_group_competition_projections.sql`
+- Migrations: `supabase/migrations/20261130200000_group_competition_projections.sql`
+  (tables, replay, refresh, reconcile) and
+  `supabase/migrations/20261201120000_replay_projections_on_match_mutation.sql`
+  (triggers).
 - Tests: `supabase/tests/group_competition_projections_test.sql` (rules, RLS,
-  retries, reconcile) and
+  retries, reconcile), `supabase/tests/group_projection_replay_test.sql`
+  (every kind of match mutation, timezone, rollback, self-healing) and
   `apps/app/src/lib/competition-projections.integration.test.ts`. The
   integration test checks parity with `computeGroupElo` and `computeSeasons` on
   1,100 matches across six quarters.
@@ -21,9 +25,11 @@ and quarterly standings. The rules are in
 | `group_season_standings` | player per quarter with an eligible match | Rank (shared on exact ties), points by the quarter's `rule_version`, W/D/L, games. |
 | `group_projections` | group | `projection_version`, timezone, the row counts and `refreshed_at` of the last replay. |
 
-Members of the group can read all three tables. Only
-`refresh_group_projections` writes to them. `player_id` has no foreign key, so
-results never depend on a player row (see "Player deletion" below).
+Members of the group can read all three tables. Only the replay functions
+write to them. `player_id` has no foreign key, so results never depend on a
+player row (see "Player deletion" below). `match_id` has none either since
+MAR-254: its check locked the match against a concurrent delete (a deadlock),
+and the replay removes a deleted match's rows.
 
 ## Replay
 
@@ -35,6 +41,40 @@ standings both come from that one read.
 
 `private.competition_projection_version()` returns 1. When a replay's rules or
 output change, bump it in a new migration, then refresh every group.
+
+## Keeping it current (MAR-254)
+
+Every client (web, native, Watch, MCP) writes to `public.matches`, so three
+statement triggers there cover them all. Per statement they compare the
+eligible rows before and after on group, date, `created_at`, teams and sets.
+Rows that did not change cancel out, so live scoring, court numbers and a
+second `finished_at` write nothing. For each touched group,
+`private.replay_group_projections`:
+
+1. takes the group's lock (the same one as `refresh_group_projections`), so
+   concurrent mutations wait and then build on each other;
+2. replays Elo from the earliest affected match (the earlier of each changed
+   match's old and new position), seeded by the stored rows before it, which
+   it keeps;
+3. recomputes only the quarters the changed matches left or entered.
+
+It replays the whole group instead when there is no stored projection, it is
+from another projection version or timezone, or the kept rows do not line up
+with the matches. A group timezone change replays the whole group too. The
+replay runs in the writing transaction, so a rollback undoes it. It does not
+sync seasons: they still roll over on read, and a quarter without a season row
+uses the latest rules, as its season will.
+
+Lock order: a transaction that writes several matches of one group in
+separate statements holds the group lock from its first write. Another
+transaction holding a row lock on a later match can then deadlock with it, and
+Postgres aborts one of them (`40P01`). Every current writer changes one match
+per statement and transaction, or the same match again. A future writer that
+edits several matches should do it in one statement, or take the group lock
+first (`pg_advisory_xact_lock(hashtextextended('group_projections:' || group_id, 0))`).
+
+Cost on a 1,100-match group (local): about 60 ms to edit the latest match,
+110 ms the earliest, under 1 ms for an edit that changes nothing replayed.
 
 ## Operations (SQL editor or the service role)
 
@@ -52,12 +92,17 @@ where not (r ->> 'inSync')::boolean;
 select public.refresh_group_projections('<group id>');
 ```
 
-The migration's backfill refreshes every group. Nothing reads these tables
-yet, and until [MAR-254](https://linear.app/marciobarrios/issue/MAR-254) lands
-they are not refreshed when a match changes. Treat them as a snapshot until
-then. The clients keep calculating Elo on read.
+Each migration's backfill refreshes every group. Nothing reads these tables
+yet ([MAR-256](https://linear.app/marciobarrios/issue/MAR-256)); the clients
+keep calculating Elo on read.
 
 ## Deploy
+
+MAR-254: apply `20261201120000`, then run the "out of sync" check. Its
+backfill refreshes every group to catch up on matches changed since slice 1.
+Clients do not depend on it, so the apply and merge order does not matter.
+
+MAR-253:
 
 1. Apply the migration. It only adds objects and fills the new tables. It never
    writes to `matches`, `players` or `groups`. It runs `sync_group_seasons` for
@@ -72,6 +117,28 @@ The migration is idempotent. Running it again rebuilds the same rows.
 The projections are derived data: dropping them loses nothing that a refresh
 cannot rebuild.
 
+MAR-254 only (keeps slice 1; projections stop following match changes):
+
+```sql
+begin;
+drop trigger if exists matches_replay_projections_insert on public.matches;
+drop trigger if exists matches_replay_projections_update on public.matches;
+drop trigger if exists matches_replay_projections_delete on public.matches;
+drop trigger if exists groups_replay_projections_timezone on public.groups;
+drop function if exists private.replay_projections_after_match_change();
+drop function if exists private.replay_projections_after_timezone_change();
+delete from supabase_migrations.schema_migrations where version = '20261201120000';
+commit;
+```
+
+`private.replay_group_projections` stays: `refresh_group_projections` now
+calls it. So do the resumable `compute_group_rating_events`, the `created_at`
+field of `private.replay_match` and the dropped `match_id` foreign key.
+
+Everything (MAR-253 and MAR-254), after the MAR-254 rollback above (add
+`drop function if exists private.replay_group_projections(uuid, timestamptz, timestamptz, uuid, timestamptz[]);`
+after dropping `refresh_group_projections`):
+
 ```sql
 begin;
 drop function if exists public.reconcile_group_projections(uuid);
@@ -81,7 +148,7 @@ drop table if exists public.group_season_standings;
 drop table if exists public.group_rating_events;
 drop function if exists private.competition_projection_version();
 drop function if exists private.compute_group_season_standings(uuid, private.replay_match[]);
-drop function if exists private.compute_group_rating_events(private.replay_match[]);
+drop function if exists private.compute_group_rating_events(private.replay_match[], integer, uuid[], double precision[], integer[]);
 drop function if exists private.group_replay_matches(uuid);
 drop type if exists private.replay_match;
 delete from supabase_migrations.schema_migrations where version = '20261130200000';
