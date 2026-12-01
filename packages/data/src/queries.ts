@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
-import { standingsTable, type SeasonStandingsTable } from '@padelaso/domain/seasons';
+import { standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { mapMatch } from './mappers';
 import { groupSeasonsSchema, scoreSchema } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
@@ -206,11 +206,11 @@ export async function getGroupSeasonStandings(client: SupabaseClient,
     .order('year').order('quarter').order('rank').order('player_id').range(from, to)
     .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => seasonStandingRow.parse(row));
 
-  const seasons = new Map<string, Parameters<typeof standingsTable>[1][number][]>();
+  const seasons = new Map<string, { tally: SeasonTally; rank: number }[]>();
   for (const row of rows) {
     const season = `${row.year}-Q${row.quarter}`;
-    const ranked = seasons.get(season) ?? [];
-    if (!ranked.length) seasons.set(season, ranked);
+    let ranked = seasons.get(season);
+    if (!ranked) seasons.set(season, (ranked = []));
     ranked.push({ rank: row.rank, tally: {
       playerId: row.player_id, matches: row.matches, wins: row.wins, draws: row.draws,
       losses: row.losses, points: row.points, gamesFor: row.games_for, gamesAgainst: row.games_against,
