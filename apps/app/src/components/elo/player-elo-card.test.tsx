@@ -22,11 +22,11 @@ describe("PlayerEloCard", () => {
     expect(screen.getByText(/en los últimos 20 partidos$/)).toBeTruthy();
     expect(screen.queryByText(/Nivel en calibración/)).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Temporada T4 2026" }));
+    await userEvent.click(screen.getByRole("tab", { name: "T4 2026" }));
     expect(screen.getByText(/en la temporada T4 2026$/)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Todo" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Todo" }));
     expect(screen.getByText(/en 24 partidos$/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Todo" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Todo" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("marks a calibrating player and explains it", () => {
@@ -34,7 +34,7 @@ describe("PlayerEloCard", () => {
     render(<PlayerEloCard playerId="ana" name="Ana" elo={elo} timeZone="Europe/Madrid" seasonsEnabled={false} />);
     expect(screen.getByText("Nivel en calibración · 3/10")).toBeTruthy();
     expect(screen.getByText(/primeros diez partidos/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Temporada/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /T\d/ })).toBeNull();
   });
 
   it("has no trend for a player without rated matches", () => {

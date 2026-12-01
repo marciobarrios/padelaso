@@ -74,9 +74,13 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "matches", filter: `id=eq.${matchId}` },
-          () => {
+          (payload) => {
             invalidate(keys.match(matchId));
-            if (activeGroup?.id) invalidate(keys.groupElo(activeGroup.id));
+            // Live score updates leave ratings alone; only finished matches count.
+            const row = payload.new as { finished_at?: string | null };
+            if (activeGroup?.id && (payload.eventType === "DELETE" || row.finished_at)) {
+              invalidate(keys.groupElo(activeGroup.id));
+            }
           }
         )
         .on(
@@ -329,7 +333,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
           </CardContent>
         </Card>
 
-        {elo && elo.groupId === match.groupId && (
+        {elo && (
           <MatchRatingChanges
             match={match}
             events={elo.events}

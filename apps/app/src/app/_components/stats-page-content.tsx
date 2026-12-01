@@ -190,7 +190,7 @@ export function StatsPageContent() {
               selectedPlayer={selectedPlayer}
               selectedPlayerStats={selectedPlayerStats}
               playerMatches={playerMatches}
-              elo={elo?.groupId === activeGroup?.id ? elo : undefined}
+              elo={elo}
               seasonsEnabled={activeGroup?.seasonsEnabled !== false}
             />
           </TabsContent>

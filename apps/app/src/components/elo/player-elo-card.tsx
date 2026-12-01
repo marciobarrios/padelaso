@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { GroupElo } from "@padelaso/domain/elo";
 import {
   ELO_COPY,
@@ -13,7 +13,7 @@ import { getSeasonKey } from "@padelaso/domain/seasons";
 import { playerRatingHistory } from "@padelaso/domain/elo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EloHelp } from "./elo-help";
 import { EloTrendLine } from "./elo-trend";
 
@@ -35,15 +35,15 @@ export function PlayerEloCard({
 }) {
   const [period, setPeriod] = useState<Period>("recent");
   const rating = elo.ratings.find((r) => r.playerId === playerId);
-  const history = playerRatingHistory(elo.events, playerId);
+  const history = useMemo(() => playerRatingHistory(elo.events, playerId), [elo.events, playerId]);
   const season = getSeasonKey(new Date(), timeZone);
-  const trend = getEloTrend(
-    history,
-    period === "recent" ? { last: 20 } : period === "season" ? { season, timeZone } : {},
+  const trend = useMemo(
+    () => getEloTrend(history, period === "recent" ? { last: 20 } : period === "season" ? { season, timeZone } : {}),
+    [history, period, season, timeZone],
   );
   const periods: { value: Period; label: string }[] = [
     { value: "recent", label: "Últimos 20" },
-    ...(seasonsEnabled ? [{ value: "season" as const, label: `Temporada ${seasonLabel(season)}` }] : []),
+    ...(seasonsEnabled ? [{ value: "season" as const, label: seasonLabel(season) }] : []),
     { value: "all", label: "Todo" },
   ];
 
@@ -75,39 +75,29 @@ export function PlayerEloCard({
               <p className="text-xs leading-relaxed text-muted-foreground">{ELO_COPY.calibration}</p>
             )}
 
-            <div role="group" aria-label="Periodo de la tendencia" className="flex flex-wrap gap-1.5">
-              {periods.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={period === value}
-                  onClick={() => setPeriod(value)}
-                  className={cn(
-                    "min-h-9 rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    period === value
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Tabs value={period} onValueChange={(next) => setPeriod(next as Period)}>
+              <TabsList className="w-full" aria-label="Periodo de la tendencia">
+                {periods.map(({ value, label }) => (
+                  <TabsTrigger key={value} value={value}>
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
 
             {trend ? (
-              <figure className="space-y-2">
-                <EloTrendLine points={trend.points} height={64} />
-                <figcaption className="text-xs text-muted-foreground">{trend.summary(name)}</figcaption>
-              </figure>
+              <>
+                <figure className="space-y-2">
+                  <EloTrendLine points={trend.points} height={64} />
+                  <figcaption className="text-xs text-muted-foreground">{trend.summary(name)}</figcaption>
+                </figure>
+                <p className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Máximo alcanzado</span>
+                  <span className="font-medium tabular-nums">{shownElo(trend.highest)}</span>
+                </p>
+              </>
             ) : (
               <p className="text-xs text-muted-foreground">Sin partidos esta temporada.</p>
-            )}
-
-            {trend && (
-              <p className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Máximo alcanzado</span>
-                <span className="font-medium tabular-nums">{shownElo(trend.highest)}</span>
-              </p>
             )}
           </>
         )}

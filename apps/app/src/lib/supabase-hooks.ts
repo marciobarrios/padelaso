@@ -189,18 +189,16 @@ export function useMatches(
 
 /**
  * The group's Elo ratings and rating history (stored projection). Refetched
- * on mount and whenever the group's matches are invalidated.
+ * on mount (deduped) and whenever the group's matches are invalidated.
  */
-export function useGroupElo(groupId?: GroupId): {
-  elo: GroupElo | undefined;
-  loaded: boolean;
-} {
-  const { data, isLoading } = useSWR(
+export function useGroupElo(groupId?: GroupId): { elo: GroupElo | undefined } {
+  const { data } = useSWR(
     groupId ? keys.groupElo(groupId) : null,
     () => getGroupElo(getSupabase(), groupId!),
-    { dedupingInterval: 0, revalidateOnMount: true, keepPreviousData: false },
+    { revalidateOnMount: true },
   );
-  return { elo: data, loaded: !isLoading };
+  // Never show another group's ratings while a switch is loading.
+  return { elo: data?.groupId === groupId ? data : undefined };
 }
 
 /**

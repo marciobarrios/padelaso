@@ -3,7 +3,8 @@
 // (getGroupElo). Copy follows plans/seasons-elo-ux.md §2; no K values or
 // formulas reach the normal UI.
 
-import { roundRating, type EloResult, type RatingEvent } from "./elo";
+import { ELO_CALIBRATION_MATCHES, roundRating, type EloResult, type RatingEvent } from "./elo";
+import { DEFAULT_GROUP_TIMEZONE } from "./season-lifecycle";
 import { SEASON_POINTS, getSeasonKey } from "./seasons";
 import type { MatchId, PlayerId } from "./types";
 
@@ -39,9 +40,10 @@ export const ELO_COPY = {
   noForecast:
     "Hay jugadores en calibración: todavía no hay datos suficientes para un pronóstico fiable.",
   notCounted: "Este partido no cuenta para la temporada ni para el nivel Elo.",
+  noRatedMatches: "Aún no hay partidos terminados que cuenten para el nivel Elo.",
 } as const;
 
-export const calibrationBadge = (matches: number) => `Nivel en calibración · ${matches}/10`;
+export const calibrationBadge = (matches: number) => `Nivel en calibración · ${matches}/${ELO_CALIBRATION_MATCHES}`;
 export const provisionalChangeNote = (name: string) => `Variación mayor: ${name} está en calibración.`;
 
 /** Why a team's rating moved as it did, from what was expected before the match. */
@@ -141,9 +143,9 @@ export interface EloTrend {
  */
 export function getEloTrend(
   history: readonly RatingEvent[],
-  { last, season, timeZone = "Europe/Madrid" }: { last?: number; season?: string; timeZone?: string },
+  { last, season, timeZone = DEFAULT_GROUP_TIMEZONE }: { last?: number; season?: string; timeZone?: string },
 ): EloTrend | null {
-  let window = season ? history.filter((event) => getSeasonKey(event.playedAt, timeZone) === season) : [...history];
+  let window = season ? history.filter((event) => getSeasonKey(event.playedAt, timeZone) === season) : history;
   if (last !== undefined) window = window.slice(-last);
   if (window.length === 0) return null;
   const points = [window[0].ratingBefore, ...window.map((event) => event.ratingAfter)];

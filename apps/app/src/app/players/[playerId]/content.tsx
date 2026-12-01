@@ -30,6 +30,7 @@ import { MatchEventType } from "@padelaso/domain/types";
 import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
 import { buildPlayerMap } from "@/lib/utils";
 import { PlayerEloCard } from "@/components/elo/player-elo-card";
+import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 
 const EditPlayerDialog = dynamic(() =>
   import("@/components/players/edit-player-dialog").then((m) => ({ default: m.EditPlayerDialog }))
@@ -260,12 +261,12 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
           </Card>
         </div>
 
-        {elo && activeGroup && elo.groupId === activeGroup.id && player.groupId === activeGroup.id && (
+        {elo && activeGroup && player.groupId === activeGroup.id && (
           <PlayerEloCard
             playerId={player.id}
             name={player.name}
             elo={elo}
-            timeZone={activeGroup.timezone ?? "Europe/Madrid"}
+            timeZone={activeGroup.timezone ?? DEFAULT_GROUP_TIMEZONE}
             seasonsEnabled={activeGroup.seasonsEnabled !== false}
           />
         )}

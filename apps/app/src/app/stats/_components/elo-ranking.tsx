@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import type { GroupElo, PlayerRating, RatingEvent } from "@padelaso/domain/elo";
-import { calibrationBadge, getEloTrend, shownElo } from "@padelaso/domain/elo-display";
+import { ratingHistoriesByPlayer, type GroupElo, type PlayerRating } from "@padelaso/domain/elo";
+import { ELO_COPY, calibrationBadge, getEloTrend, shownElo } from "@padelaso/domain/elo-display";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -28,12 +28,15 @@ export function EloRanking({
   selectedPlayer: PlayerId | null;
   seasonsEnabled: boolean;
 }) {
-  const histories = useMemo(() => {
-    const byPlayer = new Map<PlayerId, RatingEvent[]>();
-    for (const event of elo.events) {
-      const list = byPlayer.get(event.playerId);
-      if (list) list.push(event);
-      else byPlayer.set(event.playerId, [event]);
+  // Per player: the last-10 sparkline and the last match's change.
+  const recent = useMemo(() => {
+    const byPlayer = new Map<PlayerId, { points?: number[]; change?: number }>();
+    for (const [playerId, history] of ratingHistoriesByPlayer(elo.events)) {
+      const last = history.at(-1);
+      byPlayer.set(playerId, {
+        points: getEloTrend(history, { last: 10 })?.points,
+        change: last && shownElo(last.ratingAfter) - shownElo(last.ratingBefore),
+      });
     }
     return byPlayer;
   }, [elo.events]);
@@ -44,9 +47,7 @@ export function EloRanking({
 
   const row = (rating: PlayerRating, rank: number | null) => {
     const player = playerMap.get(rating.playerId)!;
-    const history = histories.get(rating.playerId) ?? [];
-    const trend = getEloTrend(history, { last: 10 });
-    const last = history.at(-1);
+    const { points, change } = recent.get(rating.playerId) ?? {};
     const selected = rating.playerId === selectedPlayer;
     return (
       <Card key={rating.playerId} className={cn(selected && "ring-2 ring-primary")}>
@@ -68,12 +69,12 @@ export function EloRanking({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {trend && <EloTrendLine points={trend.points} height={20} className="w-12" />}
+              {points && <EloTrendLine points={points} height={20} className="w-12" />}
               <div className="text-right">
                 <p className="text-base font-semibold tabular-nums">{shownElo(rating.rating)}</p>
-                {last && (
+                {change !== undefined && (
                   <p className="text-xs">
-                    <EloChange change={shownElo(last.ratingAfter) - shownElo(last.ratingBefore)} />
+                    <EloChange change={change} />
                   </p>
                 )}
               </div>
@@ -100,9 +101,7 @@ export function EloRanking({
         pequeña es la variación del último partido.
       </p>
       {rated.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Aún no hay partidos terminados que cuenten para el nivel Elo.
-        </p>
+        <p className="text-sm text-muted-foreground">{ELO_COPY.noRatedMatches}</p>
       ) : (
         <div className="space-y-2">
           {established.map((rating, i) => row(rating, i + 1))}

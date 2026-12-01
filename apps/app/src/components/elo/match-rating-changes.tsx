@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   ELO_COPY,
   describeEloChange,
@@ -13,6 +14,7 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { EloChange } from "./elo-change";
 import { EloHelp } from "./elo-help";
+import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
 
@@ -32,12 +34,12 @@ export function MatchRatingChanges({
   playerMap: Map<PlayerId, Player>;
   seasonsEnabled: boolean;
 }) {
-  const summary = getMatchRatingSummary(events, match.id);
+  const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
   const roster = [...match.team1, ...match.team2];
   const changes = summary
     ? [...summary.changes].sort((a, b) => roster.indexOf(a.playerId) - roster.indexOf(b.playerId))
     : [];
-  const name = (id: PlayerId) => playerMap.get(id)?.name ?? "Jugador eliminado";
+  const name = (id: PlayerId) => playerMap.get(id)?.name ?? DELETED_PLAYER_LABEL;
   const teamName = (team: 1 | 2) => (team === 1 ? match.team1 : match.team2).map(name).join(" y ");
 
   return (
@@ -131,9 +133,8 @@ export function MatchRatingChanges({
             )}
 
             <p className="border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">
-              {seasonsEnabled
-                ? "Los puntos de temporada premian jugar: siempre suman. El nivel Elo estima cómo juegas: sube o baja según el resultado."
-                : "El nivel Elo estima cómo juegas: sube o baja según el resultado."}
+              {seasonsEnabled && "Los puntos de temporada premian jugar: siempre suman. "}
+              El nivel Elo estima cómo juegas: sube o baja según el resultado.
             </p>
           </>
         )}
