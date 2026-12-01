@@ -71,6 +71,18 @@ create policy "Season corrections viewable by group members"
   to authenticated
   using (group_id in (select private.user_group_ids((select auth.uid()))));
 
+-- First local day of a quarter, as group_seasons.starts_on.
+create or replace function private.quarter_first_day(p_year smallint, p_quarter smallint)
+returns date
+language sql
+immutable
+set search_path = ''
+as $$
+  select pg_catalog.make_date(p_year, (p_quarter - 1) * 3 + 1, 1);
+$$;
+
+revoke all on function private.quarter_first_day(smallint, smallint) from public, anon, authenticated;
+
 -- ------------------------------------------------------------
 -- Standings of the ended quarters, to compare before and after a replay
 -- ------------------------------------------------------------
@@ -99,8 +111,8 @@ as $$
     )
   from public.group_season_standings as s
   where s.group_id = p_group_id
-    and (p_quarters is null or pg_catalog.make_date(s.year, (s.quarter - 1) * 3 + 1, 1) = any (p_quarters))
-    and ((pg_catalog.make_date(s.year, (s.quarter - 1) * 3 + 1, 1) + interval '3 months')::timestamp
+    and (p_quarters is null or private.quarter_first_day(s.year, s.quarter) = any (p_quarters))
+    and ((private.quarter_first_day(s.year, s.quarter) + interval '3 months')::timestamp
       at time zone p_timezone) <= p_now
   group by s.year, s.quarter;
 $$;
@@ -181,6 +193,8 @@ declare
   v_events integer;
   v_standings integer;
   v_ended_before jsonb;
+  -- A group's first replay has nothing to correct: nobody has seen its standings.
+  v_audit boolean;
 begin
   -- The same lock as refresh_group_projections: one replay per group at a time.
   perform pg_catalog.pg_advisory_xact_lock(
@@ -197,6 +211,7 @@ begin
     or v_stored.group_id is null
     or v_stored.projection_version <> v_version
     or v_stored.timezone <> v_timezone;
+  v_audit := v_stored.group_id is not null;
 
   -- One read, one snapshot. Under the lock, no other replay-relevant change
   -- to this group can commit until this transaction ends.
@@ -263,16 +278,15 @@ begin
     );
   end if;
 
-  -- The ended quarters' standings before the replay. A group's first replay
-  -- has nothing to correct.
-  if v_stored.group_id is not null then
+  -- The ended quarters' standings before the replay.
+  if v_audit then
     select coalesce(pg_catalog.jsonb_agg(pg_catalog.to_jsonb(b)), '[]'::jsonb) into v_ended_before
     from private.ended_season_standings(p_group_id, v_timezone, v_now, v_quarters) as b;
   end if;
 
   delete from public.group_season_standings as s
   where s.group_id = p_group_id
-    and (v_full or pg_catalog.make_date(s.year, (s.quarter - 1) * 3 + 1, 1) = any (v_quarters));
+    and (v_full or private.quarter_first_day(s.year, s.quarter) = any (v_quarters));
   insert into public.group_season_standings (
     group_id, year, quarter, player_id, rank, matches, wins, draws, losses,
     points, games_for, games_against, rule_version, projection_version
@@ -287,7 +301,7 @@ begin
   ) as s;
 
   -- Audit every ended quarter whose standings the replay changed.
-  if v_stored.group_id is not null then
+  if v_audit then
     insert into public.group_season_corrections (
       group_id, year, quarter, version, season_status, cause, match_ids, changed_by, corrected_at,
       old_champions, new_champions, old_podium, new_podium, rule_version, projection_version
@@ -297,10 +311,12 @@ begin
         select max(x.version) from public.group_season_corrections as x
         where x.group_id = p_group_id and x.year = c.year and x.quarter = c.quarter
       ), 0) + 1,
+      -- Seasons sync on read, so the row may lag: without it, the quarter's
+      -- rules give the grace days, as in sync_group_seasons.
       case when v_now >= coalesce(
         gs.closes_at,
-        ((pg_catalog.make_date(c.year, (c.quarter - 1) * 3 + 1, 1) + interval '3 months' + interval '7 days')::timestamp
-          at time zone v_timezone)
+        ((private.quarter_first_day(c.year, c.quarter) + interval '3 months'
+          + pg_catalog.make_interval(days => r.grace_days))::timestamp at time zone v_timezone)
       ) then 'closed' else 'closing' end,
       p_cause, coalesce(p_match_ids, '{}'), v_actor, v_now,
       private.season_champions(c.old_standings), private.season_champions(c.new_standings),
@@ -318,6 +334,7 @@ begin
     ) as c
     left join public.group_seasons as gs
       on gs.group_id = p_group_id and gs.year = c.year and gs.quarter = c.quarter
+    left join public.season_rule_versions as r on r.version = c.rule_version
     order by c.year, c.quarter;
   end if;
 

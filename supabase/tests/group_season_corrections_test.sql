@@ -41,13 +41,13 @@ CREATE FUNCTION pg_temp.corrections(p_group uuid) RETURNS integer LANGUAGE sql A
 $function$;
 
 -- Group 1 (Madrid), Q1 2026, long closed:
---   m1 p1/p2 beat p3/p4 6-3, m2 p1/p3 beat p2/p4 6-2.
+--   m1 p1/p2 beat p3/p4 6-3 3-6 6-3, m2 p1/p3 beat p2/p4 6-2.
 --   Points (3/2/1): p1 6, p3 4 (+1 games), p2 4 (-1), p4 2. Champion p1.
 -- Group 2: one Q1 2026 match between other players.
 INSERT INTO public.matches (id, group_id, created_by, date, created_at, team1, team2, sets, finished_at)
 VALUES
   (pg_temp.m(1), pg_temp.g(1), '10000000-0000-0000-0000-000000002551', '2026-01-10 18:00Z', '2026-01-10 19:00Z',
-   ARRAY[pg_temp.p(1), pg_temp.p(2)], ARRAY[pg_temp.p(3), pg_temp.p(4)], '[{"team1Score":6,"team2Score":3}]', '2026-01-10 19:00Z'),
+   ARRAY[pg_temp.p(1), pg_temp.p(2)], ARRAY[pg_temp.p(3), pg_temp.p(4)], '[{"team1Score":6,"team2Score":3},{"team1Score":3,"team2Score":6},{"team1Score":6,"team2Score":3}]', '2026-01-10 19:00Z'),
   (pg_temp.m(2), pg_temp.g(1), '10000000-0000-0000-0000-000000002551', '2026-01-17 18:00Z', '2026-01-17 19:00Z',
    ARRAY[pg_temp.p(1), pg_temp.p(3)], ARRAY[pg_temp.p(2), pg_temp.p(4)], '[{"team1Score":6,"team2Score":2}]', '2026-01-17 19:00Z'),
   (pg_temp.m(20), pg_temp.g(2), '10000000-0000-0000-0000-000000002553', '2026-02-01 18:00Z', '2026-02-01 19:00Z',
@@ -69,17 +69,7 @@ SELECT is(pg_temp.corrections(pg_temp.g(1)), 0, 'a correction that leaves a clos
 
 -- The same set scores in another order: the same tallies.
 UPDATE public.matches SET sets = '[{"team1Score":3,"team2Score":6},{"team1Score":6,"team2Score":3},{"team1Score":6,"team2Score":3}]' WHERE id = pg_temp.m(1);
-CREATE TEMP TABLE before_reorder AS SELECT count(*)::int AS n FROM public.group_season_corrections WHERE group_id = pg_temp.g(1);
-UPDATE public.matches SET sets = '[{"team1Score":6,"team2Score":3},{"team1Score":3,"team2Score":6},{"team1Score":6,"team2Score":3}]' WHERE id = pg_temp.m(1);
-SELECT is(
-  pg_temp.corrections(pg_temp.g(1)),
-  (SELECT n FROM before_reorder),
-  'reordering sets with the same totals writes no record'
-);
--- Back to the original score (this one did change the games, so it is audited).
-DELETE FROM public.group_season_corrections WHERE group_id = pg_temp.g(1);
-UPDATE public.matches SET sets = '[{"team1Score":6,"team2Score":3}]' WHERE id = pg_temp.m(1);
-DELETE FROM public.group_season_corrections WHERE group_id = pg_temp.g(1);
+SELECT is(pg_temp.corrections(pg_temp.g(1)), 0, 'reordering sets with the same totals writes no record');
 
 -- ------------------------------------------------------------
 -- A correction that changes the champion
@@ -177,19 +167,14 @@ SELECT is(
   'match_insert',
   'the late match corrects Madrid''s Q2'
 );
-CREATE TEMP TABLE before_tz AS SELECT count(*)::int AS n FROM public.group_season_corrections WHERE group_id = pg_temp.g(1);
 UPDATE public.groups SET timezone = 'UTC' WHERE id = pg_temp.g(1);
 SELECT results_eq(
   $$SELECT quarter::int, cause FROM public.group_season_corrections
-    WHERE group_id = pg_temp.g(1) AND version > 1 AND cause = 'group_timezone' ORDER BY quarter$$,
+    WHERE group_id = pg_temp.g(1) AND cause = 'group_timezone' ORDER BY quarter$$,
   $$VALUES (1, 'group_timezone'), (2, 'group_timezone')$$,
   'a timezone change that moves a match corrects the quarter it left and the one it entered'
 );
-SELECT is(
-  pg_temp.corrections(pg_temp.g(1)) - (SELECT n FROM before_tz),
-  2,
-  'and only those two'
-);
+SELECT is(pg_temp.corrections(pg_temp.g(1)), 6, 'and only those two (four records for Q1, two for Q2)');
 
 SELECT is(pg_temp.corrections(pg_temp.g(2)), 0, 'other groups get no records');
 
