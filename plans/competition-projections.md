@@ -152,8 +152,9 @@ from the stored standings and rating events and the replayed matches.
 
 A quarter closes 7 local days after it ends (`group_seasons.closes_at`). At
 closure, `group_season_snapshots` keeps its final result: the full table,
-the champion and podium award holders, every award with its evidence and
-`granted_at`, and the rule and projection versions.
+every award with its evidence and `granted_at` (the champion and podium are
+their award holders, so a place below the match minimum stays vacant), and
+the rule and projection versions.
 
 | Version | Kind | When |
 | --- | --- | --- |
@@ -165,7 +166,10 @@ the champion and podium award holders, every award with its evidence and
   `get_group_seasons` read (instead of the bare season sync) and
   `refresh_group_projections` runs the same step after its replay. It takes
   the group's projection lock, syncs the seasons, then snapshots every
-  `closed` season without one. A closure computed weeks late takes the
+  `closed` season without one. A read with nothing due (no season past its
+  `closes_at` without a snapshot, and a season covering now) only syncs, as
+  before, without the lock. Quarters a sync adds further back (an old match
+  recorded) close on the next read. A closure computed weeks late takes the
   result as it stands then, still as a `closure`.
 - **Once.** The primary key (group, year, quarter, version) and the lock make
   a second version 1 impossible: retries, concurrent reads and rebuilds
@@ -189,7 +193,7 @@ the champion and podium award holders, every award with its evidence and
 - **Lock order** is the projection lock, then the season lock, everywhere
   (`refresh_group_projections` already did it). Match triggers take only the
   projection lock. A read that closes a quarter waits for a concurrent match
-  write in the group to commit, and the other way round.
+  write in the group to commit, and the other way round; other reads don't.
 - **Audit surface.** Members can read the snapshots and the correction
   records, including `changed_by` (a user id, as `matches.created_by`).
   Clients show who made a correction to group admins only (seasons UX spec
@@ -198,7 +202,9 @@ the champion and podium award holders, every award with its evidence and
 
 Clients read them with `getGroupSeasonSnapshots` (`@padelaso/data`): every
 version, oldest season first, with the same standings shape as
-`getGroupSeasonStandings`.
+`getGroupSeasonStandings`, and the champions and podium taken from the
+awards. A snapshot's champions are the champion award holders (6 matches);
+a correction record's `new_champions` is rank 1 whatever the matches.
 
 ## Operations (SQL editor or the service role)
 

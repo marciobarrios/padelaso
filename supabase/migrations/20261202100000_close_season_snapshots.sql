@@ -7,7 +7,8 @@
 -- kept as they stand, and later corrections add versions instead of
 -- rewriting them.
 --
---   * public.group_season_snapshots: one row per version per closed quarter.
+--   * public.group_season_snapshots: one row per version per closed quarter:
+--     its final table and every award (champion and podium included).
 --     Version 1 is the closure: 'closure' when the season closed on time,
 --     'retroactive' when it was backfilled or closed while seasons were
 --     disabled (or before this migration). Each correction record of the
@@ -33,7 +34,6 @@
 
 create table if not exists public.group_season_snapshots (
   group_id uuid not null references public.groups (id) on delete cascade,
-  season_id uuid not null references public.group_seasons (id) on delete cascade,
   year smallint not null check (year between 2000 and 9999),
   quarter smallint not null check (quarter between 1 and 4),
   -- 1 at closure, then 2, 3… one per correction of the closed quarter.
@@ -47,12 +47,9 @@ create table if not exists public.group_season_snapshots (
   -- gamesFor, gamesAgainst}], by rank then player. Empty for a quarter
   -- without eligible matches.
   standings jsonb not null check (pg_catalog.jsonb_typeof(standings) = 'array'),
-  -- Champion award holders (rank 1 with the minimum matches; several on an
-  -- exact tie). Empty when nobody met the minimum.
-  champions uuid[] not null,
-  -- Podium award holders: [{playerId, rank, points}], by rank then player.
-  podium jsonb not null check (pg_catalog.jsonb_typeof(podium) = 'array'),
   -- Every award of the quarter: [{award, playerId, weekStart, evidence, grantedAt}].
+  -- The champion and podium are its champion and podium holders (rank and
+  -- points in the evidence); nobody meeting the minimum leaves them vacant.
   awards jsonb not null check (pg_catalog.jsonb_typeof(awards) = 'array'),
   taken_at timestamptz not null default pg_catalog.now(),
   constraint group_season_snapshots_pkey primary key (group_id, year, quarter, version),
@@ -100,7 +97,7 @@ create trigger group_season_snapshots_immutable
 -- A quarter's stored standings and awards, as kept in a snapshot. They must
 -- be current: callers hold the group's projection lock.
 create or replace function private.season_snapshot_content(p_group_id uuid, p_year smallint, p_quarter smallint)
-returns table (standings jsonb, champions uuid[], podium jsonb, awards jsonb)
+returns table (standings jsonb, awards jsonb)
 language sql
 stable
 set search_path = ''
@@ -116,20 +113,6 @@ as $$
       )
       from public.group_season_standings as s
       where s.group_id = p_group_id and s.year = p_year and s.quarter = p_quarter
-    ), '[]'::jsonb),
-    coalesce((
-      select pg_catalog.array_agg(a.player_id order by a.player_id)
-      from public.group_season_awards as a
-      where a.group_id = p_group_id and a.year = p_year and a.quarter = p_quarter and a.award = 'champion'
-    ), '{}'),
-    coalesce((
-      select pg_catalog.jsonb_agg(
-        pg_catalog.jsonb_build_object(
-          'playerId', a.player_id, 'rank', a.evidence -> 'rank', 'points', a.evidence -> 'points'
-        ) order by (a.evidence ->> 'rank')::integer, a.player_id
-      )
-      from public.group_season_awards as a
-      where a.group_id = p_group_id and a.year = p_year and a.quarter = p_quarter and a.award = 'podium'
     ), '[]'::jsonb),
     coalesce((
       select pg_catalog.jsonb_agg(
@@ -162,16 +145,15 @@ declare
   v_taken integer;
 begin
   insert into public.group_season_snapshots (
-    group_id, season_id, year, quarter, version, kind, rule_version, projection_version,
-    standings, champions, podium, awards, taken_at
+    group_id, year, quarter, version, kind, rule_version, projection_version, standings, awards, taken_at
   )
-  select s.group_id, s.id, s.year, s.quarter, 1,
+  select s.group_id, s.year, s.quarter, 1,
     -- On time: the season existed before it ended and closes in this call.
     -- A backfilled season, or one closed by an earlier sync (seasons were
     -- disabled, or it predates closures), is retroactive.
     case when s.backfilled_at is not null or s.closed_at < p_now then 'retroactive' else 'closure' end,
     s.rule_version, private.competition_projection_version(),
-    c.standings, c.champions, c.podium, c.awards, p_now
+    c.standings, c.awards, p_now
   from public.group_seasons as s
   join public.groups as g on g.id = s.group_id
   cross join lateral private.season_snapshot_content(s.group_id, s.year, s.quarter) as c
@@ -182,7 +164,6 @@ begin
       select 1 from public.group_season_snapshots as x
       where x.group_id = s.group_id and x.year = s.year and x.quarter = s.quarter
     )
-  order by s.starts_on
   on conflict (group_id, year, quarter, version) do nothing;
 
   get diagnostics v_taken = row_count;
@@ -193,6 +174,11 @@ $$;
 revoke all on function private.snapshot_closed_seasons(uuid, timestamptz) from public, anon, authenticated;
 
 -- Season rollover and closure for one group: sync, then snapshot what closed.
+-- Almost every read has nothing to close (quarters close four times a year):
+-- it only syncs, as before, without waiting for match writes. A closure is
+-- due when a season past its closes_at has no snapshot, or no season covers
+-- p_now yet (the sync is about to roll a quarter over). Quarters a sync adds
+-- further back (an old match recorded) are closed by the next read.
 create or replace function private.close_group_seasons(p_group_id uuid, p_now timestamptz default pg_catalog.now())
 returns integer
 language plpgsql
@@ -200,7 +186,28 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- The replay's lock: no standings or awards change until this commits.
+  if not exists (
+    select 1 from public.groups as g
+    where g.id = p_group_id
+      and g.seasons_enabled
+      and (
+        exists (
+          select 1 from public.group_seasons as s
+          where s.group_id = g.id and s.closes_at <= p_now
+            and not exists (
+              select 1 from public.group_season_snapshots as x
+              where x.group_id = s.group_id and x.year = s.year and x.quarter = s.quarter
+            )
+        )
+        or not exists (select 1 from public.group_seasons as s where s.group_id = g.id and s.ends_at > p_now)
+      )
+  ) then
+    perform private.sync_group_seasons(p_group_id, p_now);
+    return 0;
+  end if;
+
+  -- The replay's lock, before the season lock (the order refresh uses): no
+  -- standings or awards change until this commits.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('group_projections:' || p_group_id::text, 0)
   );
@@ -227,14 +234,14 @@ set search_path = ''
 as $$
 begin
   insert into public.group_season_snapshots (
-    group_id, season_id, year, quarter, version, kind, correction_id, rule_version, projection_version,
-    standings, champions, podium, awards, taken_at
+    group_id, year, quarter, version, kind, correction_id, rule_version, projection_version,
+    standings, awards, taken_at
   )
-  select new.group_id, x.season_id, new.year, new.quarter, x.version + 1, 'correction', new.id,
+  select new.group_id, new.year, new.quarter, x.version + 1, 'correction', new.id,
     coalesce(new.rule_version, x.rule_version), new.projection_version,
-    c.standings, c.champions, c.podium, c.awards, new.corrected_at
+    c.standings, c.awards, new.corrected_at
   from (
-    select s.season_id, s.version, s.rule_version
+    select s.version, s.rule_version
     from public.group_season_snapshots as s
     where s.group_id = new.group_id and s.year = new.year and s.quarter = new.quarter
     order by s.version desc

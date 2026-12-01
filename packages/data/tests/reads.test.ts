@@ -208,12 +208,12 @@ describe('getGroupSeasonSnapshots', () => {
     standings: champions[0] === 'a'
       ? [standing('a', 1, 15), standing('b', 1, 15), standing('c', 3, 13)]
       : [standing('c', 1, 15), standing('a', 2, 13), standing('b', 2, 13)],
-    champions,
-    podium: [{ playerId: champions[0], rank: 1, points: 15 }],
     awards: [
+      ...champions.map((player) => ({ award: 'podium', playerId: player, weekStart: null,
+        evidence: { rank: 1, points: 15, matches: 7 }, grantedAt: '2026-07-20T10:00:00Z' })),
       { award: 'most_matches', playerId: 'a', weekStart: null, evidence: { matches: 7 }, grantedAt: '2026-10-07T22:00:00.5+00:00' },
-      { award: 'champion', playerId: champions[0], weekStart: null, evidence: { rank: 1, points: 15, matches: 7 },
-        grantedAt: '2026-07-20T10:00:00.123456+00:00' },
+      ...[...champions].reverse().map((player) => ({ award: 'champion', playerId: player, weekStart: null,
+        evidence: { rank: 1, points: 15, matches: 7 }, grantedAt: '2026-07-20T10:00:00.123456+00:00' })),
     ],
   });
   const rows = [snapshot(1, ['a', 'b']), snapshot(2, ['c'])];
@@ -236,9 +236,13 @@ describe('getGroupSeasonSnapshots', () => {
     expect(closure.standings.standings.map((s) => [s.playerId, s.rank])).toEqual([['a', 1], ['b', 1], ['c', 3]]);
     expect(closure.standings.leaders).toEqual(['a', 'b']);
     // Awards in display order, granted times in milliseconds.
-    expect(closure.awards.map((a) => [a.award, a.grantedAt])).toEqual([
-      ['champion', '2026-07-20T10:00:00.123Z'], ['most_matches', '2026-10-07T22:00:00.500Z'],
+    expect(closure.awards.map((a) => [a.award, a.playerId, a.grantedAt])).toEqual([
+      ['champion', 'a', '2026-07-20T10:00:00.123Z'], ['champion', 'b', '2026-07-20T10:00:00.123Z'],
+      ['podium', 'a', '2026-07-20T10:00:00.000Z'], ['podium', 'b', '2026-07-20T10:00:00.000Z'],
+      ['most_matches', 'a', '2026-10-07T22:00:00.500Z'],
     ]);
+    // Champions and podium come from the award holders, by player id within a rank.
+    expect(closure.podium).toEqual([{ playerId: 'a', rank: 1, points: 15 }, { playerId: 'b', rank: 1, points: 15 }]);
   });
 
   it('rejects an unknown kind or a malformed group id', async () => {

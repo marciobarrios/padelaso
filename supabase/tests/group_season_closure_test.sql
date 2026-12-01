@@ -32,6 +32,13 @@ CREATE FUNCTION pg_temp.snapshots(p_group uuid) RETURNS integer LANGUAGE sql AS 
   SELECT count(*)::int FROM public.group_season_snapshots WHERE group_id = p_group;
 $function$;
 
+-- A snapshot's award holders, by rank then player.
+CREATE FUNCTION pg_temp.holders(p_awards jsonb, p_award text) RETURNS jsonb LANGUAGE sql AS $function$
+  SELECT coalesce(jsonb_agg(jsonb_build_object('playerId', a -> 'playerId', 'rank', a #> '{evidence,rank}',
+    'points', a #> '{evidence,points}') ORDER BY (a #>> '{evidence,rank}')::int, a ->> 'playerId'), '[]')
+  FROM jsonb_array_elements(p_awards) AS a WHERE a ->> 'award' = p_award;
+$function$;
+
 CREATE FUNCTION pg_temp.snap(p_group uuid, p_year int, p_quarter int, p_version int)
 RETURNS public.group_season_snapshots LANGUAGE sql AS $function$
   SELECT * FROM public.group_season_snapshots
@@ -144,9 +151,16 @@ SELECT is(
   format('(1,%s)', private.competition_projection_version()),
   'the snapshot keeps the rule and projection versions'
 );
-SELECT is((SELECT champions FROM v1), ARRAY[pg_temp.p(1), pg_temp.p(2)], 'an exact tie at the top gives co-champions');
 SELECT is(
-  (SELECT podium FROM v1),
+  (SELECT pg_temp.holders(awards, 'champion') FROM v1),
+  jsonb_build_array(
+    jsonb_build_object('playerId', pg_temp.p(1), 'rank', 1, 'points', 15),
+    jsonb_build_object('playerId', pg_temp.p(2), 'rank', 1, 'points', 15)
+  ),
+  'an exact tie at the top gives co-champions'
+);
+SELECT is(
+  (SELECT pg_temp.holders(awards, 'podium') FROM v1),
   jsonb_build_array(
     jsonb_build_object('playerId', pg_temp.p(1), 'rank', 1, 'points', 15),
     jsonb_build_object('playerId', pg_temp.p(2), 'rank', 1, 'points', 15),
@@ -176,9 +190,9 @@ SELECT is(private.close_group_seasons(pg_temp.g(1), '2026-11-20 10:00Z'), 0, 'a 
 SELECT public.refresh_group_projections(pg_temp.g(1));
 SELECT is(pg_temp.snapshots(pg_temp.g(1)), 1, 'a rebuild with nothing changed adds no version');
 SELECT throws_ok(
-  $$INSERT INTO public.group_season_snapshots (group_id, season_id, year, quarter, version, kind, rule_version,
-      projection_version, standings, champions, podium, awards)
-    SELECT group_id, season_id, year, quarter, 1, 'closure', rule_version, projection_version, '[]', '{}', '[]', '[]'
+  $$INSERT INTO public.group_season_snapshots (group_id, year, quarter, version, kind, rule_version,
+      projection_version, standings, awards)
+    SELECT group_id, year, quarter, 1, 'closure', rule_version, projection_version, '[]', '[]'
     FROM v1$$,
   '23505',
   NULL,
@@ -224,7 +238,11 @@ SELECT is(
   '10000000-0000-0000-0000-000000002402'::uuid,
   'the linked record names who made the correction'
 );
-SELECT is((SELECT champions FROM v2), ARRAY[pg_temp.p(3), pg_temp.p(4)], 'version 2 holds the new champions');
+SELECT is(
+  (SELECT array_agg(h ->> 'playerId' ORDER BY h ->> 'playerId') FROM v2, jsonb_array_elements(pg_temp.holders(awards, 'champion')) AS h),
+  ARRAY[pg_temp.p(3)::text, pg_temp.p(4)::text],
+  'version 2 holds the new champions'
+);
 SELECT is((SELECT taken_at FROM v2), now(), 'version 2 is taken when the correction happens');
 SELECT is(
   (SELECT row(s.*)::text FROM pg_temp.snap(pg_temp.g(1), 2026, 3, 1) AS s),
@@ -232,7 +250,7 @@ SELECT is(
   'version 1 stays exactly as it was taken'
 );
 SELECT throws_ok(
-  $$UPDATE public.group_season_snapshots SET champions = '{}' WHERE group_id = pg_temp.g(1)$$,
+  $$UPDATE public.group_season_snapshots SET awards = '[]' WHERE group_id = pg_temp.g(1)$$,
   '55000',
   NULL,
   'snapshots cannot be rewritten, not even by the owner'
@@ -270,13 +288,13 @@ SELECT is(
   'backfilled seasons are retroactive'
 );
 SELECT is(
-  (SELECT (standings, champions, podium, awards)::text FROM pg_temp.snap(pg_temp.g(3), 2026, 2, 1)),
-  (SELECT ('[]'::jsonb, '{}'::uuid[], '[]'::jsonb, '[]'::jsonb)::text),
+  (SELECT (standings, awards)::text FROM pg_temp.snap(pg_temp.g(3), 2026, 2, 1)),
+  (SELECT ('[]'::jsonb, '[]'::jsonb)::text),
   'a quarter without matches closes empty, with no champion'
 );
 SELECT is(
-  (SELECT (jsonb_array_length(standings), champions)::text FROM pg_temp.snap(pg_temp.g(3), 2026, 1, 1)),
-  '(4,{})',
+  (SELECT (jsonb_array_length(standings), pg_temp.holders(awards, 'champion'))::text FROM pg_temp.snap(pg_temp.g(3), 2026, 1, 1)),
+  '(4,[])',
   'below the minimum matches there is a table but no champion'
 );
 
@@ -298,9 +316,9 @@ SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000002402';
 SELECT lives_ok($$SELECT public.get_group_seasons(pg_temp.g(1))$$, 'a member''s read runs the closure');
 SELECT is(pg_temp.snapshots(pg_temp.g(1)), 2, 'a member reads their group''s snapshots, and a read adds no duplicate');
 SELECT throws_ok(
-  $$INSERT INTO public.group_season_snapshots (group_id, season_id, year, quarter, version, kind, rule_version,
-      projection_version, standings, champions, podium, awards)
-    VALUES (pg_temp.g(1), gen_random_uuid(), 2026, 3, 1, 'closure', 1, 3, '[]', '{}', '[]', '[]')$$,
+  $$INSERT INTO public.group_season_snapshots (group_id, year, quarter, version, kind, rule_version,
+      projection_version, standings, awards)
+    VALUES (pg_temp.g(1), 2026, 3, 1, 'closure', 1, 3, '[]', '[]')$$,
   '42501',
   NULL,
   'members cannot write snapshots'

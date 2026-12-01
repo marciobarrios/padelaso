@@ -266,8 +266,6 @@ const seasonSnapshotRow = z.object({
     wins: z.number().int(), draws: z.number().int(), losses: z.number().int(), points: z.number().int(),
     gamesFor: z.number().int(), gamesAgainst: z.number().int(),
   })),
-  champions: z.array(z.string()),
-  podium: z.array(z.object({ playerId: z.string(), rank: z.number().int().min(1), points: z.number().int() })),
   awards: z.array(z.object({
     award: z.enum(SEASON_AWARD_TYPES), playerId: z.string(), weekStart: z.string().nullable(),
     evidence: z.record(z.string(), z.unknown()), grantedAt: z.string(),
@@ -290,9 +288,9 @@ export type SeasonSnapshot = {
   ruleVersion: number;
   takenAt: string;
   standings: SeasonStandingsTable;
-  /** Champion award holders; empty when nobody met the minimum. */
+  /** Champion award holders, by player id; empty when nobody met the minimum. */
   champions: string[];
-  /** Podium award holders by rank (ties share a rank). */
+  /** Podium award holders by rank, then player id (ties share a rank). */
   podium: { playerId: string; rank: number; points: number }[];
   awards: StoredSeasonAward[];
 };
@@ -312,6 +310,9 @@ export async function getGroupSeasonSnapshots(client: SupabaseClient, groupId: s
 
   return rows.map((row) => {
     const season = seasonKeyOf(row);
+    const holders = (award: SeasonAward['award']) => row.awards.filter((a) => a.award === award)
+      .map((a) => ({ playerId: a.playerId, rank: Number(a.evidence.rank), points: Number(a.evidence.points) }))
+      .sort((a, b) => a.rank - b.rank || (a.playerId < b.playerId ? -1 : 1));
     return {
       season,
       version: row.version,
@@ -321,8 +322,8 @@ export async function getGroupSeasonSnapshots(client: SupabaseClient, groupId: s
       takenAt: toMillisecondIso(row.taken_at),
       // Stored by rank, then player id, as standingsTable expects.
       standings: standingsTable(season, row.standings.map(({ rank, ...tally }) => ({ rank, tally }))),
-      champions: row.champions,
-      podium: row.podium,
+      champions: holders('champion').map((h) => h.playerId),
+      podium: holders('podium'),
       awards: row.awards.map((award) => ({ ...award, grantedAt: toMillisecondIso(award.grantedAt) }) as StoredSeasonAward)
         .sort(compareSeasonAwards),
     };
