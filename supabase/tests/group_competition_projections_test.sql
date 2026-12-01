@@ -160,13 +160,13 @@ SELECT results_eq(
 SELECT is(
   (SELECT array_agg(DISTINCT rule_version::int || '/' || projection_version::int)
    FROM public.group_season_standings WHERE group_id = '20000000-0000-0000-0000-000000002531'),
-  ARRAY['1/1'],
+  ARRAY['1/2'],
   'standings record the season rule version and the projection version'
 );
 SELECT results_eq(
   $$SELECT projection_version::int, timezone, eligible_matches, rating_events, standings
     FROM public.group_projections WHERE group_id = '20000000-0000-0000-0000-000000002531'$$,
-  $$VALUES (1, 'Europe/Madrid', 5, 20, 10)$$,
+  $$VALUES (2, 'Europe/Madrid', 5, 20, 10)$$,
   'the group''s projection state records what the replay wrote'
 );
 

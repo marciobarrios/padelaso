@@ -69,9 +69,11 @@ details owned by the linked issues.
   with a score, and explicitly finished. At backtest time, a player deletion
   (`delete_player_atomic`) removed the player from past matches, leaving a team
   of one; the replay excludes these invalid matches. One such match existed in
-  production. [MAR-237](https://linear.app/marciobarrios/issue/MAR-237) must investigate preserving historical sporting results
-  where compatible with privacy, without changing account-deletion obligations
-  or silently changing the existing deletion policy.
+  production. Since [MAR-257](https://linear.app/marciobarrios/issue/MAR-257)
+  (owner decision, 30 November 2026), deleting a player keeps their matches
+  2v2 with an anonymous, hidden placeholder: Elo and earlier seasons are
+  unchanged, and the placeholder leaves the standings from the quarter of
+  deletion on. See [competition-projections.md](competition-projections.md).
 - **Result**: more sets won wins. **Equal sets won is a draw** (a single tied
   set such as 8-8, or 1-1 in sets). Games never break a set tie. Group A has
   one draw in 147 matches.

@@ -9,6 +9,8 @@
 // - Season = calendar quarter in the group's timezone; each starts at zero.
 // - Rank by points, then wins, then total game difference. A remaining exact
 //   tie shares the rank (1, 1, 3): tied leaders are co-champions.
+// - A deleted player (MAR-257) is left out of the quarter they were deleted in
+//   and every later one; their matches still count for the other players.
 //
 // Pure and deterministic so web, native and MCP produce identical tables from
 // the same matches.
@@ -186,7 +188,11 @@ const sumGames = (sets: readonly MatchSet[], team: "team1Score" | "team2Score") 
   sets.reduce((sum, set) => sum + set[team], 0);
 
 /** Standings for one season from its matches, already in chronological order. */
-function buildTable(season: string, sortedMatches: readonly SeasonMatch[]): SeasonTable {
+function buildTable(
+  season: string,
+  sortedMatches: readonly SeasonMatch[],
+  excluded: ReadonlySet<PlayerId> = new Set(),
+): SeasonTable {
   const tallies = new Map<PlayerId, Tally>();
   const matchPoints: SeasonMatchPoints[] = [];
   let ranks = new Map<PlayerId, number>();
@@ -204,7 +210,7 @@ function buildTable(season: string, sortedMatches: readonly SeasonMatch[]): Seas
     const entries = [
       ...match.team1.map((playerId) => ({ playerId, team: "team1" as const, other: "team2" as const })),
       ...match.team2.map((playerId) => ({ playerId, team: "team2" as const, other: "team1" as const })),
-    ];
+    ].filter(({ playerId }) => !excluded.has(playerId));
     const outcomes = entries.map(({ playerId, team, other }) => {
       const outcome: SeasonOutcome = result === "draw" ? "draw" : result === team ? "win" : "loss";
       let tally = tallies.get(playerId);
@@ -272,6 +278,20 @@ function buildTable(season: string, sortedMatches: readonly SeasonMatch[]): Seas
 export interface SeasonOptions {
   /** The group's IANA timezone; quarters follow its calendar. */
   timeZone: string;
+  /**
+   * Deleted players and when they were deleted (players.deleted_at). Each is
+   * left out of that quarter's table and every later one (MAR-257).
+   */
+  deletedPlayers?: ReadonlyMap<PlayerId, string | Date>;
+}
+
+/** Players left out of `season`: deleted in it or in an earlier quarter. */
+function excludedIn(season: string, options: SeasonOptions): Set<PlayerId> {
+  const excluded = new Set<PlayerId>();
+  for (const [playerId, deletedAt] of options.deletedPlayers ?? []) {
+    if (getSeasonKey(deletedAt, options.timeZone) <= season) excluded.add(playerId);
+  }
+  return excluded;
 }
 
 /**
@@ -288,7 +308,7 @@ export function computeSeasons(matches: readonly SeasonMatch[], options: SeasonO
   }
   return [...bySeason]
     .sort(([a], [b]) => compareIds(a, b))
-    .map(([season, seasonMatches]) => buildTable(season, seasonMatches))
+    .map(([season, seasonMatches]) => buildTable(season, seasonMatches, excludedIn(season, options)))
     .filter((table) => table.metrics.matches > 0);
 }
 
@@ -298,5 +318,5 @@ export function computeSeasonStandings(
   options: SeasonOptions & { season: string },
 ): SeasonTable {
   const seasonMatches = matches.filter((match) => getSeasonKey(match.date, options.timeZone) === options.season);
-  return buildTable(options.season, sortChronologically(seasonMatches));
+  return buildTable(options.season, sortChronologically(seasonMatches), excludedIn(options.season, options));
 }

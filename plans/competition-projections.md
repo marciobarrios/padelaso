@@ -23,8 +23,7 @@ and quarterly standings. The rules are in
 
 Members of the group can read all three tables. Only
 `refresh_group_projections` writes to them. `player_id` has no foreign key, so
-results stay when a player row is removed (see
-[MAR-257](https://linear.app/marciobarrios/issue/MAR-257)).
+results never depend on a player row (see "Player deletion" below).
 
 ## Replay
 
@@ -88,3 +87,37 @@ drop type if exists private.replay_match;
 delete from supabase_migrations.schema_migrations where version = '20261130200000';
 commit;
 ```
+
+## Player deletion (MAR-257)
+
+Owner decision, 30 November 2026: a deleted player's past results keep
+counting. Migration
+`supabase/migrations/20261201100000_keep_results_on_player_deletion.sql`,
+tests in `supabase/tests/player_deletion_test.sql` and the last case of the
+integration test.
+
+| | Before | Now |
+| --- | --- | --- |
+| Matches | Player removed from `team1`/`team2`: a team of one, ineligible | Untouched, still 2v2 |
+| Player row | Deleted | Anonymous placeholder: name `Jugador eliminado`, emoji `👤`, no `user_id`, `deleted_at` set. Hidden from every client by the restrictive policy "Deleted players are hidden" |
+| Linked profile | `player_id` set null by the foreign key | Set null by the function |
+| Events and votes | Removed by cascade | Removed by the function (same result) |
+| Elo | Matches dropped out, ratings moved | Unchanged for everyone; the placeholder keeps its rows |
+| Season standings | Matches dropped out | Unchanged before the quarter of deletion. From that quarter on (group timezone) the placeholder has no row and the others are re-ranked; their results are the same |
+| Projections | Stale until the next refresh | Refreshed in the same transaction |
+
+Projection version 2 carries the standings rule; `computeSeasons` mirrors it
+with the `deletedPlayers` option. The apps already show an id they can't
+resolve as "Jugador eliminado", so no client change was needed, and
+`delete_player_atomic` still returns `player_id` and a numeric
+`updated_matches` (now always 0) for older web clients, plus `kept_matches`.
+
+The one match that lost a player under the old rule stays ineligible: the
+removed id can't be recovered.
+
+Rollback: restore `delete_player_atomic` from
+`20260915224756_authorize_atomic_player_deletion.sql`, and
+`compute_group_season_standings` and `competition_projection_version` (1) from
+`20261130200000_group_competition_projections.sql`, then refresh every group.
+Keep `deleted_at` and the policy so existing placeholders stay hidden; they
+then count in standings like any player.

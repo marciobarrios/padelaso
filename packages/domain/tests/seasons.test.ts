@@ -362,6 +362,25 @@ describe("computeSeasons", () => {
     expect(calculatePlayerStats("a", matches)).toEqual(allTime);
   });
 
+  it("leaves a deleted player out from the quarter of deletion on, keeping earlier quarters and everyone else's results", () => {
+    const kept = computeSeasons(history, { timeZone: TZ });
+    // "a" deleted on 1 October 2026 in Madrid (still 30 September in UTC): 2026-Q4.
+    const seasons = computeSeasons(history, {
+      timeZone: TZ,
+      deletedPlayers: new Map([["a", "2026-09-30T22:30:00Z"]]),
+    });
+    expect(seasons.slice(0, 2)).toEqual(kept.slice(0, 2));
+    expect(row(seasons[2], "a")).toBeUndefined();
+    expect(seasons[2].standings.map((standing) => standing.playerId).sort()).toEqual(["b", "c", "d"]);
+    for (const playerId of ["b", "c", "d"]) {
+      const { rank: _before, pointsToNextPosition: _gapBefore, ...before } = row(kept[2], playerId)!;
+      const { rank: _after, pointsToNextPosition: _gapAfter, ...after } = row(seasons[2], playerId)!;
+      expect(after).toEqual(before);
+    }
+    expect(seasons[2].matches[0].players.map((player) => player.playerId)).toEqual(["c", "b", "d"]);
+    expect(seasons[2].metrics).toMatchObject({ matches: 1, players: 3 });
+  });
+
   it("skips quarters with no eligible match", () => {
     const seasons = computeSeasons(
       [m("2026-04-07T20:00:00Z", "a,b", "c,d", "6-4"), m("2026-07-07T20:00:00Z", "a,b", "c,d", "", { finished: false })],

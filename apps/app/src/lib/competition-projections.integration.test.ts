@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { listAllGroupMatches } from "@padelaso/data/queries";
 import { computeGroupElo, roundRating } from "@padelaso/domain/elo";
-import { computeSeasons } from "@padelaso/domain/seasons";
+import { computeSeasons, getSeasonKey } from "@padelaso/domain/seasons";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
@@ -156,7 +156,7 @@ describe("persisted competition projections on the real stack", () => {
     expect(matchesBefore).toHaveLength(MATCHES);
 
     const summary = await refresh(groupId);
-    expect(summary).toMatchObject({ projectionVersion: 1, eligibleMatches: MATCHES - 3 });
+    expect(summary).toMatchObject({ projectionVersion: 2, eligibleMatches: MATCHES - 3 });
 
     // The TS engines replay the same raw matches; they skip a live match (finishedAt null) themselves.
     const elo = computeGroupElo(groupId, matchesBefore);
@@ -251,4 +251,41 @@ describe("persisted competition projections on the real stack", () => {
     expect((await member.client.from("group_season_standings").delete().eq("group_id", groupId)).error).not.toBeNull();
     expect(await reconcile(groupId)).toMatchObject({ inSync: true });
   });
+
+  // MAR-257. Last: it deletes a player from the shared fixture.
+  it("keeps a deleted player's results: Elo unchanged, standings as the TS engine computes them", async () => {
+    const matchesBefore = await listAllGroupMatches(admin, groupId);
+    const eventsBefore = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]);
+    const target = matchesBefore[0].team1[0];
+
+    const outcome = must(await member.client.rpc("delete_player_atomic", { p_player_id: target })) as Record<string, unknown>;
+    expect(outcome).toMatchObject({ player_id: target, updated_matches: 0 });
+    expect(outcome.kept_matches).toBeGreaterThan(100);
+
+    // Clients no longer see the player; the matches still name it, 2v2.
+    expect(must(await member.client.from("players").select("id").eq("id", target))).toEqual([]);
+    expect(await listAllGroupMatches(admin, groupId)).toEqual(matchesBefore);
+    expect(await reconcile(groupId)).toMatchObject({ inSync: true, eligibleMatches: MATCHES - 3 });
+    expect(await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"])).toEqual(eventsBefore);
+
+    const { deleted_at: deletedAt } = must(await admin.from("players").select("deleted_at").eq("id", target).single()) as
+      { deleted_at: string };
+    const tables = computeSeasons(
+      matchesBefore.map((match) => ({ ...match, finished: match.finishedAt !== null })),
+      { timeZone: TIMEZONE, deletedPlayers: new Map([[target, deletedAt]]) },
+    );
+    const fromEngine = tables.flatMap((table) => {
+      const [year, quarter] = table.season.split("-Q").map(Number);
+      return table.standings.map((s) => `${year}-${quarter}:${s.playerId}:${s.rank}:${s.points}:${s.matches}`);
+    });
+    const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "player_id"]);
+    expect(standings.map((s) => `${s.year}-${s.quarter}:${s.player_id}:${s.rank}:${s.points}:${s.matches}`).sort())
+      .toEqual(fromEngine.sort());
+    // Earlier quarters keep the player; the deletion quarter and later ones don't.
+    expect(standings.some((s) => s.player_id === target)).toBe(true);
+    const deletionSeason = getSeasonKey(deletedAt, TIMEZONE);
+    for (const table of tables.filter((t) => t.season >= deletionSeason)) {
+      expect(table.standings.some((s) => s.playerId === target)).toBe(false);
+    }
+  }, 120_000);
 });
