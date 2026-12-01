@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(28);
+SELECT plan(32);
 
 -- MAR-254: every match mutation keeps the stored projections equal to a
 -- fresh replay (reconcile_group_projections reports inSync), without anyone
@@ -237,6 +237,44 @@ SELECT throws_ok(
 );
 RESET ROLE;
 SELECT ok(pg_temp.in_sync(pg_temp.g(1)), 'the member''s edit leaves the projection in sync');
+
+-- ------------------------------------------------------------
+-- Deleted players (MAR-257): kept in Elo and earlier quarters, left out of
+-- standings from the quarter they were deleted in, after any later replay
+-- ------------------------------------------------------------
+INSERT INTO public.players (id, name, emoji, group_id, created_by)
+VALUES (pg_temp.p(5), 'Replay P5', 'P', pg_temp.g(1), '10000000-0000-0000-0000-000000002541');
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000002541';
+SELECT public.delete_player_atomic(pg_temp.p(5));
+RESET ROLE;
+
+-- A new match in the deletion quarter, and an edit to an old one.
+INSERT INTO public.matches (id, group_id, created_by, date, team1, team2, sets, finished_at)
+VALUES (pg_temp.m(9), pg_temp.g(1), '10000000-0000-0000-0000-000000002541', now() - interval '1 minute',
+  ARRAY[pg_temp.p(5), pg_temp.p(6)], ARRAY[pg_temp.p(1), pg_temp.p(2)], '[{"team1Score":6,"team2Score":3}]', now());
+UPDATE public.matches SET sets = '[{"team1Score":6,"team2Score":0}]' WHERE id = pg_temp.m(7);
+
+SELECT ok(pg_temp.in_sync(pg_temp.g(1)), 'replays after a player deletion stay in sync');
+SELECT is(
+  (SELECT count(*)::int FROM public.group_season_standings AS s
+   WHERE s.group_id = pg_temp.g(1) AND s.player_id = pg_temp.p(5)
+     AND make_date(s.year, (s.quarter - 1) * 3 + 1, 1) >= date_trunc('quarter', now() AT TIME ZONE 'UTC')::date),
+  0,
+  'the deleted player has no standings row from the deletion quarter on'
+);
+SELECT is(
+  (SELECT count(*)::int FROM public.group_season_standings
+   WHERE group_id = pg_temp.g(1) AND player_id = pg_temp.p(5) AND year = 2026 AND quarter = 2),
+  1,
+  'an earlier quarter edited after the deletion still counts the deleted player'
+);
+SELECT is(
+  (SELECT count(*)::int FROM public.group_rating_events WHERE match_id = pg_temp.m(9) AND player_id = pg_temp.p(5)),
+  1,
+  'the deleted player keeps Elo rows, even for a match recorded after the deletion'
+);
 
 -- ------------------------------------------------------------
 -- Group deletion
