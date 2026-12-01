@@ -26,6 +26,17 @@ describe('group seasons contract', () => {
     ]);
   });
 
+  it('says when a season was last corrected (MAR-255)', () => {
+    const parsed = groupSeasonsSchema.parse(fixture);
+    expect(parsed.seasons.map((s) => s.correctedAt)).toEqual(['2026-12-01T13:42:07.215983+00:00', null]);
+  });
+
+  it('reads a payload from before correctedAt existed as never corrected', () => {
+    const older = structuredClone(fixture) as { seasons: Record<string, unknown>[] };
+    for (const season of older.seasons) delete season.correctedAt;
+    expect(groupSeasonsSchema.parse(older).seasons.map((s) => s.correctedAt)).toEqual([null, null]);
+  });
+
   it('rejects an unknown status', () => {
     const broken = structuredClone(fixture);
     broken.seasons[0].status = 'paused';

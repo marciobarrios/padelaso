@@ -35,6 +35,12 @@ export interface GroupSeason {
   /** Set when the season was created after it ended: label it as retroactive. */
   backfilledAt: string | null;
   closedAt: string | null;
+  /**
+   * When a late change to an ended (closing or closed) quarter last changed
+   * its standings: show "corrected on <date>". Null if never. The audit trail
+   * is public.group_season_corrections (MAR-255).
+   */
+  correctedAt: string | null;
 }
 
 export interface GroupSeasons {
