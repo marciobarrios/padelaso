@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { computeGroupElo, type EloMatch } from "../src/elo";
+import { getEligibleMatchResult } from "../src/matches";
 import {
   ELO_COPY,
   describeEloChange,
@@ -200,9 +201,22 @@ describe("Elo table and player card helpers", () => {
 });
 
 describe("liveMatchNote", () => {
+  const scored = [{ team1Score: 6, team2Score: 4 }];
+  const unscored = [{ team1Score: 0, team2Score: 0 }];
+
   it("mentions the season only when the group has seasons on", () => {
-    expect(liveMatchNote(true)).toBe("Cuenta para la temporada y el nivel Elo cuando lo finalices.");
-    expect(liveMatchNote(false)).toBe("Cuenta para el nivel Elo cuando lo finalices.");
+    expect(liveMatchNote(true, scored)).toBe("Cuenta para la temporada y el nivel Elo cuando lo finalices.");
+    expect(liveMatchNote(false, scored)).toBe("Cuenta para el nivel Elo cuando lo finalices.");
+  });
+
+  it("warns that a match with no set scored won't count, as eligibility says", () => {
+    for (const sets of [[], unscored]) {
+      expect(liveMatchNote(true, sets)).toBe(
+        "Aún no tiene resultado: si lo finalizas así, no contará para la temporada y el nivel Elo.",
+      );
+      expect(liveMatchNote(false, sets)).toBe("Aún no tiene resultado: si lo finalizas así, no contará para el nivel Elo.");
+      expect(getEligibleMatchResult({ team1: ["a", "b"], team2: ["c", "d"], sets, finishedAt: "2026-12-02T18:00:00Z" })).toBeNull();
+    }
   });
 });
 

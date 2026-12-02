@@ -13,7 +13,7 @@ import {
 } from "./elo";
 import { DEFAULT_GROUP_TIMEZONE } from "./season-lifecycle";
 import { SEASON_POINTS, getSeasonKey } from "./seasons";
-import type { Match, MatchId, PlayerId } from "./types";
+import type { Match, MatchId, MatchSet, PlayerId } from "./types";
 
 /** Ratings are shown as whole numbers (half away from zero). */
 export function shownElo(rating: number): number {
@@ -283,20 +283,25 @@ export interface MatchRatingView {
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
 
+/** The match card's heading. */
+export const matchRatingTitle = (seasonsEnabled: boolean) => (seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo");
+
+/**
+ * Under «Partido en juego»: what finishing the match counts for. A match with
+ * no set scored yet doesn't count even once finished (getEligibleMatchResult).
+ */
+export function liveMatchNote(seasonsEnabled: boolean, sets: readonly MatchSet[]): string {
+  const counts = seasonsEnabled ? "la temporada y el nivel Elo" : "el nivel Elo";
+  return sets.some((set) => set.team1Score + set.team2Score > 0)
+    ? `Cuenta para ${counts} cuando lo finalices.`
+    : `Aún no tiene resultado: si lo finalizas así, no contará para ${counts}.`;
+}
+
 /**
  * The match detail's «Puntos y nivel Elo» card from a rating summary: rows in
  * roster order and, unless someone was calibrating (no reliable forecast), why
  * each team moved and what was expected before the match.
  */
-/** The match card's heading. */
-export const matchRatingTitle = (seasonsEnabled: boolean) => (seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo");
-
-/** Under «Partido en juego»: what finishing the match counts for. */
-export const liveMatchNote = (seasonsEnabled: boolean) =>
-  seasonsEnabled
-    ? "Cuenta para la temporada y el nivel Elo cuando lo finalices."
-    : "Cuenta para el nivel Elo cuando lo finalices.";
-
 export function matchRatingView(
   summary: MatchRatingSummary,
   match: Pick<Match, "team1" | "team2">,

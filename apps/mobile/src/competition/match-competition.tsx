@@ -47,7 +47,7 @@ export function MatchCompetition({
         </Body>
       )}
       {match.finishedAt === null ? (
-        <LiveMatch matchId={match.id} groupId={match.groupId} onFinished={onFinished} />
+        <LiveMatch match={match} onFinished={onFinished} />
       ) : (
         // Mounted once finished, so it reads the rating history the finish replayed.
         <FinishedMatchElo match={match} onPlayers={(list) => setRoster((current) => current ?? list)} />
@@ -58,12 +58,10 @@ export function MatchCompetition({
 
 /** Live scoring still open: it only counts for the season once finished. */
 function LiveMatch({
-  matchId,
-  groupId,
+  match,
   onFinished,
 }: {
-  matchId: string;
-  groupId: string;
+  match: Match;
   onFinished: (finishedAt: string) => Promise<void>;
 }) {
   // Whether finishing also counts for the season; until known, say only what holds for every group.
@@ -71,14 +69,14 @@ function LiveMatch({
   useEffect(() => {
     let current = true;
     if (!supabase) return;
-    getMemberGroupSettings(supabase, groupId).then(
+    getMemberGroupSettings(supabase, match.groupId).then(
       (group) => current && group && setSeasonsEnabled(group.seasonsEnabled),
       () => {},
     );
     return () => {
       current = false;
     };
-  }, [groupId]);
+  }, [match.groupId]);
   const [finishing, setFinishing] = useState(false);
   const [finishFailed, setFinishFailed] = useState(false);
 
@@ -87,7 +85,7 @@ function LiveMatch({
     setFinishing(true);
     setFinishFailed(false);
     try {
-      await onFinished(await finishMatch(supabase, matchId));
+      await onFinished(await finishMatch(supabase, match.id));
     } catch {
       setFinishFailed(true);
       setFinishing(false);
@@ -98,7 +96,7 @@ function LiveMatch({
     <View style={[ui.card, styles.live]}>
       <Text style={styles.text}>
         <Text style={styles.strong}>🔴 Partido en juego. </Text>
-        <Text style={styles.muted}>{liveMatchNote(seasonsEnabled)}</Text>
+        <Text style={styles.muted}>{liveMatchNote(seasonsEnabled, match.sets)}</Text>
       </Text>
       <Action label={finishing ? es.finishing : es.finish} onPress={() => void finish()} disabled={finishing} />
       {finishFailed && (

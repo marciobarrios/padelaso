@@ -222,7 +222,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               <p className="text-sm">
                 <span className="font-medium">🔴 Partido en juego.</span>{" "}
                 <span className="text-muted-foreground">
-                  {liveMatchNote(activeGroup?.seasonsEnabled !== false)}
+                  {liveMatchNote(activeGroup?.seasonsEnabled !== false, match.sets)}
                 </span>
               </p>
               <Button onClick={handleFinish} disabled={finishing} className="min-h-11 w-full">
