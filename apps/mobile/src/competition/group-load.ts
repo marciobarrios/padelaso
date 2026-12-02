@@ -35,18 +35,20 @@ export interface GroupEloData {
 
 /**
  * The Elo screens' reads, started together. Membership decides first: a
- * non-member's other reads fail too, and that must show «missing», not «failed».
+ * non-member's other reads fail too, and that must show «missing», not
+ * «failed». The season settings come with the group row, not from the season
+ * rollover, so the ranking loads even when the season screen can't.
  */
 export async function readGroupElo(reads: {
-  member: () => Promise<GroupSummary | null>;
-  seasons: () => Promise<Pick<GroupSeasons, "seasonsEnabled" | "timezone">>;
+  member: () => Promise<(GroupSummary & Pick<GroupSeasons, "seasonsEnabled" | "timezone">) | null>;
   players: () => Promise<PlayerSummary[]>;
   elo: () => Promise<GroupElo>;
 }): Promise<GroupEloData | null> {
-  const rest = Promise.all([reads.seasons(), reads.players(), reads.elo()]);
+  const rest = Promise.all([reads.players(), reads.elo()]);
   rest.catch(() => {});
-  const group = await reads.member();
-  if (!group) return null;
-  const [{ seasonsEnabled, timezone }, players, elo] = await rest;
+  const member = await reads.member();
+  if (!member) return null;
+  const { seasonsEnabled, timezone, ...group } = member;
+  const [players, elo] = await rest;
   return { group, seasons: { seasonsEnabled, timezone }, players, elo };
 }

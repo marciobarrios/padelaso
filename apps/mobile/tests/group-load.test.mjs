@@ -5,14 +5,13 @@ import { readGroupElo, settleGroupLoad } from "../src/competition/group-load.ts"
 const group = { id: "g", name: "Martes", emoji: "🎾" };
 const elo = { groupId: "g", ratings: [], events: [] };
 const reads = (overrides = {}) => ({
-  member: async () => group,
-  seasons: async () => ({ groupId: "g", seasonsEnabled: true, timezone: "Europe/Madrid", seasons: [] }),
+  member: async () => ({ ...group, seasonsEnabled: true, timezone: "Europe/Madrid" }),
   players: async () => [],
   elo: async () => elo,
   ...overrides,
 });
 
-test("the Elo screens read membership, seasons, players and the rating history", async () => {
+test("the Elo screens read the group with its season settings, the players and the rating history", async () => {
   const data = await readGroupElo(reads());
   assert.deepEqual(data, { group, seasons: { seasonsEnabled: true, timezone: "Europe/Madrid" }, players: [], elo });
 });
@@ -27,7 +26,7 @@ test("a non-member is missing even when the other reads fail first", async () =>
     const result = readGroupElo(
       reads({
         member: () => member,
-        seasons: async () => {
+        players: async () => {
           throw new Error("permission denied");
         },
         elo: async () => {

@@ -6,6 +6,7 @@ import {
   getGroupSeasonStandings,
   getGroupSeasons,
   getMemberGroup,
+  getMemberGroupSettings,
   isUuid,
   listAllGroupMatches,
   listGroupPlayers,
@@ -98,8 +99,7 @@ async function loadElo(groupId: string): Promise<GroupEloData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
   return readGroupElo({
-    member: () => getMemberGroup(client, groupId),
-    seasons: () => getGroupSeasons(client, groupId),
+    member: () => getMemberGroupSettings(client, groupId),
     players: () => listGroupPlayers(client, groupId),
     elo: () => getGroupElo(client, groupId),
   });
