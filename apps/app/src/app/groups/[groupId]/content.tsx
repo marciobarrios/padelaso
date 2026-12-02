@@ -20,6 +20,7 @@ import {
   deleteGroup,
 } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
+import { invitePath, inviteShareText } from "@padelaso/domain/invites";
 import { SeasonsSetting } from "@/components/group/seasons-setting";
 
 const ConfirmDialog = dynamic(() =>
@@ -47,6 +48,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   const [editName, setEditName] = useState("");
   const [editEmoji, setEditEmoji] = useState("");
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveMounted, setLeaveMounted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -78,18 +80,22 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function shareCode() {
+  async function shareInvite() {
     if (!group) return;
-    const url = `${window.location.origin}/groups/onboarding?code=${group.inviteCode}`;
+    const url = new URL(invitePath(group.inviteCode), window.location.origin).toString();
+    const text = inviteShareText(group);
     if (navigator.share) {
-      await navigator.share({
-        title: `Únete a ${group.name} en Padelaso`,
-        text: `Usa el código ${group.inviteCode} para unirte a mi grupo en Padelaso`,
-        url,
-      });
-    } else {
-      copyCode();
+      try {
+        await navigator.share({ title: `Únete a ${group.name} en Padelaso`, text, url });
+      } catch {
+        // Closing the share sheet rejects; nothing to do.
+      }
+      return;
     }
+    // Desktop: copy the whole message so it pastes ready to send.
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
   }
 
   async function handleLeave() {
@@ -220,8 +226,8 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
               </Button>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={shareCode} className="flex-1">
-                Compartir
+              <Button variant="outline" onClick={shareInvite} className="flex-1">
+                {linkCopied ? "Enlace copiado" : "Compartir enlace"}
               </Button>
               {isAdmin && (
                 <Button variant="outline" size="icon" onClick={handleRegenerateCode} title="Regenerar código">

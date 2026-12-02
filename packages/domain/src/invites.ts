@@ -1,0 +1,30 @@
+/**
+ * Group invite links. Web and native share one path, `/join/CODE`, so a link
+ * opens the same invite wherever it is tapped.
+ */
+
+/**
+ * Current codes are 6 characters from an unambiguous alphabet; the oldest
+ * groups have 6 uppercase hex characters. Accept a little more than that so a
+ * future longer code doesn't need a client release.
+ */
+const INVITE_CODE = /^[A-Z0-9]{4,16}$/;
+
+/** The canonical form of a typed, pasted or linked code, or null when it can't be one. */
+export function normalizeInviteCode(raw: string): string | null {
+  const code = raw.trim().toUpperCase();
+  return INVITE_CODE.test(code) ? code : null;
+}
+
+export function invitePath(code: string): string {
+  return `/join/${code}`;
+}
+
+/** The message sent with an invite link (WhatsApp shows it above the preview). */
+export function inviteShareText(group: { name: string; emoji: string }): string {
+  return `¡Únete a ${group.name} ${group.emoji} en Padelaso para apuntar nuestros partidos!`;
+}
+
+export function memberCountLabel(count: number): string {
+  return `${count} ${count === 1 ? "miembro" : "miembros"}`;
+}
