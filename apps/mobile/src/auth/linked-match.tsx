@@ -113,12 +113,12 @@ export function LinkedMatch({ id }: { id: string }) {
         <MatchCompetition
           key={match.id}
           match={match}
-          onFinished={(finishedAt) => {
-            setMatch({ ...match, finishedAt });
-            void settleFinishedMatch(match, finishedAt, (matchId) => readMatch(matchId)).then((settled) => {
-              setMatch((current) => (current?.id === settled.match.id ? settled.match : current));
-              setScoreStale(!settled.current);
-            });
+          onFinished={async (finishedAt) => {
+            // The screen stays on «Finalizando…» until the score is read again, so the
+            // Elo changes never sit next to a score that may be missing a set.
+            const settled = await settleFinishedMatch(match, finishedAt, (matchId) => readMatch(matchId));
+            setMatch((current) => (current?.id === settled.match.id ? settled.match : current));
+            setScoreStale(!settled.current);
           }}
         />
       )}

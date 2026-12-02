@@ -13,14 +13,15 @@ import { useGroupElo } from "./use-group-season";
 /**
  * What a match means for the competition: the teams, «Finalizar partido» while
  * live scoring is open, and once finished its season points and «Variación de
- * Elo». `onFinished` gets the finish time the server stored.
+ * Elo». `onFinished` gets the finish time the server stored; «Finalizando…»
+ * shows until it settles.
  */
 export function MatchCompetition({
   match,
   onFinished,
 }: {
   match: Match;
-  onFinished: (finishedAt: string) => void;
+  onFinished: (finishedAt: string) => Promise<void>;
 }) {
   // The teams need only the players: a failed rating history must not hide them.
   const [roster, setRoster] = useState<PlayerSummary[] | null>(null);
@@ -48,14 +49,14 @@ export function MatchCompetition({
         <LiveMatch matchId={match.id} onFinished={onFinished} />
       ) : (
         // Mounted once finished, so it reads the rating history the finish replayed.
-        <FinishedMatchElo match={match} />
+        <FinishedMatchElo match={match} onPlayers={(list) => setRoster((current) => current ?? list)} />
       )}
     </>
   );
 }
 
 /** Live scoring still open: it only counts for the season once finished. */
-function LiveMatch({ matchId, onFinished }: { matchId: string; onFinished: (finishedAt: string) => void }) {
+function LiveMatch({ matchId, onFinished }: { matchId: string; onFinished: (finishedAt: string) => Promise<void> }) {
   const [finishing, setFinishing] = useState(false);
   const [finishFailed, setFinishFailed] = useState(false);
 
@@ -64,7 +65,7 @@ function LiveMatch({ matchId, onFinished }: { matchId: string; onFinished: (fini
     setFinishing(true);
     setFinishFailed(false);
     try {
-      onFinished(await finishMatch(supabase, matchId));
+      await onFinished(await finishMatch(supabase, matchId));
     } catch {
       setFinishFailed(true);
       setFinishing(false);
@@ -87,10 +88,14 @@ function LiveMatch({ matchId, onFinished }: { matchId: string; onFinished: (fini
   );
 }
 
-function FinishedMatchElo({ match }: { match: Match }) {
+function FinishedMatchElo({ match, onPlayers }: { match: Match; onPlayers: (players: PlayerSummary[]) => void }) {
   const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
   const data = state.status === "ready" ? state.data : null;
   const stale = state.status === "ready" && state.stale;
+  // If the teams line's own player read failed, these names fill it in.
+  useEffect(() => {
+    if (data) onPlayers(data.players);
+  }, [data, onPlayers]);
 
   if (state.status === "loading" || refreshing) return <Body muted>{es.loadingElo}</Body>;
   if (state.status === "missing") return <Body muted>{es.missingGroup}</Body>;
