@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   getLocalDate,
   getNextPosition,
@@ -12,7 +11,7 @@ import {
 } from "@padelaso/domain/seasons";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
-import { changedAwards, retroactiveLabel } from "@padelaso/domain/season-recap";
+import { PODIUM_MEDALS, RECAP_COPY, changedAwards, seasonRecapLine } from "@padelaso/domain/season-recap";
 import type { SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { Player, PlayerId } from "@padelaso/domain/types";
@@ -23,12 +22,14 @@ import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import {
   SEASON_COPY,
   correctedLabel,
+  correctedOnLabel,
   daysLeft,
   formatLocalDay,
   formatSigned,
   graceBanner,
   nextPositionText,
   ordinal,
+  retroactiveLabel,
   seasonName,
   seasonShortName,
 } from "@padelaso/domain/season-copy";
@@ -36,9 +37,7 @@ import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
-import { MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
-
-const MEDALS = ["🥇", "🥈", "🥉"];
+import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 
 function Movement({ delta }: { delta: number | null | undefined }) {
   if (delta == null || delta === 0) return null;
@@ -72,7 +71,7 @@ function StandingRow({
   isMe: boolean;
   highlighted: boolean;
 }) {
-  const medal = standing.rank <= 3 ? MEDALS[standing.rank - 1] : null;
+  const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const content = (
     <>
       <span className="flex w-7 flex-col items-center text-center sm:w-8">
@@ -173,7 +172,7 @@ export function SeasonTab({
   const standings = final ? final.standings.standings : tables.find((table) => table.season === key)?.standings ?? [];
   const seasonAwards = final ? final.awards : awards;
   const corrected = final && first && final.version > 1 ? changedAwards(first.awards, final.awards) : new Set<SeasonAwardType>();
-  const correctedNote = final && final.version > 1 ? correctedLabel({ correctedAt: final.takenAt, timezone: season.timezone }) : null;
+  const correctedNote = final && final.version > 1 ? correctedOnLabel(final.takenAt, season.timezone) : null;
   const podiumNotes = [
     first?.kind === "retroactive" ? retroactiveLabel(first.takenAt, season.timezone) : null,
     correctedNote && (corrected.has("champion") || corrected.has("podium")) ? correctedNote : null,
@@ -233,7 +232,7 @@ export function SeasonTab({
 
       {closed && !final && standings.length > 0 && (
         <p role="note" className="rounded-2xl bg-muted/40 p-3 text-sm">
-          El resumen final de esta temporada aún no está listo. Vuelve a cargar en un momento.
+          {RECAP_COPY.notFinalYet}
         </p>
       )}
       {(final || (season.status === "closing" && standings.length > 0)) && (
@@ -242,7 +241,7 @@ export function SeasonTab({
           standings={standings}
           awards={seasonAwards}
           nameOf={nameOf}
-          recap={final ? `${seasonMatches.length} ${seasonMatches.length === 1 ? "partido" : "partidos"} · ${standings.length} ${standings.length === 1 ? "jugador" : "jugadores"}` : undefined}
+          recap={final ? seasonRecapLine(seasonMatches.length, standings.length) : undefined}
           notes={podiumNotes}
           share={final ? <ShareSeasonButton groupId={groupId} season={season} /> : undefined}
         />
@@ -310,12 +309,7 @@ export function SeasonTab({
         />
       )}
 
-      <Link
-        href="/stats/temporadas"
-        className="flex min-h-11 items-center justify-center rounded-2xl text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        Campeones y salón de la fama
-      </Link>
+      <HallOfFameLink />
     </div>
   );
 }

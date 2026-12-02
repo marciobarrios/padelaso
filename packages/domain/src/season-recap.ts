@@ -6,15 +6,18 @@
 import {
   SEASON_AWARD_RULES,
   SEASON_AWARD_TYPES,
-  compareSeasonAwards,
+  getSeasonAwardProgress,
   type SeasonAward,
   type SeasonAwardType,
 } from "./season-awards";
 import { shownElo } from "./elo-display";
-import { formatLocalDay, formatSeasonDate } from "./season-copy";
+import { formatLocalDay, joinNames, plural } from "./season-copy";
 import { SEASON_MIN_MATCHES, type SeasonStanding } from "./seasons";
 import type { SeasonStatus } from "./season-lifecycle";
+import { canonicalPairIds, canonicalPairKey } from "./stats";
 import type { PlayerId } from "./types";
+
+type NameOf = (id: PlayerId) => string;
 
 /** Award names and icons (spec §2). Icons are decoration: always show the name too. */
 export const AWARD_LABEL: Record<SeasonAwardType, { name: string; icon: string }> = {
@@ -31,22 +34,41 @@ export const AWARD_LABEL: Record<SeasonAwardType, { name: string; icon: string }
 
 export const PODIUM_MEDALS = ["🥇", "🥈", "🥉"] as const;
 
+/** Fixed recap copy (MAR-242), next to the spec's keys in season-copy. */
+export const RECAP_COPY = {
+  podium: { final: "Podio final", provisional: "Podio provisional" },
+  vacantPlace: { final: "Desierto", provisional: "Sin ocupar" },
+  awards: { final: "Trofeos", live: "Logros de la temporada" },
+  liveChip: "en juego",
+  liveExplainer: "Pueden cambiar de manos hasta que se cierre la temporada. Al cerrarla se convierten en trofeos.",
+  holderNow: "Ahora mismo:",
+  weekState: { final: "Conseguido", live: "En juego" },
+  notFinalYet: "El resumen final de esta temporada aún no está listo. Vuelve a cargar en un momento.",
+  share: "Compartir resumen",
+  shareCopied: "Enlace copiado. Solo lo abren los miembros del grupo.",
+  historyLink: "Campeones y salón de la fama",
+  hallOfFame: "Salón de la fama",
+  championsBySeason: "Campeones por temporada",
+  noTrophiesYet: "Nadie ha ganado trofeos todavía.",
+} as const;
+
+const collator = new Intl.Collator("es");
+const byName = (nameOf: NameOf) => (a: PlayerId, b: PlayerId) => collator.compare(nameOf(a), nameOf(b));
+
 /** Names joined in Spanish, alphabetically: «Ana», «Ana y Luis», «Ana, Luis y Marta». */
-export function joinNamesSorted(playerIds: readonly PlayerId[], nameOf: (id: PlayerId) => string): string {
-  const names = playerIds.map(nameOf).sort((a, b) => a.localeCompare(b, "es"));
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
+export function joinNamesSorted(playerIds: readonly PlayerId[], nameOf: NameOf): string {
+  return joinNames(playerIds.map(nameOf).sort(collator.compare));
 }
+
+/** «52 partidos · 9 jugadores». */
+export const seasonRecapLine = (matches: number, players: number) =>
+  `${plural(matches, "partido", "partidos")} · ${plural(players, "jugador", "jugadores")}`;
 
 /**
  * The line above the podium. Before the season closes nobody is «Campeón»
  * yet (spec §4.4): the live champion holders «van primero».
  */
-export function championLine(
-  championIds: readonly PlayerId[],
-  status: SeasonStatus,
-  nameOf: (id: PlayerId) => string,
-): string {
+export function championLine(championIds: readonly PlayerId[], status: SeasonStatus, nameOf: NameOf): string {
   const names = joinNamesSorted(championIds, nameOf);
   if (status !== "closed") {
     if (championIds.length === 0) return `Nadie llega aún a ${SEASON_MIN_MATCHES} partidos para el título`;
@@ -58,8 +80,10 @@ export function championLine(
 
 export interface PodiumPlace {
   rank: number;
-  /** Podium award holders on this rank; empty when the place is vacant («Desierto»). */
+  /** Podium award holders on this rank, by name; empty when the place is vacant («Desierto»). */
   playerIds: PlayerId[];
+  /** The holders' points; null when vacant. */
+  points: number | null;
 }
 
 /**
@@ -70,26 +94,27 @@ export interface PodiumPlace {
 export function seasonPodium(
   standings: readonly SeasonStanding[],
   awards: readonly SeasonAward[],
-  nameOf?: (id: PlayerId) => string,
+  nameOf: NameOf,
 ): PodiumPlace[] {
   const ranks = [...new Set(standings.map((s) => s.rank))].filter((rank) => rank <= 3).sort((a, b) => a - b);
-  const byName = (a: PlayerId, b: PlayerId) =>
-    nameOf ? nameOf(a).localeCompare(nameOf(b), "es") : a < b ? -1 : a > b ? 1 : 0;
-  return ranks.map((rank) => ({
-    rank,
-    playerIds: awards
-      .filter((a) => a.award === "podium" && a.evidence.rank === rank)
-      .map((a) => a.playerId)
-      .sort(byName),
-  }));
+  return ranks.map((rank) => {
+    const holders = awards.filter(
+      (a): a is Extract<SeasonAward, { award: "podium" }> => a.award === "podium" && a.evidence.rank === rank,
+    );
+    return {
+      rank,
+      playerIds: holders.map((a) => a.playerId).sort(byName(nameOf)),
+      points: holders[0]?.evidence.points ?? null,
+    };
+  });
 }
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
 const decimal = (value: number) => value.toLocaleString("es-ES", { maximumFractionDigits: 1 });
-const matchesWord = (n: number) => `${n} ${n === 1 ? "partido" : "partidos"}`;
+const matchesWord = (n: number) => plural(n, "partido", "partidos");
 
 /** Why the holder has the award, in words (spec §4.7: «Luis · 68%», «Ana · +84 Elo»). */
-export function awardEvidenceText(award: SeasonAward, nameOf: (id: PlayerId) => string): string {
+export function awardEvidenceText(award: SeasonAward, nameOf: NameOf): string {
   switch (award.award) {
     case "champion":
     case "podium":
@@ -110,7 +135,7 @@ export function awardEvidenceText(award: SeasonAward, nameOf: (id: PlayerId) => 
       return `Ganó con un ${percent(award.evidence.expected)} de opciones`;
     case "dream_team": {
       const parts = award.evidence.partners.map(
-        (p) => `${p.wins} ${p.wins === 1 ? "victoria" : "victorias"} en ${matchesWord(p.matches)} juntos`,
+        (p) => `${plural(p.wins, "victoria", "victorias")} en ${matchesWord(p.matches)} juntos`,
       );
       if (parts.length === 1) return parts[0];
       return award.evidence.partners.map((p, i) => `Con ${nameOf(p.partnerId)}: ${parts[i]}`).join(" · ");
@@ -122,22 +147,15 @@ export function awardEvidenceText(award: SeasonAward, nameOf: (id: PlayerId) => 
   }
 }
 
+const minMatchesReason = (min: number) => ({ final: `nadie llegó a ${min} partidos`, live: `hacen falta ${min} partidos` });
+
 const VACANT_REASON: Record<SeasonAwardType, { final: string; live: string }> = {
-  champion: {
-    final: `nadie llegó a ${SEASON_AWARD_RULES.champion.minMatches} partidos`,
-    live: `hacen falta ${SEASON_AWARD_RULES.champion.minMatches} partidos`,
-  },
-  podium: {
-    final: `nadie llegó a ${SEASON_AWARD_RULES.podium.minMatches} partidos`,
-    live: `hacen falta ${SEASON_AWARD_RULES.podium.minMatches} partidos`,
-  },
+  champion: minMatchesReason(SEASON_AWARD_RULES.champion.minMatches),
+  podium: minMatchesReason(SEASON_AWARD_RULES.podium.minMatches),
+  best_win_rate: minMatchesReason(SEASON_AWARD_RULES.best_win_rate.minMatches),
   most_improved: {
     final: `nadie subió de nivel con ${SEASON_AWARD_RULES.most_improved.minMatches} partidos o más`,
     live: `hacen falta ${SEASON_AWARD_RULES.most_improved.minMatches} partidos y subir de nivel`,
-  },
-  best_win_rate: {
-    final: `nadie llegó a ${SEASON_AWARD_RULES.best_win_rate.minMatches} partidos`,
-    live: `hacen falta ${SEASON_AWARD_RULES.best_win_rate.minMatches} partidos`,
   },
   on_fire: {
     final: `nadie encadenó ${SEASON_AWARD_RULES.on_fire.minStreak} victorias`,
@@ -171,9 +189,18 @@ export function vacantPlaceNote(final: boolean): string {
     : `Sin ocupar: quien ocupa ese puesto aún no llega a ${min} partidos.`;
 }
 
-/** `retroactive.label` (spec §2), in the group's timezone. */
-export function retroactiveLabel(instant: string, timeZone: string): string {
-  return `Otorgado con carácter retroactivo el ${formatSeasonDate(instant, timeZone)}`;
+/**
+ * The viewer's way to the trophies with a match minimum («Tú», spec §4.2):
+ * one line per minimum not met yet. Champion and podium share theirs, so it
+ * is said once.
+ */
+export function awardProgressLines(standing: Pick<SeasonStanding, "matches">): { award: SeasonAwardType; text: string }[] {
+  return getSeasonAwardProgress(standing)
+    .filter((progress) => !progress.met && progress.award !== "podium")
+    .map((progress) => ({
+      award: progress.award,
+      text: `${AWARD_LABEL[progress.award].name}: llevas ${progress.matches} de ${progress.required} partidos`,
+    }));
 }
 
 export interface AwardHolder {
@@ -185,7 +212,7 @@ export interface AwardHolder {
 
 export interface AwardGroup {
   award: SeasonAwardType;
-  /** Empty when nobody holds it (vacant). */
+  /** By name, then week; empty when nobody holds it (vacant). */
   holders: AwardHolder[];
 }
 
@@ -193,31 +220,32 @@ export interface AwardGroup {
  * A quarter's awards by type, in display order, with every type listed (an
  * empty `holders` is vacant). A Dream Team pair is one holder, not two.
  */
-export function awardGroups(
-  awards: readonly SeasonAward[],
-  { exclude = [] }: { exclude?: readonly SeasonAwardType[] } = {},
-): AwardGroup[] {
-  const sorted = [...awards].sort(compareSeasonAwards);
-  return SEASON_AWARD_TYPES.filter((type) => !exclude.includes(type)).map((type) => {
-    const holders: AwardHolder[] = [];
+export function awardGroups(awards: readonly SeasonAward[], nameOf: NameOf): AwardGroup[] {
+  return SEASON_AWARD_TYPES.map((type) => {
+    const holders: (AwardHolder & { label: string })[] = [];
     const pairs = new Set<string>();
-    for (const award of sorted) {
+    for (const award of awards) {
       if (award.award !== type) continue;
       if (award.award !== "dream_team") {
-        holders.push({ playerIds: [award.playerId], award });
+        holders.push({ playerIds: [award.playerId], award, label: nameOf(award.playerId) });
         continue;
       }
       for (const partner of award.evidence.partners) {
-        const key = [award.playerId, partner.partnerId].sort().join(":");
+        const key = canonicalPairKey(award.playerId, partner.partnerId);
         if (pairs.has(key)) continue;
         pairs.add(key);
+        const playerIds = canonicalPairIds(award.playerId, partner.partnerId);
         holders.push({
-          playerIds: [award.playerId, partner.partnerId].sort(),
+          playerIds,
           award: { ...award, evidence: { partners: [partner] } },
+          label: joinNamesSorted(playerIds, nameOf),
         });
       }
     }
-    return { award: type, holders };
+    holders.sort(
+      (a, b) => collator.compare(a.label, b.label) || (a.award.weekStart ?? "").localeCompare(b.award.weekStart ?? ""),
+    );
+    return { award: type, holders: holders.map(({ playerIds, award }) => ({ playerIds, award })) };
   });
 }
 
@@ -228,6 +256,19 @@ export function changedAwards(before: readonly SeasonAward[], after: readonly Se
   return new Set(SEASON_AWARD_TYPES.filter((type) => holders(before, type) !== holders(after, type)));
 }
 
+/**
+ * Each season's current result: its latest snapshot version (MAR-240), newest
+ * season first. Snapshots are never rewritten; a correction adds a version.
+ */
+export function latestVersions<T extends { season: string; version: number }>(snapshots: readonly T[]): T[] {
+  const latest = new Map<string, T>();
+  for (const snapshot of snapshots) {
+    const current = latest.get(snapshot.season);
+    if (!current || snapshot.version > current.version) latest.set(snapshot.season, snapshot);
+  }
+  return [...latest.values()].sort((a, b) => (a.season < b.season ? 1 : -1));
+}
+
 export interface HallOfFameEntry {
   playerId: PlayerId;
   /** Seasons won (champion, co-champions included). */
@@ -235,46 +276,36 @@ export interface HallOfFameEntry {
   /** Every other trophy: podiums and the rest of the catalog, each unbeaten week once. */
   trophies: number;
   counts: Partial<Record<SeasonAwardType, number>>;
-  /** Season keys of the titles, oldest first. */
-  titleSeasons: string[];
 }
 
 /**
  * «Salón de la fama» (spec §4.8): trophy counts per player across finalized
- * seasons (pass each closed season's latest snapshot), sorted by titles, then
- * trophies, then name. Only what people won; never a «worst» list.
+ * seasons (latestVersions of the snapshots), sorted by titles, then trophies,
+ * then name. Only what people won; never a «worst» list.
  */
 export function buildHallOfFame(
-  seasons: readonly { season: string; awards: readonly Pick<SeasonAward, "award" | "playerId">[] }[],
-  nameOf: (id: PlayerId) => string,
+  seasons: readonly { awards: readonly Pick<SeasonAward, "award" | "playerId">[] }[],
+  nameOf: NameOf,
 ): HallOfFameEntry[] {
   const entries = new Map<PlayerId, HallOfFameEntry>();
-  for (const { season, awards } of [...seasons].sort((a, b) => (a.season < b.season ? -1 : 1))) {
-    for (const { award, playerId } of awards) {
-      let entry = entries.get(playerId);
-      if (!entry) entries.set(playerId, (entry = { playerId, titles: 0, trophies: 0, counts: {}, titleSeasons: [] }));
-      entry.counts[award] = (entry.counts[award] ?? 0) + 1;
-      if (award === "champion") {
-        entry.titles++;
-        entry.titleSeasons.push(season);
-      } else entry.trophies++;
-    }
+  for (const { award, playerId } of seasons.flatMap((season) => season.awards)) {
+    let entry = entries.get(playerId);
+    if (!entry) entries.set(playerId, (entry = { playerId, titles: 0, trophies: 0, counts: {} }));
+    entry.counts[award] = (entry.counts[award] ?? 0) + 1;
+    if (award === "champion") entry.titles++;
+    else entry.trophies++;
   }
   return [...entries.values()].sort(
-    (a, b) => b.titles - a.titles || b.trophies - a.trophies || nameOf(a.playerId).localeCompare(nameOf(b.playerId), "es"),
+    (a, b) => b.titles - a.titles || b.trophies - a.trophies || byName(nameOf)(a.playerId, b.playerId),
   );
 }
 
 /**
- * A link to a season's recap. It carries only the group id and the season:
- * opening it needs a signed-in member of that group (RLS), so sharing it
- * reveals no names or results.
+ * The path of a season's recap, the link people share. It carries only the
+ * group id and the season: opening it needs a signed-in member of that group
+ * (RLS), so it reveals no names or results. Native clients (MAR-244) should
+ * open this same URL.
  */
-export function seasonShareLink(origin: string, groupId: string, season: string): string {
-  return `${origin}${seasonLinkPath(groupId, season)}`;
-}
-
-/** The in-app path of a season's recap (see seasonShareLink). */
 export function seasonLinkPath(groupId: string, season: string): string {
   return `/stats?${new URLSearchParams({ grupo: groupId, temporada: season })}`;
 }

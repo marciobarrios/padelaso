@@ -5,14 +5,17 @@ import {
   awardGroups,
   buildHallOfFame,
   championLine,
+  awardProgressLines,
   changedAwards,
-  retroactiveLabel,
-  seasonPodium,
+  latestVersions,
   parseSeasonParam,
-  seasonShareLink,
+  seasonLinkPath,
+  seasonPodium,
+  seasonRecapLine,
   vacantAwardText,
   vacantPlaceNote,
 } from "../src/season-recap";
+import { retroactiveLabel } from "../src/season-copy";
 import type { SeasonAward } from "../src/season-awards";
 import type { SeasonStanding } from "../src/seasons";
 
@@ -48,21 +51,21 @@ describe("season recap", () => {
 
   it("keeps a podium place below the minimum vacant and promotes nobody", () => {
     const standings = [standing("a", 1, 20), standing("b", 2, 18, 4), standing("c", 3, 15)];
-    expect(seasonPodium(standings, [champion("a"), podium("a", 1), podium("c", 3)])).toEqual([
-      { rank: 1, playerIds: ["a"] },
-      { rank: 2, playerIds: [] },
-      { rank: 3, playerIds: ["c"] },
+    expect(seasonPodium(standings, [champion("a"), podium("a", 1, 20), podium("c", 3, 15)], nameOf)).toEqual([
+      { rank: 1, playerIds: ["a"], points: 20 },
+      { rank: 2, playerIds: [], points: null },
+      { rank: 3, playerIds: ["c"], points: 15 },
     ]);
   });
 
   it("shows shared places once, with every holder, alphabetically", () => {
     const standings = [standing("b", 1, 20), standing("a", 1, 20), standing("c", 3, 15)];
-    const podiumAwards = [podium("a", 1), podium("b", 1), podium("c", 3)];
+    const podiumAwards = [podium("b", 1), podium("a", 1), podium("c", 3, 15)];
     expect(seasonPodium(standings, podiumAwards, nameOf)).toEqual([
-      { rank: 1, playerIds: ["a", "b"] },
-      { rank: 3, playerIds: ["c"] },
+      { rank: 1, playerIds: ["a", "b"], points: 20 },
+      { rank: 3, playerIds: ["c"], points: 15 },
     ]);
-    expect(seasonPodium([], [])).toEqual([]);
+    expect(seasonPodium([], [], nameOf)).toEqual([]);
   });
 
   it("explains each award with its evidence", () => {
@@ -101,9 +104,9 @@ describe("season recap", () => {
       { award: "most_matches", playerId: "c", weekStart: null, evidence: { matches: 9 } },
       { award: "most_matches", playerId: "a", weekStart: null, evidence: { matches: 9 } },
     ];
-    const groups = awardGroups(awards, { exclude: ["champion", "podium"] });
+    const groups = awardGroups(awards, nameOf);
     expect(groups.map((g) => g.award)).toEqual([
-      "most_improved", "best_win_rate", "on_fire", "giant_killer", "dream_team", "unbeaten_week", "most_matches",
+      "champion", "podium", "most_improved", "best_win_rate", "on_fire", "giant_killer", "dream_team", "unbeaten_week", "most_matches",
     ]);
     expect(groups.find((g) => g.award === "dream_team")!.holders.map((h) => h.playerIds)).toEqual([["a", "b"]]);
     expect(groups.find((g) => g.award === "most_matches")!.holders.map((h) => h.playerIds)).toEqual([["a"], ["c"]]);
@@ -144,17 +147,32 @@ describe("season recap", () => {
     expect(hall.map((e) => [nameOf(e.playerId), e.titles, e.trophies])).toEqual([
       ["Marta", 2, 2], ["Ana", 1, 2], ["Luis", 0, 2], ["Pablo", 0, 2],
     ]);
-    expect(hall[0].titleSeasons).toEqual(["2026-Q1", "2026-Q2"]);
     expect(hall[3].counts).toEqual({ unbeaten_week: 2 });
   });
 
   it("builds a share link that names only the group id and the season, and reads it back", () => {
-    expect(seasonShareLink("https://app.padelaso.com", "g-1", "2026-Q3")).toBe(
-      "https://app.padelaso.com/stats?grupo=g-1&temporada=2026-Q3",
-    );
+    expect(seasonLinkPath("g-1", "2026-Q3")).toBe("/stats?grupo=g-1&temporada=2026-Q3");
     expect(parseSeasonParam("2026-Q3")).toBe("2026-Q3");
     expect(parseSeasonParam("2026-Q5")).toBeNull();
     expect(parseSeasonParam("<script>")).toBeNull();
     expect(parseSeasonParam(undefined)).toBeNull();
+  });
+
+  it("writes the recap line and the viewer's way to the trophies", () => {
+    expect(seasonRecapLine(52, 9)).toBe("52 partidos · 9 jugadores");
+    expect(seasonRecapLine(1, 1)).toBe("1 partido · 1 jugador");
+    expect(awardProgressLines({ matches: 4 }).map((line) => line.text)).toEqual([
+      "Campeón de la temporada: llevas 4 de 6 partidos",
+      "Mayor subida: llevas 4 de 10 partidos",
+      "Mejor porcentaje de victorias: llevas 4 de 15 partidos",
+    ]);
+    expect(awardProgressLines({ matches: 15 })).toEqual([]);
+  });
+
+  it("takes each season's latest snapshot version, newest season first", () => {
+    const versions = [
+      { season: "2026-Q1", version: 1 }, { season: "2026-Q1", version: 2 }, { season: "2026-Q2", version: 1 },
+    ];
+    expect(latestVersions(versions)).toEqual([{ season: "2026-Q2", version: 1 }, { season: "2026-Q1", version: 2 }]);
   });
 });

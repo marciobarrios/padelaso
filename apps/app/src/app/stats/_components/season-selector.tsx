@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
 import {
@@ -13,6 +12,7 @@ import {
 } from "@/components/ui/drawer";
 import { SEASON_STATUS_LABEL, seasonName } from "@padelaso/domain/season-copy";
 import { cn } from "@/lib/utils";
+import { HallOfFameLink } from "./season-awards";
 
 
 export function SeasonStatusChip({ season }: { season: GroupSeason }) {
@@ -115,12 +115,7 @@ export function SeasonSelector({
           </ul>
           <div className="border-t border-border p-4">
             <DrawerClose asChild>
-              <Link
-                href="/stats/temporadas"
-                className="flex min-h-11 items-center justify-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Campeones y salón de la fama
-              </Link>
+              <HallOfFameLink />
             </DrawerClose>
           </div>
         </DrawerContent>

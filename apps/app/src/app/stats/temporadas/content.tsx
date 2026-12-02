@@ -2,8 +2,17 @@
 
 import Link from "next/link";
 import type { SeasonSnapshot } from "@padelaso/data/queries";
-import { SEASON_COPY, seasonShortName } from "@padelaso/domain/season-copy";
-import { AWARD_LABEL, buildHallOfFame, championLine, joinNamesSorted, seasonLinkPath, seasonPodium } from "@padelaso/domain/season-recap";
+import { SEASON_COPY, ordinal, plural, seasonShortName } from "@padelaso/domain/season-copy";
+import {
+  AWARD_LABEL,
+  RECAP_COPY,
+  buildHallOfFame,
+  championLine,
+  joinNamesSorted,
+  latestVersions,
+  seasonLinkPath,
+  seasonPodium,
+} from "@padelaso/domain/season-recap";
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { seasonLabel } from "@padelaso/domain/elo-display";
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,18 +25,6 @@ import { useGroup } from "@/components/group/group-provider";
 import { useCompetition, usePlayers } from "@/lib/db-hooks";
 import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
 
-/** Each closed season's current result: its latest snapshot version, newest season first. */
-function finalizedSeasons(snapshots: readonly SeasonSnapshot[]): SeasonSnapshot[] {
-  const latest = new Map<string, SeasonSnapshot>();
-  for (const snapshot of snapshots) {
-    const current = latest.get(snapshot.season);
-    if (!current || snapshot.version > current.version) latest.set(snapshot.season, snapshot);
-  }
-  return [...latest.values()].sort((a, b) => (a.season < b.season ? 1 : -1));
-}
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /**
  * «Campeones y salón de la fama» (MAR-236 §4.8): trophy counts per player and
  * every closed season's champions, by year, from the finalized snapshots
@@ -35,7 +32,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  */
 export function SeasonHistoryContent() {
   const { activeGroup } = useGroup();
-  const { players } = usePlayers(activeGroup?.id);
+  const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
   const { competition, error, retry } = useCompetition(activeGroup?.id);
   const playerMap = new Map(players.map((player) => [player.id, player]));
   const nameOf = (playerId: string) => playerMap.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
@@ -48,7 +45,7 @@ export function SeasonHistoryContent() {
         <Button variant="outline" onClick={retry}>Reintentar</Button>
       </div>
     );
-  } else if (!competition) {
+  } else if (!competition || !playersLoaded) {
     body = (
       <div className="space-y-2" aria-busy="true" aria-label="Cargando historial">
         {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
@@ -57,7 +54,7 @@ export function SeasonHistoryContent() {
   } else if (!competition.seasons.seasonsEnabled) {
     body = <p className="rounded-2xl bg-muted/40 p-4 text-sm">{SEASON_COPY.disabledNotice}</p>;
   } else {
-    const seasons = finalizedSeasons(competition.snapshots);
+    const seasons = latestVersions(competition.snapshots);
     const current = competition.seasons.seasons.find((season) => season.status === "active");
     body = seasons.length === 0 ? (
       <p className="rounded-2xl bg-muted/40 p-4 text-center text-sm">
@@ -93,13 +90,13 @@ function HallOfFame({
   return (
     <section aria-labelledby="hall-of-fame-title" className="space-y-3">
       <div>
-        <h2 id="hall-of-fame-title" className="font-heading text-lg font-bold">Salón de la fama</h2>
+        <h2 id="hall-of-fame-title" className="font-heading text-lg font-bold">{RECAP_COPY.hallOfFame}</h2>
         <p className="text-xs text-muted-foreground">
           Títulos y trofeos de {plural(seasons.length, "temporada cerrada", "temporadas cerradas")}.
         </p>
       </div>
       {entries.length === 0 ? (
-        <p className="rounded-2xl bg-muted/40 p-4 text-sm">Nadie ha ganado trofeos todavía.</p>
+        <p className="rounded-2xl bg-muted/40 p-4 text-sm">{RECAP_COPY.noTrophiesYet}</p>
       ) : (
         <ul className="space-y-2">
           {entries.map((entry) => {
@@ -157,7 +154,7 @@ function ChampionsBySeason({
   const years = [...new Set(seasons.map((s) => s.season.slice(0, 4)))];
   return (
     <section aria-labelledby="champions-title" className="space-y-3">
-      <h2 id="champions-title" className="font-heading text-lg font-bold">Campeones por temporada</h2>
+      <h2 id="champions-title" className="font-heading text-lg font-bold">{RECAP_COPY.championsBySeason}</h2>
       {years.map((year) => (
         <div key={year} className="space-y-2">
           <h3 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">{year}</h3>
@@ -165,7 +162,7 @@ function ChampionsBySeason({
             {seasons.filter((s) => s.season.startsWith(year)).map((snapshot) => {
               const name = seasonLabel(snapshot.season);
               const others = seasonPodium(snapshot.standings.standings, snapshot.awards, nameOf)
-                .filter((place) => place.rank > 1 && place.playerIds.length > 0);
+                .filter((place) => place.rank > 1 && place.points !== null);
               return (
                 <li key={snapshot.season}>
                   <Link
@@ -190,7 +187,7 @@ function ChampionsBySeason({
                         </p>
                         {others.length > 0 && (
                           <p className="text-xs text-muted-foreground">
-                            {others.map((place) => `${place.rank}.º ${joinNamesSorted(place.playerIds, nameOf)}`).join(" · ")}
+                            {others.map((place) => `${ordinal(place.rank)} ${joinNamesSorted(place.playerIds, nameOf)}`).join(" · ")}
                           </p>
                         )}
                       </CardContent>

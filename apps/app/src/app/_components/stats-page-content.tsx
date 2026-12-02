@@ -91,9 +91,11 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const seasonOptions = competition
     ? buildSeasonOptions(competition.seasons, competition.standings)
     : [];
-  // A shared link opens its season, when it is of the active group.
-  const linkForThisGroup = link?.season && (!link.groupId || link.groupId === activeGroup?.id);
-  const linkedSeasonId = linkForThisGroup
+  // A shared link opens its season when it is of the active group; for
+  // another group, it says whether the viewer can switch to it.
+  const otherGroupId = link?.groupId && link.groupId !== activeGroup?.id ? link.groupId : null;
+  const linkedGroup = otherGroupId ? groups.find((g) => g.id === otherGroupId) : undefined;
+  const linkedSeasonId = link?.season && !otherGroupId
     ? seasonOptions.find((o) => o.selectable && seasonKeyOf(o.season) === link.season)?.season.id
     : undefined;
   // A season of another group (or one no longer listed) falls back to the current one.
@@ -102,18 +104,10 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   )
     ? rawSeasonId
     : (linkedSeasonId ?? defaultSeasonId(seasonOptions));
-  const linkedGroup =
-    link?.groupId && link.groupId !== activeGroup?.id
-      ? groups.find((g) => g.id === link.groupId)
-      : undefined;
-  const linkNotice = !link?.groupId || link.groupId === activeGroup?.id
-    ? null
-    : linkedGroup
-      ? "other-group"
-      : "no-access";
   const selectedSeason = seasonOptions.find(
     (o) => o.season.id === selectedSeasonId,
   )?.season;
+  const selectedKey = selectedSeason ? seasonKeyOf(selectedSeason) : null;
   const seasonMatches = selectedSeason
     ? getSeasonMatches(matches, {
         timeZone: selectedSeason.timezone,
@@ -215,7 +209,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
         }
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
-        {linkNotice === "other-group" && linkedGroup && (
+        {linkedGroup && (
           <div role="note" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
             <p>Este resumen es de otro de tus grupos: {linkedGroup.emoji} {linkedGroup.name}.</p>
             <Button variant="outline" onClick={() => setActiveGroupId(linkedGroup.id)}>
@@ -223,7 +217,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
             </Button>
           </div>
         )}
-        {linkNotice === "no-access" && (
+        {otherGroupId && !linkedGroup && (
           <p role="note" className="rounded-2xl border border-border p-4 text-sm">
             No puedes ver esa temporada: solo la ven los miembros de su grupo.
           </p>
@@ -289,10 +283,8 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
                   options={seasonOptions}
                   season={selectedSeason}
                   tables={competition.standings}
-                  awards={
-                    competition.awards.find((a) => a.season === seasonKeyOf(selectedSeason))?.awards ?? []
-                  }
-                  snapshots={competition.snapshots.filter((s) => s.season === seasonKeyOf(selectedSeason))}
+                  awards={competition.awards.find((a) => a.season === selectedKey)?.awards ?? []}
+                  snapshots={competition.snapshots.filter((s) => s.season === selectedKey)}
                   ratings={elo?.ratings ?? []}
                   playerMap={playerMap}
                   seasonMatches={seasonMatches}
