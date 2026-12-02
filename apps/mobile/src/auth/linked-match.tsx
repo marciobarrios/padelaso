@@ -113,6 +113,7 @@ export function LinkedMatch({ id }: { id: string }) {
         <MatchCompetition
           key={match.id}
           match={match}
+          scoreCurrent={!scoreStale}
           onFinished={async (finishedAt) => {
             // The screen stays on «Finalizando…» until the score is read again, so the
             // Elo changes never sit next to a score that may be missing a set.

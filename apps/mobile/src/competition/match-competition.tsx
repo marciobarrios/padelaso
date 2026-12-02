@@ -19,9 +19,12 @@ import { useGroupElo } from "./use-group-season";
  */
 export function MatchCompetition({
   match,
+  scoreCurrent,
   onFinished,
 }: {
   match: Match;
+  /** False when the score couldn't be read again after finishing: Elo waits for it. */
+  scoreCurrent: boolean;
   onFinished: (finishedAt: string) => Promise<void>;
 }) {
   // The teams need only the players: a failed rating history must not hide them.
@@ -48,6 +51,9 @@ export function MatchCompetition({
       )}
       {match.finishedAt === null ? (
         <LiveMatch match={match} onFinished={onFinished} />
+      ) : !scoreCurrent ? (
+        // The ratings used the server's final score; don't show them beside one that may miss a set.
+        <Body muted>{es.eloAfterScore}</Body>
       ) : (
         // Mounted once finished, so it reads the rating history the finish replayed.
         <FinishedMatchElo match={match} onPlayers={(list) => setRoster((current) => current ?? list)} />
