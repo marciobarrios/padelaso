@@ -45,6 +45,18 @@ describe("PlayerEloCard", () => {
     expect(screen.getByText("Máximo alcanzado")).toBeTruthy();
   });
 
+  it("falls back to the last 20 matches when the season period goes away", async () => {
+    const elo = computeGroupElo("g", matches);
+    const { rerender } = render(
+      <PlayerEloCard playerId="ana" name="Ana" elo={elo} timeZone="Europe/Madrid" seasonsEnabled />,
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "T4 2026" }));
+    rerender(<PlayerEloCard playerId="ana" name="Ana" elo={elo} timeZone="Europe/Madrid" seasonsEnabled={false} />);
+    expect(screen.getByRole("tab", { name: "Últimos 20" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText(/en los últimos 20 partidos \(/)).toBeTruthy();
+    expect(screen.queryByText("Sin partidos esta temporada.")).toBeNull();
+  });
+
   it("has no trend for a player without rated matches", () => {
     const elo = computeGroupElo("g", matches);
     render(<PlayerEloCard playerId="eva" name="Eva" elo={elo} timeZone="Europe/Madrid" seasonsEnabled />);

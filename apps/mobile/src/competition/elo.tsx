@@ -170,9 +170,7 @@ function EloRow({
         <Text style={styles.name} numberOfLines={2}>
           {player.name}
         </Text>
-        <Text style={[styles.small, styles.muted]} numberOfLines={1}>
-          {detail}
-        </Text>
+        <Text style={[styles.small, styles.muted]}>{detail}</Text>
       </View>
       {recent && (
         <View style={styles.spark}>
@@ -206,8 +204,10 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   const rating = data.elo.ratings.find((candidate) => candidate.playerId === playerId);
   const { seasonsEnabled, timezone } = data.seasons;
   const periods = eloTrendPeriods({ seasonsEnabled, season: getSeasonKey(new Date(), timezone), timeZone: timezone });
-  const range = periods.find(({ value }) => value === period)?.window;
-  const trend = range ? getEloTrend(history, range) : null;
+  // A period that went away (seasons turned off on refresh) falls back to the first one.
+  const selectedPeriod = periods.find(({ value }) => value === period) ?? periods[0];
+  const range = selectedPeriod.window;
+  const trend = getEloTrend(history, range);
   const highest = highestElo(history);
 
   return (
@@ -233,7 +233,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
 
             <View accessibilityRole="tablist" accessibilityLabel="Periodo de la tendencia" style={styles.tabs}>
               {periods.map(({ value, label }) => {
-                const selected = value === period;
+                const selected = value === selectedPeriod.value;
                 return (
                   <Pressable
                     key={value}

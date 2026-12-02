@@ -38,10 +38,9 @@ export function PlayerEloCard({
   const history = useMemo(() => playerRatingHistory(elo.events, playerId), [elo.events, playerId]);
   const season = getSeasonKey(new Date(), timeZone);
   const periods = useMemo(() => eloTrendPeriods({ seasonsEnabled, season, timeZone }), [seasonsEnabled, season, timeZone]);
-  const trend = useMemo(() => {
-    const range = periods.find(({ value }) => value === period)?.window;
-    return range ? getEloTrend(history, range) : null;
-  }, [history, periods, period]);
+  // A period that went away (seasons turned off) falls back to the first one.
+  const selected = periods.find(({ value }) => value === period) ?? periods[0];
+  const trend = useMemo(() => getEloTrend(history, selected.window), [history, selected]);
   const highest = useMemo(() => highestElo(history), [history]);
 
   return (
@@ -70,7 +69,7 @@ export function PlayerEloCard({
               <p className="text-xs leading-relaxed text-muted-foreground">{ELO_COPY.calibration}</p>
             )}
 
-            <Tabs value={period} onValueChange={(next) => setPeriod(next as EloTrendPeriod)} className="gap-3">
+            <Tabs value={selected.value} onValueChange={(next) => setPeriod(next as EloTrendPeriod)} className="gap-3">
               <TabsList className="w-full" aria-label="Periodo de la tendencia">
                 {periods.map(({ value, label }) => (
                   <TabsTrigger key={value} value={value}>
@@ -80,7 +79,7 @@ export function PlayerEloCard({
               </TabsList>
               {periods.map(({ value }) => (
                 <TabsContent key={value} value={value}>
-                  {value !== period ? null : trend ? (
+                  {value !== selected.value ? null : trend ? (
                     <figure className="space-y-2">
                       <EloTrendLine points={trend.points} height={64} />
                       <figcaption className="text-xs text-muted-foreground">{trend.summary(name)}</figcaption>
