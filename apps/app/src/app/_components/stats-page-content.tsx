@@ -45,8 +45,14 @@ import { SeasonTab } from "@/app/stats/_components/season-tab";
 import { StatsPageSkeleton } from "@/components/layout/skeletons";
 import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
-export function StatsPageContent() {
-  const { activeGroup } = useGroup();
+/** A shared season link (`/stats?grupo=…&temporada=…`, see seasonShareLink). */
+export interface SeasonLink {
+  groupId: string | null;
+  season: string | null;
+}
+
+export function StatsPageContent({ link }: { link?: SeasonLink }) {
+  const { activeGroup, groups, setActiveGroupId } = useGroup();
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
   const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
   const { events, loaded: eventsLoaded } = useAllMatchEvents(activeGroup?.id);
@@ -85,12 +91,26 @@ export function StatsPageContent() {
   const seasonOptions = competition
     ? buildSeasonOptions(competition.seasons, competition.standings)
     : [];
+  // A shared link opens its season, when it is of the active group.
+  const linkForThisGroup = link?.season && (!link.groupId || link.groupId === activeGroup?.id);
+  const linkedSeasonId = linkForThisGroup
+    ? seasonOptions.find((o) => o.selectable && seasonKeyOf(o.season) === link.season)?.season.id
+    : undefined;
   // A season of another group (or one no longer listed) falls back to the current one.
   const selectedSeasonId = seasonOptions.some(
     (o) => o.selectable && o.season.id === rawSeasonId,
   )
     ? rawSeasonId
-    : defaultSeasonId(seasonOptions);
+    : (linkedSeasonId ?? defaultSeasonId(seasonOptions));
+  const linkedGroup =
+    link?.groupId && link.groupId !== activeGroup?.id
+      ? groups.find((g) => g.id === link.groupId)
+      : undefined;
+  const linkNotice = !link?.groupId || link.groupId === activeGroup?.id
+    ? null
+    : linkedGroup
+      ? "other-group"
+      : "no-access";
   const selectedSeason = seasonOptions.find(
     (o) => o.season.id === selectedSeasonId,
   )?.season;
@@ -195,6 +215,19 @@ export function StatsPageContent() {
         }
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
+        {linkNotice === "other-group" && linkedGroup && (
+          <div role="note" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
+            <p>Este resumen es de otro de tus grupos: {linkedGroup.emoji} {linkedGroup.name}.</p>
+            <Button variant="outline" onClick={() => setActiveGroupId(linkedGroup.id)}>
+              Ver en {linkedGroup.name}
+            </Button>
+          </div>
+        )}
+        {linkNotice === "no-access" && (
+          <p role="note" className="rounded-2xl border border-border p-4 text-sm">
+            No puedes ver esa temporada: solo la ven los miembros de su grupo.
+          </p>
+        )}
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(String(value))}
@@ -252,9 +285,14 @@ export function StatsPageContent() {
                 </div>
               ) : competition && selectedSeason ? (
                 <SeasonTab
+                  groupId={competition.groupId}
                   options={seasonOptions}
                   season={selectedSeason}
                   tables={competition.standings}
+                  awards={
+                    competition.awards.find((a) => a.season === seasonKeyOf(selectedSeason))?.awards ?? []
+                  }
+                  snapshots={competition.snapshots.filter((s) => s.season === seasonKeyOf(selectedSeason))}
                   ratings={elo?.ratings ?? []}
                   playerMap={playerMap}
                   seasonMatches={seasonMatches}

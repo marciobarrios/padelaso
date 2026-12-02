@@ -4,9 +4,17 @@ import { PageHeader } from "@/components/layout/page-header";
 import { requireGroupContext } from "@/lib/server-data";
 import { GroupDataHydrator } from "@/lib/swr-hydration";
 import { StatsPageContent } from "@/app/_components/stats-page-content";
+import { parseSeasonParam } from "@padelaso/domain/season-recap";
 
-export default async function StatsPage() {
-  const { activeGroup, data } = await requireGroupContext();
+const single = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? null;
+
+export default async function StatsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ grupo?: string | string[]; temporada?: string | string[] }>;
+}) {
+  const [{ activeGroup, data }, params] = await Promise.all([requireGroupContext(), searchParams]);
+  const link = { groupId: single(params.grupo), season: parseSeasonParam(single(params.temporada)) };
 
   if (data.matches.length === 0) {
     return (
@@ -41,7 +49,7 @@ export default async function StatsPage() {
         events={data.events}
         votes={data.votes}
       >
-        <StatsPageContent />
+        <StatsPageContent link={link} />
       </GroupDataHydrator>
     </MobileShell>
   );

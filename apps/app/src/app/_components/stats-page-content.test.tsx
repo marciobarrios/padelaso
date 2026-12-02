@@ -6,7 +6,8 @@ import { computeSeasons } from "@padelaso/domain/seasons";
 import type { Competition } from "@/lib/db-hooks";
 import { StatsPageContent } from "./stats-page-content";
 
-const { state } = vi.hoisted(() => ({
+const { state, setActiveGroupId } = vi.hoisted(() => ({
+  setActiveGroupId: vi.fn(),
   state: {
     groupId: "group", seasonsEnabled: false, players: [] as Player[], matches: [] as Match[],
     events: [] as MatchEvent[], votes: [] as MatchVote[], competition: undefined as Competition | undefined,
@@ -14,7 +15,14 @@ const { state } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/group/group-provider", () => ({
-  useGroup: () => ({ activeGroup: { id: state.groupId, seasonsEnabled: state.seasonsEnabled } }),
+  useGroup: () => ({
+    activeGroup: { id: state.groupId, seasonsEnabled: state.seasonsEnabled },
+    groups: [
+      { id: state.groupId, name: "Grupo", emoji: "🎾" },
+      { id: "friends", name: "Amigos del jueves", emoji: "🍻" },
+    ],
+    setActiveGroupId,
+  }),
 }));
 vi.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({ user: { id: "user-ana" } }),
@@ -45,6 +53,8 @@ function competitionFor(groupId: string): Competition {
     groupId,
     seasons: { groupId, timezone: TZ, seasonsEnabled: true, seasons: [season(2026, 1, "closed"), season(2026, 4, "active")] },
     standings: computeSeasons(state.matches, { timeZone: TZ }).map(({ season: key, standings, leaders }) => ({ season: key, standings, leaders })),
+    awards: [],
+    snapshots: [],
   };
 }
 
@@ -194,5 +204,38 @@ describe("player cards in statistics", () => {
     render(<StatsPageContent />);
     expect(screen.queryByRole("tab", { name: "Temporada" })).toBeNull();
     expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  describe("a shared season link", () => {
+    beforeEach(() => {
+      state.seasonsEnabled = true;
+      state.competition = competitionFor("group");
+    });
+
+    it("opens the linked season of the active group", () => {
+      render(<StatsPageContent link={{ groupId: "group", season: "2026-Q1" }} />);
+      expect(screen.getByRole("heading", { name: "Temporada T1 2026" })).toBeTruthy();
+      expect(screen.queryByText(/otro de tus grupos|No puedes ver/)).toBeNull();
+    });
+
+    it("offers to switch to another of the viewer's groups, and stays on the current season meanwhile", async () => {
+      const user = userEvent.setup();
+      render(<StatsPageContent link={{ groupId: "friends", season: "2026-Q1" }} />);
+      expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
+      expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Ver en Amigos del jueves" }));
+      expect(setActiveGroupId).toHaveBeenCalledWith("friends");
+    });
+
+    it("shows nothing of a group the viewer is not in", () => {
+      render(<StatsPageContent link={{ groupId: "strangers", season: "2026-Q1" }} />);
+      expect(screen.getByText("No puedes ver esa temporada: solo la ven los miembros de su grupo.")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
+    });
+
+    it("falls back to the current season when the linked one has no matches", () => {
+      render(<StatsPageContent link={{ groupId: "group", season: "2025-Q2" }} />);
+      expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
+    });
   });
 });
