@@ -12,6 +12,7 @@ import {
   getEloTrend,
   getMatchRatingSummary,
   highestElo,
+  liveMatchNote,
   matchRatingView,
   recentEloByPlayer,
   shownElo,
@@ -195,6 +196,13 @@ describe("Elo table and player card helpers", () => {
     ]);
     expect(eloTrendCoords([1000], 100, 40)).toEqual([]);
     expect(eloTrendCoords([1000, 1000], 100, 40, 4).map(({ y }) => y)).toEqual([36, 36]);
+  });
+});
+
+describe("liveMatchNote", () => {
+  it("mentions the season only when the group has seasons on", () => {
+    expect(liveMatchNote(true)).toBe("Cuenta para la temporada y el nivel Elo cuando lo finalices.");
+    expect(liveMatchNote(false)).toBe("Cuenta para el nivel Elo cuando lo finalices.");
   });
 });
 

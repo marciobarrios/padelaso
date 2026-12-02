@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { finishMatch, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
+import { finishMatch, getMemberGroupSettings, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
+import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
@@ -46,7 +47,7 @@ export function MatchCompetition({
         </Body>
       )}
       {match.finishedAt === null ? (
-        <LiveMatch matchId={match.id} onFinished={onFinished} />
+        <LiveMatch matchId={match.id} groupId={match.groupId} onFinished={onFinished} />
       ) : (
         // Mounted once finished, so it reads the rating history the finish replayed.
         <FinishedMatchElo match={match} onPlayers={(list) => setRoster((current) => current ?? list)} />
@@ -56,7 +57,28 @@ export function MatchCompetition({
 }
 
 /** Live scoring still open: it only counts for the season once finished. */
-function LiveMatch({ matchId, onFinished }: { matchId: string; onFinished: (finishedAt: string) => Promise<void> }) {
+function LiveMatch({
+  matchId,
+  groupId,
+  onFinished,
+}: {
+  matchId: string;
+  groupId: string;
+  onFinished: (finishedAt: string) => Promise<void>;
+}) {
+  // Whether finishing also counts for the season; until known, say only what holds for every group.
+  const [seasonsEnabled, setSeasonsEnabled] = useState(false);
+  useEffect(() => {
+    let current = true;
+    if (!supabase) return;
+    getMemberGroupSettings(supabase, groupId).then(
+      (group) => current && group && setSeasonsEnabled(group.seasonsEnabled),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [groupId]);
   const [finishing, setFinishing] = useState(false);
   const [finishFailed, setFinishFailed] = useState(false);
 
@@ -76,7 +98,7 @@ function LiveMatch({ matchId, onFinished }: { matchId: string; onFinished: (fini
     <View style={[ui.card, styles.live]}>
       <Text style={styles.text}>
         <Text style={styles.strong}>🔴 Partido en juego. </Text>
-        <Text style={styles.muted}>Cuenta para la temporada cuando lo finalices.</Text>
+        <Text style={styles.muted}>{liveMatchNote(seasonsEnabled)}</Text>
       </Text>
       <Action label={finishing ? es.finishing : es.finish} onPress={() => void finish()} disabled={finishing} />
       {finishFailed && (

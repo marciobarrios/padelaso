@@ -288,6 +288,15 @@ const percent = (value: number) => `${Math.round(value * 100)} %`;
  * roster order and, unless someone was calibrating (no reliable forecast), why
  * each team moved and what was expected before the match.
  */
+/** The match card's heading. */
+export const matchRatingTitle = (seasonsEnabled: boolean) => (seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo");
+
+/** Under «Partido en juego»: what finishing the match counts for. */
+export const liveMatchNote = (seasonsEnabled: boolean) =>
+  seasonsEnabled
+    ? "Cuenta para la temporada y el nivel Elo cuando lo finalices."
+    : "Cuenta para el nivel Elo cuando lo finalices.";
+
 export function matchRatingView(
   summary: MatchRatingSummary,
   match: Pick<Match, "team1" | "team2">,
@@ -298,7 +307,7 @@ export function matchRatingView(
   const changes = [...summary.changes].sort((a, b) => roster.indexOf(a.playerId) - roster.indexOf(b.playerId));
   const teamName = (team: 1 | 2) => (team === 1 ? match.team1 : match.team2).map(nameOf).join(" y ");
   return {
-    title: seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo",
+    title: matchRatingTitle(seasonsEnabled),
     changes,
     explanation: summary.anyProvisional
       ? {

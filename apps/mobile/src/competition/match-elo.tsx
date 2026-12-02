@@ -7,6 +7,7 @@ import {
   eloChangeLabel,
   formatEloChange,
   getMatchRatingSummary,
+  matchRatingTitle,
   matchRatingView,
 } from "@padelaso/domain/elo-display";
 import { DELETED_PLAYER_LABEL, plural } from "@padelaso/domain/season-copy";
@@ -40,7 +41,7 @@ export function MatchRatingCard({
     <View style={[ui.card, styles.card]}>
       {/* Sentence case: the copy says «Elo», never «ELO». */}
       <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
-        {seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo"}
+        {matchRatingTitle(seasonsEnabled)}
       </Text>
       {!view ? (
         <Text style={[styles.body, styles.muted]}>{ELO_COPY.notCounted}</Text>
@@ -56,7 +57,7 @@ export function MatchRatingCard({
               const name = nameOf(change.playerId);
               const points = plural(change.points, "punto de temporada", "puntos de temporada");
               const spoken = [
-                `${name}${change.provisional ? ", en calibración" : ""}`,
+                `${name}${change.provisional ? ", nivel en calibración" : ""}`,
                 seasonsEnabled ? points : null,
                 `Nivel Elo de ${change.before} a ${change.after}`,
                 eloChangeLabel(change.change),
@@ -69,7 +70,7 @@ export function MatchRatingCard({
                   <View style={styles.middle}>
                     <Text style={styles.name}>
                       {name}
-                      {change.provisional && <Text style={[styles.small, styles.muted]}> · En calibración</Text>}
+                      {change.provisional && <Text style={[styles.small, styles.muted]}> · Nivel en calibración</Text>}
                     </Text>
                     <Text style={[styles.small, styles.muted, styles.tabular]}>
                       {seasonsEnabled ? `+${points} · ` : ""}

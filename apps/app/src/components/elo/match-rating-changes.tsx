@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ELO_COPY, getMatchRatingSummary, matchRatingView } from "@padelaso/domain/elo-display";
+import { ELO_COPY, getMatchRatingSummary, matchRatingTitle, matchRatingView } from "@padelaso/domain/elo-display";
 import type { RatingEvent } from "@padelaso/domain/elo";
 import type { Match, Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,7 +36,7 @@ export function MatchRatingChanges({
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-muted-foreground">
-            {seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo"}
+            {matchRatingTitle(seasonsEnabled)}
           </h2>
           <EloHelp seasonsEnabled={seasonsEnabled} />
         </div>
@@ -71,7 +71,7 @@ export function MatchRatingChanges({
                           <span className="min-w-0">
                             <span className="block truncate">{name(change.playerId)}</span>
                             {change.provisional && (
-                              <span className="block text-xs text-muted-foreground">En calibración</span>
+                              <span className="block text-xs text-muted-foreground">Nivel en calibración</span>
                             )}
                           </span>
                         </span>
