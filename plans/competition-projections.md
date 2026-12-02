@@ -13,12 +13,15 @@ events and quarterly standings, and keeps them current on every match change. Th
   `supabase/migrations/20261201140000_audit_closed_season_corrections.sql`
   (correction audit) and
   `supabase/migrations/20261201160000_group_season_awards.sql` (awards,
-  MAR-239).
+  MAR-239) and
+  `supabase/migrations/20261202100000_close_season_snapshots.sql` (closure
+  snapshots, MAR-240).
 - Tests: `supabase/tests/group_competition_projections_test.sql` (rules, RLS,
   retries, reconcile), `supabase/tests/group_projection_replay_test.sql`
   (every kind of match mutation, timezone, rollback, self-healing),
   `supabase/tests/group_season_corrections_test.sql` (correction audit),
-  `supabase/tests/group_season_awards_test.sql` (awards) and
+  `supabase/tests/group_season_awards_test.sql` (awards),
+  `supabase/tests/group_season_closure_test.sql` (closure snapshots) and
   `apps/app/src/lib/competition-projections.integration.test.ts`. The
   integration test checks parity with `computeGroupElo`, `computeSeasons` and
   `computeSeasonAwards` on 1,100 matches across six quarters.
@@ -31,6 +34,7 @@ events and quarterly standings, and keeps them current on every match change. Th
 | `group_season_standings` | player per quarter with an eligible match | Rank (shared on exact ties), points by the quarter's `rule_version`, W/D/L, games. |
 | `group_season_awards` | holder per award per quarter (per week for `unbeaten_week`) | The evidence, and `granted_at`: when the holder first got it. A unique key on (group, quarter, award, player, week) rules out a second grant. |
 | `group_season_corrections` | change to an ended quarter's standings or awards | See "Corrections to ended seasons" below. |
+| `group_season_snapshots` | version of a closed quarter | Version 1 at closure, one more per correction. See "Closure snapshots" below. |
 | `group_projections` | group | `projection_version`, timezone, the row counts (`awards` null until the group's awards were first computed) and `refreshed_at` of the last replay. |
 
 Members of the group can read all these tables. Only the replay functions
@@ -142,11 +146,73 @@ from the stored standings and rating events and the replayed matches.
   computed from the stored standings and rating events.
 - Clients read them with `getGroupSeasonAwards` (`@padelaso/data`). Seasons
   disabled (`seasons_enabled = false`) still keep their awards current;
-  hiding them, and pausing grants for closure snapshots, belongs to MAR-240
-  and the clients.
+  clients hide them, and closure snapshots pause (MAR-240, below).
 
-Closure snapshots (MAR-240) stay as they were taken; the correction records
-are the trail from them to the current result.
+## Closure snapshots (MAR-240)
+
+A quarter closes 7 local days after it ends (`group_seasons.closes_at`). At
+closure, `group_season_snapshots` keeps its final result: the full table,
+every award with its evidence and `granted_at` (the champion and podium are
+their award holders, so a place below the match minimum stays vacant), and
+the rule and projection versions.
+
+| Version | Kind | When |
+| --- | --- | --- |
+| 1 | `closure` | The season existed before it ended and closes in this call |
+| 1 | `retroactive` | The season was backfilled (`backfilled_at`), or it was already `closed` with no snapshot: it closed while the group had seasons disabled |
+| 2, 3… | `correction` | A correction record of the closed quarter (`correction_id` links it: who, when, why, old and new champions, podium and awards) |
+
+- **No scheduler.** `private.close_group_seasons` runs on every
+  `get_group_seasons` read and every `refresh_group_projections` (before its
+  replay), in place of the bare season sync, and before seasons are switched
+  on or off. It takes the group's projection lock, syncs the seasons, then
+  snapshots every `closed` season without one. So a quarter closes on the
+  first read or refresh after `closes_at`; until then nobody sees it closed,
+  as during its grace days, and a change to it is in version 1 and in its
+  correction record (owner-visible trail: who, when, old and new podium and
+  awards). A read with nothing due (no season past its
+  `closes_at` without a snapshot, and a season covering now) only syncs, as
+  before, without the lock. Quarters a sync adds further back (an old match
+  recorded) close on the next read. A closure computed weeks late takes the
+  result as it stands then, still as a `closure`.
+- **Once.** The primary key (group, year, quarter, version) and the lock make
+  a second version 1 impossible: retries, concurrent reads and rebuilds
+  converge on one snapshot. A rolled-back closure leaves nothing, and the
+  next read takes it.
+- **Grace days.** Nothing is snapshotted while the quarter is `closing`; late
+  recordings and corrections in those days are in the closure.
+- **Never rewritten.** No role may update a row (a trigger refuses it, even
+  for the owner). A correction to a closed quarter with a snapshot appends
+  the next version from a trigger on `group_season_corrections`, in the
+  replay's transaction, so it always follows the record. The latest version
+  is the current result; version 1 stays as the group saw it at closure.
+  A change to the evidence alone writes no correction, so no version either.
+- **Seasons disabled.** Quarters keep closing but get no snapshot. Switching
+  seasons off first takes any closure that was due while on; switching them
+  on first syncs the seasons while still off (trigger
+  `groups_close_seasons_before_toggle`), so the first read after
+  re-enabling snapshots the quarters that closed in between as
+  `retroactive`, dated then.
+  Corrections to an already snapshotted quarter keep adding versions while
+  disabled, so re-enabling shows the history as if never disabled.
+- **Empty quarters** (no eligible match) close with empty standings, no
+  champion and no awards; a quarter below the match minimum has a table and
+  no champion.
+- **Lock order** is the projection lock, then the season lock, everywhere
+  (`refresh_group_projections` already did it). Match triggers take only the
+  projection lock. A read that closes a quarter waits for a concurrent match
+  write in the group to commit, and the other way round; other reads don't.
+- **Audit surface.** Members can read the snapshots and the correction
+  records, including `changed_by` (a user id, as `matches.created_by`).
+  Clients show who made a correction to group admins only (seasons UX spec
+  §4.5); everyone sees the "corrected on <date>" note (`correctedAt`) and
+  the versions.
+
+Clients read them with `getGroupSeasonSnapshots` (`@padelaso/data`): every
+version, oldest season first, with the same standings shape as
+`getGroupSeasonStandings`, and the champions and podium taken from the
+awards. A snapshot's champions are the champion award holders (6 matches);
+a correction record's `new_champions` is rank 1 whatever the matches.
 
 ## Operations (SQL editor or the service role)
 
@@ -185,6 +251,21 @@ matches stay readable, so they keep working and show the same numbers.
 
 ## Deploy
 
+MAR-240: apply `20261202100000`. It adds `group_season_snapshots`, the
+closure and correction-version functions and triggers, and replaces
+`get_group_seasons` (same payload) and `refresh_group_projections` (same
+result). It writes no data and runs no backfill, so it holds no group lock
+while live writes run. Each group's quarters that closed before it are
+snapshotted, as `retroactive`, on the group's next read or refresh. To take
+them all at once afterwards (optional, safe to retry):
+
+```sql
+select g.id, private.close_group_seasons(g.id) from public.groups g order by g.id;
+```
+
+No client reads snapshots yet (MAR-242), so the apply and merge order does
+not matter.
+
 MAR-239: apply `20261201160000`. It adds `group_season_awards`, the
 `group_projections.awards` and `group_season_corrections.old_awards` /
 `new_awards` columns, and replaces `replay_group_projections`,
@@ -218,7 +299,28 @@ The migration is idempotent. Running it again rebuilds the same rows.
 ## Rollback
 
 The projections are derived data: dropping them loses nothing that a refresh
-cannot rebuild.
+cannot rebuild. Snapshots are not: they keep what the group saw at closure,
+so export them before dropping.
+
+MAR-240 only (closures stop; snapshots are lost). Restore `get_group_seasons`
+from `20261201140000_audit_closed_season_corrections.sql` and
+`refresh_group_projections` from `20261201160000_group_season_awards.sql`,
+after:
+
+```sql
+begin;
+drop trigger if exists group_season_corrections_snapshot on public.group_season_corrections;
+drop function if exists private.snapshot_corrected_season();
+drop trigger if exists groups_close_seasons_before_toggle on public.groups;
+drop function if exists private.close_seasons_before_toggle();
+drop function if exists private.close_group_seasons(uuid, timestamptz);
+drop function if exists private.season_snapshot_content(uuid, smallint, smallint);
+drop table if exists public.group_season_snapshots;
+drop function if exists private.reject_snapshot_update();
+-- Then the create or replace statements named above.
+delete from supabase_migrations.schema_migrations where version = '20261202100000';
+commit;
+```
 
 MAR-239 only (awards stop; their `granted_at` times are lost). Re-run the
 `create or replace` statements for `replay_group_projections` from

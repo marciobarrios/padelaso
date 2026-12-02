@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings, listAllGroupMatches } from "@padelaso/data/queries";
+import { getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, listAllGroupMatches } from "@padelaso/data/queries";
 import { computeSeasonAwards } from "@padelaso/domain/season-awards";
 import { computeGroupElo, roundRating } from "@padelaso/domain/elo";
 import { computeSeasons, getSeasonKey } from "@padelaso/domain/seasons";
@@ -17,6 +17,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * stored projection and equal the TS engines on the full history.
  * MAR-239: the stored season awards (getGroupSeasonAwards) equal
  * computeSeasonAwards, through the same edits and the deletion.
+ * MAR-240: each closed quarter is snapshotted once, even under concurrent
+ * reads, with the stored standings and awards; only members read it.
  */
 
 const PASSWORD = "integration-test-password";
@@ -306,6 +308,34 @@ describe("persisted competition projections on the real stack", () => {
     // No write grant: the delete fails, and nothing changed.
     expect((await member.client.from("group_season_standings").delete().eq("group_id", groupId)).error).not.toBeNull();
     expect(await reconcile(groupId)).toMatchObject({ inSync: true });
+  });
+
+  // MAR-240. Before the edits below, which correct closed quarters.
+  it("snapshots each closed quarter once, as members' clients read it, through concurrent reads", async () => {
+    const reads = await Promise.all(Array.from({ length: 5 }, () =>
+      member.client.rpc("get_group_seasons", { p_group_id: groupId })));
+    for (const read of reads) expect(read.error).toBeNull();
+    const closed = (must(reads[0]) as { seasons: { year: number; quarter: number; status: string }[] }).seasons
+      .filter((season) => season.status === "closed").map((season) => `${season.year}-Q${season.quarter}`);
+    expect(closed.length).toBeGreaterThanOrEqual(4);
+
+    const snapshots = await getGroupSeasonSnapshots(member.client, groupId);
+    expect(snapshots.map((s) => [s.season, s.version])).toEqual(closed.map((season) => [season, 1]));
+    // The fixture's seasons were created after they ended.
+    expect(new Set(snapshots.map((s) => s.kind))).toEqual(new Set(["retroactive"]));
+
+    // Each snapshot holds the closed quarter's stored standings and awards.
+    const standings = new Map((await getGroupSeasonStandings(member.client, groupId)).map((t) => [t.season, t]));
+    const awards = new Map((await getGroupSeasonAwards(member.client, groupId)).map((s) => [s.season, s.awards]));
+    for (const snapshot of snapshots) {
+      expect(snapshot.standings).toEqual(standings.get(snapshot.season));
+      expect(snapshot.awards).toEqual(awards.get(snapshot.season) ?? []);
+      expect(snapshot.champions).toEqual(snapshot.awards.filter((a) => a.award === "champion").map((a) => a.playerId).sort());
+    }
+
+    expect(await getGroupSeasonSnapshots(stranger.client, groupId)).toEqual([]);
+    expect((await member.client.from("group_season_snapshots").delete().eq("group_id", groupId)).error).not.toBeNull();
+    expect((await getGroupSeasonSnapshots(member.client, groupId)).length).toBe(snapshots.length);
   });
 
   // MAR-257. Near the end: it deletes a player from the shared fixture.

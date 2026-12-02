@@ -257,6 +257,79 @@ export async function getGroupSeasonAwards(client: SupabaseClient,
   return [...seasons].map(([season, awards]) => ({ season, awards: awards.sort(compareSeasonAwards) }));
 }
 
+const seasonSnapshotRow = z.object({
+  year: z.number().int(), quarter: z.number().int().min(1).max(4), version: z.number().int().min(1),
+  kind: z.enum(['closure', 'retroactive', 'correction']), correction_id: z.string().nullable(),
+  rule_version: z.number().int(), taken_at: z.string(),
+  standings: z.array(z.object({
+    playerId: z.string(), rank: z.number().int().min(1), matches: z.number().int().min(1),
+    wins: z.number().int(), draws: z.number().int(), losses: z.number().int(), points: z.number().int(),
+    gamesFor: z.number().int(), gamesAgainst: z.number().int(),
+  })),
+  awards: z.array(z.object({
+    award: z.enum(SEASON_AWARD_TYPES), playerId: z.string(), weekStart: z.string().nullable(),
+    evidence: z.record(z.string(), z.unknown()), grantedAt: z.string(),
+  })),
+});
+const SEASON_SNAPSHOT_COLUMNS = Object.keys(seasonSnapshotRow.shape).join(',');
+
+/**
+ * A closed season as it was snapshotted (MAR-240). Version 1 is the closure:
+ * `closure` on time, `retroactive` for a backfilled season or one that closed
+ * while seasons were disabled. Each later version (`correction`) follows the
+ * correction record `correctionId` (group_season_corrections) and holds the
+ * corrected result; earlier versions never change.
+ */
+export type SeasonSnapshot = {
+  season: string;
+  version: number;
+  kind: 'closure' | 'retroactive' | 'correction';
+  correctionId: string | null;
+  ruleVersion: number;
+  takenAt: string;
+  standings: SeasonStandingsTable;
+  /** Champion award holders, by player id; empty when nobody met the minimum. */
+  champions: string[];
+  /** Podium award holders by rank, then player id (ties share a rank). */
+  podium: { playerId: string; rank: number; points: number }[];
+  awards: StoredSeasonAward[];
+};
+
+/**
+ * Every snapshot of the group's closed seasons, oldest season first, versions
+ * in order: the latest version of a season is its current result. A closed
+ * season without one belongs to a group with seasons disabled, or has not
+ * been read since it closed (getGroupSeasons closes what is due). Members
+ * only (RLS); check getGroupSeasons' seasonsEnabled to show them.
+ */
+export async function getGroupSeasonSnapshots(client: SupabaseClient, groupId: string): Promise<SeasonSnapshot[]> {
+  const rows = await readAll((from, to) => client.from('group_season_snapshots')
+    .select(SEASON_SNAPSHOT_COLUMNS, { count: 'exact' }).eq('group_id', uuid.parse(groupId))
+    .order('year').order('quarter').order('version').range(from, to)
+    .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => seasonSnapshotRow.parse(row));
+
+  return rows.map((row) => {
+    const season = seasonKeyOf(row);
+    const holders = (award: SeasonAward['award']) => row.awards.filter((a) => a.award === award)
+      .map((a) => ({ playerId: a.playerId, rank: Number(a.evidence.rank), points: Number(a.evidence.points) }))
+      .sort((a, b) => a.rank - b.rank || (a.playerId < b.playerId ? -1 : 1));
+    return {
+      season,
+      version: row.version,
+      kind: row.kind,
+      correctionId: row.correction_id,
+      ruleVersion: row.rule_version,
+      takenAt: toMillisecondIso(row.taken_at),
+      // Stored by rank, then player id, as standingsTable expects.
+      standings: standingsTable(season, row.standings.map(({ rank, ...tally }) => ({ rank, tally }))),
+      champions: holders('champion').map((h) => h.playerId),
+      podium: holders('podium'),
+      awards: row.awards.map((award) => ({ ...award, grantedAt: toMillisecondIso(award.grantedAt) }) as StoredSeasonAward)
+        .sort(compareSeasonAwards),
+    };
+  });
+}
+
 // ---------- Recording a match ----------
 
 /** The create_match request. IDs only: callers resolve names first. */
