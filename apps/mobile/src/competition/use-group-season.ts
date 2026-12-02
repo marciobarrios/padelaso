@@ -4,6 +4,7 @@ import {
   getGroupSeasonStandings,
   getGroupSeasons,
   getMemberGroup,
+  isUuid,
   listAllGroupMatches,
   listGroupPlayers,
   type GroupSummary,
@@ -14,7 +15,6 @@ import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
-import { isUuid } from "../auth/links";
 
 export interface GroupSeasonData {
   group: GroupSummary;
@@ -37,18 +37,22 @@ async function load(groupId: string): Promise<GroupSeasonData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
   // Reading the seasons brings them up to date, so a rollover shows on the next load.
-  const reads = Promise.all([
-    getGroupSeasons(client, groupId),
+  const seasonsRead = getGroupSeasons(client, groupId);
+  const tableReads = Promise.all([
     getGroupSeasonStandings(client, groupId),
     listGroupPlayers(client, groupId),
     getGroupElo(client, groupId),
     listAllGroupMatches(client, groupId),
   ]);
   // A non-member's reads fail too: membership decides "missing" before their errors count.
-  reads.catch(() => {});
+  seasonsRead.catch(() => {});
+  tableReads.catch(() => {});
   const group = await getMemberGroup(client, groupId);
   if (!group) return null;
-  const [seasons, tables, players, elo, matches] = await reads;
+  const seasons = await seasonsRead;
+  // Disabled seasons show only a notice: the table reads don't matter.
+  if (!seasons.seasonsEnabled) return { group, seasons, tables: [], players: [], ratings: [], matches: [] };
+  const [tables, players, elo, matches] = await tableReads;
   return { group, seasons, tables, players, ratings: elo.ratings, matches };
 }
 

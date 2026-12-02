@@ -18,7 +18,6 @@ import {
   seasonName,
   standingRecordLine,
 } from "@padelaso/domain/season-copy";
-import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { PODIUM_MEDALS } from "@padelaso/domain/season-recap";
 import {
   getNextPosition,
@@ -80,10 +79,8 @@ export function GroupSeasonScreen({ id }: { id: string }) {
 
 /** What the current season card and table show, from one load. Null without a current season. */
 function currentSeasonView(data: GroupSeasonData, userId: string | undefined) {
-  // The web picker's default: reading the seasons rolls them over, so it is the active quarter.
-  const options = buildSeasonOptions(data.seasons, data.tables);
-  const selected = defaultSeasonId(options);
-  const season = options.find((option) => option.season.id === selected)?.season;
+  // Reading the seasons rolls them over, so the current quarter is active.
+  const season = data.seasons.seasons.find((s) => s.status === "active");
   if (!season) return null;
   const key = seasonKeyOf(season);
   const standings = data.tables.find((table) => table.season === key)?.standings ?? [];

@@ -1,7 +1,5 @@
 const uuid =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-const uuidOnly = new RegExp(`^${uuid}$`);
-export const isUuid = (value: string) => uuidOnly.test(value);
 const destination = new RegExp(`^/(matches/${uuid}|join/[A-Za-z0-9_-]{4,64})$`);
 
 export function pendingPath(path: string): string | null {
