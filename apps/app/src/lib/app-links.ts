@@ -7,8 +7,13 @@
 const APP_ID = "com.padelaso.mobile";
 /** The Apple developer team that signs the app. */
 export const APPLE_TEAM_ID: string = "76F87CFF9H";
-/** SHA-256 fingerprints of the certificates that sign the Android app. */
-export const ANDROID_CERT_FINGERPRINTS: readonly string[] = [];
+/**
+ * SHA-256 fingerprints of the certificates that sign the Android app: the EAS
+ * production keystore. Add Google Play's app signing key once the app is on Play.
+ */
+export const ANDROID_CERT_FINGERPRINTS: readonly string[] = [
+  "52:70:D4:16:F3:B0:D4:63:3C:3A:C0:D1:E1:86:19:01:53:A1:AA:BB:0E:5A:FD:F9:4B:A6:EA:A8:D3:71:45:EA",
+];
 
 export function appleAppSiteAssociation(teamId = APPLE_TEAM_ID) {
   if (!/^[A-Z0-9]{10}$/.test(teamId)) return null;
