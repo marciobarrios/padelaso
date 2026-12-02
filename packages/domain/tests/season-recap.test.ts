@@ -13,6 +13,7 @@ import {
   parseSeasonParam,
   seasonLinkPath,
   seasonPodium,
+  seasonAwardNotes,
   seasonRecapLine,
   vacantAwardText,
   vacantPlaceNote,
@@ -211,5 +212,34 @@ describe("season recap", () => {
       { season: "2026-Q1", version: 1 }, { season: "2026-Q1", version: 2 }, { season: "2026-Q2", version: 1 },
     ];
     expect(latestVersions(versions)).toEqual([{ season: "2026-Q2", version: 1 }, { season: "2026-Q1", version: 2 }]);
+  });
+});
+
+describe("season award notes (seasonAwardNotes)", () => {
+  const week = (playerId: string, weekStart: string) =>
+    ({ award: "unbeaten_week", playerId, weekStart, evidence: { matches: 3 } }) as SeasonAward;
+  const closure = { kind: "closure", takenAt: "2026-04-08T00:00:00Z", awards: [champion("a"), podium("a", 1), week("b", "2026-02-02")] };
+  const correction = { kind: "correction", takenAt: "2026-04-20T10:00:00Z", awards: [champion("b"), podium("b", 1), week("c", "2026-02-02")] };
+
+  it("dates what a correction changed and puts the champion's correction on the podium card", () => {
+    const notes = seasonAwardNotes([closure, correction], true, "Europe/Madrid");
+    expect(notes.correctedNotes.get("champion")).toBe("Corregido el 20 de abril");
+    expect(notes.correctedNotes.has("most_matches")).toBe(false);
+    expect([...notes.correctedWeekNotes]).toEqual([["2026-02-02", "Corregido el 20 de abril"]]);
+    expect(notes.retroactiveNote).toBeNull();
+    expect(notes.podiumNotes).toEqual(["Corregido el 20 de abril"]);
+  });
+
+  it("labels a backfilled season's trophies as retroactive", () => {
+    const notes = seasonAwardNotes([{ ...closure, kind: "retroactive" }], true, "Europe/Madrid");
+    expect(notes.retroactiveNote).toBe(retroactiveLabel(closure.takenAt, "Europe/Madrid"));
+    expect(notes.podiumNotes).toEqual([notes.retroactiveNote]);
+    expect(notes.correctedNotes.size).toBe(0);
+  });
+
+  it("has no notes without a final snapshot", () => {
+    for (const notes of [seasonAwardNotes([closure, correction], false, "UTC"), seasonAwardNotes([], true, "UTC")]) {
+      expect(notes).toEqual({ correctedNotes: new Map(), correctedWeekNotes: new Map(), retroactiveNote: null, podiumNotes: [] });
+    }
   });
 });

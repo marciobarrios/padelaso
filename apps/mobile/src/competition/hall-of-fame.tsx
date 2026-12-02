@@ -1,0 +1,227 @@
+import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import type { SeasonSnapshot } from "@padelaso/data/queries";
+import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
+import { DELETED_PLAYER_LABEL, SEASON_COPY, ordinal, plural, seasonShortName } from "@padelaso/domain/season-copy";
+import { seasonLabel } from "@padelaso/domain/elo-display";
+import {
+  AWARD_LABEL,
+  RECAP_COPY,
+  buildHallOfFame,
+  championLine,
+  joinNamesSorted,
+  latestVersions,
+  seasonPodium,
+} from "@padelaso/domain/season-recap";
+import { Action, Body, Screen, styles as ui } from "../components/ui";
+import { theme } from "../theme";
+import { es } from "../strings";
+import { styles as awardStyles } from "./season-awards";
+import { useGroupSeason } from "./use-group-season";
+
+type NameOf = (playerId: string) => string;
+
+/**
+ * «Campeones y salón de la fama» (MAR-236 §4.8), as on the web: trophy counts
+ * per player and every closed season's champions, by year, from the finalized
+ * snapshots (MAR-240). Only what people won; never a «worst» list.
+ */
+export function HallOfFameScreen({ id }: { id: string }) {
+  const { state, refreshing, refresh, retry } = useGroupSeason(id);
+  if (state.status === "loading")
+    return (
+      <Screen>
+        <Body>{es.loadingSeason}</Body>
+      </Screen>
+    );
+  if (state.status === "missing")
+    return (
+      <Screen>
+        <Body>{es.missingGroup}</Body>
+      </Screen>
+    );
+  if (state.status === "failed")
+    return (
+      <Screen>
+        <Body>{es.historyFailed}</Body>
+        <Action label={es.retry} onPress={retry} />
+      </Screen>
+    );
+  const { data } = state;
+  const players = new Map(data.players.map((player) => [player.id, player]));
+  const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
+  // A quarter nobody played has nothing to show, and the season screen can't open it.
+  const seasons = latestVersions(data.snapshots).filter((snapshot) => snapshot.standings.standings.length > 0);
+  const current = data.seasons.seasons.find((season) => season.status === "active");
+
+  return (
+    <Screen
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refresh}
+          tintColor={theme.color.accent}
+          colors={[theme.color.accent]}
+        />
+      }
+    >
+      {state.stale && (
+        <View accessibilityRole="alert" style={styles.note}>
+          <Body muted>{es.seasonStale}</Body>
+        </View>
+      )}
+      {!data.seasons.seasonsEnabled ? (
+        <View style={styles.note}>
+          <Body>{SEASON_COPY.disabledNotice}</Body>
+        </View>
+      ) : seasons.length === 0 ? (
+        <View style={styles.note}>
+          <Body>
+            Aún no se ha cerrado ninguna temporada.
+            {current && ` El primer campeón saldrá al cerrar la ${seasonShortName(current)}.`}
+          </Body>
+        </View>
+      ) : (
+        <>
+          <HallOfFame seasons={seasons} nameOf={nameOf} emojiOf={(playerId) => players.get(playerId)?.emoji} />
+          <ChampionsBySeason groupId={data.group.id} seasons={seasons} nameOf={nameOf} />
+        </>
+      )}
+    </Screen>
+  );
+}
+
+function HallOfFame({
+  seasons,
+  nameOf,
+  emojiOf,
+}: {
+  seasons: SeasonSnapshot[];
+  nameOf: NameOf;
+  emojiOf: (playerId: string) => string | undefined;
+}) {
+  const entries = buildHallOfFame(seasons, nameOf);
+  return (
+    <View style={styles.section}>
+      <View>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {RECAP_COPY.hallOfFame}
+        </Text>
+        <Text style={[awardStyles.small, awardStyles.muted]}>
+          Títulos y trofeos de {plural(seasons.length, "temporada cerrada", "temporadas cerradas")}.
+        </Text>
+      </View>
+      {entries.length === 0 ? (
+        <View style={styles.note}>
+          <Body>{RECAP_COPY.noTrophiesYet}</Body>
+        </View>
+      ) : (
+        entries.map((entry) => {
+          const name = nameOf(entry.playerId);
+          const totals = [
+            entry.titles > 0 ? plural(entry.titles, "título", "títulos") : null,
+            plural(entry.trophies, "trofeo", "trofeos"),
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          const types = SEASON_AWARD_TYPES.filter((type) => entry.counts[type]);
+          return (
+            <View
+              key={entry.playerId}
+              accessible
+              accessibilityLabel={`${name}. ${totals}. ${types
+                .map((type) => `${AWARD_LABEL[type].name} ${entry.counts[type]}`)
+                .join(", ")}`}
+              style={[ui.card, styles.entry]}
+            >
+              <Text style={styles.emoji}>{emojiOf(entry.playerId) ?? "👤"}</Text>
+              <View style={styles.entryBody}>
+                <View style={awardStyles.awardTitleRow}>
+                  <Text style={styles.name}>{name}</Text>
+                  <Text style={[awardStyles.small, awardStyles.muted, awardStyles.tabular]}>
+                    {entry.titles > 0 ? `🏆 ${totals}` : totals}
+                  </Text>
+                </View>
+                <View style={styles.chips}>
+                  {types.map((type) => (
+                    <Text key={type} style={[awardStyles.chip, awardStyles.chipFilled, awardStyles.tabular]}>
+                      {AWARD_LABEL[type].icon} {AWARD_LABEL[type].name} ×{entry.counts[type]}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            </View>
+          );
+        })
+      )}
+    </View>
+  );
+}
+
+function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seasons: SeasonSnapshot[]; nameOf: NameOf }) {
+  const years = [...new Set(seasons.map((snapshot) => snapshot.season.slice(0, 4)))];
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        {RECAP_COPY.championsBySeason}
+      </Text>
+      {years.map((year) => (
+        <View key={year} style={styles.section}>
+          <Text accessibilityRole="header" style={[awardStyles.small, awardStyles.muted, awardStyles.caps]}>
+            {year}
+          </Text>
+          {seasons
+            .filter((snapshot) => snapshot.season.startsWith(year))
+            .map((snapshot) => {
+              const name = seasonLabel(snapshot.season);
+              const line = championLine(snapshot.champions, "closed", nameOf);
+              const others = seasonPodium(snapshot.standings.standings, snapshot.awards, nameOf)
+                .filter((place) => place.rank > 1 && place.points !== null)
+                .map((place) => `${ordinal(place.rank)} ${joinNamesSorted(place.playerIds, nameOf)}`)
+                .join(" · ");
+              const corrected = snapshot.version > 1;
+              return (
+                <Pressable
+                  key={snapshot.season}
+                  accessibilityRole="button"
+                  accessibilityLabel={[name, corrected ? "Corregida" : null, line, others, "Ver la temporada"]
+                    .filter(Boolean)
+                    .join(". ")}
+                  // Back to the group's season screen, on that season.
+                  onPress={() =>
+                    router.dismissTo({ pathname: "/groups/[id]", params: { id: groupId, temporada: snapshot.season } })
+                  }
+                  style={({ pressed }) => [ui.card, styles.season, pressed && ui.pressed]}
+                >
+                  <View style={styles.seasonHeader}>
+                    <Text style={styles.seasonName}>{name}</Text>
+                    <View style={styles.chips}>
+                      {corrected && <Text style={[awardStyles.chip, awardStyles.chipDashed]}>Corregida</Text>}
+                      <Text style={awardStyles.muted}>›</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.line}>{snapshot.champions.length > 0 ? `🏆 ${line}` : line}</Text>
+                  {others.length > 0 && <Text style={[awardStyles.small, awardStyles.muted]}>{others}</Text>}
+                </Pressable>
+              );
+            })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
+  section: { gap: theme.space.sm },
+  sectionTitle: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 28 },
+  entry: { flexDirection: "row", alignItems: "center", gap: theme.space.md - 4, padding: theme.space.md - 4 },
+  emoji: { fontSize: 22 },
+  entryBody: { flex: 1, minWidth: 0, gap: theme.space.xs },
+  name: { flexShrink: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.xs },
+  season: { gap: theme.space.xs },
+  seasonHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+  seasonName: { flexShrink: 1, color: theme.color.text, fontFamily: theme.font.heading, fontSize: 16 },
+  line: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
+});

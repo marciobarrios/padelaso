@@ -1,0 +1,323 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import type { StoredSeasonAward } from "@padelaso/data/queries";
+import { getSeasonAwardState, type SeasonAwardType } from "@padelaso/domain/season-awards";
+import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
+import { ordinal, seasonShortName } from "@padelaso/domain/season-copy";
+import {
+  AWARD_LABEL,
+  PODIUM_MEDALS,
+  RECAP_COPY,
+  awardEvidenceText,
+  awardGroups,
+  awardProgressLines,
+  championLine,
+  joinNamesSorted,
+  seasonPodium,
+  vacantAwardText,
+  vacantPlaceNote,
+} from "@padelaso/domain/season-recap";
+import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
+import { styles as ui } from "../components/ui";
+import { theme } from "../theme";
+import { es } from "../strings";
+
+type NameOf = (playerId: string) => string;
+
+/**
+ * The podium and champion line (MAR-236 §4.4, §4.7), as on the web: closing
+ * seasons show a provisional podium with no champion wording; closed ones the
+ * final result from the snapshot and a recap line.
+ */
+export function SeasonPodiumCard({
+  season,
+  standings,
+  awards,
+  nameOf,
+  recap,
+  notes,
+}: {
+  season: GroupSeason;
+  standings: readonly SeasonStanding[];
+  awards: readonly StoredSeasonAward[];
+  nameOf: NameOf;
+  /** «52 partidos · 9 jugadores», for a closed season. */
+  recap?: string;
+  /** Retroactive and corrected labels. */
+  notes?: string[];
+}) {
+  const final = season.status === "closed";
+  const champions = awards.filter((award) => award.award === "champion").map((award) => award.playerId);
+  const places = seasonPodium(standings, awards, nameOf);
+  const title = final ? RECAP_COPY.podium.final : RECAP_COPY.podium.provisional;
+  const line = championLine(champions, season.status, nameOf);
+  return (
+    <View style={ui.card}>
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
+          {title}
+        </Text>
+        {recap && <Text style={[styles.small, styles.muted, styles.tabular]}>{recap}</Text>}
+      </View>
+      <Text style={[styles.champion, !final && styles.championProvisional]}>
+        {final && champions.length > 0 ? `🏆 ${line}` : line}
+      </Text>
+      {places.length > 0 && (
+        <View style={styles.places}>
+          {places.map((place) => {
+            const vacant = place.points === null;
+            const who = vacant
+              ? final
+                ? RECAP_COPY.vacantPlace.final
+                : RECAP_COPY.vacantPlace.provisional
+              : joinNamesSorted(place.playerIds, nameOf);
+            return (
+              <View
+                key={place.rank}
+                accessible
+                accessibilityLabel={`${ordinal(place.rank)}: ${who}${vacant ? "" : `, ${place.points} puntos`}`}
+                style={styles.place}
+              >
+                <Text style={styles.medal}>{PODIUM_MEDALS[place.rank - 1]}</Text>
+                <Text style={styles.placeRank}>{ordinal(place.rank)}</Text>
+                <Text style={[styles.placeName, vacant && styles.muted]} numberOfLines={2}>
+                  {who}
+                </Text>
+                {!vacant && <Text style={[styles.small, styles.muted, styles.tabular]}>{place.points} pts</Text>}
+              </View>
+            );
+          })}
+        </View>
+      )}
+      {places.some((place) => place.points === null) && (
+        <Text style={[styles.small, styles.muted]}>{vacantPlaceNote(final)}</Text>
+      )}
+      {notes?.map((note) => (
+        <Text key={note} style={[styles.small, styles.muted]}>
+          {note}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The season's awards (MAR-236 §4.9): «Logros» while the season is live
+ * (dashed, «en juego»), «Trofeos» once it is closed (filled, with the season
+ * label). Every award is listed; one nobody holds says why.
+ */
+export function SeasonAwardsSection({
+  season,
+  awards,
+  nameOf,
+  today,
+  correctedNotes,
+  correctedWeekNotes,
+  retroactiveNote,
+}: {
+  season: GroupSeason;
+  awards: readonly StoredSeasonAward[];
+  nameOf: NameOf;
+  /** The group's local date (YYYY-MM-DD), for unbeaten weeks. */
+  today: string;
+  correctedNotes: ReadonlyMap<SeasonAwardType, string>;
+  correctedWeekNotes: ReadonlyMap<string, string>;
+  retroactiveNote: string | null;
+}) {
+  const final = season.status === "closed";
+  // Champion and podium are on the podium card.
+  const groups = awardGroups(awards, nameOf).filter((group) => group.award !== "champion" && group.award !== "podium");
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
+          {final ? RECAP_COPY.awards.final : RECAP_COPY.awards.live}
+        </Text>
+        {!final && <Text style={[styles.chip, styles.chipDashed]}>{RECAP_COPY.liveChip}</Text>}
+      </View>
+      {!final && <Text style={[styles.small, styles.muted]}>{RECAP_COPY.liveExplainer}</Text>}
+      {groups.map(({ award, holders }) => {
+        const label = AWARD_LABEL[award];
+        // Unbeaten weeks are dated one by one, beside each week; the card keeps
+        // the note only for a corrected week nobody holds now.
+        const cardNote =
+          award === "unbeaten_week"
+            ? [...correctedWeekNotes.keys()].some((week) => !holders.some((h) => h.award.weekStart === week))
+              ? correctedNotes.get(award)
+              : undefined
+            : correctedNotes.get(award);
+        return (
+          <View key={award} style={[styles.award, final ? styles.awardFinal : styles.awardLive]}>
+            <View style={[styles.icon, final ? styles.iconFinal : styles.iconLive]}>
+              <Text style={styles.iconText} maxFontSizeMultiplier={1.5}>
+                {label.icon}
+              </Text>
+            </View>
+            <View style={styles.awardBody}>
+              <View style={styles.awardTitleRow}>
+                <Text accessibilityRole="header" style={styles.awardName}>
+                  {label.name}
+                </Text>
+                {final && <Text style={[styles.chip, styles.chipFilled]}>{seasonShortName(season)}</Text>}
+              </View>
+              {holders.length === 0 ? (
+                <Text style={[styles.small, styles.muted]}>{vacantAwardText(award, final)}</Text>
+              ) : (
+                holders.map((holder) => {
+                  const weekDone =
+                    getSeasonAwardState(holder.award, { season: seasonKeyOf(season), status: season.status }, today) ===
+                    "final";
+                  const matchId = holder.award.award === "giant_killer" ? holder.award.evidence.matchId : null;
+                  const weekNote =
+                    award === "unbeaten_week" && holder.award.weekStart
+                      ? correctedWeekNotes.get(holder.award.weekStart)
+                      : undefined;
+                  return (
+                    <View key={`${holder.playerIds.join(":")}:${holder.award.weekStart ?? ""}`} style={styles.holder}>
+                      <View style={styles.awardTitleRow}>
+                        <Text style={styles.holderName}>
+                          {!final && award !== "unbeaten_week" && (
+                            <Text style={styles.muted}>{RECAP_COPY.holderNow} </Text>
+                          )}
+                          {joinNamesSorted(holder.playerIds, nameOf)}
+                        </Text>
+                        {!final && award === "unbeaten_week" && (
+                          <Text style={[styles.chip, weekDone ? styles.chipFilled : styles.chipDashed]}>
+                            {weekDone ? RECAP_COPY.weekState.final : RECAP_COPY.weekState.live}
+                          </Text>
+                        )}
+                      </View>
+                      <Text style={[styles.small, styles.muted, styles.tabular]}>
+                        {awardEvidenceText(holder.award, nameOf)}
+                      </Text>
+                      {matchId && (
+                        <Pressable
+                          accessibilityRole="link"
+                          onPress={() => router.push(`/matches/${matchId}`)}
+                          hitSlop={4}
+                          style={({ pressed }) => [styles.link, pressed && ui.pressed]}
+                        >
+                          <Text style={styles.linkText}>{es.openMatch}</Text>
+                        </Pressable>
+                      )}
+                      {weekNote && <Text style={[styles.small, styles.muted]}>{weekNote}</Text>}
+                    </View>
+                  );
+                })
+              )}
+              {retroactiveNote && holders.length > 0 && (
+                <Text style={[styles.small, styles.muted]}>{retroactiveNote}</Text>
+              )}
+              {cardNote && <Text style={[styles.small, styles.muted]}>{cardNote}</Text>}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The viewer's way to the trophies with a match minimum («Tú», spec §4.2). */
+export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "matches"> }) {
+  const lines = awardProgressLines(standing);
+  if (lines.length === 0) return null;
+  return (
+    <View accessible accessibilityLabel={`${es.awardProgress}. ${lines.map((line) => line.text).join(". ")}`}>
+      {lines.map((line) => (
+        <Text key={line.award} style={[styles.small, styles.muted]}>
+          {AWARD_LABEL[line.award].icon} {line.text}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** «Campeones y salón de la fama». */
+export function HallOfFameLink({ groupId }: { groupId: string }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push({ pathname: "/groups/[id]/hall-of-fame", params: { id: groupId } })}
+      style={({ pressed }) => [styles.link, styles.centered, pressed && ui.pressed]}
+    >
+      <Text style={styles.linkText}>{RECAP_COPY.historyLink}</Text>
+    </Pressable>
+  );
+}
+
+export const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    columnGap: theme.space.sm,
+  },
+  cardTitle: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 17, lineHeight: 24 },
+  champion: {
+    color: theme.color.text,
+    fontFamily: theme.font.heading,
+    fontSize: 20,
+    lineHeight: 28,
+    textAlign: "center",
+  },
+  championProvisional: { fontFamily: theme.font.body, fontSize: 17 },
+  places: { gap: theme.space.sm },
+  place: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    borderRadius: theme.radius,
+    backgroundColor: theme.color.background,
+    paddingHorizontal: theme.space.md - 4,
+    paddingVertical: theme.space.sm,
+  },
+  medal: { fontSize: 17 },
+  placeRank: {
+    minWidth: 32,
+    color: theme.color.text,
+    fontFamily: theme.font.heading,
+    fontSize: 15,
+    fontVariant: ["tabular-nums"],
+  },
+  placeName: { flex: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 15 },
+  section: { gap: theme.space.sm },
+  sectionHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },
+  caps: { textTransform: "uppercase", letterSpacing: 1 },
+  award: {
+    flexDirection: "row",
+    gap: theme.space.md - 4,
+    borderRadius: theme.radius,
+    borderWidth: 1,
+    padding: theme.space.md - 4,
+  },
+  awardFinal: { backgroundColor: theme.color.surface, borderColor: theme.color.border },
+  awardLive: { borderColor: theme.color.border, borderStyle: "dashed" },
+  icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  iconFinal: { backgroundColor: "#2d3a1a" },
+  iconLive: { borderColor: theme.color.border, borderWidth: 1, borderStyle: "dashed" },
+  iconText: { fontSize: 18 },
+  awardBody: { flex: 1, minWidth: 0, gap: theme.space.xs },
+  awardTitleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },
+  awardName: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+  holder: { gap: 2 },
+  holderName: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "500" },
+  chip: {
+    fontFamily: theme.font.body,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
+    borderRadius: 999,
+    overflow: "hidden",
+    paddingHorizontal: theme.space.sm,
+    paddingVertical: 1,
+  },
+  chipFilled: { color: theme.color.accent, backgroundColor: "#2d3a1a" },
+  chipDashed: { color: theme.color.muted, borderColor: theme.color.border, borderWidth: 1, borderStyle: "dashed" },
+  link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  centered: { alignSelf: "center" },
+  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  muted: { color: theme.color.muted },
+  tabular: { fontVariant: ["tabular-nums"] },
+});

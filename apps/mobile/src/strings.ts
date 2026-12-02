@@ -31,6 +31,9 @@ export const es = {
   seasonStale:
     "No pudimos actualizar. Ves los últimos datos cargados; desliza hacia abajo para reintentar.",
   close: "Cerrar",
+  awardProgress: "Tu camino a los trofeos",
+  champions: "Campeones",
+  historyFailed: "No se pudo cargar el historial de temporadas.",
   you: "Tú",
   settingsHint:
     "La sesión pertenece a este dispositivo. La prueba independiente del Watch está disponible solo en modo de ejemplo.",

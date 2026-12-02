@@ -12,8 +12,7 @@ import {
 } from "@padelaso/domain/seasons";
 import { seasonResult, type GroupSeason, type SeasonOption } from "@padelaso/domain/season-lifecycle";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
-import { PODIUM_MEDALS, RECAP_COPY, correctedAwards, correctedWeeks, seasonRecapLine } from "@padelaso/domain/season-recap";
-import type { SeasonAwardType } from "@padelaso/domain/season-awards";
+import { PODIUM_MEDALS, RECAP_COPY, seasonAwardNotes, seasonRecapLine } from "@padelaso/domain/season-recap";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,14 +22,12 @@ import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import {
   SEASON_COPY,
   correctedLabel,
-  correctedOnLabel,
   daysLeft,
   formatLocalDay,
   graceBanner,
   nextPositionText,
   ordinal,
   rankMovementCopy,
-  retroactiveLabel,
   seasonName,
   seasonShortName,
   standingRecordLine,
@@ -168,24 +165,14 @@ export function SeasonTab({
   const key = seasonKeyOf(season);
   const closed = season.status === "closed";
   // A closed season shows its finalized result: the latest snapshot version.
-  const first = snapshots[0];
   const { standings, final } = seasonResult(season, tables, snapshots);
   const seasonAwards = final ? final.awards : awards;
   // «Corregido el …» on what a correction changed, dated by the version that last changed it.
-  const corrections = final ? correctedAwards(snapshots) : new Map<SeasonAwardType, string>();
-  const correctedNotes = new Map([...corrections].map(([type, at]) => [type, correctedOnLabel(at, season.timezone)]));
-  const correctedWeekNotes = new Map(
-    [...(final ? correctedWeeks(snapshots) : [])].map(([week, at]) => [week, correctedOnLabel(at, season.timezone)]),
+  const { correctedNotes, correctedWeekNotes, retroactiveNote, podiumNotes } = seasonAwardNotes(
+    snapshots,
+    Boolean(final),
+    season.timezone,
   );
-  const podiumCorrectedAt = [corrections.get("champion"), corrections.get("podium")]
-    .filter((at): at is string => at !== undefined)
-    .sort()
-    .at(-1);
-  const retroactiveNote = final && first?.kind === "retroactive" ? retroactiveLabel(first.takenAt, season.timezone) : null;
-  const podiumNotes = [
-    retroactiveNote,
-    podiumCorrectedAt ? correctedOnLabel(podiumCorrectedAt, season.timezone) : null,
-  ].filter((note): note is string => note !== null);
   const ratingMap = new Map(ratings.map((rating) => [rating.playerId, rating]));
   const movement = getStandingsMovement(seasonMatches, standings, {
     timeZone: season.timezone,

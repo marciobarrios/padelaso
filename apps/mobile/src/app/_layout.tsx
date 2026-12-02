@@ -78,7 +78,8 @@ function Navigation() {
         >
           <Stack.Screen name="index" options={{ title: es.app }} />
           <Stack.Screen name="matches/[id]" options={{ title: "Partido" }} />
-          <Stack.Screen name="groups/[id]" options={{ title: es.group }} />
+          <Stack.Screen name="groups/[id]/index" options={{ title: es.group }} />
+          <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: es.champions }} />
           <Stack.Screen name="join/[code]" options={{ title: "Invitación" }} />
           <Stack.Screen name="settings" options={{ title: es.settings }} />
         </Stack.Protected>

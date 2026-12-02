@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getGroupElo,
+  getGroupSeasonAwards,
   getGroupSeasonSnapshots,
   getGroupSeasonStandings,
   getGroupSeasons,
@@ -11,6 +12,7 @@ import {
   type GroupSummary,
   type PlayerSummary,
   type SeasonSnapshot,
+  type StoredSeasonAward,
 } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
@@ -24,6 +26,8 @@ export interface GroupSeasonData {
   tables: SeasonStandingsTable[];
   /** Every version of every closed season's snapshot, oldest first (MAR-240). */
   snapshots: SeasonSnapshot[];
+  /** Each quarter's stored awards: live until the quarter closes (MAR-239). */
+  awards: { season: string; awards: StoredSeasonAward[] }[];
   players: PlayerSummary[];
   ratings: PlayerRating[];
   matches: Match[];
@@ -48,6 +52,7 @@ async function load(groupId: string): Promise<GroupSeasonData | null> {
   );
   const tableReads = Promise.all([
     getGroupSeasonStandings(client, groupId),
+    getGroupSeasonAwards(client, groupId),
     listGroupPlayers(client, groupId),
     getGroupElo(client, groupId),
     listAllGroupMatches(client, groupId),
@@ -61,13 +66,13 @@ async function load(groupId: string): Promise<GroupSeasonData | null> {
   const seasons = await seasonsRead;
   // Disabled seasons show only a notice: the table reads don't matter.
   if (!seasons.seasonsEnabled)
-    return { group, seasons, tables: [], snapshots: [], players: [], ratings: [], matches: [] };
-  const [[tables, players, elo, matches], snapshots] = await Promise.all([tableReads, snapshotsRead]);
-  return { group, seasons, tables, snapshots, players, ratings: elo.ratings, matches };
+    return { group, seasons, tables: [], snapshots: [], awards: [], players: [], ratings: [], matches: [] };
+  const [[tables, awards, players, elo, matches], snapshots] = await Promise.all([tableReads, snapshotsRead]);
+  return { group, seasons, tables, snapshots, awards, players, ratings: elo.ratings, matches };
 }
 
 /**
- * The group's seasons, stored season standings, closed seasons' snapshots,
+ * The group's seasons, stored season standings and awards, closed seasons' snapshots,
  * players, Elo ratings and matches: what the web Temporada tab reads. `refresh` keeps the current data
  * on screen and marks it stale when the reload fails (offline).
  */
