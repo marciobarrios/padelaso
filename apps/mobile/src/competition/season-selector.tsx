@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
   SEASON_PICKER_COPY,
@@ -15,6 +15,8 @@ import {
 import { Heading } from "../components/ui";
 import { theme } from "../theme";
 import { es } from "../strings";
+
+const ios = Platform.OS === "ios";
 
 export function SeasonStatusChip({ season }: { season: GroupSeason }) {
   return (
@@ -65,60 +67,74 @@ export function SeasonSelector({
       </Pressable>
       <Arrow label={SEASON_PICKER_COPY.newer} glyph="›" target={newer} onSelect={onSelect} />
 
+      {/* iOS presents a native page sheet; Android ignores presentationStyle, so it gets a bottom sheet over a dimmed backdrop. */}
       <Modal
         visible={open}
         animationType="slide"
-        presentationStyle="pageSheet"
+        {...(ios ? { presentationStyle: "pageSheet" } : { transparent: true, statusBarTranslucent: true, navigationBarTranslucent: true })}
         onRequestClose={() => setOpen(false)}
       >
         <SafeAreaProvider>
-          <SafeAreaView style={styles.sheet} edges={["top", "bottom", "left", "right"]}>
-            <View style={styles.sheetHeader}>
-              <View style={styles.sheetTitle}>
-                <Heading>{SEASON_PICKER_COPY.history}</Heading>
-              </View>
+          <View style={ios ? styles.fill : styles.backdrop}>
+            {!ios && (
               <Pressable
-                accessibilityRole="button"
+                style={StyleSheet.absoluteFill}
                 onPress={() => setOpen(false)}
-                hitSlop={8}
-                style={({ pressed }) => [styles.close, pressed && styles.pressed]}
-              >
-                <Text style={styles.closeText}>{es.close}</Text>
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={styles.list}>
-              {options.map(({ season, selectable }) =>
-                selectable ? (
-                  <Pressable
-                    key={season.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: season.id === selectedId }}
-                    onPress={() => choose(season.id)}
-                    style={({ pressed }) => [
-                      styles.option,
-                      season.id === selectedId && styles.optionSelected,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={[styles.optionText, season.id === selectedId && styles.selectedText]}>
-                      {seasonName(season)}
-                    </Text>
-                    <SeasonStatusChip season={season} />
-                  </Pressable>
-                ) : (
-                  <View
-                    key={season.id}
-                    accessible
-                    accessibilityLabel={`${seasonName(season)}. ${SEASON_PICKER_COPY.noMatches}`}
-                    style={styles.option}
-                  >
-                    <Text style={[styles.optionText, styles.muted]}>{seasonName(season)}</Text>
-                    <Text style={[styles.small, styles.muted]}>{SEASON_PICKER_COPY.noMatches}</Text>
-                  </View>
-                ),
-              )}
-            </ScrollView>
-          </SafeAreaView>
+                accessible={false}
+                importantForAccessibility="no"
+              />
+            )}
+            <SafeAreaView
+              style={[styles.sheet, !ios && styles.bottomSheet]}
+              edges={ios ? ["top", "bottom", "left", "right"] : ["bottom", "left", "right"]}
+            >
+              <View style={styles.sheetHeader}>
+                <View style={styles.sheetTitle}>
+                  <Heading>{SEASON_PICKER_COPY.history}</Heading>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setOpen(false)}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+                >
+                  <Text style={styles.closeText}>{es.close}</Text>
+                </Pressable>
+              </View>
+              <ScrollView contentContainerStyle={styles.list}>
+                {options.map(({ season, selectable }) =>
+                  selectable ? (
+                    <Pressable
+                      key={season.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: season.id === selectedId }}
+                      onPress={() => choose(season.id)}
+                      style={({ pressed }) => [
+                        styles.option,
+                        season.id === selectedId && styles.optionSelected,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={[styles.optionText, season.id === selectedId && styles.selectedText]}>
+                        {seasonName(season)}
+                      </Text>
+                      <SeasonStatusChip season={season} />
+                    </Pressable>
+                  ) : (
+                    <View
+                      key={season.id}
+                      accessible
+                      accessibilityLabel={`${seasonName(season)}. ${SEASON_PICKER_COPY.noMatches}`}
+                      style={styles.option}
+                    >
+                      <Text style={[styles.optionText, styles.muted]}>{seasonName(season)}</Text>
+                      <Text style={[styles.small, styles.muted]}>{SEASON_PICKER_COPY.noMatches}</Text>
+                    </View>
+                  ),
+                )}
+              </ScrollView>
+            </SafeAreaView>
+          </View>
         </SafeAreaProvider>
       </Modal>
     </View>
@@ -181,7 +197,18 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   pressed: { opacity: 0.75 },
+  fill: { flex: 1 },
   sheet: { flex: 1, backgroundColor: theme.color.background },
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0, 0, 0, 0.6)" },
+  bottomSheet: {
+    flex: 0,
+    maxHeight: "85%",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderColor: theme.color.border,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+  },
   sheetHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
