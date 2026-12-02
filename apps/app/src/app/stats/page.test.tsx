@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import StatsPage from "./page";
 
 const requireGroupContext = vi.fn();
+const { setActiveGroupId, refresh } = vi.hoisted(() => ({ setActiveGroupId: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/server-data", () => ({ requireGroupContext: (returnTo?: string) => requireGroupContext(returnTo) }));
 vi.mock("@/components/layout/mobile-shell", () => ({ MobileShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/layout/page-header", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
@@ -11,7 +14,7 @@ vi.mock("@/components/group/group-provider", () => ({
   useGroup: () => ({
     activeGroup: { id: "empty" },
     groups: [{ id: "empty", name: "Vacío", emoji: "🎾" }, { id: "friends", name: "Amigos del jueves", emoji: "🍻" }],
-    setActiveGroupId: vi.fn(),
+    setActiveGroupId,
   }),
 }));
 
@@ -28,8 +31,11 @@ describe("Stats page with a shared season link", () => {
     requireGroupContext.mockResolvedValue(empty);
     render(await open({ grupo: "friends", temporada: "2026-Q1" }));
     expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Ver en Amigos del jueves" })).toBeTruthy();
     expect(screen.getByText("Juega partidos para ver estadísticas")).toBeTruthy();
+    // Switching renders the page again for that group, still on the link.
+    await userEvent.setup().click(screen.getByRole("button", { name: "Ver en Amigos del jueves" }));
+    expect(setActiveGroupId).toHaveBeenCalledWith("friends");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("says a group the viewer is not in is members-only, with no matches either", async () => {

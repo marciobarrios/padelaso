@@ -7,6 +7,7 @@ import {
   championLine,
   awardProgressLines,
   changedAwards,
+  correctedAwards,
   latestVersions,
   parseSeasonParam,
   seasonLinkPath,
@@ -143,6 +144,18 @@ describe("season recap", () => {
     )]).toEqual(["dream_team"]);
     // Evidence alone (points) is not a change of holder.
     expect([...changedAwards([podium("a", 1, 20)], [podium("a", 1, 23)])]).toEqual([]);
+  });
+
+  it("dates each corrected award by the version that last changed it", () => {
+    const most = (playerId: string) => ({ award: "most_matches", playerId, weekStart: null, evidence: { matches: 9 } }) as SeasonAward;
+    const v1 = { awards: [champion("a"), most("a")], takenAt: "2026-04-08T00:00:00Z" };
+    const v2 = { awards: [champion("b"), most("a")], takenAt: "2026-05-01T00:00:00Z" };
+    const v3 = { awards: [champion("b"), most("c")], takenAt: "2026-06-01T00:00:00Z" };
+    const v4 = { awards: [champion("b"), most("a")], takenAt: "2026-07-01T00:00:00Z" };
+    expect(correctedAwards([v1])).toEqual(new Map());
+    expect(correctedAwards([v1, v2, v3])).toEqual(new Map([["champion", v2.takenAt], ["most_matches", v3.takenAt]]));
+    // Back to the original closure: no longer corrected.
+    expect(correctedAwards([v1, v2, v3, v4])).toEqual(new Map([["champion", v2.takenAt]]));
   });
 
   it("ranks the Hall of Fame by titles, then trophies, then name", () => {

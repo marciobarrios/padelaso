@@ -11,7 +11,7 @@ import {
 } from "@padelaso/domain/seasons";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
-import { PODIUM_MEDALS, RECAP_COPY, changedAwards, seasonRecapLine } from "@padelaso/domain/season-recap";
+import { PODIUM_MEDALS, RECAP_COPY, correctedAwards, seasonRecapLine } from "@padelaso/domain/season-recap";
 import type { SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { Player, PlayerId } from "@padelaso/domain/types";
@@ -171,12 +171,17 @@ export function SeasonTab({
   const final = closed ? snapshots.at(-1) : undefined;
   const standings = final ? final.standings.standings : tables.find((table) => table.season === key)?.standings ?? [];
   const seasonAwards = final ? final.awards : awards;
-  const corrected = final && first && final.version > 1 ? changedAwards(first.awards, final.awards) : new Set<SeasonAwardType>();
-  const correctedNote = final && final.version > 1 ? correctedOnLabel(final.takenAt, season.timezone) : null;
+  // «Corregido el …» on what a correction changed, dated by the version that last changed it.
+  const corrections = final ? correctedAwards(snapshots) : new Map<SeasonAwardType, string>();
+  const correctedNotes = new Map([...corrections].map(([type, at]) => [type, correctedOnLabel(at, season.timezone)]));
+  const podiumCorrectedAt = [corrections.get("champion"), corrections.get("podium")]
+    .filter((at): at is string => at !== undefined)
+    .sort()
+    .at(-1);
   const retroactiveNote = final && first?.kind === "retroactive" ? retroactiveLabel(first.takenAt, season.timezone) : null;
   const podiumNotes = [
     retroactiveNote,
-    correctedNote && (corrected.has("champion") || corrected.has("podium")) ? correctedNote : null,
+    podiumCorrectedAt ? correctedOnLabel(podiumCorrectedAt, season.timezone) : null,
   ].filter((note): note is string => note !== null);
   const ratingMap = new Map(ratings.map((rating) => [rating.playerId, rating]));
   // Players the stored table leaves out (deleted, MAR-257) are left out of the
@@ -305,8 +310,7 @@ export function SeasonTab({
           awards={seasonAwards}
           nameOf={nameOf}
           today={getLocalDate(new Date(), season.timezone)}
-          correctedAwards={corrected}
-          correctedNote={correctedNote}
+          correctedNotes={correctedNotes}
           retroactiveNote={retroactiveNote}
         />
       )}

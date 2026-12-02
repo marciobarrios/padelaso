@@ -266,6 +266,27 @@ export function changedAwards(before: readonly SeasonAward[], after: readonly Se
 }
 
 /**
+ * The awards a correction changed, from a season's snapshot versions (oldest
+ * first): those whose holders differ from the original closure (v1), each with
+ * when the last version that changed it was taken.
+ */
+export function correctedAwards(
+  versions: readonly { awards: readonly SeasonAward[]; takenAt: string }[],
+): Map<SeasonAwardType, string> {
+  const first = versions[0];
+  const latest = versions.at(-1);
+  const corrected = new Map<SeasonAwardType, string>();
+  if (!first || !latest || first === latest) return corrected;
+  const differs = changedAwards(first.awards, latest.awards);
+  versions.slice(1).forEach((version, i) => {
+    for (const type of changedAwards(versions[i].awards, version.awards)) {
+      if (differs.has(type)) corrected.set(type, version.takenAt);
+    }
+  });
+  return corrected;
+}
+
+/**
  * Each season's current result: its latest snapshot version (MAR-240), newest
  * season first. Snapshots are never rewritten; a correction adds a version.
  */

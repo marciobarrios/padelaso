@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -57,12 +58,21 @@ export interface SeasonLink {
  */
 export function SeasonLinkNotice({ groupId }: { groupId: string | null }) {
   const { activeGroup, groups, setActiveGroupId } = useGroup();
+  const router = useRouter();
   if (!groupId || groupId === activeGroup?.id) return null;
   const linkedGroup = groups.find((g) => g.id === groupId);
   return linkedGroup ? (
     <div role="note" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
       <p>Este resumen es de otro de tus grupos: {linkedGroup.emoji} {linkedGroup.name}.</p>
-      <Button variant="outline" onClick={() => setActiveGroupId(linkedGroup.id)}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setActiveGroupId(linkedGroup.id);
+          // The page was rendered for the other group (an empty one has no
+          // client data): render it again for this one, still on the link.
+          router.refresh();
+        }}
+      >
         Ver en {linkedGroup.name}
       </Button>
     </div>

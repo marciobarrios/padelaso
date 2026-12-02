@@ -107,8 +107,7 @@ export function SeasonAwardsSection({
   awards,
   nameOf,
   today,
-  correctedAwards,
-  correctedNote,
+  correctedNotes,
   retroactiveNote,
 }: {
   season: GroupSeason;
@@ -116,9 +115,8 @@ export function SeasonAwardsSection({
   nameOf: NameOf;
   /** The group's local date (YYYY-MM-DD), for unbeaten weeks. */
   today: string;
-  /** Award types whose holders a correction changed. */
-  correctedAwards?: ReadonlySet<SeasonAwardType>;
-  correctedNote?: string | null;
+  /** «Corregido el …» for each award type a correction changed. */
+  correctedNotes?: ReadonlyMap<SeasonAwardType, string>;
   /** A backfilled season's trophies say so, each (spec §4.5). */
   retroactiveNote?: string | null;
 }) {
@@ -214,8 +212,8 @@ export function SeasonAwardsSection({
                     {retroactiveNote && holders.length > 0 && (
                       <p className="text-xs text-muted-foreground">{retroactiveNote}</p>
                     )}
-                    {correctedNote && correctedAwards?.has(award) && (
-                      <p className="text-xs text-muted-foreground">{correctedNote}</p>
+                    {correctedNotes?.has(award) && (
+                      <p className="text-xs text-muted-foreground">{correctedNotes.get(award)}</p>
                     )}
                   </div>
                 </CardContent>

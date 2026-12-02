@@ -6,14 +6,16 @@ import { computeSeasons } from "@padelaso/domain/seasons";
 import type { Competition } from "@/lib/db-hooks";
 import { StatsPageContent } from "./stats-page-content";
 
-const { state, setActiveGroupId } = vi.hoisted(() => ({
+const { state, setActiveGroupId, refresh } = vi.hoisted(() => ({
   setActiveGroupId: vi.fn(),
+  refresh: vi.fn(),
   state: {
     groupId: "group", seasonsEnabled: false, players: [] as Player[], matches: [] as Match[],
     events: [] as MatchEvent[], votes: [] as MatchVote[], competition: undefined as Competition | undefined,
   },
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/group/group-provider", () => ({
   useGroup: () => ({
     activeGroup: { id: state.groupId, seasonsEnabled: state.seasonsEnabled },
@@ -225,6 +227,7 @@ describe("player cards in statistics", () => {
       expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
       await user.click(screen.getByRole("button", { name: "Ver en Amigos del jueves" }));
       expect(setActiveGroupId).toHaveBeenCalledWith("friends");
+      expect(refresh).toHaveBeenCalled();
     });
 
     it("shows nothing of a group the viewer is not in", () => {
