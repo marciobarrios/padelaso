@@ -10,7 +10,7 @@ import {
   type SeasonStanding,
   type SeasonStandingsTable,
 } from "@padelaso/domain/seasons";
-import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
+import { seasonResult, type GroupSeason, type SeasonOption } from "@padelaso/domain/season-lifecycle";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
 import { PODIUM_MEDALS, RECAP_COPY, correctedAwards, correctedWeeks, seasonRecapLine } from "@padelaso/domain/season-recap";
 import type { SeasonAwardType } from "@padelaso/domain/season-awards";
@@ -34,6 +34,7 @@ import {
   seasonName,
   seasonShortName,
   standingRecordLine,
+  standingsHeading,
 } from "@padelaso/domain/season-copy";
 import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
 import { cn } from "@/lib/utils";
@@ -168,8 +169,7 @@ export function SeasonTab({
   const closed = season.status === "closed";
   // A closed season shows its finalized result: the latest snapshot version.
   const first = snapshots[0];
-  const final = closed ? snapshots.at(-1) : undefined;
-  const standings = final ? final.standings.standings : tables.find((table) => table.season === key)?.standings ?? [];
+  const { standings, final } = seasonResult(season, tables, snapshots);
   const seasonAwards = final ? final.awards : awards;
   // «Corregido el …» on what a correction changed, dated by the version that last changed it.
   const corrections = final ? correctedAwards(snapshots) : new Map<SeasonAwardType, string>();
@@ -276,7 +276,7 @@ export function SeasonTab({
             id="season-standings-title"
             className="mb-3 text-sm font-medium uppercase tracking-wider text-muted-foreground"
           >
-            {season.status === "closing" ? "Podio provisional y clasificación" : final ? "Clasificación final" : "Clasificación de la temporada"}
+            {standingsHeading(season.status, Boolean(final))}
           </h3>
           <ol className="space-y-2">
             {seasonStandingRows(standings).map(({ standing, shared, tiebreak }) => (

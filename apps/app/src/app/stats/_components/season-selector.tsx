@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
+import { seasonPickerSteps, type GroupSeason, type SeasonOption } from "@padelaso/domain/season-lifecycle";
 import {
   Drawer,
   DrawerClose,
@@ -10,7 +10,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { SEASON_STATUS_LABEL, seasonName } from "@padelaso/domain/season-copy";
+import { SEASON_PICKER_COPY, SEASON_STATUS_LABEL, seasonName, seasonPickerLabel } from "@padelaso/domain/season-copy";
 import { cn } from "@/lib/utils";
 import { HallOfFameLink } from "./season-awards";
 
@@ -28,7 +28,7 @@ export function SeasonStatusChip({ season }: { season: GroupSeason }) {
       </span>
       {season.backfilledAt && (
         <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
-          Retroactiva
+          {SEASON_PICKER_COPY.retroactive}
         </span>
       )}
     </span>
@@ -48,11 +48,7 @@ export function SeasonSelector({
   selectedId: string;
   onSelect: (seasonId: string) => void;
 }) {
-  const selectable = options.filter((option) => option.selectable);
-  const index = selectable.findIndex((option) => option.season.id === selectedId);
-  const selected = selectable[index]?.season;
-  const older = selectable[index + 1]?.season;
-  const newer = index > 0 ? selectable[index - 1].season : undefined;
+  const { selected, older, newer } = seasonPickerSteps(options, selectedId);
   if (!selected) return null;
 
   const arrow =
@@ -63,7 +59,7 @@ export function SeasonSelector({
       <button
         type="button"
         className={arrow}
-        aria-label="Temporada anterior"
+        aria-label={SEASON_PICKER_COPY.older}
         disabled={!older}
         onClick={() => older && onSelect(older.id)}
       >
@@ -74,7 +70,7 @@ export function SeasonSelector({
           <button
             type="button"
             className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            aria-label={`${seasonName(selected)}, ${SEASON_STATUS_LABEL[selected.status]}. Cambiar temporada`}
+            aria-label={seasonPickerLabel(selected)}
           >
             <span className="truncate">
               {seasonName(selected)} · {SEASON_STATUS_LABEL[selected.status]}
@@ -84,7 +80,7 @@ export function SeasonSelector({
         </DrawerTrigger>
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>Historial de temporadas</DrawerTitle>
+            <DrawerTitle>{SEASON_PICKER_COPY.history}</DrawerTitle>
           </DrawerHeader>
           <ul className="space-y-1 overflow-y-auto p-4">
             {options.map(({ season, selectable: canSelect }) => (
@@ -107,7 +103,7 @@ export function SeasonSelector({
                 ) : (
                   <div className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm text-muted-foreground">
                     {seasonName(season)}
-                    <span className="text-xs">Sin partidos</span>
+                    <span className="text-xs">{SEASON_PICKER_COPY.noMatches}</span>
                   </div>
                 )}
               </li>
@@ -123,7 +119,7 @@ export function SeasonSelector({
       <button
         type="button"
         className={arrow}
-        aria-label="Temporada siguiente"
+        aria-label={SEASON_PICKER_COPY.newer}
         disabled={!newer}
         onClick={() => newer && onSelect(newer.id)}
       >

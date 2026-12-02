@@ -1,12 +1,11 @@
-import { useMemo } from "react";
-import { RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
   DELETED_PLAYER_LABEL,
   SEASON_COPY,
-  SEASON_STATUS_LABEL,
   correctedLabel,
   daysLeft,
   formatLocalDay,
@@ -16,9 +15,17 @@ import {
   plural,
   rankMovementCopy,
   seasonName,
+  seasonShortName,
   standingRecordLine,
+  standingsHeading,
 } from "@padelaso/domain/season-copy";
-import { PODIUM_MEDALS } from "@padelaso/domain/season-recap";
+import {
+  buildSeasonOptions,
+  seasonResult,
+  selectedSeasonId,
+  type SeasonOption,
+} from "@padelaso/domain/season-lifecycle";
+import { PODIUM_MEDALS, RECAP_COPY } from "@padelaso/domain/season-recap";
 import {
   getNextPosition,
   getStandingsMovement,
@@ -30,6 +37,7 @@ import { Action, Body, Card, Heading, Screen, styles as ui } from "../components
 import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
 import { es } from "../strings";
+import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
 
 export function GroupSeasonScreen({ id }: { id: string }) {
@@ -72,23 +80,25 @@ export function GroupSeasonScreen({ id }: { id: string }) {
           <Body muted>{es.seasonStale}</Body>
         </View>
       )}
-      <CurrentSeason data={state.data} />
+      <SeasonView data={state.data} />
     </Screen>
   );
 }
 
-/** What the current season card and table show, from one load. Null without a current season. */
-function currentSeasonView(data: GroupSeasonData, userId: string | undefined) {
-  // Reading the seasons rolls them over, so the current quarter is active.
-  const season = data.seasons.seasons.find((s) => s.status === "active");
+/** What the selected season's card and table show, from one load. Null without that season. */
+function seasonView(data: GroupSeasonData, options: SeasonOption[], seasonId: string | undefined, userId: string | undefined) {
+  const season = options.find((option) => option.season.id === seasonId)?.season;
   if (!season) return null;
   const key = seasonKeyOf(season);
-  const standings = data.tables.find((table) => table.season === key)?.standings ?? [];
+  // A closed season shows its finalized result: the latest snapshot version.
+  const { standings, final } = seasonResult(season, data.tables, data.snapshots);
   const myPlayerId = data.players.find((player) => userId && player.userId === userId)?.id ?? null;
   const mine = myPlayerId ? standings.find((standing) => standing.playerId === myPlayerId) : undefined;
   return {
     season,
-    closing: data.seasons.seasons.find((s) => s.status === "closing"),
+    final,
+    // From the picker's options, as the web does: a closing quarter before the group's first match has no banner.
+    closing: options.find((option) => option.season.status === "closing")?.season,
     standings,
     rows: seasonStandingRows(standings),
     players: new Map(data.players.map((player) => [player.id, player])),
@@ -100,15 +110,21 @@ function currentSeasonView(data: GroupSeasonData, userId: string | undefined) {
     }),
     myPlayerId,
     mine,
-    myHint: mine ? getNextPosition(standings, mine.playerId) : null,
+    myHint: mine && season.status !== "closed" ? getNextPosition(standings, mine.playerId) : null,
   };
 }
 
-/** The current season as the web Temporada tab shows it (MAR-236 §4). */
-function CurrentSeason({ data }: { data: GroupSeasonData }) {
+/** The Temporada tab as the web shows it (MAR-236 §4): the picker, the season card and its table. */
+function SeasonView({ data }: { data: GroupSeasonData }) {
   const userId = useAuth().state.session?.user.id;
-  // Derived once per load: movement replays the season's matches.
-  const view = useMemo(() => currentSeasonView(data, userId), [data, userId]);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const options = useMemo(() => buildSeasonOptions(data.seasons, data.tables), [data]);
+  // A refresh can drop the chosen season; the current one stands in, and the
+  // choice is forgotten so a later refresh can't jump back to it.
+  const seasonId = selectedSeasonId(options, chosenId);
+  if (chosenId !== null && seasonId !== chosenId) setChosenId(null);
+  // Derived once per load and season: movement replays the season's matches.
+  const view = useMemo(() => seasonView(data, options, seasonId, userId), [data, options, seasonId, userId]);
   if (!data.seasons.seasonsEnabled)
     return (
       <Card>
@@ -121,22 +137,35 @@ function CurrentSeason({ data }: { data: GroupSeasonData }) {
         <Body>{es.seasonFailed}</Body>
       </Card>
     );
-  const { season, closing, standings, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
+  const { season, final, closing, standings, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
-  const remaining = daysLeft(season);
+  const remaining = season.status === "active" ? daysLeft(season) : null;
   const corrected = correctedLabel(season);
+  const canOpenClosing =
+    closing && season.id !== closing.id && options.some((option) => option.selectable && option.season.id === closing.id);
 
   return (
     <>
-      {closing && (
+      <SeasonSelector options={options} selectedId={season.id} onSelect={setChosenId} />
+
+      {closing && (season.status === "active" || season.id === closing.id) && (
         <View accessibilityRole="summary" style={styles.note}>
           <Body>{graceBanner(closing)}</Body>
+          {canOpenClosing && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setChosenId(closing.id)}
+              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+            >
+              <Text style={styles.linkText}>Ver {seasonShortName(closing)}</Text>
+            </Pressable>
+          )}
         </View>
       )}
       <Card>
         <View style={styles.titleRow}>
           <Heading>{seasonName(season)}</Heading>
-          <Text style={[styles.small, styles.chip]}>{SEASON_STATUS_LABEL[season.status]}</Text>
+          <SeasonStatusChip season={season} />
         </View>
         <Text style={[styles.small, styles.muted]}>
           Del {formatLocalDay(season.startsOn)} al {formatLocalDay(season.endsOn)}
@@ -145,6 +174,12 @@ function CurrentSeason({ data }: { data: GroupSeasonData }) {
         {corrected && <Text style={[styles.small, styles.muted]}>{corrected}</Text>}
         <Body>{SEASON_COPY.pointsShort}</Body>
       </Card>
+
+      {season.status === "closed" && !final && standings.length > 0 && (
+        <View accessibilityRole="alert" style={styles.note}>
+          <Body>{RECAP_COPY.notFinalYet}</Body>
+        </View>
+      )}
 
       {mine && (
         <View style={[ui.card, styles.mine]}>
@@ -164,7 +199,7 @@ function CurrentSeason({ data }: { data: GroupSeasonData }) {
       ) : (
         <View style={styles.list}>
           <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.section]}>
-            {es.seasonStandings}
+            {standingsHeading(season.status, Boolean(final))}
           </Text>
           {rows.map((row) => (
             <StandingRow
@@ -289,14 +324,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: theme.space.sm,
   },
-  chip: {
-    color: theme.color.onAccent,
-    backgroundColor: theme.color.accent,
-    borderRadius: 999,
-    overflow: "hidden",
-    paddingHorizontal: theme.space.sm,
-    paddingVertical: 2,
-  },
+  link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 17, fontWeight: "600" },
+  pressed: { opacity: 0.75 },
   list: { gap: theme.space.sm },
   section: { textTransform: "uppercase", letterSpacing: 1 },
   row: {

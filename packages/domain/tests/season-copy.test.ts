@@ -6,7 +6,9 @@ import {
   graceBanner,
   nextPositionText,
   rankMovementCopy,
+  seasonPickerLabel,
   standingRecordLine,
+  standingsHeading,
   timeZoneLabel,
 } from "../src/season-copy";
 import type { GroupSeason } from "../src/season-lifecycle";
@@ -69,5 +71,20 @@ describe("standings row copy", () => {
     const standing = { wins: 3, draws: 1, losses: 0, matches: 4, gameDifference: -5 };
     expect(standingRecordLine(standing)).toBe("3V 1E 0D · 4 partidos · −5 juegos");
     expect(standingRecordLine({ ...standing, matches: 1 }, 1529.6)).toBe("3V 1E 0D · 1 partido · −5 juegos · Nivel Elo 1530");
+  });
+});
+
+describe("season picker copy", () => {
+  it("names the selected season and its status for screen readers", () => {
+    expect(seasonPickerLabel({ year: 2026, quarter: 4, status: "active" })).toBe(
+      "Temporada T4 2026, En curso. Cambiar temporada",
+    );
+  });
+
+  it("heads the table as provisional while closing and final once snapshotted", () => {
+    expect(standingsHeading("active", false)).toBe("Clasificación de la temporada");
+    expect(standingsHeading("closing", false)).toBe("Podio provisional y clasificación");
+    expect(standingsHeading("closed", true)).toBe("Clasificación final");
+    expect(standingsHeading("closed", false)).toBe("Clasificación de la temporada");
   });
 });
