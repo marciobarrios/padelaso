@@ -6,7 +6,7 @@
  */
 const APP_ID = "com.padelaso.mobile";
 /** The Apple developer team that signs the app. */
-export const APPLE_TEAM_ID: string = "";
+export const APPLE_TEAM_ID: string = "76F87CFF9H";
 /** SHA-256 fingerprints of the certificates that sign the Android app. */
 export const ANDROID_CERT_FINGERPRINTS: readonly string[] = [];
 

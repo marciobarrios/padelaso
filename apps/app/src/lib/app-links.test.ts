@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { appleAppSiteAssociation, assetLinks, wellKnownResponse } from "./app-links";
+import { APPLE_TEAM_ID, appleAppSiteAssociation, assetLinks, wellKnownResponse } from "./app-links";
 
 const fingerprint = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, "0").toUpperCase()).join(":");
 
@@ -16,6 +16,10 @@ describe("app link files", () => {
         ],
       },
     });
+  });
+
+  it("serves the production team's file", () => {
+    expect(appleAppSiteAssociation()?.applinks.details[0].appIDs).toEqual([`${APPLE_TEAM_ID}.com.padelaso.mobile`]);
   });
 
   it("lists the Android signing certificates for the production package", () => {
