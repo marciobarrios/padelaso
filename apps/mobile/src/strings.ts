@@ -35,6 +35,12 @@ export const es = {
   champions: "Campeones",
   historyFailed: "No se pudo cargar el historial de temporadas.",
   you: "Tú",
+  elo: "Nivel Elo",
+  openElo: "Ver el nivel Elo",
+  loadingElo: "Cargando el nivel Elo…",
+  eloFailed: "No pudimos cargar el nivel Elo. Revisa la conexión.",
+  player: "Jugador",
+  missingPlayer: "Este jugador no está en el grupo.",
   settingsHint:
     "La sesión pertenece a este dispositivo. La prueba independiente del Watch está disponible solo en modo de ejemplo.",
 } as const;

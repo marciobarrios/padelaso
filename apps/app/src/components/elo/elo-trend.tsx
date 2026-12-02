@@ -1,3 +1,4 @@
+import { eloTrendCoords } from "@padelaso/domain/elo-display";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,15 +16,7 @@ export function EloTrendLine({
 }) {
   if (points.length < 2) return null;
   const width = 100;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = max - min || 1;
-  const pad = 3;
-  const coords = points.map((value, i) => {
-    const x = (i / (points.length - 1)) * width;
-    const y = pad + (1 - (value - min) / span) * (height - pad * 2);
-    return [x, y] as const;
-  });
+  const coords = eloTrendCoords(points, width, height);
   return (
     <svg
       aria-hidden="true"
@@ -33,7 +26,7 @@ export function EloTrendLine({
       style={{ height }}
     >
       <polyline
-        points={coords.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")}
+        points={coords.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")}
         fill="none"
         stroke="currentColor"
         strokeWidth={2}

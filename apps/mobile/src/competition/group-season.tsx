@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { Stack, useNavigation } from "expo-router";
+import { Stack, router, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
@@ -39,6 +39,7 @@ import { Action, Body, Card, Heading, Screen, styles as ui } from "../components
 import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
 import { es } from "../strings";
+import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard } from "./season-awards";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
@@ -69,6 +70,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
       <Screen>
         <Body>{es.seasonFailed}</Body>
         <Action label={es.retry} onPress={retry} />
+        {/* The Elo screen loads on its own and checks membership itself. */}
+        <EloLink groupId={id} />
       </Screen>
     );
   const { group } = state.data;
@@ -96,6 +99,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         refreshing={refreshing}
         onRefresh={refresh}
       />
+      <EloLink groupId={group.id} />
     </Screen>
   );
 }
@@ -271,6 +275,15 @@ function SeasonView({
               rating={ratings.get(row.standing.playerId)}
               movement={movement.get(row.standing.playerId)}
               isMe={row.standing.playerId === myPlayerId}
+              onPress={
+                players.has(row.standing.playerId)
+                  ? () =>
+                      router.push({
+                        pathname: "/groups/[id]/players/[playerId]",
+                        params: { id: data.group.id, playerId: row.standing.playerId },
+                      })
+                  : undefined
+              }
             />
           ))}
           {rows.some((row) => row.tiebreak) && (
@@ -302,12 +315,15 @@ function StandingRow({
   rating,
   movement,
   isMe,
+  onPress,
 }: {
   row: SeasonStandingRow;
   player: PlayerSummary | undefined;
   rating: PlayerRating | undefined;
   movement: number | null | undefined;
   isMe: boolean;
+  /** Opens the player's Elo card; absent for a deleted player. */
+  onPress?: () => void;
 }) {
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const moved = rankMovementCopy(movement);
@@ -326,7 +342,15 @@ function StandingRow({
     .filter(Boolean)
     .join(". ");
   return (
-    <View accessible accessibilityLabel={spoken} style={[ui.card, styles.row, medal && styles.podium, isMe && styles.mine]}>
+    <Pressable
+      accessible
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={spoken}
+      accessibilityHint={onPress ? "Abre su nivel Elo" : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [ui.card, styles.row, medal && styles.podium, isMe && styles.mine, pressed && styles.pressed]}
+    >
       <View style={styles.rank}>
         <Text style={styles.rankText}>{standing.rank}</Text>
         {medal && <Text style={styles.small}>{medal}</Text>}
@@ -348,7 +372,7 @@ function StandingRow({
       <Text style={styles.points}>
         {standing.points} <Text style={[styles.small, styles.muted]}>pts</Text>
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

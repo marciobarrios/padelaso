@@ -5,9 +5,11 @@ import type { GroupElo } from "@padelaso/domain/elo";
 import {
   ELO_COPY,
   calibrationBadge,
+  eloTrendPeriods,
   getEloTrend,
-  seasonLabel,
+  highestElo,
   shownElo,
+  type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
 import { playerRatingHistory } from "@padelaso/domain/elo";
@@ -16,8 +18,6 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EloHelp } from "./elo-help";
 import { EloTrendLine } from "./elo-trend";
-
-type Period = "recent" | "season" | "all";
 
 /** Player page: current Nivel Elo, calibration and rating trend (§4.11). */
 export function PlayerEloCard({
@@ -33,20 +33,15 @@ export function PlayerEloCard({
   timeZone: string;
   seasonsEnabled: boolean;
 }) {
-  const [period, setPeriod] = useState<Period>("recent");
+  const [period, setPeriod] = useState<EloTrendPeriod>("recent");
   const rating = elo.ratings.find((r) => r.playerId === playerId);
   const history = useMemo(() => playerRatingHistory(elo.events, playerId), [elo.events, playerId]);
   const season = getSeasonKey(new Date(), timeZone);
-  const trend = useMemo(
-    () => getEloTrend(history, period === "recent" ? { last: 20 } : period === "season" ? { season, timeZone } : {}),
-    [history, period, season, timeZone],
-  );
-  const highest = useMemo(() => Math.max(...history.map((event) => event.ratingAfter)), [history]);
-  const periods: { value: Period; label: string }[] = [
-    { value: "recent", label: "Últimos 20" },
-    ...(seasonsEnabled ? [{ value: "season" as const, label: seasonLabel(season) }] : []),
-    { value: "all", label: "Todo" },
-  ];
+  const periods = useMemo(() => eloTrendPeriods({ seasonsEnabled, season, timeZone }), [seasonsEnabled, season, timeZone]);
+  // A period that went away (seasons turned off) falls back to the first one.
+  const selected = periods.find(({ value }) => value === period) ?? periods[0];
+  const trend = useMemo(() => getEloTrend(history, selected.window), [history, selected]);
+  const highest = useMemo(() => highestElo(history), [history]);
 
   return (
     <Card>
@@ -59,9 +54,7 @@ export function PlayerEloCard({
         </div>
 
         {!rating ? (
-          <p className="text-sm text-muted-foreground">
-            Aún no tiene partidos terminados que cuenten para el nivel Elo.
-          </p>
+          <p className="text-sm text-muted-foreground">{ELO_COPY.noPlayerRating}</p>
         ) : (
           <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -76,7 +69,7 @@ export function PlayerEloCard({
               <p className="text-xs leading-relaxed text-muted-foreground">{ELO_COPY.calibration}</p>
             )}
 
-            <Tabs value={period} onValueChange={(next) => setPeriod(next as Period)} className="gap-3">
+            <Tabs value={selected.value} onValueChange={(next) => setPeriod(next as EloTrendPeriod)} className="gap-3">
               <TabsList className="w-full" aria-label="Periodo de la tendencia">
                 {periods.map(({ value, label }) => (
                   <TabsTrigger key={value} value={value}>
@@ -86,21 +79,21 @@ export function PlayerEloCard({
               </TabsList>
               {periods.map(({ value }) => (
                 <TabsContent key={value} value={value}>
-                  {value !== period ? null : trend ? (
+                  {value !== selected.value ? null : trend ? (
                     <figure className="space-y-2">
                       <EloTrendLine points={trend.points} height={64} />
                       <figcaption className="text-xs text-muted-foreground">{trend.summary(name)}</figcaption>
                     </figure>
                   ) : (
-                    <p className="text-xs text-muted-foreground">Sin partidos esta temporada.</p>
+                    <p className="text-xs text-muted-foreground">{ELO_COPY.noSeasonMatches}</p>
                   )}
                 </TabsContent>
               ))}
             </Tabs>
 
             <p className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Máximo alcanzado</span>
-              <span className="font-medium tabular-nums">{shownElo(highest)}</span>
+              <span className="text-muted-foreground">{ELO_COPY.highest}</span>
+              <span className="font-medium tabular-nums">{highest !== null && shownElo(highest)}</span>
             </p>
           </>
         )}

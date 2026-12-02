@@ -92,6 +92,28 @@ export async function getMemberGroup(client: SupabaseClient, groupId: string): P
   return (data as GroupSummary | null) ?? null;
 }
 
+/**
+ * A group the caller belongs to, with its season settings read from the group
+ * row itself: unlike getGroupSeasons it never runs the season rollover, so it
+ * works when that fails. Null for a group that doesn't exist or isn't theirs.
+ */
+export async function getMemberGroupSettings(
+  client: SupabaseClient,
+  groupId: string,
+): Promise<(GroupSummary & { timezone: string; seasonsEnabled: boolean }) | null> {
+  const { data, error } = await client.from('groups').select('id,name,emoji,timezone,seasons_enabled')
+    .eq('id', uuid.parse(groupId)).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id as string,
+    name: data.name as string,
+    emoji: data.emoji as string,
+    timezone: data.timezone as string,
+    seasonsEnabled: data.seasons_enabled !== false,
+  };
+}
+
 export async function listGroupPlayers(client: SupabaseClient, groupId: string): Promise<PlayerSummary[]> {
   const { data, error } = await client.from('players').select('id,name,emoji,user_id')
     .eq('group_id', uuid.parse(groupId)).order('name').order('id');

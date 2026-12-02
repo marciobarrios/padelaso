@@ -6,6 +6,7 @@ import {
   getGroupSeasonStandings,
   getGroupSeasons,
   getMemberGroup,
+  getMemberGroupSettings,
   isUuid,
   listAllGroupMatches,
   listGroupPlayers,
@@ -19,6 +20,9 @@ import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
+import { readGroupElo, settleGroupLoad, type GroupEloData, type GroupLoadState } from "./group-load";
+
+export type { GroupEloData, GroupLoadState };
 
 export interface GroupSeasonData {
   group: GroupSummary;
@@ -36,13 +40,6 @@ export interface GroupSeasonData {
 /** The Hall of Fame's reads: closed seasons' snapshots and the players' names, nothing live. */
 export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapshots" | "players">;
 
-export type GroupLoadState<T> =
-  | { status: "loading" }
-  /** Not a group, or not one of the caller's (RLS makes them indistinguishable). */
-  | { status: "missing" }
-  | { status: "failed" }
-  /** `stale`: the last refresh failed, so this is the previous load. */
-  | { status: "ready"; data: T; stale: boolean };
 
 export type GroupSeasonState = GroupLoadState<GroupSeasonData>;
 
@@ -98,6 +95,16 @@ async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {
   return { group, seasons, snapshots, players };
 }
 
+async function loadElo(groupId: string): Promise<GroupEloData | null> {
+  if (!supabase || !isUuid(groupId)) return null;
+  const client = supabase;
+  return readGroupElo({
+    member: () => getMemberGroupSettings(client, groupId),
+    players: () => listGroupPlayers(client, groupId),
+    elo: () => getGroupElo(client, groupId),
+  });
+}
+
 /**
  * The group's seasons, stored season standings and awards, closed seasons' snapshots,
  * players, Elo ratings and matches: what the web Temporada tab reads. `refresh` keeps the current data
@@ -110,6 +117,11 @@ export function useGroupSeason(groupId: string) {
 /** «Campeones y salón de la fama»: membership, seasons, snapshots and players only. */
 export function useHallOfFame(groupId: string) {
   return useGroupLoad(groupId, loadHallOfFame);
+}
+
+/** The «Nivel Elo» table and player cards: membership, seasons, players and the rating history. */
+export function useGroupElo(groupId: string) {
+  return useGroupLoad(groupId, loadElo);
 }
 
 function useGroupLoad<T>(groupId: string, loader: (groupId: string) => Promise<T | null>) {
@@ -125,12 +137,10 @@ function useGroupLoad<T>(groupId: string, loader: (groupId: string) => Promise<T
       try {
         const data = await loader(groupId);
         if (id !== request.current) return;
-        setState(data ? { status: "ready", data, stale: false } : { status: "missing" });
-      } catch {
+        setState((previous) => settleGroupLoad(previous, { data }));
+      } catch (error) {
         if (id !== request.current) return;
-        setState((previous) =>
-          previous.status === "ready" ? { ...previous, stale: true } : { status: "failed" },
-        );
+        setState((previous) => settleGroupLoad(previous, { error }));
       } finally {
         if (id === request.current) setRefreshing(false);
       }

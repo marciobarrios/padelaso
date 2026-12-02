@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getGroupCompetition, getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getMemberGroup, isUuid, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
+import { getGroupCompetition, getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getMemberGroup, getMemberGroupSettings, isUuid, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const PLAYER = '44444444-4444-4444-8444-444444444444';
@@ -332,5 +332,37 @@ describe('isUuid', () => {
     expect(isUuid(GROUP)).toBe(true);
     expect(isUuid(malformed)).toBe(false);
     await expect(getMemberGroup(createClient('http://127.0.0.1:1', 'key'), malformed)).rejects.toThrow();
+  });
+});
+
+describe('getMemberGroupSettings', () => {
+  function stub(rows: object[]) {
+    const requests: URL[] = [];
+    const client = createClient('https://example.supabase.co', 'anon', {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: async (input) => {
+        requests.push(new URL(String(input)));
+        return Response.json(rows);
+      } },
+    });
+    return { client, requests };
+  }
+
+  it('reads the group with its season settings from the group row', async () => {
+    const { client, requests } = stub([
+      { id: GROUP, name: 'Martes', emoji: '🎾', timezone: 'Atlantic/Canary', seasons_enabled: false },
+    ]);
+    await expect(getMemberGroupSettings(client, GROUP)).resolves.toEqual({
+      id: GROUP, name: 'Martes', emoji: '🎾', timezone: 'Atlantic/Canary', seasonsEnabled: false,
+    });
+    expect(requests).toHaveLength(1);
+    expect(requests[0].pathname).toBe('/rest/v1/groups');
+    expect(requests[0].searchParams.get('select')).toBe('id,name,emoji,timezone,seasons_enabled');
+    expect(requests[0].searchParams.get('id')).toBe(`eq.${GROUP}`);
+  });
+
+  it('is null for a group the caller cannot see', async () => {
+    const { client } = stub([]);
+    await expect(getMemberGroupSettings(client, GROUP)).resolves.toBeNull();
   });
 });
