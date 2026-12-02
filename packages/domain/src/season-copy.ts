@@ -43,7 +43,7 @@ export function formatSigned(value: number): string {
 }
 
 /** «7 de enero», in the group's timezone. */
-function formatSeasonDate(instant: string | Date, timeZone: string): string {
+export function formatSeasonDate(instant: string | Date, timeZone: string): string {
   return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone }).format(new Date(instant));
 }
 
