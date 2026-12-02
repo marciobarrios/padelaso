@@ -332,7 +332,7 @@ export function EloHelp({ seasonsEnabled }: { seasonsEnabled: boolean }) {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${ELO_COPY.helpTitle} Nivel Elo y puntos de temporada`}
+        accessibilityLabel={`${ELO_COPY.helpTitle} ${seasonsEnabled ? "Nivel Elo y puntos de temporada" : "Nivel Elo"}`}
         onPress={() => setOpen((value) => !value)}
         style={({ pressed }) => [styles.link, pressed && ui.pressed]}
       >
