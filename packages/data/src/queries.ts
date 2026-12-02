@@ -160,7 +160,11 @@ export async function getGroupElo(client: SupabaseClient, groupId: string): Prom
     .order('sequence').order('team').order('player_id').range(from, to)
     // The column list is built at runtime, so PostgREST's types can't infer the rows.
     .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => ratingEventRow.parse(row));
+  return toGroupElo(id, rows);
+}
 
+/** Rating event rows, in getGroupElo's order, as the group's Elo. */
+function toGroupElo(groupId: string, rows: z.infer<typeof ratingEventRow>[]): GroupElo {
   const players = new Map<string, PlayerRatingState>();
   const events = rows.map((row): RatingEvent => {
     players.set(row.player_id, { rating: row.rating_after, matches: row.match_number, lastMatchId: row.match_id });
@@ -183,7 +187,7 @@ export async function getGroupElo(client: SupabaseClient, groupId: string): Prom
       delta: roundRating(row.rating_after - row.rating_before),
     };
   });
-  return { groupId: id, ratings: ratingTable(players), events };
+  return { groupId, ratings: ratingTable(players), events };
 }
 
 const seasonStandingRow = z.object({
@@ -207,6 +211,11 @@ export async function getGroupSeasonStandings(client: SupabaseClient,
     .order('year').order('quarter').order('rank').order('player_id').range(from, to)
     .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => seasonStandingRow.parse(row));
 
+  return toSeasonStandings(rows);
+}
+
+/** Standing rows, in getGroupSeasonStandings' order, as one table per quarter. */
+function toSeasonStandings(rows: z.infer<typeof seasonStandingRow>[]): SeasonStandingsTable[] {
   const seasons = new Map<string, { tally: SeasonTally; rank: number }[]>();
   for (const row of rows) {
     const season = `${row.year}-Q${row.quarter}`;
@@ -239,12 +248,19 @@ export type StoredSeasonAward = SeasonAward & { grantedAt: string };
  * getGroupSeasons' seasonsEnabled to show them.
  */
 export async function getGroupSeasonAwards(client: SupabaseClient,
-  groupId: string): Promise<{ season: string; awards: StoredSeasonAward[] }[]> {
+  groupId: string): Promise<SeasonAwards> {
   const rows = await readAll((from, to) => client.from('group_season_awards')
     .select(SEASON_AWARD_COLUMNS, { count: 'exact' }).eq('group_id', uuid.parse(groupId))
     .order('year').order('quarter').order('award').order('player_id').order('week_start').range(from, to)
     .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => seasonAwardRow.parse(row));
 
+  return toSeasonAwards(rows);
+}
+
+type SeasonAwards = { season: string; awards: StoredSeasonAward[] }[];
+
+/** Award rows as each quarter's awards, oldest quarter first, in compareSeasonAwards order. */
+function toSeasonAwards(rows: z.infer<typeof seasonAwardRow>[]): SeasonAwards {
   const seasons = new Map<string, StoredSeasonAward[]>();
   for (const row of rows) {
     const season = seasonKeyOf(row);
@@ -438,6 +454,49 @@ export async function getGroupEventStats(client: SupabaseClient, groupId: string
   const { data, error } = await client.rpc('get_group_event_stats', { p_group_id: uuid.parse(groupId) });
   if (error) throw error;
   return groupEventStatsResultSchema.parse(data);
+}
+
+// ---------- Seasons, Elo and awards in one read (MAR-245) ----------
+
+const groupCompetitionRows = z.object({
+  status: z.literal('found'),
+  seasons: groupSeasonsSchema,
+  ratingEvents: z.array(ratingEventRow),
+  standings: z.array(seasonStandingRow),
+  awards: z.array(seasonAwardRow),
+});
+
+/** The group's seasons, Elo, season standings and awards, as the apps read them separately. */
+export interface GroupCompetition {
+  seasons: GroupSeasons;
+  elo: GroupElo;
+  standings: SeasonStandingsTable[];
+  awards: SeasonAwards;
+}
+
+export type GroupCompetitionResult = ({ status: 'found' } & GroupCompetition) | z.infer<typeof missingGroup>;
+
+/**
+ * What getGroupSeasons, getGroupElo, getGroupSeasonStandings and
+ * getGroupSeasonAwards return, in one call through public.get_group_competition,
+ * which checks membership itself: OAuth client tokens (MCP) can't read the
+ * projection tables directly. GROUP_NOT_FOUND covers missing groups and groups
+ * the caller isn't in alike. Like getGroupSeasons, it closes any season that
+ * is due first.
+ */
+export async function getGroupCompetition(client: SupabaseClient, groupId: string): Promise<GroupCompetitionResult> {
+  const id = uuid.parse(groupId);
+  const { data, error } = await client.rpc('get_group_competition', { p_group_id: id });
+  if (error) throw error;
+  const result = z.union([groupCompetitionRows, missingGroup]).parse(data);
+  if (result.status === 'rejected') return result;
+  return {
+    status: 'found',
+    seasons: result.seasons,
+    elo: toGroupElo(id, result.ratingEvents),
+    standings: toSeasonStandings(result.standings),
+    awards: toSeasonAwards(result.awards),
+  };
 }
 
 // ---------- Adding events to a match ----------
