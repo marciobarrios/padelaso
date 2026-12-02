@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/drawer";
 import { SEASON_STATUS_LABEL, seasonName } from "@padelaso/domain/season-copy";
 import { cn } from "@/lib/utils";
+import { HallOfFameLink } from "./season-awards";
 
 
 export function SeasonStatusChip({ season }: { season: GroupSeason }) {
@@ -112,6 +113,11 @@ export function SeasonSelector({
               </li>
             ))}
           </ul>
+          <div className="border-t border-border p-4">
+            <DrawerClose asChild>
+              <HallOfFameLink />
+            </DrawerClose>
+          </div>
         </DrawerContent>
       </Drawer>
       <button

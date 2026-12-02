@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  getLocalDate,
   getNextPosition,
   getRankMovement,
   seasonKeyOf,
@@ -9,6 +10,9 @@ import {
   type SeasonStandingsTable,
 } from "@padelaso/domain/seasons";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
+import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
+import { PODIUM_MEDALS, RECAP_COPY, correctedAwards, correctedWeeks, seasonRecapLine } from "@padelaso/domain/season-recap";
+import type { SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,12 +22,14 @@ import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import {
   SEASON_COPY,
   correctedLabel,
+  correctedOnLabel,
   daysLeft,
   formatLocalDay,
   formatSigned,
   graceBanner,
   nextPositionText,
   ordinal,
+  retroactiveLabel,
   seasonName,
   seasonShortName,
 } from "@padelaso/domain/season-copy";
@@ -31,8 +37,7 @@ import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
-
-const MEDALS = ["🥇", "🥈", "🥉"];
+import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 
 function Movement({ delta }: { delta: number | null | undefined }) {
   if (delta == null || delta === 0) return null;
@@ -66,7 +71,7 @@ function StandingRow({
   isMe: boolean;
   highlighted: boolean;
 }) {
-  const medal = standing.rank <= 3 ? MEDALS[standing.rank - 1] : null;
+  const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const content = (
     <>
       <span className="flex w-7 flex-col items-center text-center sm:w-8">
@@ -124,14 +129,19 @@ function StandingRow({
 }
 
 /**
- * The Temporada tab (MAR-236 §4): selector, season card, the viewer's place
- * and the standings. `options` come from buildSeasonOptions; `seasonMatches`
- * are the selected season's counted matches (for rank movement).
+ * The Temporada tab (MAR-236 §4): selector, season card, podium, the viewer's
+ * place, the standings and the season's awards. `options` come from
+ * buildSeasonOptions; `seasonMatches` are the selected season's counted
+ * matches (for rank movement and the recap). A closed season renders from its
+ * latest snapshot (MAR-240): final table, champion, podium and trophies.
  */
 export function SeasonTab({
+  groupId,
   options,
   season,
   tables,
+  awards,
+  snapshots,
   ratings,
   playerMap,
   seasonMatches,
@@ -139,9 +149,14 @@ export function SeasonTab({
   myPlayerId,
   highlightedPlayerId,
 }: {
+  groupId: string;
   options: SeasonOption[];
   season: GroupSeason;
   tables: readonly SeasonStandingsTable[];
+  /** The selected season's stored awards (live until it closes). */
+  awards: readonly StoredSeasonAward[];
+  /** The selected season's snapshot versions, oldest first (closed seasons only). */
+  snapshots: readonly SeasonSnapshot[];
   ratings: readonly PlayerRating[];
   playerMap: Map<PlayerId, Player>;
   seasonMatches: readonly SeasonMatch[];
@@ -150,7 +165,27 @@ export function SeasonTab({
   highlightedPlayerId: PlayerId | null;
 }) {
   const key = seasonKeyOf(season);
-  const standings = tables.find((table) => table.season === key)?.standings ?? [];
+  const closed = season.status === "closed";
+  // A closed season shows its finalized result: the latest snapshot version.
+  const first = snapshots[0];
+  const final = closed ? snapshots.at(-1) : undefined;
+  const standings = final ? final.standings.standings : tables.find((table) => table.season === key)?.standings ?? [];
+  const seasonAwards = final ? final.awards : awards;
+  // «Corregido el …» on what a correction changed, dated by the version that last changed it.
+  const corrections = final ? correctedAwards(snapshots) : new Map<SeasonAwardType, string>();
+  const correctedNotes = new Map([...corrections].map(([type, at]) => [type, correctedOnLabel(at, season.timezone)]));
+  const correctedWeekNotes = new Map(
+    [...(final ? correctedWeeks(snapshots) : [])].map(([week, at]) => [week, correctedOnLabel(at, season.timezone)]),
+  );
+  const podiumCorrectedAt = [corrections.get("champion"), corrections.get("podium")]
+    .filter((at): at is string => at !== undefined)
+    .sort()
+    .at(-1);
+  const retroactiveNote = final && first?.kind === "retroactive" ? retroactiveLabel(first.takenAt, season.timezone) : null;
+  const podiumNotes = [
+    retroactiveNote,
+    podiumCorrectedAt ? correctedOnLabel(podiumCorrectedAt, season.timezone) : null,
+  ].filter((note): note is string => note !== null);
   const ratingMap = new Map(ratings.map((rating) => [rating.playerId, rating]));
   // Players the stored table leaves out (deleted, MAR-257) are left out of the
   // replay too, so movement matches the ranks shown.
@@ -204,6 +239,23 @@ export function SeasonTab({
         </CardContent>
       </Card>
 
+      {closed && !final && standings.length > 0 && (
+        <p role="note" className="rounded-2xl bg-muted/40 p-3 text-sm">
+          {RECAP_COPY.notFinalYet}
+        </p>
+      )}
+      {(final || (season.status === "closing" && standings.length > 0)) && (
+        <SeasonPodiumCard
+          season={season}
+          standings={standings}
+          awards={seasonAwards}
+          nameOf={nameOf}
+          recap={final ? seasonRecapLine(seasonMatches.length, standings.length) : undefined}
+          notes={podiumNotes}
+          share={final ? <ShareSeasonButton groupId={groupId} season={season} /> : undefined}
+        />
+      )}
+
       {mine && (
         <Card className="ring-2 ring-primary">
           <CardContent className="p-4">
@@ -215,6 +267,7 @@ export function SeasonTab({
             {myHint?.kind === "gap" && myHint.points <= 3 && (
               <p className="mt-1 text-xs text-muted-foreground">{SEASON_COPY.oneWinGap}</p>
             )}
+            {!closed && <MyAwardProgress standing={mine} />}
           </CardContent>
         </Card>
       )}
@@ -227,7 +280,7 @@ export function SeasonTab({
             id="season-standings-title"
             className="mb-3 text-sm font-medium uppercase tracking-wider text-muted-foreground"
           >
-            {season.status === "closing" ? "Podio provisional y clasificación" : season.status === "closed" ? "Clasificación final" : "Clasificación de la temporada"}
+            {season.status === "closing" ? "Podio provisional y clasificación" : final ? "Clasificación final" : "Clasificación de la temporada"}
           </h3>
           <ol className="space-y-2">
             {standings.map((standing, index) => {
@@ -253,6 +306,20 @@ export function SeasonTab({
           </ol>
         </section>
       )}
+
+      {standings.length > 0 && (!closed || final) && (
+        <SeasonAwardsSection
+          season={season}
+          awards={seasonAwards}
+          nameOf={nameOf}
+          today={getLocalDate(new Date(), season.timezone)}
+          correctedNotes={correctedNotes}
+          correctedWeekNotes={correctedWeekNotes}
+          retroactiveNote={retroactiveNote}
+        />
+      )}
+
+      <HallOfFameLink />
     </div>
   );
 }

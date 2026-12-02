@@ -2,10 +2,14 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GroupElo } from "@padelaso/domain/elo";
 
-const { getGroupElo, getGroupSeasons, getGroupSeasonStandings } = vi.hoisted(() => ({
-  getGroupElo: vi.fn(), getGroupSeasons: vi.fn(), getGroupSeasonStandings: vi.fn(),
+const { getGroupElo, getGroupSeasons, getGroupSeasonStandings, getGroupSeasonAwards, getGroupSeasonSnapshots } =
+  vi.hoisted(() => ({
+    getGroupElo: vi.fn(), getGroupSeasons: vi.fn(), getGroupSeasonStandings: vi.fn(),
+    getGroupSeasonAwards: vi.fn(async (): Promise<unknown[]> => []), getGroupSeasonSnapshots: vi.fn(async (): Promise<unknown[]> => []),
+  }));
+vi.mock("@padelaso/data/queries", () => ({
+  getGroupElo, getGroupSeasons, getGroupSeasonStandings, getGroupSeasonAwards, getGroupSeasonSnapshots, listMatches: vi.fn(),
 }));
-vi.mock("@padelaso/data/queries", () => ({ getGroupElo, getGroupSeasons, getGroupSeasonStandings, listMatches: vi.fn() }));
 vi.mock("./supabase", () => ({ getBrowserClient: () => ({}) }));
 
 import { invalidate, keys, useCompetition, useGroupElo } from "./supabase-hooks";
@@ -65,5 +69,25 @@ describe("useCompetition", () => {
     await waitFor(() => expect(result.current.competition?.standings[0].standings[0].points).toBe(6));
     expect(getGroupSeasons).toHaveBeenLastCalledWith(expect.anything(), "season-refresh");
     expect(getGroupElo).not.toHaveBeenCalled();
+  });
+
+  it("reads the closed seasons' snapshots after the seasons, so a season that just closed is in them", async () => {
+    const calls: string[] = [];
+    getGroupSeasons.mockImplementation(async (_client: unknown, groupId: string) => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      calls.push("seasons");
+      return { groupId, timezone: "Europe/Madrid", seasonsEnabled: true, seasons: [] };
+    });
+    getGroupSeasonStandings.mockImplementation(async () => []);
+    getGroupSeasonSnapshots.mockImplementation(async () => {
+      calls.push("snapshots");
+      return [{ season: "2026-Q3", version: 1 }];
+    });
+    getGroupSeasonAwards.mockImplementation(async () => [{ season: "2026-Q4", awards: [] }]);
+    const { result } = renderHook(() => useCompetition("season-close"));
+    await waitFor(() => expect(result.current.competition?.snapshots).toHaveLength(1));
+    expect(calls).toEqual(["seasons", "snapshots"]);
+    expect(result.current.competition?.awards).toEqual([{ season: "2026-Q4", awards: [] }]);
+    expect(getGroupSeasonAwards).toHaveBeenLastCalledWith(expect.anything(), "season-close");
   });
 });
