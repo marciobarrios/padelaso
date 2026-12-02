@@ -12,6 +12,8 @@ import {
   getLocalDate,
   getNextPosition,
   getRankMovement,
+  getStandingsMovement,
+  seasonStandingRows,
   type SeasonMatch,
 } from "../src/seasons";
 import type { Match } from "../src/types";
@@ -481,5 +483,58 @@ describe("getRankMovement", () => {
       m("2027-01-09T20:00:00Z", "a,b", "c,d", "6-1"),
     ], options);
     expect(movement.get("c")).toBe(2);
+  });
+});
+
+describe("seasonStandingRows", () => {
+  // Same table as getNextPosition: a alone 1st; b and c share 2nd; d 4th on
+  // the tie-break with the same points as b and c; the rest below.
+  const table = q4([
+    m("2026-10-01T20:00:00Z", "a,b", "e,f", "6-4"),
+    m("2026-10-02T20:00:00Z", "a,c", "e,f", "6-4"),
+    m("2026-10-03T20:00:00Z", "g,h", "b,c", "6-4"),
+    m("2026-10-04T20:00:00Z", "d,i", "j,k", "6-6"),
+    m("2026-10-05T20:00:00Z", "d,l", "n,o", "6-6"),
+  ]);
+  const rows = new Map(seasonStandingRows(table.standings).map((r) => [r.standing.playerId, r]));
+
+  it("keeps the standings order", () => {
+    expect(seasonStandingRows(table.standings).map((r) => r.standing)).toEqual(table.standings);
+  });
+
+  it("marks players on a shared rank", () => {
+    expect(rows.get("a")).toMatchObject({ shared: false, tiebreak: false });
+    expect(rows.get("b")).toMatchObject({ shared: true, tiebreak: false });
+    expect(rows.get("c")).toMatchObject({ shared: true, tiebreak: false });
+  });
+
+  it("marks a player split from the rank above only by the tie-break", () => {
+    expect(rows.get("d")).toMatchObject({ shared: false, tiebreak: true });
+  });
+
+  it("is empty for an empty table", () => {
+    expect(seasonStandingRows([])).toEqual([]);
+  });
+});
+
+describe("getStandingsMovement", () => {
+  const matches = [
+    m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4"),
+    m("2026-10-02T20:00:00Z", "c,x", "a,b", "6-4"),
+    m("2026-07-01T20:00:00Z", "a,b", "c,d", "6-4"), // Q3: not this season
+  ];
+  const options = { timeZone: TZ, season: "2026-Q4", startsAt: "2026-09-30T22:00:00Z" };
+
+  it("leaves out players the stored table leaves out, so movement matches the ranks shown", () => {
+    const deleted = new Map([["x", options.startsAt]]);
+    const stored = computeSeasonStandings(matches, { timeZone: TZ, season: "2026-Q4", deletedPlayers: deleted }).standings;
+    expect(stored.map((s) => s.playerId)).not.toContain("x");
+    expect(getStandingsMovement(matches, stored, options))
+      .toEqual(getRankMovement(matches, { timeZone: TZ, season: "2026-Q4", deletedPlayers: deleted }));
+  });
+
+  it("equals getRankMovement when everyone is listed", () => {
+    const standings = q4(matches).standings;
+    expect(getStandingsMovement(matches, standings, options)).toEqual(getRankMovement(matches, { timeZone: TZ, season: "2026-Q4" }));
   });
 });

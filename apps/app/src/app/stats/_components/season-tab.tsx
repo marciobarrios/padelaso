@@ -3,8 +3,9 @@
 import {
   getLocalDate,
   getNextPosition,
-  getRankMovement,
+  getStandingsMovement,
   seasonKeyOf,
+  seasonStandingRows,
   type SeasonMatch,
   type SeasonStanding,
   type SeasonStandingsTable,
@@ -25,13 +26,14 @@ import {
   correctedOnLabel,
   daysLeft,
   formatLocalDay,
-  formatSigned,
   graceBanner,
   nextPositionText,
   ordinal,
+  rankMovementCopy,
   retroactiveLabel,
   seasonName,
   seasonShortName,
+  standingRecordLine,
 } from "@padelaso/domain/season-copy";
 import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
 import { cn } from "@/lib/utils";
@@ -40,14 +42,14 @@ import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 
 function Movement({ delta }: { delta: number | null | undefined }) {
-  if (delta == null || delta === 0) return null;
-  const places = Math.abs(delta) === 1 ? "puesto" : "puestos";
+  const moved = rankMovementCopy(delta);
+  if (!moved) return null;
   return (
     <span
-      className={cn("text-xs font-medium tabular-nums", delta > 0 ? "text-primary" : "text-muted-foreground")}
-      aria-label={`${delta > 0 ? "Sube" : "Baja"} ${Math.abs(delta)} ${places} en la última jornada`}
+      className={cn("text-xs font-medium tabular-nums", moved.up ? "text-primary" : "text-muted-foreground")}
+      aria-label={moved.spoken}
     >
-      <span aria-hidden="true">{delta > 0 ? "▲" : "▼"}{Math.abs(delta)}</span>
+      <span aria-hidden="true">{moved.text}</span>
     </span>
   );
 }
@@ -89,9 +91,7 @@ function StandingRow({
           <Movement delta={movement} />
         </span>
         <span className="block text-xs text-muted-foreground tabular-nums">
-          {standing.wins}V {standing.draws}E {standing.losses}D · {standing.matches}{" "}
-          {standing.matches === 1 ? "partido" : "partidos"} · {formatSigned(standing.gameDifference)} juegos
-          {rating && <> · Nivel Elo {Math.round(rating.rating)}</>}
+          {standingRecordLine(standing, rating?.rating)}
         </span>
       </span>
       <span className="ml-0.5 shrink-0 text-right text-base font-semibold tabular-nums">
@@ -187,15 +187,11 @@ export function SeasonTab({
     podiumCorrectedAt ? correctedOnLabel(podiumCorrectedAt, season.timezone) : null,
   ].filter((note): note is string => note !== null);
   const ratingMap = new Map(ratings.map((rating) => [rating.playerId, rating]));
-  // Players the stored table leaves out (deleted, MAR-257) are left out of the
-  // replay too, so movement matches the ranks shown.
-  const listed = new Set(standings.map((standing) => standing.playerId));
-  const deletedPlayers = new Map(
-    seasonMatches.flatMap((match) => [...match.team1, ...match.team2])
-      .filter((playerId) => !listed.has(playerId))
-      .map((playerId) => [playerId, season.startsAt]),
-  );
-  const movement = getRankMovement(seasonMatches, { timeZone: season.timezone, season: key, deletedPlayers });
+  const movement = getStandingsMovement(seasonMatches, standings, {
+    timeZone: season.timezone,
+    season: key,
+    startsAt: season.startsAt,
+  });
   const nameOf = (playerId: string) => playerMap.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
   const closing = options.find((option) => option.season.status === "closing")?.season;
   const remaining = season.status === "active" ? daysLeft(season) : null;
@@ -283,26 +279,19 @@ export function SeasonTab({
             {season.status === "closing" ? "Podio provisional y clasificación" : final ? "Clasificación final" : "Clasificación de la temporada"}
           </h3>
           <ol className="space-y-2">
-            {standings.map((standing, index) => {
-              // Rows are in rank order: a shared rank repeats on a neighbour, and
-              // the last row ranked higher is the nearest higher rank.
-              const shared =
-                standings[index - 1]?.rank === standing.rank || standings[index + 1]?.rank === standing.rank;
-              const higher = standings.slice(0, index).findLast((other) => other.rank < standing.rank);
-              return (
-                <StandingRow
-                  key={standing.playerId}
-                  standing={standing}
-                  player={playerMap.get(standing.playerId)}
-                  shared={shared}
-                  tiebreak={higher?.points === standing.points}
-                  rating={ratingMap.get(standing.playerId)}
-                  movement={movement.get(standing.playerId)}
-                  isMe={standing.playerId === myPlayerId}
-                  highlighted={standing.playerId === highlightedPlayerId}
-                />
-              );
-            })}
+            {seasonStandingRows(standings).map(({ standing, shared, tiebreak }) => (
+              <StandingRow
+                key={standing.playerId}
+                standing={standing}
+                player={playerMap.get(standing.playerId)}
+                shared={shared}
+                tiebreak={tiebreak}
+                rating={ratingMap.get(standing.playerId)}
+                movement={movement.get(standing.playerId)}
+                isMe={standing.playerId === myPlayerId}
+                highlighted={standing.playerId === highlightedPlayerId}
+              />
+            ))}
           </ol>
         </section>
       )}

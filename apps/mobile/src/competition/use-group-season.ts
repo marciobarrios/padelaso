@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  getGroupElo,
+  getGroupSeasonStandings,
+  getGroupSeasons,
+  getMemberGroup,
+  isUuid,
+  listAllGroupMatches,
+  listGroupPlayers,
+  type GroupSummary,
+  type PlayerSummary,
+} from "@padelaso/data/queries";
+import type { PlayerRating } from "@padelaso/domain/elo";
+import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
+import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
+import type { Match } from "@padelaso/domain/types";
+import { supabase } from "../auth/client";
+
+export interface GroupSeasonData {
+  group: GroupSummary;
+  seasons: GroupSeasons;
+  tables: SeasonStandingsTable[];
+  players: PlayerSummary[];
+  ratings: PlayerRating[];
+  matches: Match[];
+}
+
+export type GroupSeasonState =
+  | { status: "loading" }
+  /** Not a group, or not one of the caller's (RLS makes them indistinguishable). */
+  | { status: "missing" }
+  | { status: "failed" }
+  /** `stale`: the last refresh failed, so this is the previous load. */
+  | { status: "ready"; data: GroupSeasonData; stale: boolean };
+
+async function load(groupId: string): Promise<GroupSeasonData | null> {
+  if (!supabase || !isUuid(groupId)) return null;
+  const client = supabase;
+  // Reading the seasons brings them up to date, so a rollover shows on the next load.
+  const seasonsRead = getGroupSeasons(client, groupId);
+  const tableReads = Promise.all([
+    getGroupSeasonStandings(client, groupId),
+    listGroupPlayers(client, groupId),
+    getGroupElo(client, groupId),
+    listAllGroupMatches(client, groupId),
+  ]);
+  // A non-member's reads fail too: membership decides "missing" before their errors count.
+  seasonsRead.catch(() => {});
+  tableReads.catch(() => {});
+  const group = await getMemberGroup(client, groupId);
+  if (!group) return null;
+  const seasons = await seasonsRead;
+  // Disabled seasons show only a notice: the table reads don't matter.
+  if (!seasons.seasonsEnabled) return { group, seasons, tables: [], players: [], ratings: [], matches: [] };
+  const [tables, players, elo, matches] = await tableReads;
+  return { group, seasons, tables, players, ratings: elo.ratings, matches };
+}
+
+/**
+ * The group's seasons, stored season standings, players, Elo ratings and
+ * matches: what the web Temporada tab reads. `refresh` keeps the current data
+ * on screen and marks it stale when the reload fails (offline).
+ */
+export function useGroupSeason(groupId: string) {
+  const [state, setState] = useState<GroupSeasonState>({ status: "loading" });
+  const [refreshing, setRefreshing] = useState(false);
+  const request = useRef(0);
+
+  const run = useCallback(
+    async (mode: "load" | "refresh") => {
+      const id = ++request.current;
+      if (mode === "load") setState({ status: "loading" });
+      else setRefreshing(true);
+      try {
+        const data = await load(groupId);
+        if (id !== request.current) return;
+        setState(data ? { status: "ready", data, stale: false } : { status: "missing" });
+      } catch {
+        if (id !== request.current) return;
+        setState((previous) =>
+          previous.status === "ready" ? { ...previous, stale: true } : { status: "failed" },
+        );
+      } finally {
+        if (id === request.current) setRefreshing(false);
+      }
+    },
+    [groupId],
+  );
+
+  useEffect(() => {
+    const requests = request;
+    void run("load");
+    // Unmounting (or a new group) makes any request in flight stale.
+    return () => {
+      requests.current++;
+    };
+  }, [run]);
+
+  return {
+    state,
+    refreshing,
+    refresh: () => void run("refresh"),
+    retry: () => void run("load"),
+  };
+}

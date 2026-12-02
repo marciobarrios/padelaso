@@ -67,6 +67,9 @@ export interface PlayerSummary {
 }
 
 const uuid = z.uuid();
+
+/** Whether `value` is an ID these queries accept (the same check they run). */
+export const isUuid = (value: string) => uuid.safeParse(value).success;
 const MATCH_ORDER = [
   ['date', { ascending: false }],
   ['created_at', { ascending: false }],

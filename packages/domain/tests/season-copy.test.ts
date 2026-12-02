@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { correctedLabel, daysLeft, formatSigned, graceBanner, nextPositionText, timeZoneLabel } from "../src/season-copy";
+import {
+  correctedLabel,
+  daysLeft,
+  formatSigned,
+  graceBanner,
+  nextPositionText,
+  rankMovementCopy,
+  standingRecordLine,
+  timeZoneLabel,
+} from "../src/season-copy";
 import type { GroupSeason } from "../src/season-lifecycle";
 
 const names: Record<string, string> = { a: "Ana", b: "Luis", c: "Marta" };
@@ -44,5 +53,21 @@ describe("season copy", () => {
   it("names time zones in Spanish", () => {
     expect(timeZoneLabel("Europe/Madrid")).toBe("Europa/Madrid");
     expect(timeZoneLabel("America/Argentina/Buenos_Aires")).toBe("América/Argentina/Buenos Aires");
+  });
+});
+
+describe("standings row copy", () => {
+  it("writes movement for sighted and screen reader users, and nothing when unmoved or new", () => {
+    expect(rankMovementCopy(2)).toEqual({ text: "▲2", spoken: "Sube 2 puestos en la última jornada", up: true });
+    expect(rankMovementCopy(-1)).toEqual({ text: "▼1", spoken: "Baja 1 puesto en la última jornada", up: false });
+    expect(rankMovementCopy(0)).toBeNull();
+    expect(rankMovementCopy(null)).toBeNull();
+    expect(rankMovementCopy(undefined)).toBeNull();
+  });
+
+  it("writes the record line, with the Elo level only when rated", () => {
+    const standing = { wins: 3, draws: 1, losses: 0, matches: 4, gameDifference: -5 };
+    expect(standingRecordLine(standing)).toBe("3V 1E 0D · 4 partidos · −5 juegos");
+    expect(standingRecordLine({ ...standing, matches: 1 }, 1529.6)).toBe("3V 1E 0D · 1 partido · −5 juegos · Nivel Elo 1530");
   });
 });
