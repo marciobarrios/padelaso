@@ -30,7 +30,7 @@ export const es = {
   seasonFailed: "No pudimos cargar la temporada. Revisa la conexión.",
   seasonStale:
     "No pudimos actualizar. Ves los últimos datos cargados; desliza hacia abajo para reintentar.",
-  seasonStandings: "Clasificación de la temporada",
+  close: "Cerrar",
   you: "Tú",
   settingsHint:
     "La sesión pertenece a este dispositivo. La prueba independiente del Watch está disponible solo en modo de ejemplo.",

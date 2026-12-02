@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getGroupElo,
+  getGroupSeasonSnapshots,
   getGroupSeasonStandings,
   getGroupSeasons,
   getMemberGroup,
@@ -9,6 +10,7 @@ import {
   listGroupPlayers,
   type GroupSummary,
   type PlayerSummary,
+  type SeasonSnapshot,
 } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
@@ -20,6 +22,8 @@ export interface GroupSeasonData {
   group: GroupSummary;
   seasons: GroupSeasons;
   tables: SeasonStandingsTable[];
+  /** Every version of every closed season's snapshot, oldest first (MAR-240). */
+  snapshots: SeasonSnapshot[];
   players: PlayerSummary[];
   ratings: PlayerRating[];
   matches: Match[];
@@ -38,6 +42,10 @@ async function load(groupId: string): Promise<GroupSeasonData | null> {
   const client = supabase;
   // Reading the seasons brings them up to date, so a rollover shows on the next load.
   const seasonsRead = getGroupSeasons(client, groupId);
+  // Reading the seasons snapshots any season that just closed, so the snapshots are read after it.
+  const snapshotsRead = seasonsRead.then((seasons) =>
+    seasons.seasonsEnabled ? getGroupSeasonSnapshots(client, groupId) : [],
+  );
   const tableReads = Promise.all([
     getGroupSeasonStandings(client, groupId),
     listGroupPlayers(client, groupId),
@@ -46,19 +54,21 @@ async function load(groupId: string): Promise<GroupSeasonData | null> {
   ]);
   // A non-member's reads fail too: membership decides "missing" before their errors count.
   seasonsRead.catch(() => {});
+  snapshotsRead.catch(() => {});
   tableReads.catch(() => {});
   const group = await getMemberGroup(client, groupId);
   if (!group) return null;
   const seasons = await seasonsRead;
   // Disabled seasons show only a notice: the table reads don't matter.
-  if (!seasons.seasonsEnabled) return { group, seasons, tables: [], players: [], ratings: [], matches: [] };
-  const [tables, players, elo, matches] = await tableReads;
-  return { group, seasons, tables, players, ratings: elo.ratings, matches };
+  if (!seasons.seasonsEnabled)
+    return { group, seasons, tables: [], snapshots: [], players: [], ratings: [], matches: [] };
+  const [[tables, players, elo, matches], snapshots] = await Promise.all([tableReads, snapshotsRead]);
+  return { group, seasons, tables, snapshots, players, ratings: elo.ratings, matches };
 }
 
 /**
- * The group's seasons, stored season standings, players, Elo ratings and
- * matches: what the web Temporada tab reads. `refresh` keeps the current data
+ * The group's seasons, stored season standings, closed seasons' snapshots,
+ * players, Elo ratings and matches: what the web Temporada tab reads. `refresh` keeps the current data
  * on screen and marks it stale when the reload fails (offline).
  */
 export function useGroupSeason(groupId: string) {
