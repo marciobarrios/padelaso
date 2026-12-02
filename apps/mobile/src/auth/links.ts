@@ -19,20 +19,46 @@ export function isGroupDestination(path: string): boolean {
   return groupScreen.test(path) || groupSeason.test(path);
 }
 
-/** Whether the screen at `pathname` (no query) is the pending group destination. */
-export function reachedGroupDestination(pending: string | null, pathname: string): boolean {
-  return pending !== null && isGroupDestination(pending) && pending.split("?")[0] === pathname;
+/**
+ * Whether the focused screen is the pending group destination: its pathname
+ * and, on the group screen, the season it was asked to open.
+ */
+export function reachedGroupDestination(
+  pending: string | null,
+  pathname: string,
+  season: string | undefined,
+): boolean {
+  if (pending === null || !isGroupDestination(pending)) return false;
+  return pending === (season ? `${pathname}?temporada=${season}` : pathname);
 }
 
 /**
- * The app path for a link the app shares: the web's season link
- * (`/stats?grupo=…&temporada=…`) on `origin`. Null for any other URL.
+ * Whether the router should leave this incoming URL to the account screen
+ * instead of routing it itself: group links on the app's scheme and every
+ * link on the web origin. The auth controller checks them and keeps the
+ * valid ones (pendingPath), and the account screen opens them once auth is
+ * ready, so an invalid link can't reach a screen and a valid one always
+ * opens over the account screen.
+ */
+export function opensFromAccount(raw: string, scheme: string, webOrigin: string | null): boolean {
+  try {
+    const url = new URL(raw);
+    if (webOrigin && url.origin === webOrigin) return true;
+    return url.protocol === `${scheme}:` && url.hostname === "groups";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The app path for the link «Compartir resumen» shares
+ * (`/temporada?grupo=…&temporada=…`) on `origin`. Null for any other URL.
  */
 export function appPathForWebLink(raw: string, origin: string | null): string | null {
   if (!origin) return null;
   try {
     const url = new URL(raw);
-    if (url.origin !== origin || url.username || url.password || url.hash || url.pathname !== "/stats") return null;
+    if (url.origin !== origin || url.username || url.password || url.hash || url.pathname !== "/temporada") return null;
     const params = [...url.searchParams.keys()];
     const group = url.searchParams.get("grupo");
     const season = url.searchParams.get("temporada");

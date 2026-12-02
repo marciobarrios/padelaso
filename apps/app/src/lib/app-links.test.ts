@@ -5,13 +5,13 @@ import { APPLE_TEAM_ID, appleAppSiteAssociation, assetLinks, wellKnownResponse }
 const fingerprint = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, "0").toUpperCase()).join(":");
 
 describe("app link files", () => {
-  it("claims only the shared season link for the production iOS app", () => {
+  it("claims only the season share path for the production iOS app", () => {
     expect(appleAppSiteAssociation("ABCDE12345")).toEqual({
       applinks: {
         details: [
           {
             appIDs: ["ABCDE12345.com.padelaso.mobile"],
-            components: [{ "/": "/stats", "?": { grupo: "?*", temporada: "?*" }, comment: "A shared season" }],
+            components: [{ "/": "/temporada", comment: "A shared season" }],
           },
         ],
       },

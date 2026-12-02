@@ -83,16 +83,15 @@ const config: ExpoConfig = {
     package: variant.id,
     versionCode: Number(buildNumber),
     permissions: [],
-    // The shared season link: /stats with ?grupo= and ?temporada=. Android
-    // can't match the query, so src/app/+native-intent.tsx sends any other
-    // /stats link to the start screen.
+    // The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath).
+    // Only that path, so other web links stay in the browser.
     ...(variant.webHost
       ? {
           intentFilters: [
             {
               action: "VIEW",
               autoVerify: true,
-              data: [{ scheme: "https", host: variant.webHost, path: "/stats" }],
+              data: [{ scheme: "https", host: variant.webHost, path: "/temporada" }],
               category: ["BROWSABLE", "DEFAULT"],
             },
           ],

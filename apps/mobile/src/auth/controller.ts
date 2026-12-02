@@ -422,9 +422,17 @@ export class AuthController {
       this.update({ busy: false });
     }
   };
-  dismissPending = async () => {
+  /** Clears the pending link; with `expected`, only while that is still the pending one. */
+  dismissPending = async (expected?: string) => {
+    if (expected !== undefined && this.state.pending !== expected) return;
     try {
       await this.storage.removeItem(`${this.key}.pending`);
+      const current = this.state.pending;
+      if (expected !== undefined && current !== expected) {
+        // A newer link arrived meanwhile: keep it.
+        if (current) await this.storage.setItem(`${this.key}.pending`, current);
+        return;
+      }
       this.update({ pending: null });
     } catch {
       this.update({ message: messages.storage });

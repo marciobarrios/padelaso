@@ -16,7 +16,7 @@ import {
   joinNamesSorted,
   seasonPodium,
   vacantAwardText,
-  seasonLinkPath,
+  seasonSharePath,
   vacantPlaceNote,
 } from "@padelaso/domain/season-recap";
 import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
@@ -109,12 +109,12 @@ export function SeasonPodiumCard({
 }
 
 /**
- * «Compartir resumen», as on the web: the season's web link, which only the
- * group's members can open. Null when this build has no web app to link to.
+ * «Compartir resumen», as on the web: the season's share link, which opens in
+ * the app when installed and otherwise on the web, for the group's members only. Null when this build has no web app to link to.
  */
 export function ShareSeasonButton({ groupId, season }: { groupId: string; season: GroupSeason }) {
   if (!webOrigin) return null;
-  const url = `${webOrigin}${seasonLinkPath(groupId, seasonKeyOf(season))}`;
+  const url = `${webOrigin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
   const title = `Resumen de la ${seasonName(season)}`;
   const text = `${title} en Padelaso (${SEASON_STATUS_LABEL[season.status].toLowerCase()})`;
   // iOS shares the link as its own item; Android shares one message.

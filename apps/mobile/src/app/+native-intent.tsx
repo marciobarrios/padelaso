@@ -1,13 +1,15 @@
-import { appPathForWebLink } from "../auth/links";
-import { webOrigin } from "../config/settings";
+import { opensFromAccount } from "../auth/links";
+import { appSchemes } from "../config/public-settings";
+import { settings, webOrigin } from "../config/settings";
+
+const scheme = appSchemes[settings.status === "invalid" ? "development" : settings.environment];
 
 /**
- * A shared season link (`https://app.padelaso.com/stats?grupo=…&temporada=…`)
- * opens that season's screen. Any other web link that reaches the app (Android
- * claims every /stats link) opens the start screen; other URLs route as usual.
+ * Group links and shared season links (`https://app.padelaso.com/temporada?…`)
+ * open the account screen. The auth controller gets the same URL, keeps it
+ * when it's valid, and the account screen opens it once auth is ready (see
+ * opensFromAccount). Every other URL routes as usual.
  */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
-  const season = appPathForWebLink(path, webOrigin);
-  if (season) return season;
-  return webOrigin && path.startsWith(`${webOrigin}/`) ? "/" : path;
+  return opensFromAccount(path, scheme, webOrigin) ? "/" : path;
 }
