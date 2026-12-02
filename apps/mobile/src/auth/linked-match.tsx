@@ -6,6 +6,7 @@ import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { useAuth } from "./provider";
 import { supabase } from "./client";
 import { pendingPath } from "./links";
+import { MatchCompetition } from "../competition/match-competition";
 
 export function LinkedMatch({ id }: { id: string }) {
   const { controller, state } = useAuth();
@@ -85,6 +86,13 @@ export function LinkedMatch({ id }: { id: string }) {
             <Body>El partido aún no tiene resultado.</Body>
           )}
         </Card>
+      )}
+      {match && (
+        <MatchCompetition
+          key={match.id}
+          match={match}
+          onFinished={(finishedAt) => setMatch({ ...match, finishedAt })}
+        />
       )}
       <Action
         label="Volver a mi cuenta"

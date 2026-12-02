@@ -1,0 +1,131 @@
+import { useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import type { PlayerSummary } from "@padelaso/data/queries";
+import type { RatingEvent } from "@padelaso/domain/elo";
+import {
+  ELO_COPY,
+  eloChangeLabel,
+  formatEloChange,
+  getMatchRatingSummary,
+  matchRatingView,
+} from "@padelaso/domain/elo-display";
+import { DELETED_PLAYER_LABEL, plural } from "@padelaso/domain/season-copy";
+import type { Match } from "@padelaso/domain/types";
+import { styles as ui } from "../components/ui";
+import { theme } from "../theme";
+import { EloHelp } from "./elo";
+
+/**
+ * Match detail: season points and «Variación de Elo» per player, why the
+ * ratings moved and what was expected (plans/seasons-elo-ux.md §4.12), as the
+ * web's match card.
+ */
+export function MatchRatingCard({
+  match,
+  events,
+  players,
+  seasonsEnabled,
+}: {
+  match: Pick<Match, "id" | "team1" | "team2">;
+  /** The group's rating history. */
+  events: readonly RatingEvent[];
+  players: Map<string, PlayerSummary>;
+  seasonsEnabled: boolean;
+}) {
+  const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
+  const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const view = summary ? matchRatingView(summary, match, nameOf, seasonsEnabled) : null;
+
+  return (
+    <View style={[ui.card, styles.card]}>
+      <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
+        {seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo"}
+      </Text>
+      {!view ? (
+        <Text style={[styles.body, styles.muted]}>{ELO_COPY.notCounted}</Text>
+      ) : (
+        <>
+          <View style={styles.rows}>
+            {view.changes.map((change) => {
+              const name = nameOf(change.playerId);
+              const spoken = [
+                `${name}${change.provisional ? ", en calibración" : ""}`,
+                seasonsEnabled ? plural(change.points, "punto de temporada", "puntos de temporada") : null,
+                `Nivel Elo de ${change.before} a ${change.after}`,
+                eloChangeLabel(change.change),
+              ]
+                .filter(Boolean)
+                .join(". ");
+              return (
+                <View key={change.playerId} accessible accessibilityLabel={spoken} style={styles.row}>
+                  <Text style={styles.emoji}>{players.get(change.playerId)?.emoji ?? "👤"}</Text>
+                  <View style={styles.middle}>
+                    <Text style={styles.name}>{name}</Text>
+                    {change.provisional && <Text style={[styles.small, styles.muted]}>En calibración</Text>}
+                  </View>
+                  {seasonsEnabled && <Text style={[styles.body, styles.tabular]}>+{change.points}</Text>}
+                  <Text style={[styles.small, styles.muted, styles.tabular]}>
+                    {change.before} → {change.after}
+                  </Text>
+                  <Text style={[styles.change, styles.tabular, change.change > 0 ? styles.up : styles.muted]}>
+                    {formatEloChange(change.change)}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          {view.explanation.kind === "provisional" ? (
+            // No reliable forecast while someone calibrates: the larger moves are explained instead.
+            <View style={styles.notes}>
+              {view.explanation.lines.map((line) => (
+                <Text key={line} style={[styles.small, styles.muted]}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ) : (
+            <View style={styles.notes}>
+              {view.explanation.teams.map((team) => (
+                <Text key={team.team} style={[styles.small, styles.muted]}>
+                  <Text style={styles.strong}>{team.name}:</Text> {team.reason}
+                </Text>
+              ))}
+              <Text style={[styles.small, styles.muted]}>{view.explanation.expected}</Text>
+            </View>
+          )}
+
+          <Text style={[styles.small, styles.muted, styles.footer]}>{view.footer}</Text>
+        </>
+      )}
+      <EloHelp seasonsEnabled={seasonsEnabled} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: theme.space.md - 4 },
+  rows: { gap: theme.space.xs },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    minHeight: 44,
+    borderTopColor: theme.color.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: theme.space.xs,
+  },
+  emoji: { fontSize: 20 },
+  middle: { flex: 1, minWidth: 0 },
+  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16 },
+  change: { minWidth: 40, textAlign: "right", fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  notes: { gap: theme.space.xs },
+  footer: { borderTopColor: theme.color.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: theme.space.sm },
+  body: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
+  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  strong: { color: theme.color.text },
+  muted: { color: theme.color.muted },
+  caps: { textTransform: "uppercase", letterSpacing: 1 },
+  tabular: { fontVariant: ["tabular-nums"] },
+  up: { color: theme.color.accent },
+});

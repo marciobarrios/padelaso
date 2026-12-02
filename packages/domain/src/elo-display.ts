@@ -13,7 +13,7 @@ import {
 } from "./elo";
 import { DEFAULT_GROUP_TIMEZONE } from "./season-lifecycle";
 import { SEASON_POINTS, getSeasonKey } from "./seasons";
-import type { MatchId, PlayerId } from "./types";
+import type { Match, MatchId, PlayerId } from "./types";
 
 /** Ratings are shown as whole numbers (half away from zero). */
 export function shownElo(rating: number): number {
@@ -268,4 +268,58 @@ export function eloTrendCoords(
 export function seasonLabel(season: string): string {
   const [year, quarter] = season.split("-Q");
   return `T${quarter} ${year}`;
+}
+
+/** How the match card explains the rating moves (§4.12). */
+export interface MatchRatingView {
+  title: string;
+  /** In roster order: team 1's players, then team 2's. */
+  changes: MatchRatingChange[];
+  explanation:
+    | { kind: "provisional"; lines: string[] }
+    | { kind: "forecast"; teams: { team: 1 | 2; name: string; reason: string }[]; expected: string };
+  footer: string;
+}
+
+const percent = (value: number) => `${Math.round(value * 100)} %`;
+
+/**
+ * The match detail's «Puntos y nivel Elo» card from a rating summary: rows in
+ * roster order and, unless someone was calibrating (no reliable forecast), why
+ * each team moved and what was expected before the match.
+ */
+export function matchRatingView(
+  summary: MatchRatingSummary,
+  match: Pick<Match, "team1" | "team2">,
+  nameOf: (playerId: PlayerId) => string,
+  seasonsEnabled: boolean,
+): MatchRatingView {
+  const roster = [...match.team1, ...match.team2];
+  const changes = [...summary.changes].sort((a, b) => roster.indexOf(a.playerId) - roster.indexOf(b.playerId));
+  const teamName = (team: 1 | 2) => (team === 1 ? match.team1 : match.team2).map(nameOf).join(" y ");
+  return {
+    title: seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo",
+    changes,
+    explanation: summary.anyProvisional
+      ? {
+          kind: "provisional",
+          lines: [
+            ELO_COPY.noForecast,
+            ...changes
+              .filter((change) => change.provisional && change.change !== 0)
+              .map((change) => provisionalChangeNote(nameOf(change.playerId))),
+          ],
+        }
+      : {
+          kind: "forecast",
+          teams: summary.teams.map(({ team, reason }) => ({ team, name: teamName(team), reason: describeEloChange(reason) })),
+          expected:
+            `Resultado esperado antes del partido: ${summary.teams
+              .map(({ team, expected }) => `${teamName(team)} ${percent(expected)}`)
+              .join(" · ")}. ${ELO_COPY.expected}`,
+        },
+    footer:
+      (seasonsEnabled ? "Los puntos de temporada premian jugar: siempre suman. " : "") +
+      "El nivel Elo estima cómo juegas: sube o baja según el resultado.",
+  };
 }

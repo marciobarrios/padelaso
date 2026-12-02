@@ -41,6 +41,9 @@ export const es = {
   eloFailed: "No pudimos cargar el nivel Elo. Revisa la conexión.",
   player: "Jugador",
   missingPlayer: "Este jugador no está en el grupo.",
+  finish: "Finalizar partido",
+  finishing: "Finalizando…",
+  finishFailed: "No pudimos finalizar el partido. Revisa la conexión e inténtalo de nuevo.",
   settingsHint:
     "La sesión pertenece a este dispositivo. La prueba independiente del Watch está disponible solo en modo de ejemplo.",
 } as const;
