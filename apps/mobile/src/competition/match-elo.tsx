@@ -46,11 +46,17 @@ export function MatchRatingCard({
       ) : (
         <>
           <View style={styles.rows}>
+            {/* Column captions, as the web's table header; hidden from screen readers, whose row labels say it all. */}
+            <View style={styles.header} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text style={[styles.small, styles.muted]}>Jugador</Text>
+              <Text style={[styles.small, styles.muted]}>Variación de Elo</Text>
+            </View>
             {view.changes.map((change) => {
               const name = nameOf(change.playerId);
+              const points = plural(change.points, "punto de temporada", "puntos de temporada");
               const spoken = [
                 `${name}${change.provisional ? ", en calibración" : ""}`,
-                seasonsEnabled ? plural(change.points, "punto de temporada", "puntos de temporada") : null,
+                seasonsEnabled ? points : null,
                 `Nivel Elo de ${change.before} a ${change.after}`,
                 eloChangeLabel(change.change),
               ]
@@ -60,13 +66,16 @@ export function MatchRatingCard({
                 <View key={change.playerId} accessible accessibilityLabel={spoken} style={styles.row}>
                   <Text style={styles.emoji}>{players.get(change.playerId)?.emoji ?? "👤"}</Text>
                   <View style={styles.middle}>
-                    <Text style={styles.name}>{name}</Text>
-                    {change.provisional && <Text style={[styles.small, styles.muted]}>En calibración</Text>}
+                    <Text style={styles.name}>
+                      {name}
+                      {change.provisional && <Text style={[styles.small, styles.muted]}> · En calibración</Text>}
+                    </Text>
+                    <Text style={[styles.small, styles.muted, styles.tabular]}>
+                      {seasonsEnabled ? `+${points} · ` : ""}
+                      {/* Non-breaking: the rating move wraps as one piece. */}
+                      {`Nivel\u00a0Elo\u00a0${change.before}\u00a0→\u00a0${change.after}`}
+                    </Text>
                   </View>
-                  {seasonsEnabled && <Text style={[styles.body, styles.tabular]}>+{change.points}</Text>}
-                  <Text style={[styles.small, styles.muted, styles.tabular]}>
-                    {change.before} → {change.after}
-                  </Text>
                   <Text style={[styles.change, styles.tabular, change.change > 0 ? styles.up : styles.muted]}>
                     {formatEloChange(change.change)}
                   </Text>
@@ -78,9 +87,10 @@ export function MatchRatingCard({
           {view.explanation.kind === "provisional" ? (
             // No reliable forecast while someone calibrates: the larger moves are explained instead.
             <View style={styles.notes}>
-              {view.explanation.lines.map((line) => (
-                <Text key={line} style={[styles.small, styles.muted]}>
-                  {line}
+              <Text style={[styles.small, styles.muted]}>{view.explanation.intro}</Text>
+              {view.explanation.notes.map((note) => (
+                <Text key={note.playerId} style={[styles.small, styles.muted]}>
+                  {note.text}
                 </Text>
               ))}
             </View>
@@ -106,6 +116,7 @@ export function MatchRatingCard({
 const styles = StyleSheet.create({
   card: { gap: theme.space.md - 4 },
   rows: { gap: theme.space.xs },
+  header: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -118,7 +129,7 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 20 },
   middle: { flex: 1, minWidth: 0 },
   name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16 },
-  change: { minWidth: 40, textAlign: "right", fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  change: { minWidth: 48, textAlign: "right", fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   notes: { gap: theme.space.xs },
   footer: { borderTopColor: theme.color.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: theme.space.sm },
   body: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },

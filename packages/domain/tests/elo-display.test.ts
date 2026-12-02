@@ -233,7 +233,8 @@ describe("matchRatingView", () => {
     expect(view.title).toBe("Nivel Elo");
     expect(view.explanation).toEqual({
       kind: "provisional",
-      lines: [ELO_COPY.noForecast, "Variación mayor: Eva está en calibración."],
+      intro: ELO_COPY.noForecast,
+      notes: [{ playerId: "e", text: "Variación mayor: Eva está en calibración." }],
     });
     expect(view.footer).toBe("El nivel Elo estima cómo juegas: sube o baja según el resultado.");
   });

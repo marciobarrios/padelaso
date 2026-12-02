@@ -96,8 +96,9 @@ export function MatchRatingChanges({
               // No reliable forecast while someone calibrates: explain the
               // larger moves instead of who was favourite.
               <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-                {view.explanation.lines.map((line) => (
-                  <p key={line}>{line}</p>
+                <p>{view.explanation.intro}</p>
+                {view.explanation.notes.map((note) => (
+                  <p key={note.playerId}>{note.text}</p>
                 ))}
               </div>
             ) : (

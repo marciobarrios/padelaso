@@ -30,6 +30,8 @@ export function MatchCompetition({
   const players = new Map((data?.players ?? []).map((player) => [player.id, player]));
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
   const live = match.finishedAt === null;
+  // Right after finishing, the old history would say the match doesn't count: wait for the new one.
+  const loading = state.status === "loading" || refreshing;
 
   const finish = async () => {
     if (!supabase) return;
@@ -69,9 +71,9 @@ export function MatchCompetition({
           )}
         </View>
       )}
-      {/* Right after finishing, the old history would say the match doesn't count: wait for the new one. */}
-      {!live && refreshing && <Body muted>{es.loadingElo}</Body>}
-      {!live && !refreshing && data && !stale && (
+      {!live && loading && <Body muted>{es.loadingElo}</Body>}
+      {!live && !loading && state.status === "missing" && <Body muted>{es.missingGroup}</Body>}
+      {!live && !loading && data && !stale && (
         <MatchRatingCard
           match={match}
           events={data.elo.events}
@@ -79,7 +81,7 @@ export function MatchCompetition({
           seasonsEnabled={data.seasons.seasonsEnabled}
         />
       )}
-      {!live && !refreshing && (state.status === "failed" || stale) && (
+      {!live && !loading && (state.status === "failed" || stale) && (
         <View style={styles.retry}>
           <Body muted>{es.eloFailed}</Body>
           <Action label={es.retry} onPress={stale ? refresh : retry} />

@@ -276,7 +276,7 @@ export interface MatchRatingView {
   /** In roster order: team 1's players, then team 2's. */
   changes: MatchRatingChange[];
   explanation:
-    | { kind: "provisional"; lines: string[] }
+    | { kind: "provisional"; intro: string; notes: { playerId: PlayerId; text: string }[] }
     | { kind: "forecast"; teams: { team: 1 | 2; name: string; reason: string }[]; expected: string };
   footer: string;
 }
@@ -303,12 +303,11 @@ export function matchRatingView(
     explanation: summary.anyProvisional
       ? {
           kind: "provisional",
-          lines: [
-            ELO_COPY.noForecast,
-            ...changes
-              .filter((change) => change.provisional && change.change !== 0)
-              .map((change) => provisionalChangeNote(nameOf(change.playerId))),
-          ],
+          intro: ELO_COPY.noForecast,
+          // Keyed by player: two players can share a display name.
+          notes: changes
+            .filter((change) => change.provisional && change.change !== 0)
+            .map((change) => ({ playerId: change.playerId, text: provisionalChangeNote(nameOf(change.playerId)) })),
         }
       : {
           kind: "forecast",

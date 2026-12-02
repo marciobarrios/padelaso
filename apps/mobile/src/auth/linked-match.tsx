@@ -7,6 +7,17 @@ import { useAuth } from "./provider";
 import { supabase } from "./client";
 import { pendingPath } from "./links";
 import { MatchCompetition } from "../competition/match-competition";
+import { settleFinishedMatch } from "../competition/finished-match";
+
+/** The match, or null when it doesn't exist or RLS hides it. */
+async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null> {
+  if (!supabase) return null;
+  let query = supabase.from("matches").select("*").eq("id", id);
+  if (signal) query = query.abortSignal(signal);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  return data ? mapMatch(data) : null;
+}
 
 export function LinkedMatch({ id }: { id: string }) {
   const { controller, state } = useAuth();
@@ -20,29 +31,16 @@ export function LinkedMatch({ id }: { id: string }) {
     const abort = new AbortController();
     if (!supabase || !valid) return;
     // No optimistic data: a valid UUID is not authorization. RLS decides access.
-    void supabase
-      .from("matches")
-      .select("*")
-      .eq("id", id)
-      .abortSignal(abort.signal)
-      .maybeSingle()
-      .then(({ data, error }) => {
+    readMatch(id, abort.signal).then(
+      (data) => {
         if (abort.signal.aborted) return;
-        if (error) {
-          setStatus("failed");
-          return;
-        }
-        if (!data) {
-          setStatus("missing");
-          return;
-        }
-        try {
-          setMatch(mapMatch(data));
-          setStatus("ready");
-        } catch {
-          setStatus("failed");
-        }
-      });
+        setMatch(data);
+        setStatus(data ? "ready" : "missing");
+      },
+      () => {
+        if (!abort.signal.aborted) setStatus("failed");
+      },
+    );
     return () => abort.abort();
   }, [id, valid, state.session?.user.id, attempt]);
   const back = async () => {
@@ -91,7 +89,12 @@ export function LinkedMatch({ id }: { id: string }) {
         <MatchCompetition
           key={match.id}
           match={match}
-          onFinished={(finishedAt) => setMatch({ ...match, finishedAt })}
+          onFinished={(finishedAt) => {
+            setMatch({ ...match, finishedAt });
+            void settleFinishedMatch(match, finishedAt, (matchId) => readMatch(matchId)).then((fresh) =>
+              setMatch((current) => (current?.id === fresh.id ? fresh : current)),
+            );
+          }}
         />
       )}
       <Action
