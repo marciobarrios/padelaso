@@ -33,13 +33,18 @@ export interface GroupSeasonData {
   matches: Match[];
 }
 
-export type GroupSeasonState =
+/** The Hall of Fame's reads: closed seasons' snapshots and the players' names, nothing live. */
+export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapshots" | "players">;
+
+export type GroupLoadState<T> =
   | { status: "loading" }
   /** Not a group, or not one of the caller's (RLS makes them indistinguishable). */
   | { status: "missing" }
   | { status: "failed" }
   /** `stale`: the last refresh failed, so this is the previous load. */
-  | { status: "ready"; data: GroupSeasonData; stale: boolean };
+  | { status: "ready"; data: T; stale: boolean };
+
+export type GroupSeasonState = GroupLoadState<GroupSeasonData>;
 
 async function load(groupId: string): Promise<GroupSeasonData | null> {
   if (!supabase || !isUuid(groupId)) return null;
@@ -71,13 +76,41 @@ async function load(groupId: string): Promise<GroupSeasonData | null> {
   return { group, seasons, tables, snapshots, awards, players, ratings: elo.ratings, matches };
 }
 
+async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {
+  if (!supabase || !isUuid(groupId)) return null;
+  const client = supabase;
+  // Reading the seasons snapshots any season that just closed, so the snapshots are read after it.
+  const seasonsRead = getGroupSeasons(client, groupId);
+  const snapshotsRead = seasonsRead.then((seasons) =>
+    seasons.seasonsEnabled ? getGroupSeasonSnapshots(client, groupId) : [],
+  );
+  const playersRead = listGroupPlayers(client, groupId);
+  // A non-member's reads fail too: membership decides "missing" before their errors count.
+  seasonsRead.catch(() => {});
+  snapshotsRead.catch(() => {});
+  playersRead.catch(() => {});
+  const group = await getMemberGroup(client, groupId);
+  if (!group) return null;
+  const [seasons, snapshots, players] = await Promise.all([seasonsRead, snapshotsRead, playersRead]);
+  return { group, seasons, snapshots, players };
+}
+
 /**
  * The group's seasons, stored season standings and awards, closed seasons' snapshots,
  * players, Elo ratings and matches: what the web Temporada tab reads. `refresh` keeps the current data
  * on screen and marks it stale when the reload fails (offline).
  */
 export function useGroupSeason(groupId: string) {
-  const [state, setState] = useState<GroupSeasonState>({ status: "loading" });
+  return useGroupLoad(groupId, load);
+}
+
+/** «Campeones y salón de la fama»: membership, seasons, snapshots and players only. */
+export function useHallOfFame(groupId: string) {
+  return useGroupLoad(groupId, loadHallOfFame);
+}
+
+function useGroupLoad<T>(groupId: string, loader: (groupId: string) => Promise<T | null>) {
+  const [state, setState] = useState<GroupLoadState<T>>({ status: "loading" });
   const [refreshing, setRefreshing] = useState(false);
   const request = useRef(0);
 
@@ -87,7 +120,7 @@ export function useGroupSeason(groupId: string) {
       if (mode === "load") setState({ status: "loading" });
       else setRefreshing(true);
       try {
-        const data = await load(groupId);
+        const data = await loader(groupId);
         if (id !== request.current) return;
         setState(data ? { status: "ready", data, stale: false } : { status: "missing" });
       } catch {
@@ -99,7 +132,7 @@ export function useGroupSeason(groupId: string) {
         if (id === request.current) setRefreshing(false);
       }
     },
-    [groupId],
+    [groupId, loader],
   );
 
   useEffect(() => {

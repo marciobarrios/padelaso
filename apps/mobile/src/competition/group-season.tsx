@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
@@ -91,6 +91,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         data={state.data}
         seasonKey={season ?? null}
         onSelectSeason={(key) => router.setParams({ temporada: key ?? "" })}
+        refreshing={refreshing}
+        onRefresh={refresh}
       />
     </Screen>
   );
@@ -137,10 +139,14 @@ function SeasonView({
   data,
   seasonKey,
   onSelectSeason,
+  refreshing,
+  onRefresh,
 }: {
   data: GroupSeasonData;
   seasonKey: string | null;
   onSelectSeason: (seasonKey: string | null) => void;
+  refreshing: boolean;
+  onRefresh: () => void;
 }) {
   const userId = useAuth().state.session?.user.id;
   const options = useMemo(() => buildSeasonOptions(data.seasons, data.tables), [data]);
@@ -148,13 +154,19 @@ function SeasonView({
     ? options.find((option) => option.selectable && seasonKeyOf(option.season) === seasonKey)?.season.id
     : undefined;
   const seasonId = selectedSeasonId(options, chosenId ?? null);
-  // A refresh (or an old link) can name a season that isn't selectable: the
-  // current one stands in, and the choice is forgotten so a later refresh
-  // can't jump back to it.
+  // A season this load doesn't list may be newer than it (the Hall of Fame read
+  // the seasons later), so the data is reloaded once first. If the season is
+  // still missing (a refresh dropped it, an old link), the current one stands
+  // in and the choice is forgotten so a later refresh can't jump back to it.
   const dropped = seasonKey !== null && chosenId === undefined;
+  const reloadedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (dropped) onSelectSeason(null);
-  }, [dropped, onSelectSeason]);
+    if (!dropped || refreshing) return;
+    if (reloadedFor.current !== seasonKey) {
+      reloadedFor.current = seasonKey;
+      onRefresh();
+    } else onSelectSeason(null);
+  }, [dropped, refreshing, seasonKey, onRefresh, onSelectSeason]);
   const select = (id: string) => {
     const option = options.find((candidate) => candidate.season.id === id);
     if (option) onSelectSeason(seasonKeyOf(option.season));

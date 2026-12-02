@@ -17,7 +17,7 @@ import { Action, Body, Screen, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { es } from "../strings";
 import { styles as awardStyles } from "./season-awards";
-import { useGroupSeason } from "./use-group-season";
+import { useHallOfFame } from "./use-group-season";
 
 type NameOf = (playerId: string) => string;
 
@@ -27,7 +27,7 @@ type NameOf = (playerId: string) => string;
  * snapshots (MAR-240). Only what people won; never a «worst» list.
  */
 export function HallOfFameScreen({ id }: { id: string }) {
-  const { state, refreshing, refresh, retry } = useGroupSeason(id);
+  const { state, refreshing, refresh, retry } = useHallOfFame(id);
   if (state.status === "loading")
     return (
       <Screen>

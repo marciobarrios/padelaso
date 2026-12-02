@@ -78,7 +78,12 @@ function Navigation() {
         >
           <Stack.Screen name="index" options={{ title: es.app }} />
           <Stack.Screen name="matches/[id]" options={{ title: "Partido" }} />
-          <Stack.Screen name="groups/[id]/index" options={{ title: es.group }} />
+          {/* One screen per group: the Hall of Fame's dismissTo returns only to the same group. */}
+          <Stack.Screen
+            name="groups/[id]/index"
+            getId={({ params }) => (typeof params?.id === "string" ? params.id : undefined)}
+            options={{ title: es.group }}
+          />
           <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: es.champions }} />
           <Stack.Screen name="join/[code]" options={{ title: "Invitación" }} />
           <Stack.Screen name="settings" options={{ title: es.settings }} />
