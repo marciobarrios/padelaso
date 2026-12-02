@@ -5,6 +5,7 @@ import {
   getNextPosition,
   getRankMovement,
   seasonKeyOf,
+  seasonStandingRows,
   type SeasonMatch,
   type SeasonStanding,
   type SeasonStandingsTable,
@@ -283,26 +284,19 @@ export function SeasonTab({
             {season.status === "closing" ? "Podio provisional y clasificación" : final ? "Clasificación final" : "Clasificación de la temporada"}
           </h3>
           <ol className="space-y-2">
-            {standings.map((standing, index) => {
-              // Rows are in rank order: a shared rank repeats on a neighbour, and
-              // the last row ranked higher is the nearest higher rank.
-              const shared =
-                standings[index - 1]?.rank === standing.rank || standings[index + 1]?.rank === standing.rank;
-              const higher = standings.slice(0, index).findLast((other) => other.rank < standing.rank);
-              return (
-                <StandingRow
-                  key={standing.playerId}
-                  standing={standing}
-                  player={playerMap.get(standing.playerId)}
-                  shared={shared}
-                  tiebreak={higher?.points === standing.points}
-                  rating={ratingMap.get(standing.playerId)}
-                  movement={movement.get(standing.playerId)}
-                  isMe={standing.playerId === myPlayerId}
-                  highlighted={standing.playerId === highlightedPlayerId}
-                />
-              );
-            })}
+            {seasonStandingRows(standings).map(({ standing, shared, tiebreak }) => (
+              <StandingRow
+                key={standing.playerId}
+                standing={standing}
+                player={playerMap.get(standing.playerId)}
+                shared={shared}
+                tiebreak={tiebreak}
+                rating={ratingMap.get(standing.playerId)}
+                movement={movement.get(standing.playerId)}
+                isMe={standing.playerId === myPlayerId}
+                highlighted={standing.playerId === highlightedPlayerId}
+              />
+            ))}
           </ol>
         </section>
       )}

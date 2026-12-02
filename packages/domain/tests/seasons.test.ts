@@ -12,6 +12,7 @@ import {
   getLocalDate,
   getNextPosition,
   getRankMovement,
+  seasonStandingRows,
   type SeasonMatch,
 } from "../src/seasons";
 import type { Match } from "../src/types";
@@ -481,5 +482,36 @@ describe("getRankMovement", () => {
       m("2027-01-09T20:00:00Z", "a,b", "c,d", "6-1"),
     ], options);
     expect(movement.get("c")).toBe(2);
+  });
+});
+
+describe("seasonStandingRows", () => {
+  // Same table as getNextPosition: a alone 1st; b and c share 2nd; d 4th on
+  // the tie-break with the same points as b and c; the rest below.
+  const table = q4([
+    m("2026-10-01T20:00:00Z", "a,b", "e,f", "6-4"),
+    m("2026-10-02T20:00:00Z", "a,c", "e,f", "6-4"),
+    m("2026-10-03T20:00:00Z", "g,h", "b,c", "6-4"),
+    m("2026-10-04T20:00:00Z", "d,i", "j,k", "6-6"),
+    m("2026-10-05T20:00:00Z", "d,l", "n,o", "6-6"),
+  ]);
+  const rows = new Map(seasonStandingRows(table.standings).map((r) => [r.standing.playerId, r]));
+
+  it("keeps the standings order", () => {
+    expect(seasonStandingRows(table.standings).map((r) => r.standing)).toEqual(table.standings);
+  });
+
+  it("marks players on a shared rank", () => {
+    expect(rows.get("a")).toMatchObject({ shared: false, tiebreak: false });
+    expect(rows.get("b")).toMatchObject({ shared: true, tiebreak: false });
+    expect(rows.get("c")).toMatchObject({ shared: true, tiebreak: false });
+  });
+
+  it("marks a player split from the rank above only by the tie-break", () => {
+    expect(rows.get("d")).toMatchObject({ shared: false, tiebreak: true });
+  });
+
+  it("is empty for an empty table", () => {
+    expect(seasonStandingRows([])).toEqual([]);
   });
 });

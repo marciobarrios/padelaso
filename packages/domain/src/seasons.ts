@@ -384,6 +384,24 @@ export function getNextPosition(standings: readonly SeasonStanding[], playerId: 
     : { kind: "gap", points, rank: aboveRank };
 }
 
+export interface SeasonStandingRow {
+  standing: SeasonStanding;
+  /** Shares its rank with a neighbour (an exact tie). */
+  shared: boolean;
+  /** Level on points with the nearest higher rank: the tie-break decided the order. */
+  tiebreak: boolean;
+}
+
+/** A standings table (rank order) as display rows, with the tie notes web and native show. */
+export function seasonStandingRows(standings: readonly SeasonStanding[]): SeasonStandingRow[] {
+  return standings.map((standing, index) => {
+    // A shared rank repeats on a neighbour; the last row ranked higher is the nearest higher rank.
+    const shared = standings[index - 1]?.rank === standing.rank || standings[index + 1]?.rank === standing.rank;
+    const higher = standings.slice(0, index).reverse().find((other) => other.rank < standing.rank);
+    return { standing, shared, tiebreak: higher?.points === standing.points };
+  });
+}
+
 /**
  * How many places each player moved on the season's last match day (a local
  * calendar day in the group's timezone with at least one eligible match):
