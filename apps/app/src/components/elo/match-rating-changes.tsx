@@ -35,7 +35,7 @@ export function MatchRatingChanges({
     <Card>
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-sm font-medium text-muted-foreground">
             {seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo"}
           </h2>
           <EloHelp seasonsEnabled={seasonsEnabled} />

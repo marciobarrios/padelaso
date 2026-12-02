@@ -38,7 +38,8 @@ export function MatchRatingCard({
 
   return (
     <View style={[ui.card, styles.card]}>
-      <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
+      {/* Sentence case: the copy says «Elo», never «ELO». */}
+      <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
         {seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo"}
       </Text>
       {!view ? (
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
   small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   strong: { color: theme.color.text },
   muted: { color: theme.color.muted },
-  caps: { textTransform: "uppercase", letterSpacing: 1 },
+  heading: { fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
   up: { color: theme.color.accent },
 });

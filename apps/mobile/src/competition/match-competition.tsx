@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { finishMatch } from "@padelaso/data/queries";
+import { finishMatch, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
 import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
@@ -27,7 +27,20 @@ export function MatchCompetition({
   const [finishFailed, setFinishFailed] = useState(false);
   const data = state.status === "ready" ? state.data : null;
   const stale = state.status === "ready" && state.stale;
-  const players = new Map((data?.players ?? []).map((player) => [player.id, player]));
+  // The teams need only the players: a failed rating history must not hide them.
+  const [roster, setRoster] = useState<PlayerSummary[] | null>(null);
+  useEffect(() => {
+    let current = true;
+    if (!supabase) return;
+    listGroupPlayers(supabase, match.groupId).then(
+      (list) => current && setRoster(list),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [match.groupId]);
+  const players = new Map((data?.players ?? roster ?? []).map((player) => [player.id, player]));
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
   const live = match.finishedAt === null;
   // Right after finishing, the old history would say the match doesn't count: wait for the new one.
@@ -51,7 +64,7 @@ export function MatchCompetition({
 
   return (
     <>
-      {data && (
+      {(data || roster) && (
         <Body>
           {match.team1.map(nameOf).join(" y ")} contra {match.team2.map(nameOf).join(" y ")}
         </Body>
