@@ -2,9 +2,13 @@
 
 import {
   getGroupElo,
+  getGroupSeasonAwards,
+  getGroupSeasonSnapshots,
   getGroupSeasonStandings,
   getGroupSeasons,
   listMatches,
+  type SeasonSnapshot,
+  type StoredSeasonAward,
 } from "@padelaso/data/queries";
 import type { GroupElo } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
@@ -341,13 +345,18 @@ export interface Competition {
   seasons: GroupSeasons;
   /** Quarters with at least one eligible match, oldest first. */
   standings: SeasonStandingsTable[];
+  /** Each quarter's live awards (logros until it closes), oldest first. */
+  awards: { season: string; awards: StoredSeasonAward[] }[];
+  /** Every version of every closed season's snapshot, oldest first (MAR-240). */
+  snapshots: SeasonSnapshot[];
 }
 
 /**
  * The group's seasons (brought up to date on read, so rollover shows on the
- * next load) and the stored season standings. Revalidated on mount and with
- * the group's matches (see invalidate). Keyed by group, so it never shows
- * another group's data. Elo comes from useGroupElo.
+ * next load), the stored season standings and awards, and the closed seasons'
+ * snapshots. Revalidated on mount and with the group's matches (see
+ * invalidate). Keyed by group, so it never shows another group's data. Elo
+ * comes from useGroupElo.
  */
 export function useCompetition(groupId: GroupId | undefined): {
   competition: Competition | undefined;
@@ -358,11 +367,16 @@ export function useCompetition(groupId: GroupId | undefined): {
     groupId ? keys.competition(groupId) : null,
     async (): Promise<Competition> => {
       const client = getSupabase();
-      const [seasons, standings] = await Promise.all([
-        getGroupSeasons(client, groupId!),
+      const [[seasons, snapshots], standings, awards] = await Promise.all([
+        // Reading the seasons snapshots any season that just closed, so the
+        // snapshots are read after it.
+        getGroupSeasons(client, groupId!).then(
+          async (seasons) => [seasons, await getGroupSeasonSnapshots(client, groupId!)] as const,
+        ),
         getGroupSeasonStandings(client, groupId!),
+        getGroupSeasonAwards(client, groupId!),
       ]);
-      return { groupId: groupId!, seasons, standings };
+      return { groupId: groupId!, seasons, standings, awards, snapshots };
     },
     { revalidateOnFocus: false },
   );
