@@ -12,6 +12,7 @@ import {
   getLocalDate,
   getNextPosition,
   getRankMovement,
+  getStandingsMovement,
   seasonStandingRows,
   type SeasonMatch,
 } from "../src/seasons";
@@ -513,5 +514,27 @@ describe("seasonStandingRows", () => {
 
   it("is empty for an empty table", () => {
     expect(seasonStandingRows([])).toEqual([]);
+  });
+});
+
+describe("getStandingsMovement", () => {
+  const matches = [
+    m("2026-10-01T20:00:00Z", "a,b", "c,d", "6-4"),
+    m("2026-10-02T20:00:00Z", "c,x", "a,b", "6-4"),
+    m("2026-07-01T20:00:00Z", "a,b", "c,d", "6-4"), // Q3: not this season
+  ];
+  const options = { timeZone: TZ, season: "2026-Q4", startsAt: "2026-09-30T22:00:00Z" };
+
+  it("leaves out players the stored table leaves out, so movement matches the ranks shown", () => {
+    const deleted = new Map([["x", options.startsAt]]);
+    const stored = computeSeasonStandings(matches, { timeZone: TZ, season: "2026-Q4", deletedPlayers: deleted }).standings;
+    expect(stored.map((s) => s.playerId)).not.toContain("x");
+    expect(getStandingsMovement(matches, stored, options))
+      .toEqual(getRankMovement(matches, { timeZone: TZ, season: "2026-Q4", deletedPlayers: deleted }));
+  });
+
+  it("equals getRankMovement when everyone is listed", () => {
+    const standings = q4(matches).standings;
+    expect(getStandingsMovement(matches, standings, options)).toEqual(getRankMovement(matches, { timeZone: TZ, season: "2026-Q4" }));
   });
 });

@@ -14,6 +14,7 @@ import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
+import { isUuid } from "../auth/links";
 
 export interface GroupSeasonData {
   group: GroupSummary;
@@ -32,22 +33,22 @@ export type GroupSeasonState =
   /** `stale`: the last refresh failed, so this is the previous load. */
   | { status: "ready"; data: GroupSeasonData; stale: boolean };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 async function load(groupId: string): Promise<GroupSeasonData | null> {
-  if (!supabase || !UUID.test(groupId)) return null;
+  if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
-  // Membership first: the other reads fail for a non-member, which would show as an error.
-  const group = await getMemberGroup(client, groupId);
-  if (!group) return null;
   // Reading the seasons brings them up to date, so a rollover shows on the next load.
-  const [seasons, tables, players, elo, matches] = await Promise.all([
+  const reads = Promise.all([
     getGroupSeasons(client, groupId),
     getGroupSeasonStandings(client, groupId),
     listGroupPlayers(client, groupId),
     getGroupElo(client, groupId),
     listAllGroupMatches(client, groupId),
   ]);
+  // A non-member's reads fail too: membership decides "missing" before their errors count.
+  reads.catch(() => {});
+  const group = await getMemberGroup(client, groupId);
+  if (!group) return null;
+  const [seasons, tables, players, elo, matches] = await reads;
   return { group, seasons, tables, players, ratings: elo.ratings, matches };
 }
 

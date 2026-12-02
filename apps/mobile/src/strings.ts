@@ -31,7 +31,6 @@ export const es = {
   seasonStale:
     "No pudimos actualizar. Ves los últimos datos cargados; desliza hacia abajo para reintentar.",
   seasonStandings: "Clasificación de la temporada",
-  deletedPlayer: "[Jugador eliminado]",
   you: "Tú",
   settingsHint:
     "La sesión pertenece a este dispositivo. La prueba independiente del Watch está disponible solo en modo de ejemplo.",

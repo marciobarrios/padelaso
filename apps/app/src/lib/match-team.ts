@@ -1,6 +1,7 @@
 import { Player, PlayerId } from "@padelaso/domain/types";
+import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
 
-export const DELETED_PLAYER_LABEL = "[Jugador eliminado]";
+export { DELETED_PLAYER_LABEL };
 
 export interface MatchTeamSlot {
   id: PlayerId | null;

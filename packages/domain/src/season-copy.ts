@@ -4,7 +4,7 @@
 import type { GroupSeason, SeasonStatus } from "./season-lifecycle";
 import type { SeasonAwardType } from "./season-awards";
 import { ELO_COPY } from "./elo-display";
-import { getLocalDate, type NextPosition } from "./seasons";
+import { getLocalDate, type NextPosition, type SeasonStanding } from "./seasons";
 
 export const SEASON_COPY = {
   pointsExplainer: ELO_COPY.pointsExplainer,
@@ -21,7 +21,12 @@ export const SEASON_COPY = {
   disableDescription:
     "Se ocultarán la clasificación y los trofeos. No se borra nada y puedes volver a activarlas cuando quieras.",
   oneWinGap: "Una victoria suma 3 pts",
+  /** Spoken unit for a points total (screen readers). */
+  pointsName: "puntos de temporada",
 } as const;
+
+/** Shown in place of a deleted player's name (MAR-257). */
+export const DELETED_PLAYER_LABEL = "[Jugador eliminado]";
 
 export const SEASON_STATUS_LABEL: Record<SeasonStatus, string> = {
   active: "En curso",
@@ -139,4 +144,24 @@ const REGIONS: Record<string, string> = {
 export function timeZoneLabel(timeZone: string): string {
   const [region, ...rest] = timeZone.split("/");
   return [REGIONS[region] ?? region, ...rest].join("/").replaceAll("_", " ");
+}
+
+/** A standings row's movement on the last match day: «▲2» and its spoken form; null when unmoved or new. */
+export function rankMovementCopy(delta: number | null | undefined): { text: string; spoken: string; up: boolean } | null {
+  if (delta == null || delta === 0) return null;
+  const places = Math.abs(delta) === 1 ? "puesto" : "puestos";
+  return {
+    text: `${delta > 0 ? "▲" : "▼"}${Math.abs(delta)}`,
+    spoken: `${delta > 0 ? "Sube" : "Baja"} ${Math.abs(delta)} ${places} en la última jornada`,
+    up: delta > 0,
+  };
+}
+
+/** «3V 1E 0D · 4 partidos · +5 juegos», plus « · Nivel Elo 1530» when the player has a rating. */
+export function standingRecordLine(
+  standing: Pick<SeasonStanding, "wins" | "draws" | "losses" | "matches" | "gameDifference">,
+  rating?: number,
+): string {
+  const record = `${standing.wins}V ${standing.draws}E ${standing.losses}D · ${plural(standing.matches, "partido", "partidos")} · ${formatSigned(standing.gameDifference)} juegos`;
+  return rating === undefined ? record : `${record} · Nivel Elo ${Math.round(rating)}`;
 }

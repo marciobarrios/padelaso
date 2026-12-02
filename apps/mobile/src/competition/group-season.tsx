@@ -1,30 +1,33 @@
+import { useMemo } from "react";
 import { RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
+  DELETED_PLAYER_LABEL,
   SEASON_COPY,
   SEASON_STATUS_LABEL,
   correctedLabel,
   daysLeft,
   formatLocalDay,
-  formatSigned,
   graceBanner,
   nextPositionText,
   ordinal,
   plural,
+  rankMovementCopy,
   seasonName,
+  standingRecordLine,
 } from "@padelaso/domain/season-copy";
+import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { PODIUM_MEDALS } from "@padelaso/domain/season-recap";
 import {
   getNextPosition,
-  getRankMovement,
-  getSeasonMatches,
+  getStandingsMovement,
   seasonKeyOf,
   seasonStandingRows,
   type SeasonStandingRow,
 } from "@padelaso/domain/seasons";
-import { Action, Body, Card, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
 import { es } from "../strings";
@@ -32,14 +35,6 @@ import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
 
 export function GroupSeasonScreen({ id }: { id: string }) {
   const { state, refreshing, refresh, retry } = useGroupSeason(id);
-  const refreshControl = (
-    <RefreshControl
-      refreshing={refreshing}
-      onRefresh={refresh}
-      tintColor={theme.color.accent}
-      colors={[theme.color.accent]}
-    />
-  );
   if (state.status === "loading")
     return (
       <Screen>
@@ -56,14 +51,22 @@ export function GroupSeasonScreen({ id }: { id: string }) {
   if (state.status === "failed")
     return (
       <Screen>
-        <Stack.Screen options={{ title: es.group }} />
         <Body>{es.seasonFailed}</Body>
         <Action label={es.retry} onPress={retry} />
       </Screen>
     );
   const { group } = state.data;
   return (
-    <Screen refreshControl={refreshControl}>
+    <Screen
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refresh}
+          tintColor={theme.color.accent}
+          colors={[theme.color.accent]}
+        />
+      }
+    >
       <Stack.Screen options={{ title: `${group.emoji} ${group.name}` }} />
       {state.stale && (
         <View accessibilityRole="alert" style={styles.note}>
@@ -75,46 +78,55 @@ export function GroupSeasonScreen({ id }: { id: string }) {
   );
 }
 
+/** What the current season card and table show, from one load. Null without a current season. */
+function currentSeasonView(data: GroupSeasonData, userId: string | undefined) {
+  // The web picker's default: reading the seasons rolls them over, so it is the active quarter.
+  const options = buildSeasonOptions(data.seasons, data.tables);
+  const selected = defaultSeasonId(options);
+  const season = options.find((option) => option.season.id === selected)?.season;
+  if (!season) return null;
+  const key = seasonKeyOf(season);
+  const standings = data.tables.find((table) => table.season === key)?.standings ?? [];
+  const myPlayerId = data.players.find((player) => userId && player.userId === userId)?.id ?? null;
+  const mine = myPlayerId ? standings.find((standing) => standing.playerId === myPlayerId) : undefined;
+  return {
+    season,
+    closing: data.seasons.seasons.find((s) => s.status === "closing"),
+    standings,
+    rows: seasonStandingRows(standings),
+    players: new Map(data.players.map((player) => [player.id, player])),
+    ratings: new Map(data.ratings.map((rating) => [rating.playerId, rating])),
+    movement: getStandingsMovement(data.matches, standings, {
+      timeZone: season.timezone,
+      season: key,
+      startsAt: season.startsAt,
+    }),
+    myPlayerId,
+    mine,
+    myHint: mine ? getNextPosition(standings, mine.playerId) : null,
+  };
+}
+
 /** The current season as the web Temporada tab shows it (MAR-236 §4). */
 function CurrentSeason({ data }: { data: GroupSeasonData }) {
-  const { state } = useAuth();
+  const userId = useAuth().state.session?.user.id;
+  // Derived once per load: movement replays the season's matches.
+  const view = useMemo(() => currentSeasonView(data, userId), [data, userId]);
   if (!data.seasons.seasonsEnabled)
     return (
       <Card>
         <Body>{SEASON_COPY.disabledNotice}</Body>
       </Card>
     );
-  // Reading the seasons rolls them over, so the current quarter is always active.
-  const season = data.seasons.seasons.find((s) => s.status === "active");
-  if (!season)
+  if (!view)
     return (
       <Card>
         <Body>{es.seasonFailed}</Body>
       </Card>
     );
-  const key = seasonKeyOf(season);
-  const closing = data.seasons.seasons.find((s) => s.status === "closing");
-  const standings = data.tables.find((table) => table.season === key)?.standings ?? [];
-  const players = new Map(data.players.map((player) => [player.id, player]));
-  const ratings = new Map(data.ratings.map((rating) => [rating.playerId, rating]));
-  const nameOf = (playerId: string) => players.get(playerId)?.name ?? es.deletedPlayer;
-  // As on web: players the stored table leaves out (deleted) are left out of
-  // the replay too, so movement matches the ranks shown.
-  const seasonMatches = getSeasonMatches(data.matches, { timeZone: season.timezone, season: key });
-  const listed = new Set(standings.map((standing) => standing.playerId));
-  const deletedPlayers = new Map(
-    seasonMatches
-      .flatMap((match) => [...match.team1, ...match.team2])
-      .filter((playerId) => !listed.has(playerId))
-      .map((playerId) => [playerId, season.startsAt]),
-  );
-  const movement = getRankMovement(seasonMatches, { timeZone: season.timezone, season: key, deletedPlayers });
-  const userId = state.session?.user.id;
-  const myPlayerId = data.players.find((player) => userId && player.userId === userId)?.id ?? null;
-  const mine = myPlayerId ? standings.find((standing) => standing.playerId === myPlayerId) : undefined;
-  const myHint = mine ? getNextPosition(standings, mine.playerId) : null;
+  const { season, closing, standings, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
+  const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
   const remaining = daysLeft(season);
-  const rows = seasonStandingRows(standings);
   const corrected = correctedLabel(season);
 
   return (
@@ -138,8 +150,8 @@ function CurrentSeason({ data }: { data: GroupSeasonData }) {
       </Card>
 
       {mine && (
-        <View style={[styles.card, styles.mine]}>
-          <Text style={styles.body}>
+        <View style={[ui.card, styles.mine]}>
+          <Text style={ui.body}>
             <Text style={styles.you}>{es.you} </Text>
             {ordinal(mine.rank)} · {mine.points} pts
             {myHint && ` · ${nextPositionText(myHint, nameOf)}`}
@@ -176,16 +188,6 @@ function CurrentSeason({ data }: { data: GroupSeasonData }) {
   );
 }
 
-function movementLabel(delta: number | null | undefined) {
-  if (delta == null || delta === 0) return null;
-  const places = Math.abs(delta) === 1 ? "puesto" : "puestos";
-  return {
-    text: `${delta > 0 ? "▲" : "▼"}${Math.abs(delta)}`,
-    spoken: `${delta > 0 ? "Sube" : "Baja"} ${Math.abs(delta)} ${places} en la última jornada`,
-    up: delta > 0,
-  };
-}
-
 function StandingRow({
   row: { standing, shared, tiebreak },
   player,
@@ -200,10 +202,8 @@ function StandingRow({
   isMe: boolean;
 }) {
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
-  const moved = movementLabel(movement);
-  const name = player?.name ?? es.deletedPlayer;
-  const record = `${standing.wins}V ${standing.draws}E ${standing.losses}D · ${plural(standing.matches, "partido", "partidos")} · ${formatSigned(standing.gameDifference)} juegos`;
-  const elo = rating ? `Nivel Elo ${Math.round(rating.rating)}` : null;
+  const moved = rankMovementCopy(movement);
+  const name = player?.name ?? DELETED_PLAYER_LABEL;
   const spoken = [
     `Puesto ${standing.rank}${shared ? ", empatado" : ""}`,
     `${name}${isMe ? ", tú" : ""}`,
@@ -211,14 +211,14 @@ function StandingRow({
     `${plural(standing.wins, "victoria", "victorias")}, ${plural(standing.draws, "empate", "empates")}, ${plural(standing.losses, "derrota", "derrotas")}`,
     plural(standing.matches, "partido", "partidos"),
     `diferencia de juegos ${standing.gameDifference}`,
-    elo,
-    `${standing.points} ${SEASON_COPY_POINTS}`,
+    rating ? `Nivel Elo ${Math.round(rating.rating)}` : null,
+    `${standing.points} ${SEASON_COPY.pointsName}`,
     tiebreak ? "Decide el desempate" : null,
   ]
     .filter(Boolean)
     .join(". ");
   return (
-    <View accessible accessibilityLabel={spoken} style={[styles.card, styles.row, medal && styles.podium, isMe && styles.mine]}>
+    <View accessible accessibilityLabel={spoken} style={[ui.card, styles.row, medal && styles.podium, isMe && styles.mine]}>
       <View style={styles.rank}>
         <Text style={styles.rankText}>{standing.rank}</Text>
         {medal && <Text style={styles.small}>{medal}</Text>}
@@ -233,8 +233,7 @@ function StandingRow({
           {moved && <Text style={[styles.small, moved.up ? styles.up : styles.muted]}>{moved.text}</Text>}
         </View>
         <Text style={[styles.small, styles.muted]}>
-          {record}
-          {elo && ` · ${elo}`}
+          {standingRecordLine(standing, rating?.rating)}
         </Text>
         {tiebreak && <Text style={[styles.small, styles.muted]}>desempate</Text>}
       </View>
@@ -244,8 +243,6 @@ function StandingRow({
     </View>
   );
 }
-
-const SEASON_COPY_POINTS = "puntos de temporada";
 
 /** `low.data`: everyone at 0 pts, alphabetical, rank «—». */
 function EmptySeason({ players }: { players: PlayerSummary[] }) {
@@ -259,8 +256,8 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
         <View
           key={player.id}
           accessible
-          accessibilityLabel={`Sin puesto. ${player.name}. 0 ${SEASON_COPY_POINTS}`}
-          style={[styles.card, styles.row]}
+          accessibilityLabel={`Sin puesto. ${player.name}. 0 ${SEASON_COPY.pointsName}`}
+          style={[ui.card, styles.row]}
         >
           <View style={styles.rank}>
             <Text style={styles.rankText}>—</Text>
@@ -281,14 +278,6 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: theme.color.surface,
-    borderColor: theme.color.border,
-    borderWidth: 1,
-    borderRadius: theme.radius,
-    padding: theme.space.md,
-    gap: theme.space.xs,
-  },
   note: {
     backgroundColor: theme.color.surface,
     borderRadius: theme.radius,
@@ -351,7 +340,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
-  body: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26 },
   small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: theme.color.muted },
 });

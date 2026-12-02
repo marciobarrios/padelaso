@@ -403,6 +403,26 @@ export function seasonStandingRows(standings: readonly SeasonStanding[]): Season
 }
 
 /**
+ * getRankMovement for a stored standings table. Players the table leaves out
+ * (deleted, MAR-257) are left out of the replay too, so movement matches the
+ * ranks shown. `matches` may span other seasons; only `season`'s count.
+ */
+export function getStandingsMovement(
+  matches: readonly SeasonMatch[],
+  standings: readonly SeasonStanding[],
+  { timeZone, season, startsAt }: { timeZone: string; season: string; startsAt: string | Date },
+): Map<PlayerId, number | null> {
+  const listed = new Set(standings.map((standing) => standing.playerId));
+  const deletedPlayers = new Map(
+    getSeasonMatches(matches, { timeZone, season })
+      .flatMap((match) => [...match.team1, ...match.team2])
+      .filter((playerId) => !listed.has(playerId))
+      .map((playerId) => [playerId, startsAt]),
+  );
+  return getRankMovement(matches, { timeZone, season, deletedPlayers });
+}
+
+/**
  * How many places each player moved on the season's last match day (a local
  * calendar day in the group's timezone with at least one eligible match):
  * rank before that day minus rank now, so positive means up. Null for a
