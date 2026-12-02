@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { ratingHistoriesByPlayer, type GroupElo, type PlayerRating } from "@padelaso/domain/elo";
-import { ELO_COPY, calibrationBadge, eloLeaderboard, getEloTrend, shownElo, shownEloChange } from "@padelaso/domain/elo-display";
+import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
+import { ELO_COPY, calibrationBadge, eloLeaderboard, recentEloByPlayer, shownElo } from "@padelaso/domain/elo-display";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -29,17 +29,7 @@ export function EloRanking({
   seasonsEnabled: boolean;
 }) {
   // Per player: the last-10 sparkline and the last match's change.
-  const recent = useMemo(() => {
-    const byPlayer = new Map<PlayerId, { points?: number[]; change?: number }>();
-    for (const [playerId, history] of ratingHistoriesByPlayer(elo.events)) {
-      const last = history.at(-1);
-      byPlayer.set(playerId, {
-        points: getEloTrend(history, { last: 10 })?.points,
-        change: last && shownEloChange(last),
-      });
-    }
-    return byPlayer;
-  }, [elo.events]);
+  const recent = useMemo(() => recentEloByPlayer(elo.events), [elo.events]);
 
   const table = eloLeaderboard(elo.ratings, (playerId) => playerMap.has(playerId));
   const established = table.filter(({ rank }) => rank !== null);
@@ -96,10 +86,7 @@ export function EloRanking({
         </h2>
         <EloHelp seasonsEnabled={seasonsEnabled} />
       </div>
-      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-        Estima cómo juegas. No se reinicia. Cuenta todo el historial; la cifra
-        pequeña es la variación del último partido.
-      </p>
+      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{ELO_COPY.rankingIntro}</p>
       {table.length === 0 ? (
         <p className="text-sm text-muted-foreground">{ELO_COPY.noRatedMatches}</p>
       ) : (

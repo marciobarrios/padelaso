@@ -3,11 +3,15 @@ import { describe, expect, it } from "vitest";
 import { computeGroupElo, type EloMatch } from "../src/elo";
 import {
   describeEloChange,
+  eloTrendCoords,
+  eloTrendPeriods,
   eloChangeLabel,
   eloLeaderboard,
   formatEloChange,
   getEloTrend,
   getMatchRatingSummary,
+  highestElo,
+  recentEloByPlayer,
   shownElo,
   shownEloChange,
 } from "../src/elo-display";
@@ -148,5 +152,46 @@ describe("getEloTrend", () => {
     );
     const one = getEloTrend(history.slice(0, 1), {})!;
     expect(one.summary("Ana")).toMatch(/en 1 partido \(/);
+  });
+});
+
+describe("Elo table and player card helpers", () => {
+  const matches = Array.from({ length: 14 }, (_, i) => m(day(i * 2), "a,b", "c,d", i % 4 ? "6-3" : "3-6"));
+  const elo = computeGroupElo(GROUP, matches);
+  const history = elo.events.filter((e) => e.playerId === "a");
+
+  it("gives each rated player the last ten matches' points and the last match's shown change", () => {
+    const recent = recentEloByPlayer(elo.events);
+    expect([...recent.keys()].sort()).toEqual(["a", "b", "c", "d"]);
+    const a = recent.get("a")!;
+    expect(a.points).toHaveLength(11);
+    expect(a.points[0]).toBe(history[4].ratingBefore);
+    expect(a.points.at(-1)).toBe(history.at(-1)!.ratingAfter);
+    expect(a.change).toBe(shownEloChange(history.at(-1)!));
+    expect(recentEloByPlayer([]).size).toBe(0);
+  });
+
+  it("finds the highest rating reached after a match", () => {
+    expect(highestElo(history)).toBe(Math.max(...history.map((e) => e.ratingAfter)));
+    expect(highestElo([])).toBeNull();
+  });
+
+  it("offers the season period only with seasons on", () => {
+    const on = eloTrendPeriods({ seasonsEnabled: true, season: "2026-Q4", timeZone: "Europe/Madrid" });
+    expect(on.map(({ label }) => label)).toEqual(["Últimos 20", "T4 2026", "Todo"]);
+    expect(on[1].window).toEqual({ season: "2026-Q4", timeZone: "Europe/Madrid" });
+    const off = eloTrendPeriods({ seasonsEnabled: false, season: "2026-Q4", timeZone: "Europe/Madrid" });
+    expect(off.map(({ value }) => value)).toEqual(["recent", "all"]);
+  });
+
+  it("places trend points left to right with the highest rating at the top", () => {
+    const coords = eloTrendCoords([1000, 1020, 990], 100, 40, 4);
+    expect(coords).toEqual([
+      { x: 0, y: 4 + (1 - 10 / 30) * 32 },
+      { x: 50, y: 4 },
+      { x: 100, y: 36 },
+    ]);
+    expect(eloTrendCoords([1000], 100, 40)).toEqual([]);
+    expect(eloTrendCoords([1000, 1000], 100, 40, 4).map(({ y }) => y)).toEqual([36, 36]);
   });
 });

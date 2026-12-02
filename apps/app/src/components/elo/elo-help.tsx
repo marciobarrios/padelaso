@@ -23,7 +23,7 @@ export function EloHelp({ seasonsEnabled = true }: { seasonsEnabled?: boolean })
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>¿Cómo funciona?</DrawerTitle>
+          <DrawerTitle>{ELO_COPY.helpTitle}</DrawerTitle>
           <DrawerDescription className="sr-only">
             Qué mide el nivel Elo y en qué se diferencia de los puntos de temporada.
           </DrawerDescription>
@@ -40,9 +40,7 @@ export function EloHelp({ seasonsEnabled = true }: { seasonsEnabled?: boolean })
             <section className="space-y-2">
               <h3 className="font-medium">Puntos de temporada</h3>
               <p className="text-muted-foreground">{ELO_COPY.pointsExplainer}</p>
-              <p className="text-muted-foreground">
-                Los momentos destacados y los votos MVP no suman puntos.
-              </p>
+              <p className="text-muted-foreground">{ELO_COPY.noPointsForMoments}</p>
             </section>
           )}
           <section className="space-y-2">
