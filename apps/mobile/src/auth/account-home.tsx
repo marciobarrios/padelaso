@@ -4,6 +4,7 @@ import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 import { authMessages } from "./messages";
+import { es } from "../strings";
 
 type Group = { id: string; name: string; emoji: string };
 type Player = { id: string; name: string; group_id: string };
@@ -79,6 +80,10 @@ export function AccountHome() {
               {players.find((player) => player.group_id === group.id)?.name ??
                 "Todavía no tienes un jugador asociado en este grupo."}
             </Body>
+            <Action
+              label={es.openGroup}
+              onPress={() => router.push(`/groups/${group.id}`)}
+            />
           </Card>
         ))
       )}

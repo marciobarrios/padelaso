@@ -1,13 +1,31 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { isLoaded } from "expo-font";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type RefreshControlProps,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "../theme";
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({
+  children,
+  refreshControl,
+}: {
+  children: ReactNode;
+  refreshControl?: ReactElement<RefreshControlProps>;
+}) {
   return (
     <SafeAreaView style={styles.fill} edges={["left", "right", "bottom"]}>
-      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={refreshControl}
+      >
+        {children}
+      </ScrollView>
     </SafeAreaView>
   );
 }

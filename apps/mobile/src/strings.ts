@@ -23,6 +23,16 @@ export const es = {
   backendReady: "Backend configurado",
   backendSample: "Modo de ejemplo sin conexión",
   backendInvalid: "Revisa la configuración pública del entorno.",
+  group: "Grupo",
+  openGroup: "Ver la temporada",
+  loadingSeason: "Cargando la temporada…",
+  missingGroup: "El grupo no existe o tu cuenta no tiene acceso.",
+  seasonFailed: "No pudimos cargar la temporada. Revisa la conexión.",
+  seasonStale:
+    "No pudimos actualizar. Ves los últimos datos cargados; desliza hacia abajo para reintentar.",
+  seasonStandings: "Clasificación de la temporada",
+  deletedPlayer: "[Jugador eliminado]",
+  you: "Tú",
   settingsHint:
     "La sesión pertenece a este dispositivo. La prueba independiente del Watch está disponible solo en modo de ejemplo.",
 } as const;
