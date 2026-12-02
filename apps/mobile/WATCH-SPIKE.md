@@ -190,14 +190,14 @@ Do not count a locally installed Debug/Release build as TestFlight evidence.
 
 Optional EAS alternative: `eas.json` has `watch-testflight`, a store Release
 profile with `developmentClient: false` and the test environment. First link a
-real Expo project using EAS CLI **27.4.1** and put its UUID in local/EAS
+real Expo project using EAS CLI **27.11.0** and put its UUID in local/EAS
 `EAS_PROJECT_ID`; dynamic app config reads it without inventing an account.
 The target plugin declares Watch credentials in `extra.eas.build.experimental
 .ios.appExtensions`. Ensure `APPLE_TEAM_ID` is available during config
 evaluation and in the cloud build. Then build from `apps/mobile`:
 
 ```bash
-pnpm dlx eas-cli@27.4.1 build --profile watch-testflight --platform ios
+pnpm dlx eas-cli@27.11.0 build --profile watch-testflight --platform ios
 ```
 
 Inspect the resulting artifact before submission. No EAS build or submission
