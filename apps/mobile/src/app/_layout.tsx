@@ -81,7 +81,7 @@ function Navigation() {
           {/* One screen per group: the Hall of Fame's dismissTo returns only to the same group. */}
           <Stack.Screen
             name="groups/[id]/index"
-            getId={({ params }) => (typeof params?.id === "string" ? params.id : undefined)}
+            dangerouslySingular={(_name, params) => (typeof params.id === "string" ? params.id : undefined)}
             options={{ title: es.group }}
           />
           <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: es.champions }} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { Stack, router } from "expo-router";
+import { Stack, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
@@ -48,6 +48,8 @@ import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
  * param so links and the Hall of Fame can open one; null for the current one.
  */
 export function GroupSeasonScreen({ id, season }: { id: string; season?: string | null }) {
+  // This screen's own route: a late update must not change another screen's params.
+  const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
   const { state, refreshing, refresh, retry } = useGroupSeason(id);
   if (state.status === "loading")
     return (
@@ -90,7 +92,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
       <SeasonView
         data={state.data}
         seasonKey={season ?? null}
-        onSelectSeason={(key) => router.setParams({ temporada: key ?? "" })}
+        onSelectSeason={(key) => navigation.setParams({ temporada: key ?? "" })}
         refreshing={refreshing}
         onRefresh={refresh}
       />

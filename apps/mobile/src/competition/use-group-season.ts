@@ -91,7 +91,10 @@ async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {
   playersRead.catch(() => {});
   const group = await getMemberGroup(client, groupId);
   if (!group) return null;
-  const [seasons, snapshots, players] = await Promise.all([seasonsRead, snapshotsRead, playersRead]);
+  const seasons = await seasonsRead;
+  // Disabled seasons show only a notice: the other reads don't matter.
+  if (!seasons.seasonsEnabled) return { group, seasons, snapshots: [], players: [] };
+  const [snapshots, players] = await Promise.all([snapshotsRead, playersRead]);
   return { group, seasons, snapshots, players };
 }
 
