@@ -44,6 +44,8 @@ const examples = [
   "Enséñame mis últimos cinco partidos.",
   "¿Qué estadísticas tiene Pablo?",
   "¿Quién va primero en el ranking del grupo?",
+  "¿Cómo va la clasificación de la temporada?",
+  "¿Cuál es mi nivel Elo y cuánto ha cambiado en los últimos partidos?",
   "Añade dos aces de Ana al partido de ayer.",
   "Corrige el partido de ayer: el segundo set fue 6-3, no 6-4.",
 ];
@@ -66,8 +68,8 @@ export default function AssistantsHelpPage() {
         <header className="space-y-4">
           <p className="text-[13px] font-extrabold tracking-[0.08em] uppercase">Asistentes de IA</p>
           <h1 className="font-pixel text-4xl leading-tight tracking-tight sm:text-5xl">Padelaso en tu asistente de IA</h1>
-          <p className="text-lg text-ink-soft">Conecta tu cuenta a un asistente de IA y pídele tus partidos, estadísticas y rankings, o que registre el partido de hoy, sin abrir la app.</p>
-          <p className="text-sm text-ink-soft">Actualizado el 27 de noviembre de 2026</p>
+          <p className="text-lg text-ink-soft">Conecta tu cuenta a un asistente de IA y pídele tus partidos, estadísticas, rankings, la clasificación de la temporada o tu nivel Elo, o que registre el partido de hoy, sin abrir la app.</p>
+          <p className="text-sm text-ink-soft">Actualizado el 2 de diciembre de 2026</p>
         </header>
 
         <section aria-labelledby="conectar" className="space-y-4">

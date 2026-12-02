@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
+import { getGroupCompetition, getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getMemberGroup, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const PLAYER = '44444444-4444-4444-8444-444444444444';
@@ -250,6 +250,78 @@ describe('getGroupSeasonSnapshots', () => {
     await expect(getGroupSeasonSnapshots(bad.client, GROUP)).rejects.toThrow();
     const { client, requests } = capped(1, 10, (i) => rows[i]);
     await expect(getGroupSeasonSnapshots(client, `${GROUP},or`)).rejects.toThrow();
+    expect(requests).toHaveLength(0);
+  });
+});
+
+describe('getGroupCompetition', () => {
+  const SEASON = '55555555-5555-4555-8555-555555555555';
+  const seasons = {
+    groupId: GROUP, timezone: 'Europe/Madrid', seasonsEnabled: true,
+    seasons: [{
+      id: SEASON, year: 2026, quarter: 4, startsOn: '2026-10-01', endsOn: '2026-12-31', timezone: 'Europe/Madrid',
+      startsAt: '2026-09-30T22:00:00+00:00', endsAt: '2026-12-31T23:00:00+00:00', closesAt: '2027-01-07T23:00:00+00:00',
+      ruleVersion: 1, status: 'active', backfilledAt: null, closedAt: null, correctedAt: null,
+    }],
+  };
+  // As public.get_group_competition sends them: numeric actual as 1.0, timestamps with microseconds.
+  const ratingEvents = ['a', 'b', 'c', 'd'].map((player, slot) => ({
+    match_id: 'm1', player_id: player, sequence: 0, team: slot < 2 ? 1 : 2, result: slot < 2 ? 'win' : 'loss',
+    actual: slot < 2 ? 1.0 : 0.0, played_at: '2026-11-20T19:00:00.123456+00:00', team_rating: 1500,
+    opponent_rating: 1500, expected: 0.5, k: 64, provisional: true, match_number: 1,
+    rating_before: 1500, rating_after: slot < 2 ? 1532 : 1468,
+  }));
+  const standings = ['a', 'b', 'c', 'd'].map((player, slot) => ({
+    year: 2026, quarter: 4, player_id: player, rank: slot < 2 ? 1 : 3, matches: 1, wins: slot < 2 ? 1 : 0, draws: 0,
+    losses: slot < 2 ? 0 : 1, points: slot < 2 ? 3 : 1, games_for: slot < 2 ? 6 : 3, games_against: slot < 2 ? 3 : 6,
+  }));
+  const awards = ['d', 'a'].map((player) => ({
+    year: 2026, quarter: 4, award: 'most_matches', player_id: player, week_start: null, evidence: { matches: 1 },
+    granted_at: '2026-11-20T19:00:01.654321+00:00',
+  }));
+
+  function rpcClient(body: unknown) {
+    const requests: { url: URL; body: unknown }[] = [];
+    const client = createClient('https://example.supabase.co', 'anon', {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: async (input, init) => {
+        requests.push({ url: new URL(String(input)), body: JSON.parse(String(init?.body)) });
+        return Response.json(body);
+      } },
+    });
+    return { client, requests };
+  }
+
+  it('maps the one RPC exactly as the separate table reads', async () => {
+    const { client, requests } = rpcClient({ status: 'found', seasons, ratingEvents, standings, awards });
+    const result = await getGroupCompetition(client, GROUP);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].url.pathname.endsWith('/rpc/get_group_competition')).toBe(true);
+    expect(requests[0].body).toEqual({ p_group_id: GROUP });
+
+    const table = <T extends object>(rows: T[]) => capped(rows.length, 1000, (i) => rows[i]).client;
+    expect(result).toEqual({
+      status: 'found',
+      seasons,
+      elo: await getGroupElo(table(ratingEvents), GROUP),
+      standings: await getGroupSeasonStandings(table(standings), GROUP),
+      awards: await getGroupSeasonAwards(table(awards), GROUP),
+    });
+    if (result.status !== 'found') throw new Error('expected found');
+    expect(result.elo.ratings.map((r) => [r.playerId, r.rating, r.provisional])).toEqual([
+      ['a', 1532, true], ['b', 1532, true], ['c', 1468, true], ['d', 1468, true],
+    ]);
+  });
+
+  it('passes a missing group through and rejects anything else', async () => {
+    const missing = { status: 'rejected', code: 'GROUP_NOT_FOUND', message: 'Group not found.' };
+    expect(await getGroupCompetition(rpcClient(missing).client, GROUP)).toEqual(missing);
+    await expect(getGroupCompetition(rpcClient({ status: 'found', seasons }).client, GROUP)).rejects.toThrow();
+  });
+
+  it('rejects a malformed group id before any request', async () => {
+    const { client, requests } = rpcClient({});
+    await expect(getGroupCompetition(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
   });
 });

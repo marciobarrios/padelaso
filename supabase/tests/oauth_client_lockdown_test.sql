@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(45);
+SELECT plan(48);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member of one group and an outsider.
@@ -227,6 +227,12 @@ SELECT pg_temp.request('POST', '/rpc/get_group_event_stats');
 SELECT lives_ok('SELECT mcp_private.check_request()', 'guard allows POST /rpc/get_group_event_stats for OAuth tokens');
 SELECT pg_temp.request('GET', '/match_votes');
 SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard still blocks direct match_votes reads for OAuth tokens');
+SELECT pg_temp.request('POST', '/rpc/get_group_competition');
+SELECT lives_ok('SELECT mcp_private.check_request()', 'guard allows POST /rpc/get_group_competition for OAuth tokens');
+SELECT pg_temp.request('GET', '/group_season_standings');
+SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard still blocks direct season table reads for OAuth tokens');
+SELECT pg_temp.request('POST', '/rpc/get_group_seasons');
+SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard still blocks get_group_seasons for OAuth tokens');
 SELECT pg_temp.request('GET', '/rpc/get_group_event_stats');
 SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard allows get_group_event_stats only as POST');
 

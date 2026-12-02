@@ -149,6 +149,67 @@ const groupEventStats = () => ({
   ],
 });
 
+/** What get_group_competition answers; tests replace it to simulate other outcomes. */
+let competitionAnswer: (request: { p_group_id: string }) => unknown;
+const SEASON_IDS = ["55555555-5555-4555-8555-555555555553", "55555555-5555-4555-8555-555555555554"];
+const QUARTERS = {
+  // Q3 was backfilled after it ended, so it is retroactive.
+  3: { id: SEASON_IDS[0], status: "closed", startsOn: "2026-07-01", endsOn: "2026-09-30",
+    startsAt: "2026-06-30T22:00:00+00:00", endsAt: "2026-09-30T22:00:00+00:00", closesAt: "2026-10-07T22:00:00+00:00",
+    backfilledAt: "2026-11-30T15:00:00+00:00", closedAt: "2026-11-30T15:00:00+00:00" },
+  4: { id: SEASON_IDS[1], status: "active", startsOn: "2026-10-01", endsOn: "2026-12-31",
+    startsAt: "2026-09-30T22:00:00+00:00", endsAt: "2026-12-31T23:00:00+00:00", closesAt: "2027-01-07T23:00:00+00:00",
+    backfilledAt: null, closedAt: null },
+};
+const quarter = (q: 3 | 4) => ({
+  year: 2026, quarter: q, timezone: "Europe/Madrid", ruleVersion: 1, correctedAt: null, ...QUARTERS[q],
+});
+/** Rated matches, oldest first; team 1 won all but m2. GONE was deleted in Q4. */
+const rated = [
+  { id: "m0", date: "2026-09-20T19:00:00+00:00", team1: [ANA, GONE], team2: [LUCIA, MARTA], winner: 1 },
+  { id: "m1", date: "2026-10-27T19:00:00+00:00", team1: [ANA, PABLO], team2: [LUCIA, MARTA], winner: 1 },
+  { id: "m2", date: "2026-11-03T19:00:00+00:00", team1: [ANA, LUCIA], team2: [PABLO, GONE], winner: 2 },
+  { id: "m3", date: "2026-11-10T19:00:00+00:00", team1: [ANA, PABLO], team2: [LUCIA, MARTA], winner: 1 },
+];
+/**
+ * Stored rating rows as the RPC sends them: every winner gains 20.4, every loser loses it.
+ * Pablo has 10 earlier rated matches, so only he has finished calibration.
+ */
+function ratingRows() {
+  const ratings = new Map<string, { rating: number; matches: number }>();
+  return rated.flatMap((m, sequence) => [m.team1, m.team2].flatMap((ids, t) => ids.map((id) => {
+    const before = ratings.get(id) ?? { rating: 1500, matches: 0 };
+    const won = t + 1 === m.winner;
+    const after = { rating: before.rating + (won ? 20.4 : -20.4), matches: before.matches + 1 };
+    ratings.set(id, after);
+    return {
+      match_id: m.id, player_id: id, sequence, team: t + 1, result: won ? "win" : "loss", actual: won ? 1.0 : 0.0,
+      played_at: m.date, team_rating: 1500, opponent_rating: 1500, expected: 0.5, k: 64, provisional: true,
+      match_number: after.matches + (id === PABLO ? 10 : 0), rating_before: before.rating, rating_after: after.rating,
+    };
+  }).sort((a, b) => (a.player_id < b.player_id ? -1 : 1))));
+}
+const standingRow = (q: number, player: string, rank: number, wins: number, losses: number, gamesFor: number, gamesAgainst: number) => ({
+  year: 2026, quarter: q, player_id: player, rank, matches: wins + losses, wins, draws: 0, losses,
+  points: wins * 3 + losses, games_for: gamesFor, games_against: gamesAgainst,
+});
+const awardRow = (q: number, player: string, matches: number) => ({
+  year: 2026, quarter: q, award: "most_matches", player_id: player, week_start: null, evidence: { matches },
+  granted_at: "2026-11-30T15:00:00.123456+00:00",
+});
+const groupCompetition = (seasonsEnabled = true) => ({
+  status: "found",
+  seasons: { groupId: GROUP_ID, timezone: "Europe/Madrid", seasonsEnabled, seasons: [quarter(3), quarter(4)] },
+  ratingEvents: ratingRows(),
+  standings: [
+    standingRow(3, ANA, 1, 1, 0, 6, 3), standingRow(3, GONE, 1, 1, 0, 6, 3),
+    standingRow(3, LUCIA, 3, 0, 1, 3, 6), standingRow(3, MARTA, 3, 0, 1, 3, 6),
+    standingRow(4, PABLO, 1, 3, 0, 39, 27), standingRow(4, ANA, 2, 2, 1, 34, 32),
+    standingRow(4, LUCIA, 3, 0, 3, 26, 37), standingRow(4, MARTA, 4, 0, 2, 20, 31),
+  ],
+  awards: [awardRow(3, ANA, 1), awardRow(3, GONE, 1), awardRow(4, ANA, 3), awardRow(4, LUCIA, 3), awardRow(4, PABLO, 3)],
+});
+
 /** Rate limit counters by window, as public.hit_mcp_rate_limit keeps them. */
 let rateWindows: Map<string, number>;
 
@@ -185,6 +246,9 @@ function stubSupabase(overrides: Route = () => undefined) {
     }
     if (url.pathname === "/rest/v1/rpc/get_group_event_stats") {
       return Response.json(eventStatsAnswer(JSON.parse(String(init?.body))));
+    }
+    if (url.pathname === "/rest/v1/rpc/get_group_competition") {
+      return Response.json(competitionAnswer(JSON.parse(String(init?.body))));
     }
     if (url.pathname === "/rest/v1/rpc/add_match_events") {
       return Response.json(addEventsAnswer(JSON.parse(String(init?.body)).p_request));
@@ -257,6 +321,7 @@ beforeEach(() => {
   createMatchAnswer = savedAs("created");
   matchDetailAnswer = foundMatch;
   eventStatsAnswer = groupEventStats;
+  competitionAnswer = () => groupCompetition();
   addEventsAnswer = addedAs("added");
   removeEventAnswer = removedAs("removed");
   updateMatchAnswer = updatedAs("updated", ["sets"]);
@@ -410,8 +475,9 @@ describe("MCP protocol and tools", () => {
     const { result } = await payload(await rpc(listTools, token));
     const tools = result.tools as { name: string; annotations: Record<string, boolean>; outputSchema?: object }[];
     expect(tools.map((t) => t.name).sort())
-      .toEqual(["add_match_events", "compare_players", "create_match", "get_group_stats", "get_match", "get_pair_stats",
-        "get_player_stats", "list_groups", "list_matches", "list_players", "remove_match_event", "update_match"]);
+      .toEqual(["add_match_events", "compare_players", "create_match", "get_elo_ratings", "get_group_stats", "get_match",
+        "get_pair_stats", "get_player_stats", "get_season_standings", "list_groups", "list_matches", "list_players",
+        "remove_match_event", "update_match"]);
     const writes = ["create_match", "add_match_events", "remove_match_event", "update_match"];
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({
@@ -482,6 +548,48 @@ describe("MCP protocol and tools", () => {
     // Pablo won all three matches, so Ana (2 of 3) ranks second.
     expect(stats.ranking).toEqual({ position: 2, rankedPlayers: 4, provisional: false, minimumMatches: 2 });
     expect(stats.partners[0]).toEqual({ id: PABLO, name: "Pablo", matches: 2, wins: 2, winRate: 1 });
+  });
+
+  it("adds the player's Elo rating and current season place, kept apart from the stats ranking (MAR-245)", async () => {
+    const result = await callTool("get_player_stats", { group_id: GROUP_ID, player_id: ANA });
+    expect(result.isError).toBeFalsy();
+    const { elo, season } = result.structuredContent;
+    // 1500 + 20.4 three times − 20.4 once; shown as whole numbers, changes as the shown difference.
+    expect(elo).toEqual({
+      rating: 1541, provisional: true, matches: 4, highest: 1541,
+      recentChanges: [
+        { matchId: "m3", date: "2026-11-10T19:00:00.000Z", result: "win", change: 21, rating: 1541 },
+        { matchId: "m2", date: "2026-11-03T19:00:00.000Z", result: "loss", change: -21, rating: 1520 },
+        { matchId: "m1", date: "2026-10-27T19:00:00.000Z", result: "win", change: 21, rating: 1541 },
+        { matchId: "m0", date: "2026-09-20T19:00:00.000Z", result: "win", change: 20, rating: 1520 },
+      ],
+      nextOffset: null,
+    });
+    expect(season).toEqual({
+      id: "2026-Q4", name: "Temporada T4 2026", status: "active", statusLabel: "En curso",
+      startsOn: "2026-10-01", endsOn: "2026-12-31",
+      rank: 2, points: 7, matches: 3, wins: 2, draws: 0, losses: 1, gameDifference: 2,
+    });
+    const [, init] = restCalls().find(([u]) => String(u).includes("/rpc/get_group_competition"))!;
+    expect(JSON.parse(String(init?.body))).toEqual({ p_group_id: GROUP_ID });
+  });
+
+  it("pages through the player's whole Elo history, newest first", async () => {
+    const changes = async (args: Record<string, number>) => {
+      const result = await callTool("get_player_stats", { group_id: GROUP_ID, player_id: ANA, ...args });
+      const { recentChanges, nextOffset } = result.structuredContent.elo;
+      return [recentChanges.map((c: { matchId: string }) => c.matchId), nextOffset];
+    };
+    expect(await changes({ elo_limit: 2 })).toEqual([["m3", "m2"], 2]);
+    expect(await changes({ elo_limit: 2, elo_offset: 2 })).toEqual([["m1", "m0"], null]);
+    expect(await changes({ elo_offset: 4 })).toEqual([[], null]);
+    expect(await changes({ elo_offset: 20_000 })).toEqual([[], null]);
+  });
+
+  it("leaves the season out when the group turned seasons off, and Elo out before a rated match", async () => {
+    competitionAnswer = () => ({ ...groupCompetition(false), ratingEvents: [] });
+    const result = await callTool("get_player_stats", { group_id: GROUP_ID, player_id: ANA });
+    expect(result.structuredContent).toMatchObject({ matches: 3, wins: 2, elo: null, season: null });
   });
 
   it("treats other groups as missing, without leaking whether they exist", async () => {
@@ -744,6 +852,143 @@ describe("group, pair and rivalry stats", () => {
     expect(outside.content[0].text).toMatch(/Player not found/);
     const bad = await callTool(name, { group_id: GROUP_ID, player_ids: [ANA], range: "7d" });
     expect(bad.isError).toBe(true);
+  });
+});
+
+describe("seasons, Elo and awards (MAR-245)", () => {
+  const ana = { id: ANA, name: "Ana" };
+  const pablo = { id: PABLO, name: "Pablo" };
+  const lucia = { id: LUCIA, name: "Lucía" };
+  const marta = { id: MARTA, name: "Marta" };
+  const gone = { id: GONE, name: null };
+
+  async function read(name: string, args: Record<string, unknown>) {
+    const result = await callTool(name, { group_id: GROUP_ID, ...args });
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
+    return result.structuredContent;
+  }
+
+  it("are read-only tools with output schemas", async () => {
+    const { result } = await payload(await rpc(listTools, await sign(claims())));
+    for (const name of ["get_season_standings", "get_elo_ratings"]) {
+      const tool = result.tools.find((t: { name: string }) => t.name === name);
+      expect(tool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+      expect(tool.outputSchema).toBeDefined();
+    }
+  });
+
+  it("shows the current season by default, as the stats page opens it", async () => {
+    const result = await read("get_season_standings", {});
+    expect(result.season).toEqual({
+      id: "2026-Q4", name: "Temporada T4 2026", status: "active", statusLabel: "En curso",
+      startsOn: "2026-10-01", endsOn: "2026-12-31", timezone: "Europe/Madrid", retroactive: false, correctedAt: null,
+    });
+    expect(result.seasons.map((s: { id: string; status: string; hasMatches: boolean }) => [s.id, s.status, s.hasMatches]))
+      .toEqual([["2026-Q4", "active", true], ["2026-Q3", "closed", true]]);
+    expect(result.standings).toEqual({
+      minimumMatches: 6,
+      total: 4,
+      players: [
+        { rank: 1, player: pablo, isYou: false, points: 9, matches: 3, wins: 3, draws: 0, losses: 0, gameDifference: 12, meetsMinimum: false, elo: 1561 },
+        { rank: 2, player: ana, isYou: true, points: 7, matches: 3, wins: 2, draws: 0, losses: 1, gameDifference: 2, meetsMinimum: false, elo: 1541 },
+        { rank: 3, player: lucia, isYou: false, points: 3, matches: 3, wins: 0, draws: 0, losses: 3, gameDifference: -11, meetsMinimum: false, elo: 1418 },
+        { rank: 4, player: marta, isYou: false, points: 2, matches: 2, wins: 0, draws: 0, losses: 2, gameDifference: -11, meetsMinimum: false, elo: 1439 },
+      ],
+      nextOffset: null,
+    });
+    // By player id, as the apps order them. An open season's awards can still change hands.
+    expect(result.awards).toEqual([ana, pablo, lucia].map((player) => ({
+      award: "most_matches", name: "Incombustible", player, state: "live", weekStart: null, evidence: { matches: 3 },
+    })));
+  });
+
+  it("shows a past season with its final awards and deleted players unnamed", async () => {
+    const result = await read("get_season_standings", { season: "2026-Q3" });
+    expect(result.season).toMatchObject({ id: "2026-Q3", status: "closed", statusLabel: "Cerrada", retroactive: true });
+    expect(result.standings.players.map((p: { rank: number; player: object; points: number; elo: number | null }) =>
+      [p.rank, p.player, p.points, p.elo])).toEqual([[1, ana, 3, 1541], [1, gone, 3, 1541], [3, lucia, 1, 1418], [3, marta, 1, 1439]]);
+    expect(result.awards.map((a: { player: object; state: string }) => [a.player, a.state]))
+      .toEqual([[ana, "final"], [gone, "final"]]);
+  });
+
+  it("shows a quarter nobody has played in yet as the current season, without matches", async () => {
+    competitionAnswer = () => ({ ...groupCompetition(), standings: groupCompetition().standings.filter((s) => s.quarter === 3) });
+    const result = await read("get_season_standings", {});
+    expect(result.season).toMatchObject({ id: "2026-Q4", status: "active" });
+    expect(result.seasons.map((s: { id: string; hasMatches: boolean }) => [s.id, s.hasMatches]))
+      .toEqual([["2026-Q4", false], ["2026-Q3", true]]);
+    expect(result.standings).toMatchObject({ total: 0, players: [], nextOffset: null });
+  });
+
+  it("pages the standings", async () => {
+    const first = await read("get_season_standings", { limit: 3 });
+    expect(first.standings.players.map((p: { player: { id: string } }) => p.player.id)).toEqual([PABLO, ANA, LUCIA]);
+    expect(first.standings).toMatchObject({ total: 4, nextOffset: 3 });
+    const second = await read("get_season_standings", { limit: 3, offset: 3 });
+    expect(second.standings.players.map((p: { rank: number }) => p.rank)).toEqual([4]);
+    expect(second.standings.nextOffset).toBeNull();
+    expect((await read("get_season_standings", { offset: 10 })).standings).toMatchObject({ players: [], nextOffset: null });
+  });
+
+  it("refuses malformed seasons before reading, and names the group's seasons for an unknown one", async () => {
+    for (const season of ["Q4-2026", "2026-Q5", "2026-q4", "2026-Q4; drop"]) {
+      const result = await callTool("get_season_standings", { group_id: GROUP_ID, season });
+      expect(result.isError).toBe(true);
+    }
+    expect(restCalls()).toHaveLength(0);
+
+    const result = await callTool("get_season_standings", { group_id: GROUP_ID, season: "2025-Q1" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Season 2025-Q1 not found in Los del jueves. Its seasons are 2026-Q4, 2026-Q3.");
+  });
+
+  it("says seasons are off instead of showing a hidden table", async () => {
+    competitionAnswer = () => groupCompetition(false);
+    const result = await callTool("get_season_standings", { group_id: GROUP_ID });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/turned off.*get_elo_ratings/);
+    expect(JSON.stringify(result)).not.toContain(PABLO);
+  });
+
+  it.each(["get_season_standings", "get_elo_ratings"])("%s treats other groups as missing", async (name) => {
+    const other = await callTool(name, { group_id: "66666666-6666-4666-8666-666666666666" });
+    expect(other.isError).toBe(true);
+    expect(other.content[0].text).toMatch(/Group not found/);
+    // Membership is checked again in the database, which answers the same way.
+    competitionAnswer = () => ({ status: "rejected", code: "GROUP_NOT_FOUND", message: "Group not found." });
+    const raced = await callTool(name, { group_id: GROUP_ID });
+    expect(raced.isError).toBe(true);
+    expect(raced.content[0].text).toMatch(/Group not found/);
+  });
+
+  it("ranks Elo ratings as the stats page, calibrating players unranked after the rest, without deleted players", async () => {
+    const first = await read("get_elo_ratings", { limit: 2 });
+    expect(first).toEqual({
+      group: groupRow,
+      initialRating: 1500,
+      calibrationMatches: 10,
+      ratedPlayers: 4,
+      players: [
+        { position: 1, player: pablo, isYou: false, rating: 1561, provisional: false, matches: 13, lastChange: 20 },
+        { position: null, player: ana, isYou: true, rating: 1541, provisional: true, matches: 4, lastChange: 21 },
+      ],
+      nextOffset: 2,
+    });
+    const second = await read("get_elo_ratings", { limit: 2, offset: 2 });
+    expect(second.players.map((p: { position: number | null; player: object; lastChange: number }) => [p.position, p.player, p.lastChange]))
+      .toEqual([[null, marta, -20], [null, lucia, -21]]);
+    expect(second.nextOffset).toBeNull();
+  });
+
+  it("keeps Elo when the group turned seasons off", async () => {
+    competitionAnswer = () => groupCompetition(false);
+    expect((await read("get_elo_ratings", {})).ratedPlayers).toBe(4);
+  });
+
+  it.each(["get_season_standings", "get_elo_ratings"])("%s is named in the tool-call log", async (name) => {
+    await read(name, {});
+    expect(JSON.parse(vi.mocked(console.info).mock.calls[0][0])).toMatchObject({ tool: name, outcome: "ok" });
   });
 });
 

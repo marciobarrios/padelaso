@@ -4,10 +4,12 @@ import { computeGroupElo, type EloMatch } from "../src/elo";
 import {
   describeEloChange,
   eloChangeLabel,
+  eloLeaderboard,
   formatEloChange,
   getEloTrend,
   getMatchRatingSummary,
   shownElo,
+  shownEloChange,
 } from "../src/elo-display";
 
 const GROUP = "g";
@@ -43,6 +45,23 @@ describe("shown Elo numbers", () => {
     expect(eloChangeLabel(11)).toBe("Variación de Elo: más 11");
     expect(eloChangeLabel(-8)).toBe("Variación de Elo: menos 8");
     expect(eloChangeLabel(0)).toBe("Variación de Elo: sin cambios");
+  });
+});
+
+describe("Elo table", () => {
+  it("shows a change as the difference of the shown ratings", () => {
+    expect(shownEloChange({ ratingBefore: 1520.4, ratingAfter: 1540.8 })).toBe(21);
+    expect(shownEloChange({ ratingBefore: 1500, ratingAfter: 1479.6 })).toBe(-20);
+  });
+
+  it("ranks players who finished calibration, then lists the rest unranked, leaving out unlisted ones", () => {
+    const rating = (playerId: string, value: number, provisional: boolean) =>
+      ({ playerId, rating: value, matches: provisional ? 3 : 12, provisional, lastMatchId: "m" });
+    const table = eloLeaderboard(
+      [rating("a", 1580, true), rating("b", 1560, false), rating("gone", 1550, false), rating("c", 1540, false), rating("d", 1400, true)],
+      (id) => id !== "gone",
+    );
+    expect(table.map(({ rating: r, rank }) => [r.playerId, rank])).toEqual([["b", 1], ["c", 2], ["a", null], ["d", null]]);
   });
 });
 
