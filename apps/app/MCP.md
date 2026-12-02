@@ -1,8 +1,8 @@
-# Padelaso MCP server (MAR-98, MAR-99, MAR-158, MAR-159, MAR-160, MAR-205)
+# Padelaso MCP server (MAR-98, MAR-99, MAR-158, MAR-159, MAR-160, MAR-205, MAR-245)
 
 Padelaso exposes a remote [Model Context Protocol](https://modelcontextprotocol.io) server so
-assistants such as ChatGPT and Claude can read a user's groups, players, match history and
-stats, record new matches, add events to recorded ones, remove a mistaken event and correct a match. Users sign in with their Padelaso account through Supabase
+assistants such as ChatGPT and Claude can read a user's groups, players, match history,
+stats, quarterly seasons, Elo ratings and seasonal awards, record new matches, add events to recorded ones, remove a mistaken event and correct a match. Users sign in with their Padelaso account through Supabase
 Auth's OAuth 2.1 server. Access is open to all signed-in, non-anonymous users through admitted OAuth clients (manual allowlist or opt-in self-service for ChatGPT, Grok Bot and Claude). Phase 1 (MAR-98) added the
 read tools; phase 2 (MAR-99) adds `create_match`; MAR-158 adds `add_match_events`; MAR-159 adds
 `remove_match_event`; MAR-160 adds `update_match`, which corrects a match's teams, score, date or
@@ -17,6 +17,7 @@ deletes matches, players or groups.
 | AS metadata | `<SUPABASE_URL>/.well-known/oauth-authorization-server/auth/v1` |
 | Consent page | `/oauth/consent` |
 | Code | `src/lib/mcp/` (config, auth, tools, handler), `src/app/oauth/consent/` |
+| Read paths beyond the tables | `public.get_match_detail`, `public.get_group_event_stats`, `public.get_group_competition` (`supabase/migrations/20261202120000_get_group_competition.sql`) |
 | Write paths | `public.create_match` (`supabase/migrations/20261114234718_create_match.sql`), `public.add_match_events` (`supabase/migrations/20261117180000_add_match_events.sql`), `public.remove_match_event` (`supabase/migrations/20261118100000_remove_match_event.sql`), `public.update_match` (`supabase/migrations/20261118110000_update_match.sql`) |
 
 Built with `mcp-handler` 2.3, `@modelcontextprotocol/server` 2.4 and Zod 4 on the Node.js
@@ -102,7 +103,8 @@ these tokens to what the tools need
 - **A Data API pre-request guard** (`mcp_private.check_request`, set as
   `pgrst.db_pre_request` on `authenticator`): OAuth tokens may only `GET`/`HEAD` `/groups`,
   `/players` and `/matches`, `POST /rpc/create_match`, `POST /rpc/get_match_detail`,
-  `POST /rpc/add_match_events`, `POST /rpc/remove_match_event`, `POST /rpc/update_match` and
+  `POST /rpc/add_match_events`, `POST /rpc/remove_match_event`, `POST /rpc/update_match`,
+  `POST /rpc/get_group_event_stats`, `POST /rpc/get_group_competition` and
   `POST /rpc/hit_mcp_rate_limit` (the rate limit counter). Anything else is a `403` with code
   `OAUTH_CLIENT_FORBIDDEN`. This covers the other RPCs, which RLS can't, and GraphQL.
 
@@ -182,10 +184,12 @@ only: no invite codes, account IDs, creators or internal fields.
 | `list_players` | `group_id`, optional `name` (case- and accent-insensitive substring) | `group`, `players: [{ id, name, emoji, isYou }]` |
 | `list_matches` | `group_id`, optional `player_id`, `limit` 1–50 (default 10), `offset` 0–10000 | `group`, `matches: [{ id, date, court, team1, team2, sets, winner }]`, `nextOffset` |
 | `get_match` | `group_id`, `match_id` | `group`, `match` (as in `list_matches`), `events: [{ id, player, type, label }]`, `version`, `url` |
-| `get_player_stats` | `group_id`, `player_id` | `group`, `player`, `matches`, `wins`, `losses`, `undecided`, `winRate`, `currentStreak`, `bestStreak`, `recentForm`, `ranking`, `partners` |
+| `get_player_stats` | `group_id`, `player_id` | `group`, `player`, `matches`, `wins`, `losses`, `undecided`, `winRate`, `currentStreak`, `bestStreak`, `recentForm`, `ranking`, `partners`, `elo` (rating, calibration, last 5 changes; `null` before a rated match), `season` (current season place; `null` when seasons are off or the player has no match in it) |
 | `get_group_stats` | `group_id`, optional `range` (`all` default, `90d`, `30d`), `pairs_by` (`matches` default, `winRate`) | `group`, `range`, `matches`, `ranking` (top 10), `pairs` (top 5), `rivalries` (top 5 pair-against-pair) |
 | `compare_players` | `group_id`, `player_ids` (two), optional `range` | `group`, `range`, `players` (each one's record), `together` (as partners), `against` (on opposite teams) |
 | `get_pair_stats` | `group_id`, `player_ids` (two), optional `range` | `group`, `range`, `players`, the pair's record and `currentStreak`, `rivalries` (top 5 opposing pairs) |
+| `get_season_standings` | `group_id`, optional `season` (`YYYY-Qn`, default the current season), `limit` 1–50 (default 10), `offset` | `group`, `season` (id, Spanish name and status, dates, `retroactive`, `correctedAt`), `seasons` (newest first), `standings` (`players` by rank with season points and a separate `elo`, `nextOffset`), `awards` |
+| `get_elo_ratings` | `group_id`, `limit` 1–50 (default 10), `offset` | `group`, `initialRating`, `calibrationMatches`, `ratedPlayers`, `players` (highest first: `rating`, `provisional`, `matches`, `lastChange`), `nextOffset` |
 | `create_match` | `group_id`, `team1` and `team2` (two player IDs each), `sets` (1–5 of `{ team1, team2 }` games), optional `played_at`, `court`, `events`, `idempotency_key` | `status`, `message`, `group`, `match` (as in `list_matches`), `events`, `url` |
 | `add_match_events` | `group_id`, `match_id`, `events` (1–50 of `{ player_id, type }`), `idempotency_key` (UUID) | `status`, `message`, `group`, `match` (as in `list_matches`), `added` and `events` (as in `get_match`), `version`, `url` |
 | `remove_match_event` | `group_id`, `match_id`, `event_id`, `expected_version` (from `get_match`) | `status`, `message`, `group`, `match` (as in `list_matches`), `removed` and `events` (as in `get_match`), `version`, `url` |
@@ -207,6 +211,32 @@ only: no invite codes, account IDs, creators or internal fields.
   partners were. Pair and rivalry counts leave ties out, as the page does. Lists are capped and
   rates rounded to three decimals. Event and MVP stats are not included: OAuth tokens can't read
   those tables (MAR-206).
+- Seasons, Elo and awards (MAR-245) are read with `getGroupCompetition`
+  (`@padelaso/data/queries`) through `public.get_group_competition`, a security definer function
+  that checks membership itself, like `get_group_event_stats`: OAuth tokens still can't read
+  `group_rating_events`, `group_season_standings`, `group_season_awards` or call
+  `get_group_seasons` directly. It returns the `get_group_seasons` payload (closing any quarter
+  that is due first, as the apps' read does) and the projection rows in the apps' order, and the
+  data package maps them with the same functions as `getGroupElo`, `getGroupSeasonStandings` and
+  `getGroupSeasonAwards`, so the numbers equal what web and native show. A missing group and
+  another group's both answer "Group not found".
+  - `get_season_standings` defaults to the season the stats page opens on (`defaultSeasonId`),
+    lists seasons as its picker does (`buildSeasonOptions`), and refuses a malformed `season` in
+    the schema and an unknown one with the group's season IDs. When the group turned seasons off,
+    it answers with a tool error that says so; `get_player_stats` then returns `season: null`.
+    Elo keeps working either way.
+  - Season points, the Elo rating and the all-time stats `ranking` are separate fields with
+    separate descriptions. Spanish display strings (`name`, `statusLabel`, award `name`) follow the
+    glossary in `plans/seasons-elo-ux.md` (`seasonName`, `SEASON_STATUS_LABEL`,
+    `SEASON_AWARD_NAMES` in `@padelaso/domain/season-copy`); field names stay technical. Ratings
+    are whole numbers (`shownElo`) and a change is the difference of the shown ratings, as on the
+    match page. No adjustment-factor (K) values are returned.
+  - Deleted players (MAR-257) keep their place in past season tables with `name: null` and no
+    `elo`; they are left out of `get_elo_ratings`.
+  - Awards carry `state` (`live` while the season can still change them, `final` once settled,
+    `getSeasonAwardState`) and the stored `evidence`.
+  - Ranking cards (MAR-207) are not built yet: every client gets the same structured content
+    and JSON text.
 - `get_match` (MAR-157) lets a model target one exact match and event for a correction. Events
   keep their recorded order, and unknown (retired) types and deleted players still show, so they
   can be corrected. `version` is the match's revision (`native_private.match_state.revision`):

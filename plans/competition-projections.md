@@ -251,6 +251,12 @@ matches stay readable, so they keep working and show the same numbers.
 
 ## Deploy
 
+MAR-245: apply `20261202120000` **before** merging. It adds
+`get_group_competition` (the MCP's read of seasons, Elo and awards) and
+replaces `mcp_private.check_request` to allow it for OAuth tokens. It writes
+no data. The new MCP code calls it from `get_player_stats` too, so without it
+that tool fails; web and native don't use it.
+
 MAR-240: apply `20261202100000`. It adds `group_season_snapshots`, the
 closure and correction-version functions and triggers, and replaces
 `get_group_seasons` (same payload) and `refresh_group_projections` (same
