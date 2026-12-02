@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -45,7 +46,45 @@ import { SeasonTab } from "@/app/stats/_components/season-tab";
 import { StatsPageSkeleton } from "@/components/layout/skeletons";
 import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
-export function StatsPageContent() {
+/** A shared season link (`/stats?grupo=…&temporada=…`, see seasonShareLink). */
+export interface SeasonLink {
+  groupId: string | null;
+  season: string | null;
+}
+
+/**
+ * What a shared link of another group says: a switch when the viewer is in
+ * that group, otherwise that only its members can see it. Shows nothing of it.
+ */
+export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null; onSwitch?: () => void }) {
+  const { activeGroup, groups, setActiveGroupId } = useGroup();
+  const router = useRouter();
+  if (!groupId || groupId === activeGroup?.id) return null;
+  const linkedGroup = groups.find((g) => g.id === groupId);
+  return linkedGroup ? (
+    <div role="note" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
+      <p>Este resumen es de otro de tus grupos: {linkedGroup.emoji} {linkedGroup.name}.</p>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setActiveGroupId(linkedGroup.id);
+          onSwitch?.();
+          // The page was rendered for the other group (an empty one has no
+          // client data): render it again for this one, still on the link.
+          router.refresh();
+        }}
+      >
+        Ver en {linkedGroup.name}
+      </Button>
+    </div>
+  ) : (
+    <p role="note" className="rounded-2xl border border-border p-4 text-sm">
+      No puedes ver esa temporada: solo la ven los miembros de su grupo.
+    </p>
+  );
+}
+
+export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const { activeGroup } = useGroup();
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
   const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
@@ -85,15 +124,22 @@ export function StatsPageContent() {
   const seasonOptions = competition
     ? buildSeasonOptions(competition.seasons, competition.standings)
     : [];
+  // A shared link opens its season when it is of the active group; for
+  // another group, it says whether the viewer can switch to it.
+  const otherGroupId = link?.groupId && link.groupId !== activeGroup?.id ? link.groupId : null;
+  const linkedSeasonId = link?.season && !otherGroupId
+    ? seasonOptions.find((o) => o.selectable && seasonKeyOf(o.season) === link.season)?.season.id
+    : undefined;
   // A season of another group (or one no longer listed) falls back to the current one.
   const selectedSeasonId = seasonOptions.some(
     (o) => o.selectable && o.season.id === rawSeasonId,
   )
     ? rawSeasonId
-    : defaultSeasonId(seasonOptions);
+    : (linkedSeasonId ?? defaultSeasonId(seasonOptions));
   const selectedSeason = seasonOptions.find(
     (o) => o.season.id === selectedSeasonId,
   )?.season;
+  const selectedKey = selectedSeason ? seasonKeyOf(selectedSeason) : null;
   const seasonMatches = selectedSeason
     ? getSeasonMatches(matches, {
         timeZone: selectedSeason.timezone,
@@ -195,6 +241,14 @@ export function StatsPageContent() {
         }
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
+        <SeasonLinkNotice
+          groupId={otherGroupId}
+          // Land on the linked season, whatever tab or season was open.
+          onSwitch={() => {
+            setTab(null);
+            setSeasonId(null);
+          }}
+        />
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(String(value))}
@@ -252,9 +306,12 @@ export function StatsPageContent() {
                 </div>
               ) : competition && selectedSeason ? (
                 <SeasonTab
+                  groupId={competition.groupId}
                   options={seasonOptions}
                   season={selectedSeason}
                   tables={competition.standings}
+                  awards={competition.awards.find((a) => a.season === selectedKey)?.awards ?? []}
+                  snapshots={competition.snapshots.filter((s) => s.season === selectedKey)}
                   ratings={elo?.ratings ?? []}
                   playerMap={playerMap}
                   seasonMatches={seasonMatches}

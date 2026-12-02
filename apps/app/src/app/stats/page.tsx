@@ -1,19 +1,38 @@
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireGroupContext } from "@/lib/server-data";
 import { GroupDataHydrator } from "@/lib/swr-hydration";
-import { StatsPageContent } from "@/app/_components/stats-page-content";
+import { SeasonLinkNotice, StatsPageContent } from "@/app/_components/stats-page-content";
+import { parseSeasonParam, seasonLinkPath } from "@padelaso/domain/season-recap";
 
-export default async function StatsPage() {
-  const { activeGroup, data } = await requireGroupContext();
+const single = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? null;
 
+export default async function StatsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ grupo?: string | string[]; temporada?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const link = { groupId: single(params.grupo), season: parseSeasonParam(single(params.temporada)) };
+  // A signed-out member of a shared link comes back to it after signing in.
+  const { activeGroup, data } = await requireGroupContext(
+    link.groupId && link.season ? seasonLinkPath(link.groupId, link.season) : undefined,
+  );
+
+  const linkElsewhere = link.groupId !== null && link.groupId !== activeGroup.id;
   if (data.matches.length === 0) {
     return (
       <MobileShell>
         <PageHeader title="Stats" />
-        <div className="flex-1 flex items-center justify-center px-4">
-          <div className="text-center space-y-2 -mt-20">
+        <div className="flex-1 flex flex-col items-center justify-center gap-6 px-4">
+          {linkElsewhere && (
+            <div className="w-full max-w-lg">
+              <SeasonLinkNotice groupId={link.groupId} />
+            </div>
+          )}
+          <div className={cn("text-center space-y-2", !linkElsewhere && "-mt-20")}>
             <p className="text-4xl">📊</p>
             <p className="text-muted-foreground">
               Juega partidos para ver estadísticas
@@ -41,7 +60,7 @@ export default async function StatsPage() {
         events={data.events}
         votes={data.votes}
       >
-        <StatsPageContent />
+        <StatsPageContent link={link} />
       </GroupDataHydrator>
     </MobileShell>
   );

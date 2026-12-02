@@ -15,7 +15,8 @@
     "./elo": "./src/elo.ts",
     "./elo-display": "./src/elo-display.ts",
     "./pairings": "./src/pairings.ts",
-    "./season-awards": "./src/season-awards.ts"
+    "./season-awards": "./src/season-awards.ts",
+    "./season-recap": "./src/season-recap.ts"
   },
   "scripts": {
     "build": "tsc",

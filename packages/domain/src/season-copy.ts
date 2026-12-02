@@ -65,8 +65,21 @@ export function graceBanner(season: GroupSeason): string {
 
 /** «Corregido el <fecha>» for a season whose standings changed after it ended (MAR-255); null if never. */
 export function correctedLabel(season: Pick<GroupSeason, "correctedAt" | "timezone">): string | null {
-  return season.correctedAt ? `Corregido el ${formatSeasonDate(season.correctedAt, season.timezone)}` : null;
+  return season.correctedAt ? correctedOnLabel(season.correctedAt, season.timezone) : null;
 }
+
+/** `corrected.label`: «Corregido el <fecha>», in the group's timezone. */
+export function correctedOnLabel(instant: string, timeZone: string): string {
+  return `Corregido el ${formatSeasonDate(instant, timeZone)}`;
+}
+
+/** `retroactive.label`: «Otorgado con carácter retroactivo el <fecha>», in the group's timezone. */
+export function retroactiveLabel(instant: string, timeZone: string): string {
+  return `Otorgado con carácter retroactivo el ${formatSeasonDate(instant, timeZone)}`;
+}
+
+/** «1 partido», «2 partidos». */
+export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Calendar days left in a season, today included, in its timezone; null once it has ended. */
 export function daysLeft(season: Pick<GroupSeason, "endsOn" | "timezone">, now: Date = new Date()): number | null {
@@ -76,7 +89,7 @@ export function daysLeft(season: Pick<GroupSeason, "endsOn" | "timezone">, now: 
 }
 
 /** Names joined in Spanish: «Ana», «Ana y Luis», «Ana, Luis y Marta». */
-function joinNames(names: readonly string[]): string {
+export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
   return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
 }
