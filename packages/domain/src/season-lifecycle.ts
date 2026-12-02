@@ -4,7 +4,7 @@
 // Rules: plans/seasons-elo-awards.md. Boundaries: plans/season-lifecycle.md.
 
 import { getEligibleMatchResult } from "./matches";
-import { seasonKeyOf, type SeasonStandingsTable } from "./seasons";
+import { seasonKeyOf, type SeasonStanding, type SeasonStandingsTable } from "./seasons";
 import type { GroupId, Match } from "./types";
 
 /** Existing groups, and any new group whose device zone is unusable. */
@@ -109,4 +109,45 @@ export function buildSeasonOptions(seasons: GroupSeasons, tables: readonly Seaso
 export function defaultSeasonId(options: readonly SeasonOption[]): string | undefined {
   return (options.find((option) => option.season.status === "active") ?? options.find((option) => option.selectable))
     ?.season.id;
+}
+
+/**
+ * The season a picker shows: `id` while it is still selectable (a refresh can
+ * drop it), otherwise the default.
+ */
+export function selectedSeasonId(options: readonly SeasonOption[], id: string | null): string | undefined {
+  return options.some((option) => option.selectable && option.season.id === id) ? id! : defaultSeasonId(options);
+}
+
+/** The selected season and the selectable ones next to it, for the picker's arrows. */
+export function seasonPickerSteps(
+  options: readonly SeasonOption[],
+  selectedId: string | undefined,
+): { selected?: GroupSeason; older?: GroupSeason; newer?: GroupSeason } {
+  const selectable = options.filter((option) => option.selectable);
+  const index = selectable.findIndex((option) => option.season.id === selectedId);
+  if (index < 0) return {};
+  return {
+    selected: selectable[index].season,
+    older: selectable[index + 1]?.season,
+    newer: selectable[index - 1]?.season,
+  };
+}
+
+/**
+ * The table a season shows (MAR-240): a closed season its latest snapshot
+ * version (`final`, the finalized result); any other season, or a closed one
+ * not snapshotted yet, its live stored table. `versions` are the season's
+ * snapshot versions, in the order given (oldest first).
+ */
+export function seasonResult<S extends { season: string; standings: SeasonStandingsTable }>(
+  season: Pick<GroupSeason, "year" | "quarter" | "status">,
+  tables: readonly SeasonStandingsTable[],
+  snapshots: readonly S[],
+): { standings: readonly SeasonStanding[]; final: S | undefined; versions: S[] } {
+  const key = seasonKeyOf(season);
+  const versions = snapshots.filter((snapshot) => snapshot.season === key);
+  const final = season.status === "closed" ? versions[versions.length - 1] : undefined;
+  const standings = final ? final.standings.standings : (tables.find((table) => table.season === key)?.standings ?? []);
+  return { standings, final, versions };
 }

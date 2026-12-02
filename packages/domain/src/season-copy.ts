@@ -47,6 +47,25 @@ export const SEASON_AWARD_NAMES: Record<SeasonAwardType, string> = {
   most_matches: "Incombustible",
 };
 
+/** The season picker (MAR-236 §4.1). */
+export const SEASON_PICKER_COPY = {
+  older: "Temporada anterior",
+  newer: "Temporada siguiente",
+  history: "Historial de temporadas",
+  noMatches: "Sin partidos",
+  retroactive: "Retroactiva",
+} as const;
+
+/** The picker button's spoken label: «Temporada T4 2026, En curso. Cambiar temporada». */
+export const seasonPickerLabel = (season: Pick<GroupSeason, "year" | "quarter" | "status">) =>
+  `${seasonName(season)}, ${SEASON_STATUS_LABEL[season.status]}. Cambiar temporada`;
+
+/** The standings heading: provisional while the season is closing, final once snapshotted. */
+export function standingsHeading(status: SeasonStatus, final: boolean): string {
+  if (status === "closing") return "Podio provisional y clasificación";
+  return final ? "Clasificación final" : "Clasificación de la temporada";
+}
+
 /** «T4 2026». */
 export const seasonShortName = (season: Pick<GroupSeason, "year" | "quarter">) => `T${season.quarter} ${season.year}`;
 

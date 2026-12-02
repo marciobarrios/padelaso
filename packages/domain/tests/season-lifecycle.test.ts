@@ -5,12 +5,15 @@ import {
   SEASON_RULES_V1,
   buildSeasonOptions,
   defaultSeasonId,
+  seasonPickerSteps,
+  seasonResult,
+  selectedSeasonId,
   groupTimeZoneFor,
   type GroupSeason,
   isMatchFinished,
   isSeasonEligible,
 } from "../src/season-lifecycle";
-import { getSeasonKey } from "../src/seasons";
+import { getSeasonKey, type SeasonStanding } from "../src/seasons";
 import type { Match } from "../src/types";
 
 const match = (overrides: Partial<Match> = {}): Match => ({
@@ -104,5 +107,54 @@ describe("season picker options", () => {
   it("keeps only the current quarter before any match", () => {
     const options = buildSeasonOptions(seasons([season(2026, 3, "closed"), season(2026, 4, "active")]), []);
     expect(options.map((o) => [o.season.id, o.selectable])).toEqual([["2026-4", true]]);
+  });
+
+  it("keeps a selectable choice and falls back to the default otherwise", () => {
+    const options = buildSeasonOptions(
+      seasons([season(2026, 2, "closed"), season(2026, 3, "closed"), season(2026, 4, "active")]),
+      [table("2026-Q2")],
+    );
+    expect(selectedSeasonId(options, "2026-2")).toBe("2026-2");
+    expect(selectedSeasonId(options, "2026-3")).toBe("2026-4"); // «Sin partidos»
+    expect(selectedSeasonId(options, "other-group")).toBe("2026-4");
+    expect(selectedSeasonId(options, null)).toBe("2026-4");
+  });
+
+  it("steps the arrows over quarters without matches", () => {
+    const options = buildSeasonOptions(
+      seasons([season(2026, 2, "closed"), season(2026, 3, "closed"), season(2026, 4, "active")]),
+      [table("2026-Q2")],
+    );
+    expect(seasonPickerSteps(options, "2026-4")).toEqual({
+      selected: options[0].season, older: options[2].season, newer: undefined,
+    });
+    expect(seasonPickerSteps(options, "2026-2")).toEqual({
+      selected: options[2].season, older: undefined, newer: options[0].season,
+    });
+    expect(seasonPickerSteps(options, "2026-3")).toEqual({});
+  });
+});
+
+describe("the table a season shows (seasonResult)", () => {
+  const standing = (playerId: string, points: number) => ({ playerId, rank: 1, points }) as SeasonStanding;
+  const live = [{ season: "2026-Q3", standings: [standing("live", 3)], leaders: [] }];
+  const snapshot = (version: number, playerId: string) => ({
+    season: "2026-Q3", version, standings: { season: "2026-Q3", standings: [standing(playerId, 3)], leaders: [] },
+  });
+  const q3 = (status: GroupSeason["status"]) => ({ year: 2026, quarter: 3 as const, status });
+
+  it("shows a closed season's latest snapshot version as final", () => {
+    const snapshots = [snapshot(1, "closure"), snapshot(2, "corrected"), { ...snapshot(1, "other"), season: "2026-Q2" }];
+    const result = seasonResult(q3("closed"), live, snapshots);
+    expect(result.final?.version).toBe(2);
+    expect(result.standings.map((s) => s.playerId)).toEqual(["corrected"]);
+    expect(result.versions.map((v) => v.version)).toEqual([1, 2]);
+  });
+
+  it("shows the live table while the season is open or not snapshotted yet", () => {
+    expect(seasonResult(q3("closing"), live, [snapshot(1, "closure")])).toMatchObject({ final: undefined });
+    expect(seasonResult(q3("closing"), live, []).standings.map((s) => s.playerId)).toEqual(["live"]);
+    expect(seasonResult(q3("closed"), live, []).standings.map((s) => s.playerId)).toEqual(["live"]);
+    expect(seasonResult({ year: 2026, quarter: 4, status: "active" }, live, []).standings).toEqual([]);
   });
 });
