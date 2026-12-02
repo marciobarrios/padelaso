@@ -470,7 +470,7 @@ test("dismissing a reached link keeps a newer one", async () => {
   await f.controller.handleUrl(`padelaso-dev:/${second}`);
   await f.controller.dismissPending(first);
   assert.equal(f.controller.getSnapshot().pending, second);
-  assert.equal(f.storage.values.get("auth.pending"), second);
+  assert.equal(f.storage.values.get("auth.pending").split(" ")[0], second);
   let release;
   const removeItem = f.storage.removeItem;
   f.storage.removeItem = async (key) => {
@@ -482,7 +482,7 @@ test("dismissing a reached link keeps a newer one", async () => {
   release();
   await dismissing;
   assert.equal(f.controller.getSnapshot().pending, first);
-  assert.equal(f.storage.values.get("auth.pending"), first);
+  assert.equal(f.storage.values.get("auth.pending").split(" ")[0], first);
 });
 
 test("a failed delete still consumes the reached link, now and after a relaunch", async () => {
@@ -502,16 +502,28 @@ test("a failed delete still consumes the reached link, now and after a relaunch"
   deleteFails.on = true;
   await f.controller.dismissPending(path);
   assert.equal(f.controller.getSnapshot().pending, null);
-  assert.equal(await storage.getItem("auth.pending"), path);
+  assert.equal((await storage.getItem("auth.pending")).split(" ")[0], path);
   const relaunched = fixture(null, storage);
   await relaunched.controller.start(null);
   assert.equal(relaunched.controller.getSnapshot().pending, null);
-  // The same link opened again later still opens.
+  // The same link opened again later still opens while the first opening's
+  // mark is still stored.
   deleteFails.on = false;
+  assert.ok(await storage.getItem("auth.consumed"));
   await relaunched.controller.handleUrl(`padelaso-dev:/${path}`);
+  assert.ok(await storage.getItem("auth.consumed"));
   const again = fixture(null, storage);
   await again.controller.start(null);
   assert.equal(again.controller.getSnapshot().pending, path);
+});
+
+test("a link saved by an earlier version, without an opening id, still opens", async () => {
+  const storage = memory();
+  const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  await storage.setItem("auth.pending", path);
+  const f = fixture(null, storage);
+  await f.controller.start(null);
+  assert.equal(f.controller.getSnapshot().pending, path);
 });
 
 test("when the store refuses every write, a reached link still closes for the session and says why", async () => {

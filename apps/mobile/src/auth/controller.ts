@@ -1,6 +1,11 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import type { AuthStorage } from "./storage.ts";
 import { parseIncomingLink, pendingPath } from "./links.ts";
+
+// A saved link is stored as «path id». The id names that one opening, so the
+// mark a failed delete leaves (dismissPending) never hides a later opening of
+// the same link. Paths never contain spaces.
+const openingId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 import { authMessages as messages } from "./messages.ts";
 
 export type AuthState = {
@@ -58,6 +63,8 @@ export class AuthController {
   private scheme: string;
   private native: NativeAuth;
   private webOrigin: string | null;
+  /** The id of the saved opening of `state.pending`, if it has one. */
+  private pendingId: string | null = null;
 
   constructor(
     client: SupabaseClient,
@@ -101,7 +108,10 @@ export class AuthController {
   private async clearLocal(preservePending = false) {
     this.epoch++;
     this.accept(null); // Unmount user-owned state before any async cleanup.
-    if (!preservePending) this.update({ pending: null });
+    if (!preservePending) {
+      this.pendingId = null;
+      this.update({ pending: null });
+    }
     // A durable tombstone prevents restoring a session if sign-out is interrupted.
     await this.storage.setItem(
       `${this.key}.signed-out`,
@@ -159,10 +169,12 @@ export class AuthController {
     try {
       const tombstone = await this.storage.getItem(`${this.key}.signed-out`);
       if (tombstone) await this.clearLocal(tombstone === "expired");
-      const pending = await this.storage.getItem(`${this.key}.pending`);
-      // A link already opened whose delete failed (dismissPending) stays closed.
-      const consumed = pending ? await this.storage.getItem(`${this.key}.consumed`).catch(() => null) : null;
-      this.update({ pending: pending && pending !== consumed ? pendingPath(pending) : null });
+      const [path, id = null] = (await this.storage.getItem(`${this.key}.pending`))?.split(" ") ?? [];
+      // An opening already reached whose delete failed (dismissPending) stays closed.
+      const consumed = path ? await this.storage.getItem(`${this.key}.consumed`).catch(() => null) : null;
+      const open = path && (id ?? path) !== consumed ? pendingPath(path) : null;
+      this.pendingId = open ? id : null;
+      this.update({ pending: open });
       if (initialUrl) await this.handleUrl(initialUrl);
       await this.validate();
     } catch {
@@ -247,9 +259,9 @@ export class AuthController {
     const link = parseIncomingLink(raw, this.scheme, this.webOrigin);
     if (link.kind === "destination") {
       try {
-        await this.storage.setItem(`${this.key}.pending`, link.path);
-        // Opening the same link again later must not count as already opened.
-        await this.storage.removeItem(`${this.key}.consumed`).catch(() => {});
+        const id = openingId();
+        await this.storage.setItem(`${this.key}.pending`, `${link.path} ${id}`);
+        this.pendingId = id;
         this.update({ pending: link.path });
       } catch {
         this.update({ message: messages.storage });
@@ -429,7 +441,9 @@ export class AuthController {
   /** Clears the pending link; with `expected`, only while that is still the pending one. */
   dismissPending = async (expected?: string) => {
     if (expected !== undefined && this.state.pending !== expected) return;
+    const opening = this.pendingId ?? expected;
     // Cleared in memory first, so a failed delete can't open it again.
+    this.pendingId = null;
     this.update({ pending: null });
     const key = `${this.key}.pending`;
     try {
@@ -438,7 +452,7 @@ export class AuthController {
       // Overwriting it would delete first too, so mark it opened under its own
       // key instead: start then ignores it.
       try {
-        if (expected !== undefined) await this.storage.setItem(`${this.key}.consumed`, expected);
+        if (opening) await this.storage.setItem(`${this.key}.consumed`, opening);
         else throw new Error("No link to mark");
       } catch {
         this.update({ message: messages.storage });
@@ -447,6 +461,9 @@ export class AuthController {
     }
     // A newer link arrived meanwhile: keep it.
     const newer = this.state.pending;
-    if (newer) await this.storage.setItem(key, newer).catch(() => this.update({ message: messages.storage }));
+    if (newer)
+      await this.storage
+        .setItem(key, this.pendingId ? `${newer} ${this.pendingId}` : newer)
+        .catch(() => this.update({ message: messages.storage }));
   };
 }
