@@ -160,7 +160,9 @@ export class AuthController {
       const tombstone = await this.storage.getItem(`${this.key}.signed-out`);
       if (tombstone) await this.clearLocal(tombstone === "expired");
       const pending = await this.storage.getItem(`${this.key}.pending`);
-      this.update({ pending: pending ? pendingPath(pending) : null });
+      // A link already opened whose delete failed (dismissPending) stays closed.
+      const consumed = pending ? await this.storage.getItem(`${this.key}.consumed`).catch(() => null) : null;
+      this.update({ pending: pending && pending !== consumed ? pendingPath(pending) : null });
       if (initialUrl) await this.handleUrl(initialUrl);
       await this.validate();
     } catch {
@@ -246,6 +248,8 @@ export class AuthController {
     if (link.kind === "destination") {
       try {
         await this.storage.setItem(`${this.key}.pending`, link.path);
+        // Opening the same link again later must not count as already opened.
+        await this.storage.removeItem(`${this.key}.consumed`).catch(() => {});
         this.update({ pending: link.path });
       } catch {
         this.update({ message: messages.storage });
@@ -431,9 +435,11 @@ export class AuthController {
     try {
       await this.storage.removeItem(key);
     } catch {
-      // Blank it instead, so the next launch doesn't open it again (start reads "" as none).
+      // Overwriting it would delete first too, so mark it opened under its own
+      // key instead: start then ignores it.
       try {
-        await this.storage.setItem(key, "");
+        if (expected !== undefined) await this.storage.setItem(`${this.key}.consumed`, expected);
+        else throw new Error("No link to mark");
       } catch {
         this.update({ message: messages.storage });
         return;

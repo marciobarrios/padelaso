@@ -472,9 +472,10 @@ test("dismissing a reached link keeps a newer one", async () => {
   assert.equal(f.controller.getSnapshot().pending, second);
   assert.equal(f.storage.values.get("auth.pending"), second);
   let release;
+  const removeItem = f.storage.removeItem;
   f.storage.removeItem = async (key) => {
-    await new Promise((resolve) => (release = resolve));
-    f.storage.values.delete(key);
+    if (key === "auth.pending") await new Promise((resolve) => (release = resolve));
+    return removeItem(key);
   };
   const dismissing = f.controller.dismissPending(second);
   await f.controller.handleUrl(`padelaso-dev:/${first}`);
@@ -485,17 +486,32 @@ test("dismissing a reached link keeps a newer one", async () => {
 });
 
 test("a failed delete still consumes the reached link, now and after a relaunch", async () => {
-  const f = fixture();
+  // The real adapter: its setItem deletes before writing, so overwriting the link fails too.
+  const raw = memory();
+  const deleteFails = { on: false };
+  const removeRaw = raw.removeItem;
+  raw.removeItem = async (key) => {
+    if (deleteFails.on && (key === "auth.pending" || key.startsWith("auth.pending.")))
+      throw new Error("keychain");
+    return removeRaw(key);
+  };
+  const storage = createSessionStorage(raw);
+  const f = fixture(null, storage);
   const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
   await f.controller.start(`padelaso-dev:/${path}`);
-  f.storage.removeItem = async () => {
-    throw new Error("keychain");
-  };
+  deleteFails.on = true;
   await f.controller.dismissPending(path);
   assert.equal(f.controller.getSnapshot().pending, null);
-  const relaunched = fixture(null, f.storage);
+  assert.equal(await storage.getItem("auth.pending"), path);
+  const relaunched = fixture(null, storage);
   await relaunched.controller.start(null);
   assert.equal(relaunched.controller.getSnapshot().pending, null);
+  // The same link opened again later still opens.
+  deleteFails.on = false;
+  await relaunched.controller.handleUrl(`padelaso-dev:/${path}`);
+  const again = fixture(null, storage);
+  await again.controller.start(null);
+  assert.equal(again.controller.getSnapshot().pending, path);
 });
 
 test("when the store refuses every write, a reached link still closes for the session and says why", async () => {
