@@ -97,7 +97,8 @@ function seasonView(data: GroupSeasonData, options: SeasonOption[], seasonId: st
   return {
     season,
     final,
-    closing: data.seasons.seasons.find((s) => s.status === "closing"),
+    // From the picker's options, as the web does: a closing quarter before the group's first match has no banner.
+    closing: options.find((option) => option.season.status === "closing")?.season,
     standings,
     rows: seasonStandingRows(standings),
     players: new Map(data.players.map((player) => [player.id, player])),
@@ -118,8 +119,10 @@ function SeasonView({ data }: { data: GroupSeasonData }) {
   const userId = useAuth().state.session?.user.id;
   const [chosenId, setChosenId] = useState<string | null>(null);
   const options = useMemo(() => buildSeasonOptions(data.seasons, data.tables), [data]);
-  // A refresh can drop the chosen season; the current one stands in.
+  // A refresh can drop the chosen season; the current one stands in, and the
+  // choice is forgotten so a later refresh can't jump back to it.
   const seasonId = selectedSeasonId(options, chosenId);
+  if (chosenId !== null && seasonId !== chosenId) setChosenId(null);
   // Derived once per load and season: movement replays the season's matches.
   const view = useMemo(() => seasonView(data, options, seasonId, userId), [data, options, seasonId, userId]);
   if (!data.seasons.seasonsEnabled)
