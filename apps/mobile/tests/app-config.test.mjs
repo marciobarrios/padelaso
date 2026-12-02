@@ -4,7 +4,7 @@ import { Buffer } from "node:buffer";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { appSchemes } from "../src/config/public-settings.ts";
+import { appSchemes, webOrigins } from "../src/config/public-settings.ts";
 
 const require = createRequire(import.meta.url);
 const appRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -55,6 +55,28 @@ test("each build registers the link scheme its auth client expects", async () =>
   for (const environment of environments) {
     const config = await loadConfig({ EXPO_PUBLIC_APP_ENV: environment });
     assert.equal(config.scheme, appSchemes[environment]);
+  }
+});
+
+test("only production claims the web app's shared links, on the host its share uses", async () => {
+  for (const environment of environments) {
+    const config = await loadConfig({ EXPO_PUBLIC_APP_ENV: environment });
+    const origin = webOrigins[environment];
+    if (!origin) {
+      assert.equal(config.ios.associatedDomains, undefined, environment);
+      assert.equal(config.android.intentFilters, undefined, environment);
+      continue;
+    }
+    const host = new URL(origin).host;
+    assert.deepEqual(config.ios.associatedDomains, [`applinks:${host}`]);
+    assert.deepEqual(config.android.intentFilters, [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host, path: "/stats" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ]);
   }
 });
 
