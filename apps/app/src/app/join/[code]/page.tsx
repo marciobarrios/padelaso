@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  invitePath,
+  memberCountLabel,
+  normalizeInviteCode,
+} from "@padelaso/domain/invites";
+import { getServerAuth } from "@/lib/server-auth";
+import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { readInvitePreview } from "./_lib/invite-preview";
+import { InviteContent, InvalidInvite } from "./content";
+
+interface Props {
+  params: Promise<{ code: string }>;
+}
+
+async function loadInvite(params: Props["params"]) {
+  const code = normalizeInviteCode((await params).code);
+  const preview = code ? await readInvitePreview(code) : null;
+  return code && preview ? { code, preview } : null;
+}
+
+/** og:url must be absolute; use the host the link was opened on (prod or preview). */
+async function requestOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "app.padelaso.com";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const invite = await loadInvite(params);
+  // Invite links are private to a chat; keep them out of search results.
+  const robots = { index: false, follow: false };
+  if (!invite) return { title: "Invitación no válida · Padelaso", robots };
+
+  const { code, preview } = invite;
+  const title = `Únete a ${preview.name} en Padelaso`;
+  const description = `${preview.emoji} ${preview.name} · ${memberCountLabel(preview.memberCount)}. Apuntad vuestros partidos de pádel, estadísticas y rankings.`;
+  return {
+    title,
+    description,
+    robots,
+    openGraph: {
+      title,
+      description,
+      url: new URL(invitePath(code), await requestOrigin()).toString(),
+      siteName: "Padelaso",
+      type: "website",
+      locale: "es_ES",
+    },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
+
+export default async function JoinPage({ params }: Props) {
+  const invite = await loadInvite(params);
+  if (!invite) return <InvalidInvite />;
+  // One canonical link per group, whatever casing was typed or pasted.
+  if ((await params).code !== invite.code) redirect(invitePath(invite.code));
+
+  const { user } = await getServerAuth();
+  let memberGroupId: string | null = null;
+  if (user) {
+    // Members can read their own group's row (and its code) under RLS; a
+    // non-member gets no row. This is how the page knows "already joined".
+    const supabase = await createServerSupabaseClient();
+    const { data } = await supabase
+      .from("groups")
+      .select("id")
+      .eq("invite_code", invite.code)
+      .maybeSingle();
+    memberGroupId = (data?.id as string | undefined) ?? null;
+  }
+
+  return (
+    <InviteContent
+      code={invite.code}
+      preview={invite.preview}
+      signedIn={!!user}
+      memberGroupId={memberGroupId}
+    />
+  );
+}

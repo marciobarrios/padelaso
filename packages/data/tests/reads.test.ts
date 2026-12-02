@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getGroupCompetition, getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getMemberGroup, getMemberGroupSettings, isUuid, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
+import { getGroupCompetition, getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getGroupInvitePreview, getMemberGroup, getMemberGroupSettings, isUuid, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const PLAYER = '44444444-4444-4444-8444-444444444444';
@@ -364,5 +364,36 @@ describe('getMemberGroupSettings', () => {
   it('is null for a group the caller cannot see', async () => {
     const { client } = stub([]);
     await expect(getMemberGroupSettings(client, GROUP)).resolves.toBeNull();
+  });
+});
+
+describe('getGroupInvitePreview', () => {
+  function rpcClient(body: unknown) {
+    const requests: { url: URL; body: unknown }[] = [];
+    const client = createClient('https://example.supabase.co', 'anon', {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: async (input, init) => {
+        requests.push({ url: new URL(String(input)), body: JSON.parse(String(init?.body)) });
+        return Response.json(body);
+      } },
+    });
+    return { client, requests };
+  }
+
+  it('reads the display fields of the invited group', async () => {
+    const { client, requests } = rpcClient([{ name: 'Los del jueves', emoji: '🎾', member_count: 4 }]);
+    expect(await getGroupInvitePreview(client, ' abc123 ')).toEqual({ name: 'Los del jueves', emoji: '🎾', memberCount: 4 });
+    expect(requests[0].url.pathname.endsWith('/rpc/get_group_invite_preview')).toBe(true);
+    expect(requests[0].body).toEqual({ code: 'ABC123' });
+  });
+
+  it('returns null for an unknown code', async () => {
+    expect(await getGroupInvitePreview(rpcClient([]).client, 'ABC123')).toBeNull();
+  });
+
+  it('never sends something that cannot be a code', async () => {
+    const { client, requests } = rpcClient([]);
+    expect(await getGroupInvitePreview(client, 'ABC,or')).toBeNull();
+    expect(requests).toHaveLength(0);
   });
 });

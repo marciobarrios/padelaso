@@ -6,6 +6,7 @@ import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@pade
 import { mapMatch } from './mappers';
 import { groupSeasonsSchema, scoreSchema } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
+import { normalizeInviteCode } from '@padelaso/domain/invites';
 
 /**
  * Every match of a group, newest recorded first. The caller supplies an
@@ -696,4 +697,30 @@ export async function finishMatch(client: SupabaseClient, matchId: string): Prom
   const { data, error } = await client.rpc('finish_match', { p_match_id: uuid.parse(matchId) });
   if (error) throw error;
   return z.string().min(1).parse(data);
+}
+
+/** What an invite link shows before joining: never the group's id, members or players. */
+export interface GroupInvitePreview {
+  name: string;
+  emoji: string;
+  memberCount: number;
+}
+
+const invitePreviewRows = z.array(z.object({
+  name: z.string(),
+  emoji: z.string(),
+  member_count: z.number().int().nonnegative(),
+})).max(1);
+
+/**
+ * The group an invite code belongs to, or null for an unknown code. Works
+ * signed out (the anon key is enough) and never joins anyone.
+ */
+export async function getGroupInvitePreview(client: SupabaseClient, rawCode: string): Promise<GroupInvitePreview | null> {
+  const code = normalizeInviteCode(rawCode);
+  if (!code) return null;
+  const { data, error } = await client.rpc('get_group_invite_preview', { code });
+  if (error) throw error;
+  const [row] = invitePreviewRows.parse(data);
+  return row ? { name: row.name, emoji: row.emoji, memberCount: row.member_count } : null;
 }
