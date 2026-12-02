@@ -154,8 +154,8 @@ describe("season recap", () => {
     const v4 = { awards: [champion("b"), most("a")], takenAt: "2026-07-01T00:00:00Z" };
     expect(correctedAwards([v1])).toEqual(new Map());
     expect(correctedAwards([v1, v2, v3])).toEqual(new Map([["champion", v2.takenAt], ["most_matches", v3.takenAt]]));
-    // Back to the original closure: no longer corrected.
-    expect(correctedAwards([v1, v2, v3, v4])).toEqual(new Map([["champion", v2.takenAt]]));
+    // Back to the original holder is a correction too, dated then.
+    expect(correctedAwards([v1, v2, v3, v4])).toEqual(new Map([["champion", v2.takenAt], ["most_matches", v4.takenAt]]));
   });
 
   it("ranks the Hall of Fame by titles, then trophies, then name", () => {

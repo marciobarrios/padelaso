@@ -267,21 +267,15 @@ export function changedAwards(before: readonly SeasonAward[], after: readonly Se
 
 /**
  * The awards a correction changed, from a season's snapshot versions (oldest
- * first): those whose holders differ from the original closure (v1), each with
- * when the last version that changed it was taken.
+ * first), each with when the last version that changed its holders was taken.
+ * A correction back to the original holders is still a correction.
  */
 export function correctedAwards(
   versions: readonly { awards: readonly SeasonAward[]; takenAt: string }[],
 ): Map<SeasonAwardType, string> {
-  const first = versions[0];
-  const latest = versions.at(-1);
   const corrected = new Map<SeasonAwardType, string>();
-  if (!first || !latest || first === latest) return corrected;
-  const differs = changedAwards(first.awards, latest.awards);
   versions.slice(1).forEach((version, i) => {
-    for (const type of changedAwards(versions[i].awards, version.awards)) {
-      if (differs.has(type)) corrected.set(type, version.takenAt);
-    }
+    for (const type of changedAwards(versions[i].awards, version.awards)) corrected.set(type, version.takenAt);
   });
   return corrected;
 }
