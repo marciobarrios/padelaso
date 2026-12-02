@@ -147,6 +147,21 @@ describe("SeasonTab awards and recap", () => {
     expect(screen.getByRole("button", { name: "Compartir resumen" })).toBeTruthy();
   });
 
+  it("dates each corrected unbeaten week beside it", () => {
+    const week = (playerId: string, weekStart: string): StoredSeasonAward =>
+      ({ award: "unbeaten_week", playerId, weekStart, evidence: { matches: 3 }, grantedAt: at });
+    const table = [tally("ana", 1, 24, 8), tally("luis", 2, 18, 8)];
+    const v1 = snapshot("2026-Q1", 1, "closure", table, [week("ana", "2026-01-05"), week("ana", "2026-02-02")]);
+    const v2 = snapshot("2026-Q1", 2, "correction", table, [week("luis", "2026-01-05"), week("ana", "2026-02-02")], "2026-05-04T09:00:00Z");
+    const v3 = snapshot("2026-Q1", 3, "correction", table, [week("luis", "2026-01-05"), week("luis", "2026-02-02")], "2026-06-08T09:00:00Z");
+    renderTab({ selected: season(1, "closed"), snapshots: [v1, v2, v3], matches: played(2, "02") });
+    const card = within(screen.getByRole("region", { name: "Trofeos" })).getByText("Semana invicta").closest("li")!;
+    const rows = within(card).getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows[0]).toContain("Corregido el 4 de mayo");
+    expect(rows[1]).toContain("Corregido el 8 de junio");
+    expect(within(card).getAllByText(/Corregido el/)).toHaveLength(2);
+  });
+
   it("says when a closed season had no champion", () => {
     const q3 = season(3, "closed");
     const v1 = snapshot("2026-Q3", 1, "closure", [tally("ana", 1, 6, 2), tally("luis", 2, 4, 2)], [mostMatches("ana", 2), mostMatches("luis", 2)]);

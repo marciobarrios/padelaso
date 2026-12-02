@@ -225,7 +225,10 @@ describe("player cards in statistics", () => {
       render(<StatsPageContent link={{ groupId: "friends", season: "2026-Q1" }} />);
       expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
       expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
+      // Whatever tab is open, the switch lands on the season.
+      await user.click(screen.getByRole("tab", { name: "General" }));
       await user.click(screen.getByRole("button", { name: "Ver en Amigos del jueves" }));
+      expect(screen.getByRole("tab", { name: "Temporada", selected: true })).toBeTruthy();
       expect(setActiveGroupId).toHaveBeenCalledWith("friends");
       expect(refresh).toHaveBeenCalled();
     });

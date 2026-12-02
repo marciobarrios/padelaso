@@ -56,7 +56,7 @@ export interface SeasonLink {
  * What a shared link of another group says: a switch when the viewer is in
  * that group, otherwise that only its members can see it. Shows nothing of it.
  */
-export function SeasonLinkNotice({ groupId }: { groupId: string | null }) {
+export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null; onSwitch?: () => void }) {
   const { activeGroup, groups, setActiveGroupId } = useGroup();
   const router = useRouter();
   if (!groupId || groupId === activeGroup?.id) return null;
@@ -68,6 +68,7 @@ export function SeasonLinkNotice({ groupId }: { groupId: string | null }) {
         variant="outline"
         onClick={() => {
           setActiveGroupId(linkedGroup.id);
+          onSwitch?.();
           // The page was rendered for the other group (an empty one has no
           // client data): render it again for this one, still on the link.
           router.refresh();
@@ -240,7 +241,14 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
         }
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
-        <SeasonLinkNotice groupId={otherGroupId} />
+        <SeasonLinkNotice
+          groupId={otherGroupId}
+          // Land on the linked season, whatever tab or season was open.
+          onSwitch={() => {
+            setTab(null);
+            setSeasonId(null);
+          }}
+        />
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(String(value))}

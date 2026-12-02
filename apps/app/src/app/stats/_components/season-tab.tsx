@@ -11,7 +11,7 @@ import {
 } from "@padelaso/domain/seasons";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
-import { PODIUM_MEDALS, RECAP_COPY, correctedAwards, seasonRecapLine } from "@padelaso/domain/season-recap";
+import { PODIUM_MEDALS, RECAP_COPY, correctedAwards, correctedWeeks, seasonRecapLine } from "@padelaso/domain/season-recap";
 import type { SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { Player, PlayerId } from "@padelaso/domain/types";
@@ -174,6 +174,9 @@ export function SeasonTab({
   // «Corregido el …» on what a correction changed, dated by the version that last changed it.
   const corrections = final ? correctedAwards(snapshots) : new Map<SeasonAwardType, string>();
   const correctedNotes = new Map([...corrections].map(([type, at]) => [type, correctedOnLabel(at, season.timezone)]));
+  const correctedWeekNotes = new Map(
+    [...(final ? correctedWeeks(snapshots) : [])].map(([week, at]) => [week, correctedOnLabel(at, season.timezone)]),
+  );
   const podiumCorrectedAt = [corrections.get("champion"), corrections.get("podium")]
     .filter((at): at is string => at !== undefined)
     .sort()
@@ -311,6 +314,7 @@ export function SeasonTab({
           nameOf={nameOf}
           today={getLocalDate(new Date(), season.timezone)}
           correctedNotes={correctedNotes}
+          correctedWeekNotes={correctedWeekNotes}
           retroactiveNote={retroactiveNote}
         />
       )}

@@ -281,6 +281,28 @@ export function correctedAwards(
 }
 
 /**
+ * «Semana invicta» weeks a correction changed (who held the week), each with
+ * when the last version that changed it was taken: a card can hold several
+ * weeks corrected on different days.
+ */
+export function correctedWeeks(
+  versions: readonly { awards: readonly SeasonAward[]; takenAt: string }[],
+): Map<string, string> {
+  const holders = (awards: readonly SeasonAward[], week: string) =>
+    awards.filter((a) => a.award === "unbeaten_week" && a.weekStart === week).map((a) => a.playerId).sort().join(",");
+  const corrected = new Map<string, string>();
+  versions.slice(1).forEach((version, i) => {
+    const weeks = new Set(
+      [...versions[i].awards, ...version.awards].flatMap((a) => (a.award === "unbeaten_week" && a.weekStart ? [a.weekStart] : [])),
+    );
+    for (const week of weeks) {
+      if (holders(versions[i].awards, week) !== holders(version.awards, week)) corrected.set(week, version.takenAt);
+    }
+  });
+  return corrected;
+}
+
+/**
  * Each season's current result: its latest snapshot version (MAR-240), newest
  * season first. Snapshots are never rewritten; a correction adds a version.
  */

@@ -108,6 +108,7 @@ export function SeasonAwardsSection({
   nameOf,
   today,
   correctedNotes,
+  correctedWeekNotes,
   retroactiveNote,
 }: {
   season: GroupSeason;
@@ -117,6 +118,8 @@ export function SeasonAwardsSection({
   today: string;
   /** «Corregido el …» for each award type a correction changed. */
   correctedNotes?: ReadonlyMap<SeasonAwardType, string>;
+  /** «Corregido el …» for each corrected unbeaten week, by its Monday. */
+  correctedWeekNotes?: ReadonlyMap<string, string>;
   /** A backfilled season's trophies say so, each (spec §4.5). */
   retroactiveNote?: string | null;
 }) {
@@ -140,6 +143,14 @@ export function SeasonAwardsSection({
       <ul className="space-y-2">
         {groups.map(({ award, holders }) => {
           const label = AWARD_LABEL[award];
+          // Unbeaten weeks are dated one by one, beside each week; the card
+          // keeps the note only for a corrected week nobody holds now.
+          const weekNote = (week: string | null) => (award === "unbeaten_week" && week ? correctedWeekNotes?.get(week) : undefined);
+          const cardNote =
+            award === "unbeaten_week"
+              ? [...(correctedWeekNotes?.keys() ?? [])].some((week) => !holders.some((h) => h.award.weekStart === week))
+                && correctedNotes?.get(award)
+              : correctedNotes?.get(award);
           return (
             <li key={award}>
               <Card className={cn(!final && "border border-dashed border-border bg-transparent shadow-none ring-0")}>
@@ -204,6 +215,9 @@ export function SeasonAwardsSection({
                                   </>
                                 )}
                               </span>
+                              {weekNote(holder.award.weekStart) && (
+                                <span className="block text-xs text-muted-foreground">{weekNote(holder.award.weekStart)}</span>
+                              )}
                             </li>
                           );
                         })}
@@ -212,9 +226,7 @@ export function SeasonAwardsSection({
                     {retroactiveNote && holders.length > 0 && (
                       <p className="text-xs text-muted-foreground">{retroactiveNote}</p>
                     )}
-                    {correctedNotes?.has(award) && (
-                      <p className="text-xs text-muted-foreground">{correctedNotes.get(award)}</p>
-                    )}
+                    {cardNote && <p className="text-xs text-muted-foreground">{cardNote}</p>}
                   </div>
                 </CardContent>
               </Card>

@@ -8,6 +8,7 @@ import {
   awardProgressLines,
   changedAwards,
   correctedAwards,
+  correctedWeeks,
   latestVersions,
   parseSeasonParam,
   seasonLinkPath,
@@ -156,6 +157,18 @@ describe("season recap", () => {
     expect(correctedAwards([v1, v2, v3])).toEqual(new Map([["champion", v2.takenAt], ["most_matches", v3.takenAt]]));
     // Back to the original holder is a correction too, dated then.
     expect(correctedAwards([v1, v2, v3, v4])).toEqual(new Map([["champion", v2.takenAt], ["most_matches", v4.takenAt]]));
+  });
+
+  it("dates each corrected unbeaten week on its own", () => {
+    const week = (playerId: string, weekStart: string) =>
+      ({ award: "unbeaten_week", playerId, weekStart, evidence: { matches: 3 } }) as SeasonAward;
+    const v1 = { awards: [week("a", "2026-01-05"), week("b", "2026-02-02")], takenAt: "2026-04-08T00:00:00Z" };
+    const v2 = { awards: [week("a", "2026-01-05"), week("c", "2026-02-02")], takenAt: "2026-05-01T00:00:00Z" };
+    const v3 = { awards: [week("c", "2026-02-02"), week("d", "2026-03-02")], takenAt: "2026-06-01T00:00:00Z" };
+    expect(correctedWeeks([v1])).toEqual(new Map());
+    expect(correctedWeeks([v1, v2, v3])).toEqual(new Map([
+      ["2026-02-02", v2.takenAt], ["2026-01-05", v3.takenAt], ["2026-03-02", v3.takenAt],
+    ]));
   });
 
   it("ranks the Hall of Fame by titles, then trophies, then name", () => {
