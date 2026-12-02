@@ -126,7 +126,7 @@ const MAX_PAIRS = 5;
 const MAX_RIVALRIES = 5;
 const MAX_EVENT_LEADERS = 3;
 const MAX_MVPS = 5;
-const MAX_ELO_CHANGES = 5;
+const ELO_CHANGES_PAGE = 5;
 
 const GROUP_NOT_FOUND = "Group not found. Use list_groups to see your groups.";
 
@@ -284,7 +284,8 @@ const outputs = {
         result: z.enum(["win", "draw", "loss"]),
         change: z.number().describe("Rating change («Variación de Elo»): rating after the match minus before."),
         rating: z.number().describe("Rating after the match."),
-      })).describe(`The latest ${MAX_ELO_CHANGES} rated matches, newest first.`),
+      })).describe(`Rated matches, newest first: the latest ${ELO_CHANGES_PAGE} unless elo_limit and elo_offset ask for others.`),
+      nextOffset: nextOffset.describe("Pass as elo_offset to get older rating changes; null when there are none."),
     }).nullable().describe("The player's Elo rating; null before their first rated match."),
     season: seasonSummary.extend(seasonStanding).nullable().describe(
       "The player's place in the current season; use get_season_standings for the whole table and past seasons. " +
@@ -382,11 +383,12 @@ const outputs = {
         "ISO 8601 time a late correction last changed this ended season's standings («Corregido el …»); null if never."),
     }),
     seasons: z.array(seasonSummary.extend({
-      hasMatches: z.boolean().describe("False for a past season without matches."),
+      hasMatches: z.boolean().describe("False for a season nobody has played in yet, such as a quarter that just started."),
     })).describe("The group's seasons, newest first, from the first with a match. The current one is always listed."),
     standings: z.object({
       minimumMatches: z.number().describe("Matches a player needs in the season to be champion or on the podium."),
-      total: z.number().describe("Players with at least one match in the season."),
+      total: z.number().describe(
+        "Players with at least one match in the season. 0 before the season's first match: everyone is on 0 points, unranked."),
       players: z.array(z.object({
         ...seasonStanding,
         player: teamMember,
@@ -893,7 +895,8 @@ async function listMatches(caller: Caller,
   };
 }
 
-async function getPlayerStats(caller: Caller, args: { group_id: string; player_id: string }) {
+async function getPlayerStats(caller: Caller,
+  args: { group_id: string; player_id: string; elo_limit: number; elo_offset: number }) {
   const [found, players, matches, competition] = await Promise.all([
     requireGroup(caller, args.group_id),
     listGroupPlayers(caller.client, args.group_id),
@@ -932,7 +935,7 @@ async function getPlayerStats(caller: Caller, args: { group_id: string; player_i
       wins: p.wins,
       winRate: round(p.winRate),
     })),
-    elo: playerElo(competition.elo, subject.id),
+    elo: playerElo(competition.elo, subject.id, { limit: args.elo_limit, offset: args.elo_offset }),
     season: currentSeasonStanding(competition, subject.id),
   };
 }
@@ -960,22 +963,24 @@ async function readCompetition(caller: Caller, groupId: string): Promise<GroupCo
   return requireFound(await getGroupCompetition(caller.client, groupId), "get_group_competition");
 }
 
-function playerElo(elo: GroupElo, playerId: string) {
+function playerElo(elo: GroupElo, playerId: string, changes: { limit: number; offset: number }) {
   const rating = elo.ratings.find((r) => r.playerId === playerId);
   if (!rating) return null;
   const history = playerRatingHistory(elo.events, playerId);
+  const { items, nextOffset } = pageOf([...history].reverse(), changes);
   return {
     rating: shownElo(rating.rating),
     provisional: rating.provisional,
     matches: rating.matches,
     highest: shownElo(Math.max(...history.map((e) => e.ratingAfter))),
-    recentChanges: history.slice(-MAX_ELO_CHANGES).reverse().map((e) => ({
+    recentChanges: items.map((e) => ({
       matchId: e.matchId,
       date: new Date(e.playedAt).toISOString(),
       result: e.result,
       change: shownEloChange(e),
       rating: shownElo(e.ratingAfter),
     })),
+    nextOffset,
   };
 }
 
@@ -1037,9 +1042,9 @@ async function getSeasonStandings(caller: Caller,
   }
   const { season, options } = pickSeason(found.name, seasons, standings, args.season);
   const key = seasonKeyOf(season);
-  const { names, member, isYou } = roster(players, caller.userId);
-  // A deleted player's placeholder keeps its rating, but there is no one to show it for.
-  const ratings = new Map(elo.ratings.filter((r) => names.has(r.playerId)).map((r) => [r.playerId, shownElo(r.rating)]));
+  const { member, isYou } = roster(players, caller.userId);
+  // As the season table: a deleted player's placeholder keeps its rating.
+  const ratings = new Map(elo.ratings.map((r) => [r.playerId, shownElo(r.rating)]));
   const table = standingsOf(standings, season);
   const { items, nextOffset } = pageOf(table, args);
   const today = getLocalDate(new Date(), season.timezone);
@@ -1052,7 +1057,7 @@ async function getSeasonStandings(caller: Caller,
       retroactive: season.backfilledAt !== null,
       correctedAt: season.correctedAt,
     },
-    seasons: options.map((o) => ({ ...toSeasonSummary(o.season), hasMatches: o.selectable })),
+    seasons: options.map((o) => ({ ...toSeasonSummary(o.season), hasMatches: standingsOf(standings, o.season).length > 0 })),
     standings: {
       minimumMatches: SEASON_MIN_MATCHES,
       total: table.length,
@@ -1337,7 +1342,12 @@ export function registerTools(server: McpServer) {
       "plus their Elo rating («Nivel Elo») with its latest changes and their place in the current season. Uses Padelaso's own rules. " +
       "Keep the three apart: ranking is the all-time stats ranking, elo the playing-level rating that never resets, and season " +
       "the current quarter's season points («Puntos de temporada»).",
-    inputSchema: z.object({ group_id: groupId, player_id: playerId }),
+    inputSchema: z.object({
+      group_id: groupId,
+      player_id: playerId,
+      elo_limit: z.number().int().min(1).max(50).default(ELO_CHANGES_PAGE).describe("How many Elo rating changes to return, newest first."),
+      elo_offset: page.offset.describe("elo.nextOffset from the previous call, for older rating changes."),
+    }),
     outputSchema: outputs.get_player_stats,
     annotations: READ_ONLY,
   }, run(getPlayerStats));

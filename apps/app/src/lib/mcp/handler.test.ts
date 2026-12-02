@@ -563,6 +563,7 @@ describe("MCP protocol and tools", () => {
         { matchId: "m1", date: "2026-10-27T19:00:00.000Z", result: "win", change: 21, rating: 1541 },
         { matchId: "m0", date: "2026-09-20T19:00:00.000Z", result: "win", change: 20, rating: 1520 },
       ],
+      nextOffset: null,
     });
     expect(season).toEqual({
       id: "2026-Q4", name: "Temporada T4 2026", status: "active", statusLabel: "En curso",
@@ -571,6 +572,17 @@ describe("MCP protocol and tools", () => {
     });
     const [, init] = restCalls().find(([u]) => String(u).includes("/rpc/get_group_competition"))!;
     expect(JSON.parse(String(init?.body))).toEqual({ p_group_id: GROUP_ID });
+  });
+
+  it("pages through the player's whole Elo history, newest first", async () => {
+    const changes = async (args: Record<string, number>) => {
+      const result = await callTool("get_player_stats", { group_id: GROUP_ID, player_id: ANA, ...args });
+      const { recentChanges, nextOffset } = result.structuredContent.elo;
+      return [recentChanges.map((c: { matchId: string }) => c.matchId), nextOffset];
+    };
+    expect(await changes({ elo_limit: 2 })).toEqual([["m3", "m2"], 2]);
+    expect(await changes({ elo_limit: 2, elo_offset: 2 })).toEqual([["m1", "m0"], null]);
+    expect(await changes({ elo_offset: 4 })).toEqual([[], null]);
   });
 
   it("leaves the season out when the group turned seasons off, and Elo out before a rated match", async () => {
@@ -894,9 +906,18 @@ describe("seasons, Elo and awards (MAR-245)", () => {
     const result = await read("get_season_standings", { season: "2026-Q3" });
     expect(result.season).toMatchObject({ id: "2026-Q3", status: "closed", statusLabel: "Cerrada", retroactive: true });
     expect(result.standings.players.map((p: { rank: number; player: object; points: number; elo: number | null }) =>
-      [p.rank, p.player, p.points, p.elo])).toEqual([[1, ana, 3, 1541], [1, gone, 3, null], [3, lucia, 1, 1418], [3, marta, 1, 1439]]);
+      [p.rank, p.player, p.points, p.elo])).toEqual([[1, ana, 3, 1541], [1, gone, 3, 1541], [3, lucia, 1, 1418], [3, marta, 1, 1439]]);
     expect(result.awards.map((a: { player: object; state: string }) => [a.player, a.state]))
       .toEqual([[ana, "final"], [gone, "final"]]);
+  });
+
+  it("shows a quarter nobody has played in yet as the current season, without matches", async () => {
+    competitionAnswer = () => ({ ...groupCompetition(), standings: groupCompetition().standings.filter((s) => s.quarter === 3) });
+    const result = await read("get_season_standings", {});
+    expect(result.season).toMatchObject({ id: "2026-Q4", status: "active" });
+    expect(result.seasons.map((s: { id: string; hasMatches: boolean }) => [s.id, s.hasMatches]))
+      .toEqual([["2026-Q4", false], ["2026-Q3", true]]);
+    expect(result.standings).toMatchObject({ total: 0, players: [], nextOffset: null });
   });
 
   it("pages the standings", async () => {
