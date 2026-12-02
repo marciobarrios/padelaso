@@ -6,6 +6,13 @@ export const appSchemes: Record<AppEnvironment, string> = {
   test: "padelaso-test",
   production: "padelaso",
 };
+// The web app a shared link opens when the app isn't installed. Only production
+// shares links: development and test data isn't on app.padelaso.com.
+export const webOrigins: Record<AppEnvironment, string | null> = {
+  development: null,
+  test: null,
+  production: "https://app.padelaso.com",
+};
 export type PublicSettings =
   | { status: "sample"; environment: AppEnvironment }
   | {

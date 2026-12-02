@@ -12,6 +12,7 @@ import * as Apple from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { AuthController, type AuthState } from "./controller";
 import { supabase, sessionStorage, storageKey, scheme } from "./client";
+import { webOrigin } from "../config/settings";
 
 const controller = supabase
   ? new AuthController(supabase, sessionStorage, storageKey, scheme, {
@@ -31,7 +32,7 @@ const controller = supabase
           throw new Error("Missing Apple identity token");
         return { token: credential.identityToken, nonce };
       },
-    })
+    }, webOrigin)
   : null;
 const unconfigured: AuthState = {
   status: "signedOut",

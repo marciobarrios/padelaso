@@ -57,6 +57,7 @@ export class AuthController {
   private key: string;
   private scheme: string;
   private native: NativeAuth;
+  private webOrigin: string | null;
 
   constructor(
     client: SupabaseClient,
@@ -64,12 +65,15 @@ export class AuthController {
     key: string,
     scheme: string,
     native: NativeAuth,
+    /** Shared web links on this origin open in the app too. */
+    webOrigin: string | null = null,
   ) {
     this.client = client;
     this.storage = storage;
     this.key = key;
     this.scheme = scheme;
     this.native = native;
+    this.webOrigin = webOrigin;
   }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => {
@@ -238,7 +242,7 @@ export class AuthController {
     return this.validating;
   };
   async handleUrl(raw: string) {
-    const link = parseIncomingLink(raw, this.scheme);
+    const link = parseIncomingLink(raw, this.scheme, this.webOrigin);
     if (link.kind === "destination") {
       try {
         await this.storage.setItem(`${this.key}.pending`, link.path);
