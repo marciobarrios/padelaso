@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { Stack } from "expo-router";
+import { Stack, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
@@ -25,9 +25,11 @@ import {
   selectedSeasonId,
   type SeasonOption,
 } from "@padelaso/domain/season-lifecycle";
-import { PODIUM_MEDALS, RECAP_COPY } from "@padelaso/domain/season-recap";
+import { PODIUM_MEDALS, RECAP_COPY, seasonAwardNotes, seasonRecapLine } from "@padelaso/domain/season-recap";
 import {
+  getLocalDate,
   getNextPosition,
+  getSeasonMatches,
   getStandingsMovement,
   seasonKeyOf,
   seasonStandingRows,
@@ -37,10 +39,17 @@ import { Action, Body, Card, Heading, Screen, styles as ui } from "../components
 import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
 import { es } from "../strings";
+import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard } from "./season-awards";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
 
-export function GroupSeasonScreen({ id }: { id: string }) {
+/**
+ * `season`: the selected quarter («2026-Q1»), kept in the route's `temporada`
+ * param so links and the Hall of Fame can open one; null for the current one.
+ */
+export function GroupSeasonScreen({ id, season }: { id: string; season?: string | null }) {
+  // This screen's own route: a late update must not change another screen's params.
+  const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
   const { state, refreshing, refresh, retry } = useGroupSeason(id);
   if (state.status === "loading")
     return (
@@ -80,7 +89,13 @@ export function GroupSeasonScreen({ id }: { id: string }) {
           <Body muted>{es.seasonStale}</Body>
         </View>
       )}
-      <SeasonView data={state.data} />
+      <SeasonView
+        data={state.data}
+        seasonKey={season ?? null}
+        onSelectSeason={(key) => navigation.setParams({ temporada: key ?? "" })}
+        refreshing={refreshing}
+        onRefresh={refresh}
+      />
     </Screen>
   );
 }
@@ -91,7 +106,8 @@ function seasonView(data: GroupSeasonData, options: SeasonOption[], seasonId: st
   if (!season) return null;
   const key = seasonKeyOf(season);
   // A closed season shows its finalized result: the latest snapshot version.
-  const { standings, final } = seasonResult(season, data.tables, data.snapshots);
+  const { standings, final, versions } = seasonResult(season, data.tables, data.snapshots);
+  const awards = final ? final.awards : (data.awards.find((entry) => entry.season === key)?.awards ?? []);
   const myPlayerId = data.players.find((player) => userId && player.userId === userId)?.id ?? null;
   const mine = myPlayerId ? standings.find((standing) => standing.playerId === myPlayerId) : undefined;
   return {
@@ -100,6 +116,12 @@ function seasonView(data: GroupSeasonData, options: SeasonOption[], seasonId: st
     // From the picker's options, as the web does: a closing quarter before the group's first match has no banner.
     closing: options.find((option) => option.season.status === "closing")?.season,
     standings,
+    awards,
+    notes: seasonAwardNotes(versions, Boolean(final), season.timezone),
+    // Only a final result has a recap line, so the season's matches are counted only then.
+    recap: final
+      ? seasonRecapLine(getSeasonMatches(data.matches, { timeZone: season.timezone, season: key }).length, standings.length)
+      : undefined,
     rows: seasonStandingRows(standings),
     players: new Map(data.players.map((player) => [player.id, player])),
     ratings: new Map(data.ratings.map((rating) => [rating.playerId, rating])),
@@ -115,14 +137,42 @@ function seasonView(data: GroupSeasonData, options: SeasonOption[], seasonId: st
 }
 
 /** The Temporada tab as the web shows it (MAR-236 §4): the picker, the season card and its table. */
-function SeasonView({ data }: { data: GroupSeasonData }) {
+function SeasonView({
+  data,
+  seasonKey,
+  onSelectSeason,
+  refreshing,
+  onRefresh,
+}: {
+  data: GroupSeasonData;
+  seasonKey: string | null;
+  onSelectSeason: (seasonKey: string | null) => void;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
   const userId = useAuth().state.session?.user.id;
-  const [chosenId, setChosenId] = useState<string | null>(null);
   const options = useMemo(() => buildSeasonOptions(data.seasons, data.tables), [data]);
-  // A refresh can drop the chosen season; the current one stands in, and the
-  // choice is forgotten so a later refresh can't jump back to it.
-  const seasonId = selectedSeasonId(options, chosenId);
-  if (chosenId !== null && seasonId !== chosenId) setChosenId(null);
+  const chosenId = seasonKey
+    ? options.find((option) => option.selectable && seasonKeyOf(option.season) === seasonKey)?.season.id
+    : undefined;
+  const seasonId = selectedSeasonId(options, chosenId ?? null);
+  // A season this load doesn't list may be newer than it (the Hall of Fame read
+  // the seasons later), so the data is reloaded once first. If the season is
+  // still missing (a refresh dropped it, an old link), the current one stands
+  // in and the choice is forgotten so a later refresh can't jump back to it.
+  const dropped = seasonKey !== null && chosenId === undefined;
+  const reloadedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!dropped || refreshing) return;
+    if (reloadedFor.current !== seasonKey) {
+      reloadedFor.current = seasonKey;
+      onRefresh();
+    } else onSelectSeason(null);
+  }, [dropped, refreshing, seasonKey, onRefresh, onSelectSeason]);
+  const select = (id: string) => {
+    const option = options.find((candidate) => candidate.season.id === id);
+    if (option) onSelectSeason(seasonKeyOf(option.season));
+  };
   // Derived once per load and season: movement replays the season's matches.
   const view = useMemo(() => seasonView(data, options, seasonId, userId), [data, options, seasonId, userId]);
   if (!data.seasons.seasonsEnabled)
@@ -137,7 +187,7 @@ function SeasonView({ data }: { data: GroupSeasonData }) {
         <Body>{es.seasonFailed}</Body>
       </Card>
     );
-  const { season, final, closing, standings, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
+  const { season, final, closing, standings, awards, notes, recap, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
   const remaining = season.status === "active" ? daysLeft(season) : null;
   const corrected = correctedLabel(season);
@@ -146,7 +196,7 @@ function SeasonView({ data }: { data: GroupSeasonData }) {
 
   return (
     <>
-      <SeasonSelector options={options} selectedId={season.id} onSelect={setChosenId} />
+      <SeasonSelector options={options} selectedId={season.id} onSelect={select} />
 
       {closing && (season.status === "active" || season.id === closing.id) && (
         <View accessibilityRole="summary" style={styles.note}>
@@ -154,7 +204,7 @@ function SeasonView({ data }: { data: GroupSeasonData }) {
           {canOpenClosing && (
             <Pressable
               accessibilityRole="button"
-              onPress={() => setChosenId(closing.id)}
+              onPress={() => select(closing.id)}
               style={({ pressed }) => [styles.link, pressed && styles.pressed]}
             >
               <Text style={styles.linkText}>Ver {seasonShortName(closing)}</Text>
@@ -181,6 +231,17 @@ function SeasonView({ data }: { data: GroupSeasonData }) {
         </View>
       )}
 
+      {(final || (season.status === "closing" && standings.length > 0)) && (
+        <SeasonPodiumCard
+          season={season}
+          standings={standings}
+          awards={awards}
+          nameOf={nameOf}
+          recap={recap}
+          notes={notes.podiumNotes}
+        />
+      )}
+
       {mine && (
         <View style={[ui.card, styles.mine]}>
           <Text style={ui.body}>
@@ -191,6 +252,7 @@ function SeasonView({ data }: { data: GroupSeasonData }) {
           {myHint?.kind === "gap" && myHint.points <= 3 && (
             <Text style={[styles.small, styles.muted]}>{SEASON_COPY.oneWinGap}</Text>
           )}
+          {season.status !== "closed" && <MyAwardProgress standing={mine} />}
         </View>
       )}
 
@@ -216,6 +278,20 @@ function SeasonView({ data }: { data: GroupSeasonData }) {
           )}
         </View>
       )}
+
+      {standings.length > 0 && (season.status !== "closed" || final) && (
+        <SeasonAwardsSection
+          season={season}
+          awards={awards}
+          nameOf={nameOf}
+          today={getLocalDate(new Date(), season.timezone)}
+          correctedNotes={notes.correctedNotes}
+          correctedWeekNotes={notes.correctedWeekNotes}
+          retroactiveNote={notes.retroactiveNote}
+        />
+      )}
+
+      <HallOfFameLink groupId={data.group.id} />
     </>
   );
 }

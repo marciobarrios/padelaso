@@ -11,7 +11,7 @@ import {
   type SeasonAwardType,
 } from "./season-awards";
 import { shownElo } from "./elo-display";
-import { formatLocalDay, joinNames, plural } from "./season-copy";
+import { correctedOnLabel, formatLocalDay, joinNames, plural, retroactiveLabel } from "./season-copy";
 import { SEASON_MIN_MATCHES, type SeasonStanding } from "./seasons";
 import type { SeasonStatus } from "./season-lifecycle";
 import { canonicalPairIds, canonicalPairKey } from "./stats";
@@ -300,6 +300,47 @@ export function correctedWeeks(
     }
   });
   return corrected;
+}
+
+export interface SeasonAwardNotes {
+  /** «Corregido el …» for each award type a correction changed. */
+  correctedNotes: Map<SeasonAwardType, string>;
+  /** «Corregido el …» for each corrected unbeaten week, by its Monday. */
+  correctedWeekNotes: Map<string, string>;
+  /** «Otorgado con carácter retroactivo el …» for a backfilled season (spec §4.5). */
+  retroactiveNote: string | null;
+  /** The podium card's notes: retroactive, then the latest champion or podium correction. */
+  podiumNotes: string[];
+}
+
+/**
+ * A closed season's correction and retroactive notes, from its snapshot
+ * versions (oldest first), dated in the group's timezone. Empty when the
+ * season has no final snapshot (`final` false): live awards are never
+ * "corrected".
+ */
+export function seasonAwardNotes(
+  versions: readonly { kind: string; takenAt: string; awards: readonly SeasonAward[] }[],
+  final: boolean,
+  timeZone: string,
+): SeasonAwardNotes {
+  if (!final || versions.length === 0)
+    return { correctedNotes: new Map(), correctedWeekNotes: new Map(), retroactiveNote: null, podiumNotes: [] };
+  const corrections = correctedAwards(versions);
+  const label = (at: string) => correctedOnLabel(at, timeZone);
+  const podiumCorrectedAt = [corrections.get("champion"), corrections.get("podium")]
+    .filter((at): at is string => at !== undefined)
+    .sort()
+    .pop();
+  const retroactiveNote = versions[0].kind === "retroactive" ? retroactiveLabel(versions[0].takenAt, timeZone) : null;
+  return {
+    correctedNotes: new Map([...corrections].map(([type, at]) => [type, label(at)])),
+    correctedWeekNotes: new Map([...correctedWeeks(versions)].map(([week, at]) => [week, label(at)])),
+    retroactiveNote,
+    podiumNotes: [retroactiveNote, podiumCorrectedAt ? label(podiumCorrectedAt) : null].filter(
+      (note): note is string => note !== null,
+    ),
+  };
 }
 
 /**
