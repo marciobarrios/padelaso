@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   addMatchEvents,
   createMatchRecord,
+  getGroupCompetition,
   getGroupEventStats,
   getMatchDetail,
   getMemberGroup,
@@ -55,6 +56,12 @@ import {
   type TimeRange,
 } from "@padelaso/domain/stats";
 import type { Match, MatchEventType, StatsEvent, StatsVote } from "@padelaso/domain/types";
+import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, playerRatingHistory, type GroupElo } from "@padelaso/domain/elo";
+import { shownElo } from "@padelaso/domain/elo-display";
+import { getLocalDate, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStandingsTable } from "@padelaso/domain/seasons";
+import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeasons } from "@padelaso/domain/season-lifecycle";
+import { getSeasonAwardState, SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
+import { SEASON_AWARD_NAMES, SEASON_STATUS_LABEL, seasonName } from "@padelaso/domain/season-copy";
 import { createUserSupabaseClient } from "@/lib/supabase-user";
 import { mcpUserFrom } from "./auth";
 
@@ -118,6 +125,7 @@ const MAX_PAIRS = 5;
 const MAX_RIVALRIES = 5;
 const MAX_EVENT_LEADERS = 3;
 const MAX_MVPS = 5;
+const MAX_ELO_CHANGES = 5;
 
 const GROUP_NOT_FOUND = "Group not found. Use list_groups to see your groups.";
 
@@ -196,6 +204,27 @@ const rivalry = z.object({
   pair1Wins: z.number(),
   pair2Wins: z.number(),
 });
+const page = {
+  limit: z.number().int().min(1).max(50).default(10),
+  offset: z.number().int().min(0).max(10_000).default(0).describe("nextOffset from the previous page."),
+};
+const nextOffset = z.number().nullable().describe("Pass as offset to get the next page; null when there is none.");
+const seasonId = z.string().regex(/^\d{4}-Q[1-4]$/, "A season ID is a year and quarter, such as 2026-Q4.");
+const seasonStatus = z.enum(["active", "closing", "closed"]).describe(
+  "active: the current quarter. closing: the quarter just ended, during its 7 grace days, when matches played in it " +
+  "and recorded late still count. closed: final.");
+const seasonSummary = z.object({
+  id: z.string().describe("Season ID: year and quarter, e.g. 2026-Q4."),
+  name: z.string().describe("Spanish name to show, e.g. «Temporada T4 2026»."),
+  status: seasonStatus,
+  statusLabel: z.string().describe("Spanish status to show: «En curso», «En cierre» or «Cerrada»."),
+  startsOn: z.string().describe("First day, YYYY-MM-DD, in the group's time zone."),
+  endsOn: z.string().describe("Last day, YYYY-MM-DD, in the group's time zone."),
+});
+const seasonPoints = z.number().describe(
+  "Season points («Puntos de temporada»): 3 per win, 2 per draw and 1 per loss in this season only. Not the Elo rating.");
+const shownRating = z.number().describe(
+  "Elo rating («Nivel Elo»), a whole number. Starts at 1500, never resets and counts every season. Not season points.");
 const newEvents = z.array(z.object({
   player_id: playerId.describe("One of the four match players."),
   type: z.enum(EVENT_CONFIGS.map((e) => e.type)),
@@ -225,7 +254,7 @@ const outputs = {
       rankedPlayers: z.number(),
       provisional: z.boolean().describe("True until the player reaches minimumMatches; provisional players rank last."),
       minimumMatches: z.number(),
-    }),
+    }).describe("All-time stats ranking, as on the stats page. Not the Elo rating and not season points."),
     partners: z.array(z.object({
       id: z.string(),
       name: z.string().nullable(),
@@ -233,6 +262,32 @@ const outputs = {
       wins: z.number(),
       winRate: z.number(),
     })).describe(`Most frequent partners, up to ${MAX_PARTNERS}.`),
+    elo: z.object({
+      rating: shownRating,
+      provisional: z.boolean().describe(
+        `«Nivel en calibración»: fewer than ${ELO_CALIBRATION_MATCHES} rated matches, so the rating still adjusts faster ` +
+        "to find the player's level. Explain it in words; never quote adjustment-factor numbers."),
+      matches: z.number().describe("Rated matches: finished two-against-two matches with a scored set, in every season."),
+      highest: z.number().describe("Highest rating the player has reached."),
+      recentChanges: z.array(z.object({
+        matchId: z.string(),
+        date: z.string().describe("ISO 8601 date and time the match was played."),
+        result: z.enum(["win", "draw", "loss"]),
+        change: z.number().describe("Rating change («Variación de Elo»): rating after the match minus before."),
+        rating: z.number().describe("Rating after the match."),
+      })).describe(`The latest ${MAX_ELO_CHANGES} rated matches, newest first.`),
+    }).nullable().describe("The player's Elo rating; null before their first rated match."),
+    season: seasonSummary.pick({ id: true, name: true, status: true }).extend({
+      rank: z.number().describe("1-based; tied players share a rank."),
+      points: seasonPoints,
+      matches: z.number(),
+      wins: z.number(),
+      draws: z.number(),
+      losses: z.number(),
+      gameDifference: z.number().describe("Games won minus games lost in the season."),
+    }).nullable().describe(
+      "The player's place in the current season; use get_season_standings for the whole table and past seasons. " +
+      "Null when the group turned seasons off or the player has no match in the current season."),
   }),
   get_group_stats: z.object({
     group,
@@ -316,6 +371,67 @@ const outputs = {
         losses: z.number(),
       })).describe(`The ${MAX_RIVALRIES} most played.`),
     }),
+  }),
+  get_season_standings: z.object({
+    group,
+    season: seasonSummary.extend({
+      timezone: z.string().describe("The group's IANA time zone: seasons are calendar quarters in it."),
+      retroactive: z.boolean().describe("True when the season was created after it ended, so its awards were granted retroactively."),
+      correctedAt: z.string().nullable().describe(
+        "ISO 8601 time a late correction last changed this ended season's standings («Corregido el …»); null if never."),
+    }),
+    seasons: z.array(seasonSummary.extend({
+      hasMatches: z.boolean().describe("False for a past season without matches."),
+    })).describe("The group's seasons, newest first, from the first with a match. The current one is always listed."),
+    standings: z.object({
+      minimumMatches: z.number().describe("Matches a player needs in the season to be champion or on the podium."),
+      total: z.number().describe("Players with at least one match in the season."),
+      players: z.array(z.object({
+        rank: z.number().describe("1-based; tied players share a rank. Order: points, then wins, then game difference."),
+        player: teamMember,
+        isYou: z.boolean().describe("True for the player linked to the signed-in user."),
+        points: seasonPoints,
+        matches: z.number(),
+        wins: z.number(),
+        draws: z.number(),
+        losses: z.number(),
+        gameDifference: z.number().describe("Games won minus games lost in the season."),
+        meetsMinimum: z.boolean().describe("True with at least minimumMatches matches in the season."),
+        elo: shownRating.nullable().describe(
+          "The player's current Elo rating («Nivel Elo»), shown beside the table but not part of it. Null for a deleted player."),
+      })),
+      nextOffset,
+    }),
+    awards: z.array(z.object({
+      award: z.enum(SEASON_AWARD_TYPES),
+      name: z.string().describe("Spanish name to show, e.g. «Campeón de la temporada»."),
+      player: teamMember,
+      state: z.enum(["live", "final"]).describe(
+        "live: can still change hands while the season is open («Logro»). final: settled («Trofeo»)."),
+      weekStart: z.string().nullable().describe("Monday (YYYY-MM-DD) of the week, for unbeaten_week; otherwise null."),
+      evidence: z.record(z.string(), z.unknown()).describe(
+        "Why the player holds it: rank and points, matches, a streak, an Elo gain, a match or partners. " +
+        "IDs are this group's players and matches."),
+    })).describe(
+      "Every award of the season: champion, podium, then the rest. Ties repeat the award for each holder; " +
+      "an award nobody earned is absent. Awards never add points."),
+  }),
+  get_elo_ratings: z.object({
+    group,
+    initialRating: z.number().describe("Every player's rating before their first rated match."),
+    calibrationMatches: z.number().describe(
+      "Rated matches a player needs to finish calibration («Nivel en calibración»); until then their rating moves faster."),
+    ratedPlayers: z.number().describe("Players with at least one rated match."),
+    players: z.array(z.object({
+      position: z.number().describe("1-based, highest rating first."),
+      player: teamMember,
+      isYou: z.boolean().describe("True for the player linked to the signed-in user."),
+      rating: shownRating,
+      provisional: z.boolean().describe("«Nivel en calibración»: still in their first rated matches."),
+      matches: z.number().describe("Rated matches: finished two-against-two matches with a scored set, in every season."),
+      lastChange: z.number().describe("Rating change («Variación de Elo») in their latest rated match."),
+    })),
+    nextOffset,
   }),
   create_match: z.object({
     status: z.enum(["created", "replayed", "duplicate"]).describe(
@@ -781,10 +897,11 @@ async function listMatches(caller: Caller,
 }
 
 async function getPlayerStats(caller: Caller, args: { group_id: string; player_id: string }) {
-  const [found, players, matches] = await Promise.all([
+  const [found, players, matches, competition] = await Promise.all([
     requireGroup(caller, args.group_id),
     listGroupPlayers(caller.client, args.group_id),
     listAllGroupMatches(caller.client, args.group_id),
+    readCompetition(caller, args.group_id),
   ]);
   const subject = requirePlayer(players, args.player_id);
   const names = new Map(players.map((p) => [p.id, p.name]));
@@ -818,6 +935,189 @@ async function getPlayerStats(caller: Caller, args: { group_id: string; player_i
       wins: p.wins,
       winRate: round(p.winRate),
     })),
+    elo: playerElo(competition.elo, subject.id),
+    season: currentSeasonStanding(competition, subject.id),
+  };
+}
+
+// ---------- Seasons, Elo and awards (MAR-245) ----------
+
+/** The group's seasons, Elo, standings and awards, as the apps read them. */
+async function readCompetition(caller: Caller, groupId: string) {
+  const result = await getGroupCompetition(caller.client, groupId);
+  if (result.status === "rejected") {
+    // The token was verified moments ago, so this is a server fault, not bad input.
+    if (result.code === "AUTH_REQUIRED") throw new Error("get_group_competition saw no user");
+    throw new ToolInputError(GROUP_NOT_FOUND);
+  }
+  return result;
+}
+
+type Competition = Awaited<ReturnType<typeof readCompetition>>;
+
+function playerElo(elo: GroupElo, playerId: string) {
+  const rating = elo.ratings.find((r) => r.playerId === playerId);
+  if (!rating) return null;
+  const history = playerRatingHistory(elo.events, playerId);
+  return {
+    rating: shownElo(rating.rating),
+    provisional: rating.provisional,
+    matches: rating.matches,
+    highest: shownElo(Math.max(...history.map((e) => e.ratingAfter))),
+    // As the match page shows them: the change is the difference of the shown ratings.
+    recentChanges: history.slice(-MAX_ELO_CHANGES).reverse().map((e) => ({
+      matchId: e.matchId,
+      date: new Date(e.playedAt).toISOString(),
+      result: e.result,
+      change: shownElo(e.ratingAfter) - shownElo(e.ratingBefore),
+      rating: shownElo(e.ratingAfter),
+    })),
+  };
+}
+
+const standingsOf = (tables: SeasonStandingsTable[], season: GroupSeason) =>
+  tables.find((t) => t.season === seasonKeyOf(season))?.standings ?? [];
+
+function currentSeasonStanding({ seasons, standings }: Competition, playerId: string) {
+  // The web hides seasons when the group turned them off.
+  const current = seasons.seasonsEnabled ? seasons.seasons.find((s) => s.status === "active") : undefined;
+  const standing = current && standingsOf(standings, current).find((s) => s.playerId === playerId);
+  if (!current || !standing) return null;
+  return {
+    id: seasonKeyOf(current),
+    name: seasonName(current),
+    status: current.status,
+    rank: standing.rank,
+    points: standing.points,
+    matches: standing.matches,
+    wins: standing.wins,
+    draws: standing.draws,
+    losses: standing.losses,
+    gameDifference: standing.gameDifference,
+  };
+}
+
+function toSeasonSummary(season: GroupSeason) {
+  return {
+    id: seasonKeyOf(season),
+    name: seasonName(season),
+    status: season.status,
+    statusLabel: SEASON_STATUS_LABEL[season.status],
+    startsOn: season.startsOn,
+    endsOn: season.endsOn,
+  };
+}
+
+/** The asked season, or the one the stats page opens on: the current quarter. */
+function pickSeason(groupName: string, seasons: GroupSeasons, tables: SeasonStandingsTable[], asked?: string) {
+  const options = buildSeasonOptions(seasons, tables);
+  const id = asked === undefined ? defaultSeasonId(options) : undefined;
+  const season = seasons.seasons.find((s) => (asked === undefined ? s.id === id : seasonKeyOf(s) === asked));
+  if (season) return { season, options };
+  const known = options.map((o) => seasonKeyOf(o.season));
+  if (asked === undefined || known.length === 0) {
+    throw new ToolInputError(`${groupName} has no seasons yet: the first finished match starts one.`);
+  }
+  throw new ToolInputError(`Season ${asked} not found in ${groupName}. Its seasons are ${known.join(", ")}.`);
+}
+
+function pageOf<T>(items: T[], { limit, offset }: { limit: number; offset: number }) {
+  return { items: items.slice(offset, offset + limit), nextOffset: offset + limit < items.length ? offset + limit : null };
+}
+
+async function getSeasonStandings(caller: Caller,
+  args: { group_id: string; season?: string; limit: number; offset: number }) {
+  const [found, players, { seasons, elo, standings, awards }] = await Promise.all([
+    requireGroup(caller, args.group_id),
+    listGroupPlayers(caller.client, args.group_id),
+    readCompetition(caller, args.group_id),
+  ]);
+  if (!seasons.seasonsEnabled) {
+    throw new ToolInputError(`${found.name} has quarterly seasons turned off, so it has no season standings or awards. ` +
+      "Elo ratings (get_elo_ratings) and the other stats still work.");
+  }
+  const { season, options } = pickSeason(found.name, seasons, standings, args.season);
+  const key = seasonKeyOf(season);
+  const names = new Map(players.map((p) => [p.id, p.name]));
+  const mine = new Set(players.filter((p) => p.userId === caller.userId).map((p) => p.id));
+  const ratings = new Map(elo.ratings.map((r) => [r.playerId, r.rating]));
+  const member: Member = (id) => ({ id, name: names.get(id) ?? null });
+  const table = standingsOf(standings, season);
+  const { items, nextOffset } = pageOf(table, args);
+  const today = getLocalDate(new Date(), season.timezone);
+
+  return {
+    group: found,
+    season: {
+      ...toSeasonSummary(season),
+      timezone: season.timezone,
+      retroactive: season.backfilledAt !== null,
+      correctedAt: season.correctedAt,
+    },
+    seasons: options.map((o) => ({ ...toSeasonSummary(o.season), hasMatches: o.selectable })),
+    standings: {
+      minimumMatches: SEASON_MIN_MATCHES,
+      total: table.length,
+      players: items.map((s) => {
+        const rating = ratings.get(s.playerId);
+        return {
+          rank: s.rank,
+          player: member(s.playerId),
+          isYou: mine.has(s.playerId),
+          points: s.points,
+          matches: s.matches,
+          wins: s.wins,
+          draws: s.draws,
+          losses: s.losses,
+          gameDifference: s.gameDifference,
+          meetsMinimum: s.meetsMinimum,
+          // A deleted player's placeholder keeps its rating, but there is no one to show it for.
+          elo: rating === undefined || !names.has(s.playerId) ? null : shownElo(rating),
+        };
+      }),
+      nextOffset,
+    },
+    awards: (awards.find((a) => a.season === key)?.awards ?? []).map((a) => ({
+      award: a.award,
+      name: SEASON_AWARD_NAMES[a.award],
+      player: member(a.playerId),
+      state: getSeasonAwardState(a, { season: key, status: season.status }, today),
+      weekStart: a.weekStart,
+      evidence: a.evidence as unknown as Record<string, unknown>,
+    })),
+  };
+}
+
+async function getEloRatings(caller: Caller, args: { group_id: string; limit: number; offset: number }) {
+  const [found, players, { elo }] = await Promise.all([
+    requireGroup(caller, args.group_id),
+    listGroupPlayers(caller.client, args.group_id),
+    readCompetition(caller, args.group_id),
+  ]);
+  const names = new Map(players.map((p) => [p.id, p.name]));
+  const mine = new Set(players.filter((p) => p.userId === caller.userId).map((p) => p.id));
+  // Deleted players' placeholders keep their history (MAR-257) but are no longer anyone to rank.
+  const rated = elo.ratings.filter((r) => names.has(r.playerId));
+  const last = new Map(elo.events.map((e) => [e.playerId, e]));
+  const { items, nextOffset } = pageOf(rated, args);
+  return {
+    group: found,
+    initialRating: ELO_INITIAL_RATING,
+    calibrationMatches: ELO_CALIBRATION_MATCHES,
+    ratedPlayers: rated.length,
+    players: items.map((r, i) => {
+      const latest = last.get(r.playerId)!;
+      return {
+        position: args.offset + i + 1,
+        player: { id: r.playerId, name: names.get(r.playerId)! },
+        isYou: mine.has(r.playerId),
+        rating: shownElo(r.rating),
+        provisional: r.provisional,
+        matches: r.matches,
+        lastChange: shownElo(latest.ratingAfter) - shownElo(latest.ratingBefore),
+      };
+    }),
+    nextOffset,
   };
 }
 
@@ -1036,8 +1336,7 @@ export function registerTools(server: McpServer) {
     inputSchema: z.object({
       group_id: groupId,
       player_id: playerId.optional().describe("Only matches this player played."),
-      limit: z.number().int().min(1).max(50).default(10),
-      offset: z.number().int().min(0).max(10_000).default(0).describe("nextOffset from the previous page."),
+      ...page,
     }),
     outputSchema: outputs.list_matches,
     annotations: READ_ONLY,
@@ -1055,7 +1354,10 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("get_player_stats", {
     title: "Get player stats",
-    description: "A player's all-time stats in a group: record, win rate, streaks, recent form, group ranking and most frequent partners. Uses Padelaso's own scoring rules.",
+    description: "A player's all-time stats in a group: record, win rate, streaks, recent form, group ranking and most frequent partners, " +
+      "plus their Elo rating («Nivel Elo») with its latest changes and their place in the current season. Uses Padelaso's own rules. " +
+      "Keep the three apart: ranking is the all-time stats ranking, elo the playing-level rating that never resets, and season " +
+      "the current quarter's season points («Puntos de temporada»).",
     inputSchema: z.object({ group_id: groupId, player_id: playerId }),
     outputSchema: outputs.get_player_stats,
     annotations: READ_ONLY,
@@ -1104,6 +1406,34 @@ export function registerTools(server: McpServer) {
     outputSchema: outputs.get_pair_stats,
     annotations: READ_ONLY,
   }, run(getPairStatsTool));
+
+  server.registerTool("get_season_standings", {
+    title: "Get season standings",
+    description: "A group's quarterly season: the table by season points («Puntos de temporada»: 3 per win, 2 per draw, " +
+      "1 per loss, reset every quarter), the season's awards (champion, podium and the rest; a recap once it has closed) " +
+      "and the list of its seasons. Defaults to the current season, as on Padelaso's stats page; pass season (e.g. 2026-Q3) " +
+      "for a past one. Each row also shows the player's Elo rating separately: it is not part of the season ranking. " +
+      "Say the season's name and status when answering. Highlights and MVP votes never add points.",
+    inputSchema: z.object({
+      group_id: groupId,
+      season: seasonId.optional().describe("Season ID such as 2026-Q4, from seasons. Omit for the current season."),
+      ...page,
+    }),
+    outputSchema: outputs.get_season_standings,
+    annotations: READ_ONLY,
+  }, run(getSeasonStandings));
+
+  server.registerTool("get_elo_ratings", {
+    title: "Get Elo ratings",
+    description: "A group's Elo ratings («Nivel Elo»), highest first: each player's estimated playing level from every " +
+      "finished match, with their latest change («Variación de Elo»). Ratings start at 1500, never reset between seasons " +
+      "and keep working when a group turns seasons off. Players in their first rated matches are «Nivel en calibración»: " +
+      "their rating still moves faster. Explain that in words; never quote adjustment-factor numbers. " +
+      "For one player's latest changes use get_player_stats; for season points use get_season_standings.",
+    inputSchema: z.object({ group_id: groupId, ...page }),
+    outputSchema: outputs.get_elo_ratings,
+    annotations: READ_ONLY,
+  }, run(getEloRatings));
 
   server.registerTool("create_match", {
     title: "Record match",
@@ -1217,6 +1547,6 @@ export function registerTools(server: McpServer) {
 
 export const TOOL_NAMES = [
   "list_groups", "list_players", "list_matches", "get_match", "get_player_stats", "get_group_stats",
-  "compare_players", "get_pair_stats", "create_match",
+  "compare_players", "get_pair_stats", "get_season_standings", "get_elo_ratings", "create_match",
   "add_match_events", "remove_match_event", "update_match",
 ] as const;

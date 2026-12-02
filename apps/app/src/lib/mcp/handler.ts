@@ -11,6 +11,8 @@ const INSTRUCTIONS =
   "Padelaso tracks padel matches among groups of friends. Start with list_groups, " +
   "resolve player names with list_players, then use list_matches or get_player_stats. " +
   "get_match shows one match with its events and their IDs. " +
+  "Use get_season_standings for a quarter's season points table and awards, and get_elo_ratings for Elo ratings; " +
+  "season points, the Elo rating and the all-time stats ranking are different numbers, so say which one you mean. " +
   "To record a finished match, resolve all four players to IDs (ask when a name is ambiguous or unknown), " +
   "confirm the teams, set scores and date with the user, then call create_match once. " +
   "To add highlights to a recorded match, find it with list_matches and get_match, confirm the match and " +

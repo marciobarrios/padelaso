@@ -2,6 +2,7 @@
 // MCP (MAR-245) so the wording stays identical. Keep it equal to the spec.
 // Elo wording lives in ELO_COPY (elo-display).
 import type { GroupSeason, SeasonStatus } from "./season-lifecycle";
+import type { SeasonAwardType } from "./season-awards";
 import { ELO_COPY } from "./elo-display";
 import { getLocalDate, type NextPosition } from "./seasons";
 
@@ -26,6 +27,19 @@ export const SEASON_STATUS_LABEL: Record<SeasonStatus, string> = {
   active: "En curso",
   closing: "En cierre",
   closed: "Cerrada",
+};
+
+/** Award names (MAR-236 §2). */
+export const SEASON_AWARD_NAMES: Record<SeasonAwardType, string> = {
+  champion: "Campeón de la temporada",
+  podium: "Podio",
+  most_improved: "Mayor subida",
+  best_win_rate: "Mejor porcentaje de victorias",
+  on_fire: "En racha",
+  giant_killer: "Matagigantes",
+  dream_team: "Pareja de oro",
+  unbeaten_week: "Semana invicta",
+  most_matches: "Incombustible",
 };
 
 /** «T4 2026». */

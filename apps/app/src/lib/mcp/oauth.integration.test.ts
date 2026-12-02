@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings } from "@padelaso/data/queries";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
+import { shownElo } from "@padelaso/domain/elo-display";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/mcp/route";
 import { canUseMcpClient } from "./client-admission";
@@ -435,6 +437,41 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     }
   });
 
+  it("reads seasons, Elo and awards through the membership-checked RPC, as the apps read them (MAR-245)", async () => {
+    // What web and native read with an ordinary session, straight from the tables.
+    const session = dataClient(memberSessionJwt);
+    const [elo, tables, awards] = await Promise.all([
+      getGroupElo(session, groupId), getGroupSeasonStandings(session, groupId), getGroupSeasonAwards(session, groupId),
+    ]);
+    const table = tables.find((t) => t.season === "2026-Q4")!;
+    expect(table.standings).toHaveLength(4);
+
+    const season = (await callTool("get_season_standings", { group_id: groupId, season: "2026-Q4" })).structuredContent;
+    expect(season.season).toMatchObject({ id: "2026-Q4", name: "Temporada T4 2026" });
+    expect(season.standings.players.map((p: { player: { id: string }; rank: number; points: number; matches: number }) =>
+      [p.player.id, p.rank, p.points, p.matches]))
+      .toEqual(table.standings.map((s) => [s.playerId, s.rank, s.points, s.matches]));
+    expect(season.awards.map((a: { award: string; player: { id: string } }) => [a.award, a.player.id]))
+      .toEqual(awards.find((a) => a.season === "2026-Q4")!.awards.map((a) => [a.award, a.playerId]));
+    expect(season.awards.length).toBeGreaterThan(0);
+
+    const ratings = (await callTool("get_elo_ratings", { group_id: groupId })).structuredContent;
+    expect(ratings.players.map((p: { player: { id: string }; rating: number; matches: number }) => [p.player.id, p.rating, p.matches]))
+      .toEqual(elo.ratings.map((r) => [r.playerId, shownElo(r.rating), r.matches]));
+
+    const stats = (await callTool("get_player_stats", { group_id: groupId, player_id: ana })).structuredContent;
+    expect(stats.elo).toMatchObject({ rating: shownElo(elo.ratings.find((r) => r.playerId === ana)!.rating), matches: 2, provisional: true });
+
+    // The token reaches the RPC directly too, but only for its own group.
+    const direct = dataClient(oauthToken);
+    expect(must(await direct.rpc("get_group_competition", { p_group_id: groupId }))).toMatchObject({ status: "found" });
+    expect(must(await direct.rpc("get_group_competition", { p_group_id: otherGroupId })))
+      .toMatchObject({ status: "rejected", code: "GROUP_NOT_FOUND" });
+    const invalid = await callTool("get_season_standings", { group_id: groupId, season: "2019-Q1" });
+    expect(invalid.isError).toBe(true);
+    expect(invalid.content[0].text).toMatch(/^Season 2019-Q1 not found/);
+  });
+
   it("does not reveal other groups", async () => {
     const result = await callTool("list_players", { group_id: otherGroupId });
     expect(result.isError).toBe(true);
@@ -774,6 +811,10 @@ describe("MCP over Supabase OAuth on the real stack", () => {
         "read profiles": await direct.from("profiles").select("*"),
         "read match_events": await direct.from("match_events").select("*"),
         "read match_votes": await direct.from("match_votes").select("*"),
+        "read season standings": await direct.from("group_season_standings").select("*"),
+        "read rating events": await direct.from("group_rating_events").select("*"),
+        "read season awards": await direct.from("group_season_awards").select("*"),
+        "call get_group_seasons": await direct.rpc("get_group_seasons", { p_group_id: groupId }),
         "insert a match": await direct.from("matches").insert({
           group_id: groupId, created_by: memberId, team1: [ids.Ana, ids.Pablo], team2: [ids["Lucía"], ids.Marta],
           sets: [{ team1Score: 6, team2Score: 0 }],
