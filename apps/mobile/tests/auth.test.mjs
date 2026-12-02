@@ -419,8 +419,18 @@ test("shared web season links open the season screen, only on the build's own or
 test("a shared web link saved while signed out resumes after sign-in", async () => {
   const f = fixture();
   const controller = new f.controller.constructor({ auth: f.auth }, f.storage, "auth", "padelaso", f.native, "https://app.padelaso.com");
+  const path = "/groups/12345678-1234-1234-1234-123456789abc?temporada=2026-Q3";
   await controller.start("https://app.padelaso.com/temporada?grupo=12345678-1234-1234-1234-123456789abc&temporada=2026-Q3");
-  assert.equal(controller.getSnapshot().pending, "/groups/12345678-1234-1234-1234-123456789abc?temporada=2026-Q3");
+  assert.equal(controller.getSnapshot().status, "signedOut");
+  assert.equal(controller.getSnapshot().pending, path);
+  f.native.openBrowser = async () => ({ type: "success", url: "padelaso://auth/callback?code=one-use-code" });
+  await controller.signIn("google");
+  assert.equal(controller.getSnapshot().status, "ready");
+  // The account screen opens it once, then the season screen consumes it.
+  assert.equal(controller.getSnapshot().pending, path);
+  await controller.dismissPending(path);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(f.storage.values.has("auth.pending"), false);
 });
 
 test("group and shared web links route through the account screen; match and invite links don't", () => {
@@ -474,11 +484,28 @@ test("dismissing a reached link keeps a newer one", async () => {
   assert.equal(f.storage.values.get("auth.pending"), first);
 });
 
-test("a failed delete still consumes the reached link", async () => {
+test("a failed delete still consumes the reached link, now and after a relaunch", async () => {
   const f = fixture();
   const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
   await f.controller.start(`padelaso-dev:/${path}`);
   f.storage.removeItem = async () => {
+    throw new Error("keychain");
+  };
+  await f.controller.dismissPending(path);
+  assert.equal(f.controller.getSnapshot().pending, null);
+  const relaunched = fixture(null, f.storage);
+  await relaunched.controller.start(null);
+  assert.equal(relaunched.controller.getSnapshot().pending, null);
+});
+
+test("when the store refuses every write, a reached link still closes for the session and says why", async () => {
+  const f = fixture();
+  const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  await f.controller.start(`padelaso-dev:/${path}`);
+  f.storage.removeItem = async () => {
+    throw new Error("keychain");
+  };
+  f.storage.setItem = async () => {
     throw new Error("keychain");
   };
   await f.controller.dismissPending(path);

@@ -427,13 +427,20 @@ export class AuthController {
     if (expected !== undefined && this.state.pending !== expected) return;
     // Cleared in memory first, so a failed delete can't open it again.
     this.update({ pending: null });
+    const key = `${this.key}.pending`;
     try {
-      await this.storage.removeItem(`${this.key}.pending`);
-      // A newer link arrived meanwhile: keep it.
-      const newer = this.state.pending;
-      if (newer) await this.storage.setItem(`${this.key}.pending`, newer);
+      await this.storage.removeItem(key);
     } catch {
-      this.update({ message: messages.storage });
+      // Blank it instead, so the next launch doesn't open it again (start reads "" as none).
+      try {
+        await this.storage.setItem(key, "");
+      } catch {
+        this.update({ message: messages.storage });
+        return;
+      }
     }
+    // A newer link arrived meanwhile: keep it.
+    const newer = this.state.pending;
+    if (newer) await this.storage.setItem(key, newer).catch(() => this.update({ message: messages.storage }));
   };
 }
