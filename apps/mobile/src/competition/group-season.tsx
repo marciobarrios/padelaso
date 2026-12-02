@@ -70,6 +70,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
       <Screen>
         <Body>{es.seasonFailed}</Body>
         <Action label={es.retry} onPress={retry} />
+        {/* The Elo screen loads on its own and checks membership itself. */}
+        <EloLink groupId={id} />
       </Screen>
     );
   const { group } = state.data;

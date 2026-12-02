@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   subheading: { paddingTop: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, padding: theme.space.sm + 4 },
   rank: {
-    width: 24,
+    minWidth: 24,
     textAlign: "center",
     color: theme.color.muted,
     fontFamily: theme.font.heading,
