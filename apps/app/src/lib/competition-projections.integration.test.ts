@@ -334,6 +334,8 @@ describe("persisted competition projections on the real stack", () => {
     }
 
     expect(await getGroupSeasonSnapshots(stranger.client, groupId)).toEqual([]);
+    // A shared recap link shows a non-member nothing: no awards either (MAR-242).
+    expect(await getGroupSeasonAwards(stranger.client, groupId)).toEqual([]);
     expect((await member.client.from("group_season_snapshots").delete().eq("group_id", groupId)).error).not.toBeNull();
     expect((await getGroupSeasonSnapshots(member.client, groupId)).length).toBe(snapshots.length);
   });
