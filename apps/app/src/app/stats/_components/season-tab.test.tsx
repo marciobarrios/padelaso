@@ -65,9 +65,12 @@ function Harness({ seasons }: { seasons: GroupSeasons }) {
   return (
     <PlayerCardDialog players={players} matches={matches} events={[]} period="Todo el historial">
       <SeasonTab
+        groupId="g"
         options={options}
         season={season}
         tables={tables}
+        awards={[]}
+        snapshots={[]}
         ratings={[]}
         playerMap={new Map(players.map((player) => [player.id, player]))}
         seasonMatches={getSeasonMatches(matches, { timeZone: TZ, season: seasonKeyOf(season) })}
@@ -93,7 +96,7 @@ describe("SeasonTab", () => {
 
     expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
     expect(screen.getByText(/Del 1 de octubre al 31 de diciembre/)).toBeTruthy();
-    const rows = within(screen.getByRole("list")).getAllByRole("listitem");
+    const rows = within(screen.getByRole("region", { name: /Clasificación/ })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent?.match(/^\d+/)?.[0])).toEqual(["1", "1", "3", "4", "5", "6"]);
     expect(rows[0].textContent).toContain("Puesto 1, empatado");
     expect(rows[3].textContent).toContain("Pablo");
@@ -169,9 +172,12 @@ describe("SeasonTab rank movement", () => {
     render(
       <PlayerCardDialog players={players} matches={played} events={[]} period="Todo el historial">
         <SeasonTab
+          groupId="g"
           options={[{ season: q4, selectable: true }]}
           season={q4}
           tables={[{ season: stored.season, standings: stored.standings, leaders: stored.leaders }]}
+          awards={[]}
+          snapshots={[]}
           ratings={[]}
           playerMap={new Map(players.filter((p) => p.id !== "teo").map((p) => [p.id, p]))}
           seasonMatches={played}

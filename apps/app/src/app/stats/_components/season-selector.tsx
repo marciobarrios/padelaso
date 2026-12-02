@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
 import {
@@ -112,6 +113,16 @@ export function SeasonSelector({
               </li>
             ))}
           </ul>
+          <div className="border-t border-border p-4">
+            <DrawerClose asChild>
+              <Link
+                href="/stats/temporadas"
+                className="flex min-h-11 items-center justify-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Campeones y salón de la fama
+              </Link>
+            </DrawerClose>
+          </div>
         </DrawerContent>
       </Drawer>
       <button
