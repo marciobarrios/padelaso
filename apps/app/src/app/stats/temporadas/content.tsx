@@ -54,7 +54,8 @@ export function SeasonHistoryContent() {
   } else if (!competition.seasons.seasonsEnabled) {
     body = <p className="rounded-2xl bg-muted/40 p-4 text-sm">{SEASON_COPY.disabledNotice}</p>;
   } else {
-    const seasons = latestVersions(competition.snapshots);
+    // A quarter nobody played has nothing to show, and Stats can't open it.
+    const seasons = latestVersions(competition.snapshots).filter((s) => s.standings.standings.length > 0);
     const current = competition.seasons.seasons.find((season) => season.status === "active");
     body = seasons.length === 0 ? (
       <p className="rounded-2xl bg-muted/40 p-4 text-center text-sm">
@@ -168,7 +169,6 @@ function ChampionsBySeason({
                   <Link
                     href={seasonLinkPath(groupId, snapshot.season)}
                     className="block rounded-4xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    aria-label={`${name}: ver resumen`}
                   >
                     <Card className="hover:bg-muted/40">
                       <CardContent className="space-y-1 p-4">
@@ -190,6 +190,7 @@ function ChampionsBySeason({
                             {others.map((place) => `${ordinal(place.rank)} ${joinNamesSorted(place.playerIds, nameOf)}`).join(" · ")}
                           </p>
                         )}
+                        <span className="sr-only">Ver resumen</span>
                       </CardContent>
                     </Card>
                   </Link>

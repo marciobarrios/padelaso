@@ -71,11 +71,12 @@ export interface GroupContext {
 
 /**
  * Resolves the auth/active-group context for an authenticated page.
- * Redirects to /login or /groups/onboarding when the user can't see this page.
+ * Redirects to /login (back to `returnTo` after signing in) or
+ * /groups/onboarding when the user can't see this page.
  */
-export async function requireGroupContext(): Promise<GroupContext> {
+export async function requireGroupContext(returnTo?: string): Promise<GroupContext> {
   const { user, groups, activeGroupId } = await getServerAuth();
-  if (!user) redirect("/login");
+  if (!user) redirect(returnTo ? `/login?redirectTo=${encodeURIComponent(returnTo)}` : "/login");
   if (groups.length === 0) redirect("/groups/onboarding");
 
   const activeGroup =

@@ -173,8 +173,9 @@ export function SeasonTab({
   const seasonAwards = final ? final.awards : awards;
   const corrected = final && first && final.version > 1 ? changedAwards(first.awards, final.awards) : new Set<SeasonAwardType>();
   const correctedNote = final && final.version > 1 ? correctedOnLabel(final.takenAt, season.timezone) : null;
+  const retroactiveNote = final && first?.kind === "retroactive" ? retroactiveLabel(first.takenAt, season.timezone) : null;
   const podiumNotes = [
-    first?.kind === "retroactive" ? retroactiveLabel(first.takenAt, season.timezone) : null,
+    retroactiveNote,
     correctedNote && (corrected.has("champion") || corrected.has("podium")) ? correctedNote : null,
   ].filter((note): note is string => note !== null);
   const ratingMap = new Map(ratings.map((rating) => [rating.playerId, rating]));
@@ -271,7 +272,7 @@ export function SeasonTab({
             id="season-standings-title"
             className="mb-3 text-sm font-medium uppercase tracking-wider text-muted-foreground"
           >
-            {season.status === "closing" ? "Podio provisional y clasificación" : season.status === "closed" ? "Clasificación final" : "Clasificación de la temporada"}
+            {season.status === "closing" ? "Podio provisional y clasificación" : final ? "Clasificación final" : "Clasificación de la temporada"}
           </h3>
           <ol className="space-y-2">
             {standings.map((standing, index) => {
@@ -306,6 +307,7 @@ export function SeasonTab({
           today={getLocalDate(new Date(), season.timezone)}
           correctedAwards={corrected}
           correctedNote={correctedNote}
+          retroactiveNote={retroactiveNote}
         />
       )}
 

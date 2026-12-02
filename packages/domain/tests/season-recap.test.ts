@@ -129,9 +129,20 @@ describe("season recap", () => {
   it("finds the awards whose holders a correction changed", () => {
     const before = [champion("a"), podium("a", 1), podium("b", 2)];
     const after = [champion("a"), champion("b"), podium("a", 1), podium("b", 1)];
-    expect([...changedAwards(before, after)]).toEqual(["champion"]);
-    // Evidence alone (the podium place) is not a change of holder.
+    expect([...changedAwards(before, after)]).toEqual(["champion", "podium"]);
     expect([...changedAwards(before, before)]).toEqual([]);
+    // Same players, other places or other partners: still a change.
+    expect([...changedAwards([podium("a", 2), podium("b", 3)], [podium("a", 3), podium("b", 2)])]).toEqual(["podium"]);
+    const pair = (playerId: string, partnerId: string) => ({
+      award: "dream_team", playerId, weekStart: null,
+      evidence: { partners: [{ partnerId, matches: 5, wins: 4, draws: 0, losses: 1, gameDifference: 6 }] },
+    }) as SeasonAward;
+    expect([...changedAwards(
+      [pair("a", "b"), pair("b", "a"), pair("c", "d"), pair("d", "c")],
+      [pair("a", "c"), pair("c", "a"), pair("b", "d"), pair("d", "b")],
+    )]).toEqual(["dream_team"]);
+    // Evidence alone (points) is not a change of holder.
+    expect([...changedAwards([podium("a", 1, 20)], [podium("a", 1, 23)])]).toEqual([]);
   });
 
   it("ranks the Hall of Fame by titles, then trophies, then name", () => {

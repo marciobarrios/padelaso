@@ -55,6 +55,8 @@ describe("SeasonHistoryContent", () => {
       snapshot("2026-Q1", 2, [["ana", 1], ["luis", 1]], [award("champion", "ana"), award("champion", "luis"),
         award("podium", "ana"), award("podium", "luis"), award("unbeaten_week", "luis")]),
       snapshot("2026-Q2", 1, [["ana", 1]], []),
+      // Nobody played: not listed.
+      snapshot("2026-Q3", 1, [], []),
     ]);
     render(<SeasonHistoryContent />);
 
@@ -68,9 +70,9 @@ describe("SeasonHistoryContent", () => {
     const champions = within(screen.getByRole("region", { name: "Campeones por temporada" }));
     expect(champions.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["2026", "2025"]);
     const links = champions.getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("aria-label"))).toEqual([
-      "T2 2026: ver resumen", "T1 2026: ver resumen", "T4 2025: ver resumen",
-    ]);
+    // The link's name carries the result, for screen readers too.
+    expect(links.map((link) => link.textContent?.match(/^T\d \d{4}/)?.[0])).toEqual(["T2 2026", "T1 2026", "T4 2025"]);
+    expect(champions.getByRole("link", { name: /^T1 2026.*Campeones \(empate\): Ana y Luis.*Ver resumen$/ })).toBeTruthy();
     expect(links[0].textContent).toContain("Sin campeón esta temporada");
     expect(links[1].textContent).toContain("Campeones (empate): Ana y Luis");
     expect(links[1].textContent).toContain("Corregida");

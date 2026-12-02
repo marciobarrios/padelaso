@@ -249,10 +249,19 @@ export function awardGroups(awards: readonly SeasonAward[], nameOf: NameOf): Awa
   });
 }
 
-/** Award types whose holders (who, and for which week) differ between two versions. */
+/** A holder as it is shown: with its podium place and its partners. */
+function holderKey(award: SeasonAward): string {
+  const detail =
+    award.award === "podium" ? award.evidence.rank
+    : award.award === "dream_team" ? award.evidence.partners.map((p) => p.partnerId).sort().join("+")
+    : "";
+  return `${award.playerId}:${award.weekStart ?? ""}:${detail}`;
+}
+
+/** Award types whose holders (who, which week, podium place, partners) differ between two versions. */
 export function changedAwards(before: readonly SeasonAward[], after: readonly SeasonAward[]): Set<SeasonAwardType> {
   const holders = (awards: readonly SeasonAward[], type: SeasonAwardType) =>
-    awards.filter((a) => a.award === type).map((a) => `${a.playerId}:${a.weekStart ?? ""}`).sort().join(",");
+    awards.filter((a) => a.award === type).map(holderKey).sort().join(",");
   return new Set(SEASON_AWARD_TYPES.filter((type) => holders(before, type) !== holders(after, type)));
 }
 

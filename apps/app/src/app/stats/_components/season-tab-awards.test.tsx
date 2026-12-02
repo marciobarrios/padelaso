@@ -125,7 +125,8 @@ describe("SeasonTab awards and recap", () => {
     const places = within(screen.getByRole("list", { name: "Podio" })).getAllByRole("listitem");
     expect(places.map((place) => place.textContent)).toEqual(["🥇1.ºAna y Luis24 pts", "🥉3.ºDesierto"]);
     expect(screen.getByText(/nadie sube en su lugar/)).toBeTruthy();
-    expect(screen.getByText("Otorgado con carácter retroactivo el 2 de diciembre")).toBeTruthy();
+    // Under the champion and on each trophy won.
+    expect(screen.getAllByText("Otorgado con carácter retroactivo el 2 de diciembre")).toHaveLength(2);
     // The champion changed in version 2; the podium notes the correction, Incombustible did not change.
     const corrected = screen.getAllByText("Corregido el 3 de diciembre");
     expect(corrected).toHaveLength(1);
@@ -140,6 +141,7 @@ describe("SeasonTab awards and recap", () => {
     expect(incombustible.textContent).toContain("Ana");
     expect(incombustible.textContent).toContain("Luis");
     expect(incombustible.textContent).toContain("T1 2026");
+    expect(incombustible.textContent).toContain("Otorgado con carácter retroactivo el 2 de diciembre");
     expect(within(trophies).getByText("Mejor porcentaje de victorias").closest("li")!.textContent)
       .toContain("Desierto: nadie llegó a 15 partidos");
     expect(screen.getByRole("button", { name: "Compartir resumen" })).toBeTruthy();
@@ -159,6 +161,8 @@ describe("SeasonTab awards and recap", () => {
     renderTab({ selected: season(1, "closed"), standings: liveTable });
     expect(screen.getByText(/El resumen final de esta temporada aún no está listo/)).toBeTruthy();
     expect(screen.queryByText("Podio final")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Clasificación final" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Clasificación de la temporada" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Trofeos" })).toBeNull();
   });
 

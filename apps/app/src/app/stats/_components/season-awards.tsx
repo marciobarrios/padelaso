@@ -109,6 +109,7 @@ export function SeasonAwardsSection({
   today,
   correctedAwards,
   correctedNote,
+  retroactiveNote,
 }: {
   season: GroupSeason;
   awards: readonly StoredSeasonAward[];
@@ -118,6 +119,8 @@ export function SeasonAwardsSection({
   /** Award types whose holders a correction changed. */
   correctedAwards?: ReadonlySet<SeasonAwardType>;
   correctedNote?: string | null;
+  /** A backfilled season's trophies say so, each (spec §4.5). */
+  retroactiveNote?: string | null;
 }) {
   const final = season.status === "closed";
   // Champion and podium are on the podium card.
@@ -207,6 +210,9 @@ export function SeasonAwardsSection({
                           );
                         })}
                       </ul>
+                    )}
+                    {retroactiveNote && holders.length > 0 && (
+                      <p className="text-xs text-muted-foreground">{retroactiveNote}</p>
                     )}
                     {correctedNote && correctedAwards?.has(award) && (
                       <p className="text-xs text-muted-foreground">{correctedNote}</p>

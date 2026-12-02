@@ -120,7 +120,8 @@ describe("SeasonTab", () => {
     expect(screen.getByRole("heading", { name: "Temporada T1 2026" })).toBeTruthy();
     expect(screen.getByText("Retroactiva")).toBeTruthy();
     expect(screen.getByText("Corregido el 3 de febrero")).toBeTruthy();
-    expect(screen.getByText("Clasificación final")).toBeTruthy();
+    // No snapshot in this harness: the table is not called final yet.
+    expect(screen.getByText("Clasificación de la temporada")).toBeTruthy();
     expect(screen.queryByText(/pts del|Mismos puntos|Vas primero|Empatado con/)).toBeNull();
     expect((screen.getByRole("button", { name: "Temporada anterior" }) as HTMLButtonElement).disabled).toBe(true);
   });
