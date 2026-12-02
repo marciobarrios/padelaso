@@ -28,8 +28,10 @@ CREATE FUNCTION pg_temp.m(n int) RETURNS uuid LANGUAGE sql AS $function$
   SELECT format('60000000-0000-0000-0000-%s', lpad((2400 + n)::text, 12, '0'))::uuid;
 $function$;
 
+-- Q3 2026 only: reads and triggers use the real clock, which closes later
+-- quarters as time passes.
 CREATE FUNCTION pg_temp.snapshots(p_group uuid) RETURNS integer LANGUAGE sql AS $function$
-  SELECT count(*)::int FROM public.group_season_snapshots WHERE group_id = p_group;
+  SELECT count(*)::int FROM public.group_season_snapshots WHERE group_id = p_group AND year = 2026 AND quarter = 3;
 $function$;
 
 -- A snapshot's award holders, by rank then player.
@@ -298,7 +300,7 @@ SELECT is(
 -- closure is taken first, on time.
 UPDATE public.groups SET seasons_enabled = false WHERE id = pg_temp.g(8);
 SELECT is(
-  (SELECT array_agg(kind) FROM public.group_season_snapshots WHERE group_id = pg_temp.g(8)),
+  (SELECT array_agg(kind) FROM public.group_season_snapshots WHERE group_id = pg_temp.g(8) AND year = 2026 AND quarter = 3),
   ARRAY['closure'],
   'switching seasons off takes the closure that was due while on'
 );
@@ -453,7 +455,8 @@ SELECT is(
 SELECT is(
   (SELECT count FROM extensions.dblink(
     'closure_setup',
-    $sql$ SELECT count(*) FROM public.group_season_snapshots WHERE group_id = '20000000-0000-0000-0000-000000002405' $sql$
+    $sql$ SELECT count(*) FROM public.group_season_snapshots
+          WHERE group_id = '20000000-0000-0000-0000-000000002405' AND year = 2026 AND quarter = 3 $sql$
   ) AS r(count bigint)),
   1::bigint,
   'two reads closing the same quarter at once commit one snapshot'
@@ -462,7 +465,8 @@ SELECT is(
   (SELECT array_agg(v ORDER BY v) FROM extensions.dblink(
     'closure_setup',
     $sql$ SELECT version || ':' || kind || ':' || (standings -> 0 ->> 'playerId')
-          FROM public.group_season_snapshots WHERE group_id = '20000000-0000-0000-0000-000000002406' $sql$
+          FROM public.group_season_snapshots
+          WHERE group_id = '20000000-0000-0000-0000-000000002406' AND year = 2026 AND quarter = 3 $sql$
   ) AS r(v text)),
   ARRAY[
     '1:retroactive:50000000-0000-0000-0000-000000002461',
