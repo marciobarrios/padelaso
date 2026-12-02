@@ -152,15 +152,17 @@ const groupEventStats = () => ({
 /** What get_group_competition answers; tests replace it to simulate other outcomes. */
 let competitionAnswer: (request: { p_group_id: string }) => unknown;
 const SEASON_IDS = ["55555555-5555-4555-8555-555555555553", "55555555-5555-4555-8555-555555555554"];
-const quarter = (q: 3 | 4, status: string) => ({
-  id: SEASON_IDS[q - 3], year: 2026, quarter: q,
-  startsOn: q === 3 ? "2026-07-01" : "2026-10-01", endsOn: q === 3 ? "2026-09-30" : "2026-12-31",
-  timezone: "Europe/Madrid",
-  startsAt: q === 3 ? "2026-06-30T22:00:00+00:00" : "2026-09-30T22:00:00+00:00",
-  endsAt: q === 3 ? "2026-09-30T22:00:00+00:00" : "2026-12-31T23:00:00+00:00",
-  closesAt: q === 3 ? "2026-10-07T22:00:00+00:00" : "2027-01-07T23:00:00+00:00",
-  ruleVersion: 1, status, backfilledAt: q === 3 ? "2026-11-30T15:00:00+00:00" : null,
-  closedAt: q === 3 ? "2026-11-30T15:00:00+00:00" : null, correctedAt: null,
+const QUARTERS = {
+  // Q3 was backfilled after it ended, so it is retroactive.
+  3: { id: SEASON_IDS[0], status: "closed", startsOn: "2026-07-01", endsOn: "2026-09-30",
+    startsAt: "2026-06-30T22:00:00+00:00", endsAt: "2026-09-30T22:00:00+00:00", closesAt: "2026-10-07T22:00:00+00:00",
+    backfilledAt: "2026-11-30T15:00:00+00:00", closedAt: "2026-11-30T15:00:00+00:00" },
+  4: { id: SEASON_IDS[1], status: "active", startsOn: "2026-10-01", endsOn: "2026-12-31",
+    startsAt: "2026-09-30T22:00:00+00:00", endsAt: "2026-12-31T23:00:00+00:00", closesAt: "2027-01-07T23:00:00+00:00",
+    backfilledAt: null, closedAt: null },
+};
+const quarter = (q: 3 | 4) => ({
+  year: 2026, quarter: q, timezone: "Europe/Madrid", ruleVersion: 1, correctedAt: null, ...QUARTERS[q],
 });
 /** Rated matches, oldest first; team 1 won all but m2. GONE was deleted in Q4. */
 const rated = [
@@ -169,7 +171,10 @@ const rated = [
   { id: "m2", date: "2026-11-03T19:00:00+00:00", team1: [ANA, LUCIA], team2: [PABLO, GONE], winner: 2 },
   { id: "m3", date: "2026-11-10T19:00:00+00:00", team1: [ANA, PABLO], team2: [LUCIA, MARTA], winner: 1 },
 ];
-/** Stored rating rows as the RPC sends them: every winner gains 20.4, every loser loses it. */
+/**
+ * Stored rating rows as the RPC sends them: every winner gains 20.4, every loser loses it.
+ * Pablo has 10 earlier rated matches, so only he has finished calibration.
+ */
 function ratingRows() {
   const ratings = new Map<string, { rating: number; matches: number }>();
   return rated.flatMap((m, sequence) => [m.team1, m.team2].flatMap((ids, t) => ids.map((id) => {
@@ -180,7 +185,7 @@ function ratingRows() {
     return {
       match_id: m.id, player_id: id, sequence, team: t + 1, result: won ? "win" : "loss", actual: won ? 1.0 : 0.0,
       played_at: m.date, team_rating: 1500, opponent_rating: 1500, expected: 0.5, k: 64, provisional: true,
-      match_number: after.matches, rating_before: before.rating, rating_after: after.rating,
+      match_number: after.matches + (id === PABLO ? 10 : 0), rating_before: before.rating, rating_after: after.rating,
     };
   }).sort((a, b) => (a.player_id < b.player_id ? -1 : 1))));
 }
@@ -194,7 +199,7 @@ const awardRow = (q: number, player: string, matches: number) => ({
 });
 const groupCompetition = (seasonsEnabled = true) => ({
   status: "found",
-  seasons: { groupId: GROUP_ID, timezone: "Europe/Madrid", seasonsEnabled, seasons: [quarter(3, "closed"), quarter(4, "active")] },
+  seasons: { groupId: GROUP_ID, timezone: "Europe/Madrid", seasonsEnabled, seasons: [quarter(3), quarter(4)] },
   ratingEvents: ratingRows(),
   standings: [
     standingRow(3, ANA, 1, 1, 0, 6, 3), standingRow(3, GONE, 1, 1, 0, 6, 3),
@@ -560,7 +565,8 @@ describe("MCP protocol and tools", () => {
       ],
     });
     expect(season).toEqual({
-      id: "2026-Q4", name: "Temporada T4 2026", status: "active",
+      id: "2026-Q4", name: "Temporada T4 2026", status: "active", statusLabel: "En curso",
+      startsOn: "2026-10-01", endsOn: "2026-12-31",
       rank: 2, points: 7, matches: 3, wins: 2, draws: 0, losses: 1, gameDifference: 2,
     });
     const [, init] = restCalls().find(([u]) => String(u).includes("/rpc/get_group_competition"))!;
@@ -934,7 +940,7 @@ describe("seasons, Elo and awards (MAR-245)", () => {
     expect(raced.content[0].text).toMatch(/Group not found/);
   });
 
-  it("ranks Elo ratings highest first, without deleted players, and pages them", async () => {
+  it("ranks Elo ratings as the stats page, calibrating players unranked after the rest, without deleted players", async () => {
     const first = await read("get_elo_ratings", { limit: 2 });
     expect(first).toEqual({
       group: groupRow,
@@ -942,14 +948,14 @@ describe("seasons, Elo and awards (MAR-245)", () => {
       calibrationMatches: 10,
       ratedPlayers: 4,
       players: [
-        { position: 1, player: pablo, isYou: false, rating: 1561, provisional: true, matches: 3, lastChange: 20 },
-        { position: 2, player: ana, isYou: true, rating: 1541, provisional: true, matches: 4, lastChange: 21 },
+        { position: 1, player: pablo, isYou: false, rating: 1561, provisional: false, matches: 13, lastChange: 20 },
+        { position: null, player: ana, isYou: true, rating: 1541, provisional: true, matches: 4, lastChange: 21 },
       ],
       nextOffset: 2,
     });
     const second = await read("get_elo_ratings", { limit: 2, offset: 2 });
-    expect(second.players.map((p: { position: number; player: object; lastChange: number }) => [p.position, p.player, p.lastChange]))
-      .toEqual([[3, marta, -20], [4, lucia, -21]]);
+    expect(second.players.map((p: { position: number | null; player: object; lastChange: number }) => [p.position, p.player, p.lastChange]))
+      .toEqual([[null, marta, -20], [null, lucia, -21]]);
     expect(second.nextOffset).toBeNull();
   });
 

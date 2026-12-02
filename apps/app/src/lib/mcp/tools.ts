@@ -16,6 +16,7 @@ import {
   removeMatchEvent,
   updateMatch,
   type AddMatchEventsResult,
+  type GroupCompetition,
   type CreateMatchResult,
   type MatchField,
   type RemoveMatchEventResult,
@@ -56,9 +57,9 @@ import {
   type TimeRange,
 } from "@padelaso/domain/stats";
 import type { Match, MatchEventType, StatsEvent, StatsVote } from "@padelaso/domain/types";
-import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, playerRatingHistory, type GroupElo } from "@padelaso/domain/elo";
-import { shownElo } from "@padelaso/domain/elo-display";
-import { getLocalDate, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStandingsTable } from "@padelaso/domain/seasons";
+import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, playerRatingHistory, ratingHistoriesByPlayer, type GroupElo } from "@padelaso/domain/elo";
+import { eloLeaderboard, shownElo, shownEloChange } from "@padelaso/domain/elo-display";
+import { getLocalDate, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStanding, type SeasonStandingsTable } from "@padelaso/domain/seasons";
 import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import { getSeasonAwardState, SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { SEASON_AWARD_NAMES, SEASON_STATUS_LABEL, seasonName } from "@padelaso/domain/season-copy";
@@ -221,8 +222,16 @@ const seasonSummary = z.object({
   startsOn: z.string().describe("First day, YYYY-MM-DD, in the group's time zone."),
   endsOn: z.string().describe("Last day, YYYY-MM-DD, in the group's time zone."),
 });
-const seasonPoints = z.number().describe(
-  "Season points («Puntos de temporada»): 3 per win, 2 per draw and 1 per loss in this season only. Not the Elo rating.");
+const seasonStanding = {
+  rank: z.number().describe("1-based; tied players share a rank. Order: points, then wins, then game difference."),
+  points: z.number().describe(
+    "Season points («Puntos de temporada»): 3 per win, 2 per draw and 1 per loss in this season only. Not the Elo rating."),
+  matches: z.number(),
+  wins: z.number(),
+  draws: z.number(),
+  losses: z.number(),
+  gameDifference: z.number().describe("Games won minus games lost in the season."),
+};
 const shownRating = z.number().describe(
   "Elo rating («Nivel Elo»), a whole number. Starts at 1500, never resets and counts every season. Not season points.");
 const newEvents = z.array(z.object({
@@ -277,15 +286,7 @@ const outputs = {
         rating: z.number().describe("Rating after the match."),
       })).describe(`The latest ${MAX_ELO_CHANGES} rated matches, newest first.`),
     }).nullable().describe("The player's Elo rating; null before their first rated match."),
-    season: seasonSummary.pick({ id: true, name: true, status: true }).extend({
-      rank: z.number().describe("1-based; tied players share a rank."),
-      points: seasonPoints,
-      matches: z.number(),
-      wins: z.number(),
-      draws: z.number(),
-      losses: z.number(),
-      gameDifference: z.number().describe("Games won minus games lost in the season."),
-    }).nullable().describe(
+    season: seasonSummary.extend(seasonStanding).nullable().describe(
       "The player's place in the current season; use get_season_standings for the whole table and past seasons. " +
       "Null when the group turned seasons off or the player has no match in the current season."),
   }),
@@ -387,15 +388,9 @@ const outputs = {
       minimumMatches: z.number().describe("Matches a player needs in the season to be champion or on the podium."),
       total: z.number().describe("Players with at least one match in the season."),
       players: z.array(z.object({
-        rank: z.number().describe("1-based; tied players share a rank. Order: points, then wins, then game difference."),
+        ...seasonStanding,
         player: teamMember,
         isYou: z.boolean().describe("True for the player linked to the signed-in user."),
-        points: seasonPoints,
-        matches: z.number(),
-        wins: z.number(),
-        draws: z.number(),
-        losses: z.number(),
-        gameDifference: z.number().describe("Games won minus games lost in the season."),
         meetsMinimum: z.boolean().describe("True with at least minimumMatches matches in the season."),
         elo: shownRating.nullable().describe(
           "The player's current Elo rating («Nivel Elo»), shown beside the table but not part of it. Null for a deleted player."),
@@ -423,7 +418,9 @@ const outputs = {
       "Rated matches a player needs to finish calibration («Nivel en calibración»); until then their rating moves faster."),
     ratedPlayers: z.number().describe("Players with at least one rated match."),
     players: z.array(z.object({
-      position: z.number().describe("1-based, highest rating first."),
+      position: z.number().nullable().describe(
+        "1-based, highest rating first, among players who finished calibration; null while in calibration, " +
+        "as the stats page lists them unranked after the rest."),
       player: teamMember,
       isYou: z.boolean().describe("True for the player linked to the signed-in user."),
       rating: shownRating,
@@ -942,18 +939,26 @@ async function getPlayerStats(caller: Caller, args: { group_id: string; player_i
 
 // ---------- Seasons, Elo and awards (MAR-245) ----------
 
-/** The group's seasons, Elo, standings and awards, as the apps read them. */
-async function readCompetition(caller: Caller, groupId: string) {
-  const result = await getGroupCompetition(caller.client, groupId);
-  if (result.status === "rejected") {
-    // The token was verified moments ago, so this is a server fault, not bad input.
-    if (result.code === "AUTH_REQUIRED") throw new Error("get_group_competition saw no user");
-    throw new ToolInputError(GROUP_NOT_FOUND);
-  }
-  return result;
+/** The group's players for output: names (null once deleted) and the caller's own player. */
+function roster(players: PlayerSummary[], userId: string) {
+  const names = new Map(players.map((p) => [p.id, p.name]));
+  const mine = new Set(players.filter((p) => p.userId === userId).map((p) => p.id));
+  const member: Member = (id) => ({ id, name: names.get(id) ?? null });
+  return { names, member, isYou: (id: string) => mine.has(id) };
 }
 
-type Competition = Awaited<ReturnType<typeof readCompetition>>;
+/** A membership-checked group read's result, or the tool error for a group the caller can't see. */
+function requireFound<T extends { status: string; code?: string }>(result: T, rpc: string): Exclude<T, { status: "rejected" }> {
+  if (result.status !== "rejected") return result as Exclude<T, { status: "rejected" }>;
+  // The token was verified moments ago, so this is a server fault, not bad input.
+  if (result.code === "AUTH_REQUIRED") throw new Error(`${rpc} saw no user`);
+  throw new ToolInputError(GROUP_NOT_FOUND);
+}
+
+/** The group's seasons, Elo, standings and awards, as the apps read them. */
+async function readCompetition(caller: Caller, groupId: string): Promise<GroupCompetition> {
+  return requireFound(await getGroupCompetition(caller.client, groupId), "get_group_competition");
+}
 
 function playerElo(elo: GroupElo, playerId: string) {
   const rating = elo.ratings.find((r) => r.playerId === playerId);
@@ -964,12 +969,11 @@ function playerElo(elo: GroupElo, playerId: string) {
     provisional: rating.provisional,
     matches: rating.matches,
     highest: shownElo(Math.max(...history.map((e) => e.ratingAfter))),
-    // As the match page shows them: the change is the difference of the shown ratings.
     recentChanges: history.slice(-MAX_ELO_CHANGES).reverse().map((e) => ({
       matchId: e.matchId,
       date: new Date(e.playedAt).toISOString(),
       result: e.result,
-      change: shownElo(e.ratingAfter) - shownElo(e.ratingBefore),
+      change: shownEloChange(e),
       rating: shownElo(e.ratingAfter),
     })),
   };
@@ -978,24 +982,10 @@ function playerElo(elo: GroupElo, playerId: string) {
 const standingsOf = (tables: SeasonStandingsTable[], season: GroupSeason) =>
   tables.find((t) => t.season === seasonKeyOf(season))?.standings ?? [];
 
-function currentSeasonStanding({ seasons, standings }: Competition, playerId: string) {
-  // The web hides seasons when the group turned them off.
-  const current = seasons.seasonsEnabled ? seasons.seasons.find((s) => s.status === "active") : undefined;
-  const standing = current && standingsOf(standings, current).find((s) => s.playerId === playerId);
-  if (!current || !standing) return null;
-  return {
-    id: seasonKeyOf(current),
-    name: seasonName(current),
-    status: current.status,
-    rank: standing.rank,
-    points: standing.points,
-    matches: standing.matches,
-    wins: standing.wins,
-    draws: standing.draws,
-    losses: standing.losses,
-    gameDifference: standing.gameDifference,
-  };
-}
+const toSeasonStanding = (s: SeasonStanding) => ({
+  rank: s.rank, points: s.points, matches: s.matches, wins: s.wins, draws: s.draws, losses: s.losses,
+  gameDifference: s.gameDifference,
+});
 
 function toSeasonSummary(season: GroupSeason) {
   return {
@@ -1008,17 +998,26 @@ function toSeasonSummary(season: GroupSeason) {
   };
 }
 
-/** The asked season, or the one the stats page opens on: the current quarter. */
+function currentSeasonStanding({ seasons, standings }: GroupCompetition, playerId: string) {
+  // The web hides seasons when the group turned them off.
+  const current = seasons.seasonsEnabled ? seasons.seasons.find((s) => s.status === "active") : undefined;
+  const standing = current && standingsOf(standings, current).find((s) => s.playerId === playerId);
+  if (!current || !standing) return null;
+  return { ...toSeasonSummary(current), ...toSeasonStanding(standing) };
+}
+
+/** The asked season among those the stats page lets you pick, or the one it opens on. */
 function pickSeason(groupName: string, seasons: GroupSeasons, tables: SeasonStandingsTable[], asked?: string) {
   const options = buildSeasonOptions(seasons, tables);
-  const id = asked === undefined ? defaultSeasonId(options) : undefined;
-  const season = seasons.seasons.find((s) => (asked === undefined ? s.id === id : seasonKeyOf(s) === asked));
+  const selectable = options.filter((o) => o.selectable).map((o) => o.season);
+  const season = asked === undefined
+    ? selectable.find((s) => s.id === defaultSeasonId(options))
+    : selectable.find((s) => seasonKeyOf(s) === asked);
   if (season) return { season, options };
-  const known = options.map((o) => seasonKeyOf(o.season));
-  if (asked === undefined || known.length === 0) {
+  if (asked === undefined || selectable.length === 0) {
     throw new ToolInputError(`${groupName} has no seasons yet: the first finished match starts one.`);
   }
-  throw new ToolInputError(`Season ${asked} not found in ${groupName}. Its seasons are ${known.join(", ")}.`);
+  throw new ToolInputError(`Season ${asked} not found in ${groupName}. Its seasons are ${selectable.map(seasonKeyOf).join(", ")}.`);
 }
 
 function pageOf<T>(items: T[], { limit, offset }: { limit: number; offset: number }) {
@@ -1038,10 +1037,9 @@ async function getSeasonStandings(caller: Caller,
   }
   const { season, options } = pickSeason(found.name, seasons, standings, args.season);
   const key = seasonKeyOf(season);
-  const names = new Map(players.map((p) => [p.id, p.name]));
-  const mine = new Set(players.filter((p) => p.userId === caller.userId).map((p) => p.id));
-  const ratings = new Map(elo.ratings.map((r) => [r.playerId, r.rating]));
-  const member: Member = (id) => ({ id, name: names.get(id) ?? null });
+  const { names, member, isYou } = roster(players, caller.userId);
+  // A deleted player's placeholder keeps its rating, but there is no one to show it for.
+  const ratings = new Map(elo.ratings.filter((r) => names.has(r.playerId)).map((r) => [r.playerId, shownElo(r.rating)]));
   const table = standingsOf(standings, season);
   const { items, nextOffset } = pageOf(table, args);
   const today = getLocalDate(new Date(), season.timezone);
@@ -1058,23 +1056,13 @@ async function getSeasonStandings(caller: Caller,
     standings: {
       minimumMatches: SEASON_MIN_MATCHES,
       total: table.length,
-      players: items.map((s) => {
-        const rating = ratings.get(s.playerId);
-        return {
-          rank: s.rank,
-          player: member(s.playerId),
-          isYou: mine.has(s.playerId),
-          points: s.points,
-          matches: s.matches,
-          wins: s.wins,
-          draws: s.draws,
-          losses: s.losses,
-          gameDifference: s.gameDifference,
-          meetsMinimum: s.meetsMinimum,
-          // A deleted player's placeholder keeps its rating, but there is no one to show it for.
-          elo: rating === undefined || !names.has(s.playerId) ? null : shownElo(rating),
-        };
-      }),
+      players: items.map((s) => ({
+        ...toSeasonStanding(s),
+        player: member(s.playerId),
+        isYou: isYou(s.playerId),
+        meetsMinimum: s.meetsMinimum,
+        elo: ratings.get(s.playerId) ?? null,
+      })),
       nextOffset,
     },
     awards: (awards.find((a) => a.season === key)?.awards ?? []).map((a) => ({
@@ -1094,29 +1082,25 @@ async function getEloRatings(caller: Caller, args: { group_id: string; limit: nu
     listGroupPlayers(caller.client, args.group_id),
     readCompetition(caller, args.group_id),
   ]);
-  const names = new Map(players.map((p) => [p.id, p.name]));
-  const mine = new Set(players.filter((p) => p.userId === caller.userId).map((p) => p.id));
-  // Deleted players' placeholders keep their history (MAR-257) but are no longer anyone to rank.
-  const rated = elo.ratings.filter((r) => names.has(r.playerId));
-  const last = new Map(elo.events.map((e) => [e.playerId, e]));
-  const { items, nextOffset } = pageOf(rated, args);
+  const { names, member, isYou } = roster(players, caller.userId);
+  // As the stats page: deleted players' placeholders (MAR-257) are left out.
+  const table = eloLeaderboard(elo.ratings, (id) => names.has(id));
+  const histories = ratingHistoriesByPlayer(elo.events);
+  const { items, nextOffset } = pageOf(table, args);
   return {
     group: found,
     initialRating: ELO_INITIAL_RATING,
     calibrationMatches: ELO_CALIBRATION_MATCHES,
-    ratedPlayers: rated.length,
-    players: items.map((r, i) => {
-      const latest = last.get(r.playerId)!;
-      return {
-        position: args.offset + i + 1,
-        player: { id: r.playerId, name: names.get(r.playerId)! },
-        isYou: mine.has(r.playerId),
-        rating: shownElo(r.rating),
-        provisional: r.provisional,
-        matches: r.matches,
-        lastChange: shownElo(latest.ratingAfter) - shownElo(latest.ratingBefore),
-      };
-    }),
+    ratedPlayers: table.length,
+    players: items.map(({ rating, rank }) => ({
+      position: rank,
+      player: member(rating.playerId),
+      isYou: isYou(rating.playerId),
+      rating: shownElo(rating.rating),
+      provisional: rating.provisional,
+      matches: rating.matches,
+      lastChange: shownEloChange(histories.get(rating.playerId)!.at(-1)!),
+    })),
     nextOffset,
   };
 }
@@ -1155,12 +1139,7 @@ function findPair(matches: Match[], a: string, b: string) {
 
 /** The group's events and votes, with only the fields event and MVP stats need. */
 async function readEventStats(caller: Caller, groupId: string) {
-  const result = await getGroupEventStats(caller.client, groupId);
-  if (result.status === "rejected") {
-    // The token was verified moments ago, so this is a server fault, not bad input.
-    if (result.code === "AUTH_REQUIRED") throw new Error("get_group_event_stats saw no user");
-    throw new ToolInputError(GROUP_NOT_FOUND);
-  }
+  const result = requireFound(await getGroupEventStats(caller.client, groupId), "get_group_event_stats");
   // Stored names may be retired types; the domain functions and getEventConfig handle any name.
   return { events: result.events as StatsEvent[], votes: result.votes as StatsVote[] };
 }

@@ -3,7 +3,7 @@
 // (getGroupElo). Copy follows plans/seasons-elo-ux.md §2; no K values or
 // formulas reach the normal UI.
 
-import { ELO_CALIBRATION_MATCHES, roundRating, type EloResult, type RatingEvent } from "./elo";
+import { ELO_CALIBRATION_MATCHES, roundRating, type EloResult, type PlayerRating, type RatingEvent } from "./elo";
 import { DEFAULT_GROUP_TIMEZONE } from "./season-lifecycle";
 import { SEASON_POINTS, getSeasonKey } from "./seasons";
 import type { MatchId, PlayerId } from "./types";
@@ -11,6 +11,27 @@ import type { MatchId, PlayerId } from "./types";
 /** Ratings are shown as whole numbers (half away from zero). */
 export function shownElo(rating: number): number {
   return roundRating(rating, 0);
+}
+
+/** A match's rating change as shown: the difference of the shown ratings, so the three numbers agree. */
+export function shownEloChange(event: Pick<RatingEvent, "ratingBefore" | "ratingAfter">): number {
+  return shownElo(event.ratingAfter) - shownElo(event.ratingBefore);
+}
+
+/**
+ * The «Nivel Elo» table (plans/seasons-elo-ux.md §4.10): players who finished
+ * calibration ranked by rating, then those still in calibration, unranked.
+ * `listed` drops players the table doesn't show (deleted players, MAR-257).
+ */
+export function eloLeaderboard(
+  ratings: readonly PlayerRating[],
+  listed: (playerId: string) => boolean,
+): { rating: PlayerRating; rank: number | null }[] {
+  const shown = ratings.filter((rating) => listed(rating.playerId));
+  return [
+    ...shown.filter((rating) => !rating.provisional).map((rating, i) => ({ rating, rank: i + 1 })),
+    ...shown.filter((rating) => rating.provisional).map((rating) => ({ rating, rank: null })),
+  ];
 }
 
 /** «+11», «−22» (real minus sign) or «0». */
@@ -117,7 +138,7 @@ export function getMatchRatingSummary(events: readonly RatingEvent[], matchId: M
       points: SEASON_POINTS[event.result],
       before,
       after,
-      change: after - before,
+      change: shownEloChange(event),
       provisional: event.provisional,
     };
   });

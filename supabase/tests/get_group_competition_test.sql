@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(19);
+SELECT plan(20);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member, an outsider with their own group, a finished match in
@@ -53,27 +53,14 @@ VALUES
     '[{"team1Score": 6, "team2Score": 0}]'
   );
 
--- What the apps read from the tables, in their order (@padelaso/data).
+-- The tables' rows in the apps' order (@padelaso/data), read here as the owner.
 CREATE TEMP TABLE expected AS
 SELECT
-  (SELECT jsonb_agg(jsonb_build_object(
-     'match_id', e.match_id, 'player_id', e.player_id, 'sequence', e.sequence, 'team', e.team,
-     'result', e.result, 'actual', e.actual, 'played_at', e.played_at, 'team_rating', e.team_rating,
-     'opponent_rating', e.opponent_rating, 'expected', e.expected, 'k', e.k,
-     'provisional', e.provisional, 'match_number', e.match_number,
-     'rating_before', e.rating_before, 'rating_after', e.rating_after
-   ) ORDER BY e.sequence, e.team, e.player_id)
+  (SELECT jsonb_agg(to_jsonb(e) - 'group_id' - 'projection_version' ORDER BY e.sequence, e.team, e.player_id)
    FROM public.group_rating_events AS e WHERE e.group_id = '20000000-0000-0000-0000-000000000081') AS rating_events,
-  (SELECT jsonb_agg(jsonb_build_object(
-     'year', s.year, 'quarter', s.quarter, 'player_id', s.player_id, 'rank', s.rank,
-     'matches', s.matches, 'wins', s.wins, 'draws', s.draws, 'losses', s.losses, 'points', s.points,
-     'games_for', s.games_for, 'games_against', s.games_against
-   ) ORDER BY s.year, s.quarter, s.rank, s.player_id)
+  (SELECT jsonb_agg(to_jsonb(s) - 'group_id' - 'projection_version' - 'rule_version' ORDER BY s.year, s.quarter, s.rank, s.player_id)
    FROM public.group_season_standings AS s WHERE s.group_id = '20000000-0000-0000-0000-000000000081') AS standings,
-  (SELECT jsonb_agg(jsonb_build_object(
-     'year', a.year, 'quarter', a.quarter, 'award', a.award, 'player_id', a.player_id,
-     'week_start', a.week_start, 'evidence', a.evidence, 'granted_at', a.granted_at
-   ) ORDER BY a.year, a.quarter, a.award, a.player_id, a.week_start)
+  (SELECT jsonb_agg(to_jsonb(a) - 'group_id' - 'projection_version' ORDER BY a.year, a.quarter, a.award, a.player_id, a.week_start)
    FROM public.group_season_awards AS a WHERE a.group_id = '20000000-0000-0000-0000-000000000081') AS awards;
 GRANT SELECT ON expected TO authenticated;
 
@@ -157,6 +144,13 @@ SELECT is(
   pg_temp.competition('20000000-0000-0000-0000-000000000081') -> 'ratingEvents',
   (SELECT rating_events FROM expected),
   'rating events are the stored rating history, in the apps'' order'
+);
+
+SELECT is(
+  (SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(pg_temp.competition('20000000-0000-0000-0000-000000000081') -> 'ratingEvents' -> 0) AS k),
+  ARRAY['actual', 'expected', 'k', 'match_id', 'match_number', 'opponent_rating', 'played_at', 'player_id', 'provisional',
+        'rating_after', 'rating_before', 'result', 'sequence', 'team', 'team_rating'],
+  'rating events carry exactly the columns @padelaso/data reads'
 );
 
 SELECT is(

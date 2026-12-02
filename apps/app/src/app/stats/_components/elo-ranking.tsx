@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { ratingHistoriesByPlayer, type GroupElo, type PlayerRating } from "@padelaso/domain/elo";
-import { ELO_COPY, calibrationBadge, getEloTrend, shownElo } from "@padelaso/domain/elo-display";
+import { ELO_COPY, calibrationBadge, eloLeaderboard, getEloTrend, shownElo, shownEloChange } from "@padelaso/domain/elo-display";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -35,15 +35,15 @@ export function EloRanking({
       const last = history.at(-1);
       byPlayer.set(playerId, {
         points: getEloTrend(history, { last: 10 })?.points,
-        change: last && shownElo(last.ratingAfter) - shownElo(last.ratingBefore),
+        change: last && shownEloChange(last),
       });
     }
     return byPlayer;
   }, [elo.events]);
 
-  const rated = elo.ratings.filter((rating) => playerMap.has(rating.playerId));
-  const established = rated.filter((rating) => !rating.provisional);
-  const calibrating = rated.filter((rating) => rating.provisional);
+  const table = eloLeaderboard(elo.ratings, (playerId) => playerMap.has(playerId));
+  const established = table.filter(({ rank }) => rank !== null);
+  const calibrating = table.filter(({ rank }) => rank === null);
 
   const row = (rating: PlayerRating, rank: number | null) => {
     const player = playerMap.get(rating.playerId)!;
@@ -100,17 +100,17 @@ export function EloRanking({
         Estima cómo juegas. No se reinicia. Cuenta todo el historial; la cifra
         pequeña es la variación del último partido.
       </p>
-      {rated.length === 0 ? (
+      {table.length === 0 ? (
         <p className="text-sm text-muted-foreground">{ELO_COPY.noRatedMatches}</p>
       ) : (
         <div className="space-y-2">
-          {established.map((rating, i) => row(rating, i + 1))}
+          {established.map(({ rating, rank }) => row(rating, rank))}
           {calibrating.length > 0 && (
             <>
               <h3 className="pt-3 text-xs font-medium text-muted-foreground">
                 Nivel en calibración
               </h3>
-              {calibrating.map((rating) => row(rating, null))}
+              {calibrating.map(({ rating }) => row(rating, null))}
             </>
           )}
         </div>

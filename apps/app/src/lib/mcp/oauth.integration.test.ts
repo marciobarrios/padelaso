@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings } from "@padelaso/data/queries";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
-import { shownElo } from "@padelaso/domain/elo-display";
+import { eloLeaderboard, shownElo } from "@padelaso/domain/elo-display";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/mcp/route";
 import { canUseMcpClient } from "./client-admission";
@@ -456,8 +456,10 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     expect(season.awards.length).toBeGreaterThan(0);
 
     const ratings = (await callTool("get_elo_ratings", { group_id: groupId })).structuredContent;
-    expect(ratings.players.map((p: { player: { id: string }; rating: number; matches: number }) => [p.player.id, p.rating, p.matches]))
-      .toEqual(elo.ratings.map((r) => [r.playerId, shownElo(r.rating), r.matches]));
+    // The stats page's «Nivel Elo» table, built from the same ratings.
+    expect(ratings.players.map((p: { player: { id: string }; position: number | null; rating: number; matches: number }) =>
+      [p.player.id, p.position, p.rating, p.matches]))
+      .toEqual(eloLeaderboard(elo.ratings, () => true).map(({ rating: r, rank }) => [r.playerId, rank, shownElo(r.rating), r.matches]));
 
     const stats = (await callTool("get_player_stats", { group_id: groupId, player_id: ana })).structuredContent;
     expect(stats.elo).toMatchObject({ rating: shownElo(elo.ratings.find((r) => r.playerId === ana)!.rating), matches: 2, provisional: true });

@@ -189,7 +189,7 @@ only: no invite codes, account IDs, creators or internal fields.
 | `compare_players` | `group_id`, `player_ids` (two), optional `range` | `group`, `range`, `players` (each one's record), `together` (as partners), `against` (on opposite teams) |
 | `get_pair_stats` | `group_id`, `player_ids` (two), optional `range` | `group`, `range`, `players`, the pair's record and `currentStreak`, `rivalries` (top 5 opposing pairs) |
 | `get_season_standings` | `group_id`, optional `season` (`YYYY-Qn`, default the current season), `limit` 1–50 (default 10), `offset` | `group`, `season` (id, Spanish name and status, dates, `retroactive`, `correctedAt`), `seasons` (newest first), `standings` (`players` by rank with season points and a separate `elo`, `nextOffset`), `awards` |
-| `get_elo_ratings` | `group_id`, `limit` 1–50 (default 10), `offset` | `group`, `initialRating`, `calibrationMatches`, `ratedPlayers`, `players` (highest first: `rating`, `provisional`, `matches`, `lastChange`), `nextOffset` |
+| `get_elo_ratings` | `group_id`, `limit` 1–50 (default 10), `offset` | `group`, `initialRating`, `calibrationMatches`, `ratedPlayers`, `players` (as the stats page's «Nivel Elo» table: ranked players highest first, then players in calibration with `position: null`; `rating`, `provisional`, `matches`, `lastChange`), `nextOffset` |
 | `create_match` | `group_id`, `team1` and `team2` (two player IDs each), `sets` (1–5 of `{ team1, team2 }` games), optional `played_at`, `court`, `events`, `idempotency_key` | `status`, `message`, `group`, `match` (as in `list_matches`), `events`, `url` |
 | `add_match_events` | `group_id`, `match_id`, `events` (1–50 of `{ player_id, type }`), `idempotency_key` (UUID) | `status`, `message`, `group`, `match` (as in `list_matches`), `added` and `events` (as in `get_match`), `version`, `url` |
 | `remove_match_event` | `group_id`, `match_id`, `event_id`, `expected_version` (from `get_match`) | `status`, `message`, `group`, `match` (as in `list_matches`), `removed` and `events` (as in `get_match`), `version`, `url` |
@@ -222,7 +222,7 @@ only: no invite codes, account IDs, creators or internal fields.
   another group's both answer "Group not found".
   - `get_season_standings` defaults to the season the stats page opens on (`defaultSeasonId`),
     lists seasons as its picker does (`buildSeasonOptions`), and refuses a malformed `season` in
-    the schema and an unknown one with the group's season IDs. When the group turned seasons off,
+    the schema, and a season its picker can't open (unknown, or past without matches) with the group's season IDs. When the group turned seasons off,
     it answers with a tool error that says so; `get_player_stats` then returns `season: null`.
     Elo keeps working either way.
   - Season points, the Elo rating and the all-time stats `ranking` are separate fields with
@@ -232,7 +232,8 @@ only: no invite codes, account IDs, creators or internal fields.
     are whole numbers (`shownElo`) and a change is the difference of the shown ratings, as on the
     match page. No adjustment-factor (K) values are returned.
   - Deleted players (MAR-257) keep their place in past season tables with `name: null` and no
-    `elo`; they are left out of `get_elo_ratings`.
+    `elo`; they are left out of `get_elo_ratings`. The Elo table and rating changes use the domain helpers the
+    web uses (`eloLeaderboard`, `shownEloChange`).
   - Awards carry `state` (`live` while the season can still change them, `final` once settled,
     `getSeasonAwardState`) and the stored `evidence`.
   - Ranking cards (MAR-207) are not built yet: every client gets the same structured content

@@ -42,31 +42,22 @@ begin
     'status', 'found',
     -- Closes what is due, then returns the seasons, as the apps' read does.
     'seasons', public.get_group_seasons(p_group_id),
+    -- Each row as the table holds it, minus the group and bookkeeping columns;
+    -- @padelaso/data parses the columns it reads, so a new column can't break it.
     'ratingEvents', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'match_id', e.match_id, 'player_id', e.player_id, 'sequence', e.sequence, 'team', e.team,
-        'result', e.result, 'actual', e.actual, 'played_at', e.played_at, 'team_rating', e.team_rating,
-        'opponent_rating', e.opponent_rating, 'expected', e.expected, 'k', e.k,
-        'provisional', e.provisional, 'match_number', e.match_number,
-        'rating_before', e.rating_before, 'rating_after', e.rating_after
-      ) order by e.sequence, e.team, e.player_id)
+      select jsonb_agg(to_jsonb(e) - 'group_id' - 'projection_version' order by e.sequence, e.team, e.player_id)
       from public.group_rating_events as e
       where e.group_id = p_group_id
     ), '[]'::jsonb),
     'standings', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'year', s.year, 'quarter', s.quarter, 'player_id', s.player_id, 'rank', s.rank,
-        'matches', s.matches, 'wins', s.wins, 'draws', s.draws, 'losses', s.losses, 'points', s.points,
-        'games_for', s.games_for, 'games_against', s.games_against
-      ) order by s.year, s.quarter, s.rank, s.player_id)
+      select jsonb_agg(to_jsonb(s) - 'group_id' - 'projection_version' - 'rule_version'
+        order by s.year, s.quarter, s.rank, s.player_id)
       from public.group_season_standings as s
       where s.group_id = p_group_id
     ), '[]'::jsonb),
     'awards', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'year', a.year, 'quarter', a.quarter, 'award', a.award, 'player_id', a.player_id,
-        'week_start', a.week_start, 'evidence', a.evidence, 'granted_at', a.granted_at
-      ) order by a.year, a.quarter, a.award, a.player_id, a.week_start)
+      select jsonb_agg(to_jsonb(a) - 'group_id' - 'projection_version'
+        order by a.year, a.quarter, a.award, a.player_id, a.week_start)
       from public.group_season_awards as a
       where a.group_id = p_group_id
     ), '[]'::jsonb)
