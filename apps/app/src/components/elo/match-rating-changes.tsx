@@ -1,12 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  ELO_COPY,
-  describeEloChange,
-  getMatchRatingSummary,
-  provisionalChangeNote,
-} from "@padelaso/domain/elo-display";
+import { ELO_COPY, getMatchRatingSummary, matchRatingTitle, matchRatingView } from "@padelaso/domain/elo-display";
 import type { RatingEvent } from "@padelaso/domain/elo";
 import type { Match, Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,8 +10,6 @@ import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar"
 import { EloChange } from "./elo-change";
 import { EloHelp } from "./elo-help";
 import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
-
-const percent = (value: number) => `${Math.round(value * 100)} %`;
 
 /**
  * Match detail: season points and «Variación de Elo» per player, why the
@@ -35,24 +28,20 @@ export function MatchRatingChanges({
   seasonsEnabled: boolean;
 }) {
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
-  const roster = [...match.team1, ...match.team2];
-  const changes = summary
-    ? [...summary.changes].sort((a, b) => roster.indexOf(a.playerId) - roster.indexOf(b.playerId))
-    : [];
   const name = (id: PlayerId) => playerMap.get(id)?.name ?? DELETED_PLAYER_LABEL;
-  const teamName = (team: 1 | 2) => (team === 1 ? match.team1 : match.team2).map(name).join(" y ");
+  const view = summary ? matchRatingView(summary, match, name, seasonsEnabled) : null;
 
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-            {seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo"}
+          <h2 className="text-sm font-medium text-muted-foreground">
+            {matchRatingTitle(seasonsEnabled)}
           </h2>
           <EloHelp seasonsEnabled={seasonsEnabled} />
         </div>
 
-        {!summary ? (
+        {!view ? (
           <p className="text-sm text-muted-foreground">{ELO_COPY.notCounted}</p>
         ) : (
           <>
@@ -68,7 +57,7 @@ export function MatchRatingChanges({
                 </tr>
               </thead>
               <tbody>
-                {changes.map((change) => {
+                {view.changes.map((change) => {
                   const player = playerMap.get(change.playerId);
                   return (
                     <tr key={change.playerId} className="border-t border-border">
@@ -82,7 +71,7 @@ export function MatchRatingChanges({
                           <span className="min-w-0">
                             <span className="block truncate">{name(change.playerId)}</span>
                             {change.provisional && (
-                              <span className="block text-xs text-muted-foreground">En calibración</span>
+                              <span className="block text-xs text-muted-foreground">Nivel en calibración</span>
                             )}
                           </span>
                         </span>
@@ -103,39 +92,29 @@ export function MatchRatingChanges({
               </tbody>
             </table>
 
-            {summary.anyProvisional ? (
+            {view.explanation.kind === "provisional" ? (
               // No reliable forecast while someone calibrates: explain the
               // larger moves instead of who was favourite.
               <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-                <p>{ELO_COPY.noForecast}</p>
-                {changes
-                  .filter((change) => change.provisional && change.change !== 0)
-                  .map((change) => (
-                    <p key={change.playerId}>{provisionalChangeNote(name(change.playerId))}</p>
-                  ))}
+                <p>{view.explanation.intro}</p>
+                {view.explanation.notes.map((note) => (
+                  <p key={note.playerId}>{note.text}</p>
+                ))}
               </div>
             ) : (
               <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
                 <ul className="space-y-1">
-                  {summary.teams.map((team) => (
+                  {view.explanation.teams.map((team) => (
                     <li key={team.team}>
-                      <span className="text-foreground">{teamName(team.team)}:</span>{" "}
-                      {describeEloChange(team.reason)}
+                      <span className="text-foreground">{team.name}:</span> {team.reason}
                     </li>
                   ))}
                 </ul>
-                <p>
-                  Resultado esperado antes del partido:{" "}
-                  {summary.teams.map((team) => `${teamName(team.team)} ${percent(team.expected)}`).join(" · ")}.{" "}
-                  {ELO_COPY.expected}
-                </p>
+                <p>{view.explanation.expected}</p>
               </div>
             )}
 
-            <p className="border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">
-              {seasonsEnabled && "Los puntos de temporada premian jugar: siempre suman. "}
-              El nivel Elo estima cómo juegas: sube o baja según el resultado.
-            </p>
+            <p className="border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">{view.footer}</p>
           </>
         )}
       </CardContent>

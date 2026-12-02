@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { computeGroupElo, type EloMatch } from "../src/elo";
+import { getEligibleMatchResult } from "../src/matches";
 import {
+  ELO_COPY,
   describeEloChange,
   eloTrendCoords,
   eloTrendPeriods,
@@ -11,6 +13,8 @@ import {
   getEloTrend,
   getMatchRatingSummary,
   highestElo,
+  liveMatchNote,
+  matchRatingView,
   recentEloByPlayer,
   shownElo,
   shownEloChange,
@@ -193,5 +197,67 @@ describe("Elo table and player card helpers", () => {
     ]);
     expect(eloTrendCoords([1000], 100, 40)).toEqual([]);
     expect(eloTrendCoords([1000, 1000], 100, 40, 4).map(({ y }) => y)).toEqual([36, 36]);
+  });
+});
+
+describe("liveMatchNote", () => {
+  const scored = [{ team1Score: 6, team2Score: 4 }];
+  const unscored = [{ team1Score: 0, team2Score: 0 }];
+
+  it("mentions the season only when the group has seasons on", () => {
+    expect(liveMatchNote(true, scored)).toBe("Cuenta para la temporada y el nivel Elo cuando lo finalices.");
+    expect(liveMatchNote(false, scored)).toBe("Cuenta para el nivel Elo cuando lo finalices.");
+  });
+
+  it("warns that a match with no set scored won't count, as eligibility says", () => {
+    for (const sets of [[], unscored]) {
+      expect(liveMatchNote(true, sets)).toBe(
+        "Aún no tiene resultado: si lo finalizas así, no contará para la temporada y el nivel Elo.",
+      );
+      expect(liveMatchNote(false, sets)).toBe("Aún no tiene resultado: si lo finalizas así, no contará para el nivel Elo.");
+      expect(getEligibleMatchResult({ team1: ["a", "b"], team2: ["c", "d"], sets, finishedAt: "2026-12-02T18:00:00Z" })).toBeNull();
+    }
+  });
+});
+
+describe("matchRatingView", () => {
+  const name = (id: string) => ({ a: "Ana", b: "Bea", c: "Carlos", d: "Dani", e: "Eva" })[id] ?? "Jugador eliminado";
+
+  it("orders the rows by roster and explains each team's move from the forecast", () => {
+    const history = Array.from({ length: 12 }, (_, i) => m(day(i), "a,b", "c,d", "6-1"));
+    const upset = m(day(30), "d,c", "b,a", "6-4");
+    const elo = computeGroupElo(GROUP, [...history, upset]);
+    const summary = getMatchRatingSummary(elo.events, upset.id)!;
+    const view = matchRatingView(summary, upset, name, true);
+    expect(view.title).toBe("Puntos y nivel Elo");
+    expect(view.changes.map((c) => c.playerId)).toEqual(["d", "c", "b", "a"]);
+    expect(view.explanation.kind).toBe("forecast");
+    if (view.explanation.kind !== "forecast") return;
+    expect(view.explanation.teams.map((t) => [t.name, t.reason])).toEqual([
+      ["Dani y Carlos", describeEloChange("upset_win")],
+      ["Bea y Ana", describeEloChange("upset_loss")],
+    ]);
+    const [winners, losers] = summary.teams;
+    expect(view.explanation.expected).toBe(
+      `Resultado esperado antes del partido: Dani y Carlos ${Math.round(winners.expected * 100)} % · ` +
+        `Bea y Ana ${Math.round(losers.expected * 100)} %. ${ELO_COPY.expected}`,
+    );
+    expect(view.footer).toBe(
+      "Los puntos de temporada premian jugar: siempre suman. El nivel Elo estima cómo juegas: sube o baja según el resultado.",
+    );
+  });
+
+  it("drops the forecast while someone calibrates and names who moved more", () => {
+    const history = Array.from({ length: 10 }, (_, i) => m(day(i), "a,b", "c,d", i % 2 ? "6-4" : "4-6"));
+    const mixed = m(day(20), "a,e", "c,d", "6-2");
+    const elo = computeGroupElo(GROUP, [...history, mixed]);
+    const view = matchRatingView(getMatchRatingSummary(elo.events, mixed.id)!, mixed, name, false);
+    expect(view.title).toBe("Nivel Elo");
+    expect(view.explanation).toEqual({
+      kind: "provisional",
+      intro: ELO_COPY.noForecast,
+      notes: [{ playerId: "e", text: "Variación mayor: Eva está en calibración." }],
+    });
+    expect(view.footer).toBe("El nivel Elo estima cómo juegas: sube o baja según el resultado.");
   });
 });

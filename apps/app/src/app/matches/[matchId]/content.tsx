@@ -25,6 +25,7 @@ import { MatchEventType, MatchEventId } from "@padelaso/domain/types";
 import { buildPlayerMap, getSetWins } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
+import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { dateFormatter } from "@/lib/utils";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
 import { MatchDetailSkeleton } from "@/components/match/match-detail-skeleton";
@@ -221,7 +222,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               <p className="text-sm">
                 <span className="font-medium">🔴 Partido en juego.</span>{" "}
                 <span className="text-muted-foreground">
-                  Cuenta para la temporada cuando lo finalices.
+                  {liveMatchNote(activeGroup?.seasonsEnabled !== false, match.sets)}
                 </span>
               </p>
               <Button onClick={handleFinish} disabled={finishing} className="min-h-11 w-full">

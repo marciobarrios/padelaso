@@ -53,7 +53,7 @@ describe("MatchRatingChanges", () => {
   it("gives no forecast while a player calibrates, and says why their change is larger", () => {
     const target = match(["ana", "eva"], ["carla", "diego"], [[6, 1]]);
     renderFor(target, settled);
-    expect(within(row("Eva")).getByText("En calibración")).toBeTruthy();
+    expect(within(row("Eva")).getByText("Nivel en calibración")).toBeTruthy();
     expect(screen.queryByText(/Resultado esperado/)).toBeNull();
     expect(screen.getByText(/todavía no hay datos suficientes/)).toBeTruthy();
     expect(screen.getByText("Variación mayor: Eva está en calibración.")).toBeTruthy();

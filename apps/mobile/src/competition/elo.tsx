@@ -214,7 +214,8 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
     <ReadyScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
       <View style={[ui.card, styles.card]}>
-        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
+        {/* Sentence case: the copy says «Elo», never «ELO». */}
+        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
           {es.elo}
         </Text>
         {!rating ? (
@@ -445,6 +446,7 @@ const styles = StyleSheet.create({
   small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: theme.color.muted },
   caps: { textTransform: "uppercase", letterSpacing: 1 },
+  heading: { fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
   up: { color: theme.color.accent },
 });

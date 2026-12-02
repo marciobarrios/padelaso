@@ -13,7 +13,7 @@ import {
 } from "./elo";
 import { DEFAULT_GROUP_TIMEZONE } from "./season-lifecycle";
 import { SEASON_POINTS, getSeasonKey } from "./seasons";
-import type { MatchId, PlayerId } from "./types";
+import type { Match, MatchId, MatchSet, PlayerId } from "./types";
 
 /** Ratings are shown as whole numbers (half away from zero). */
 export function shownElo(rating: number): number {
@@ -268,4 +268,71 @@ export function eloTrendCoords(
 export function seasonLabel(season: string): string {
   const [year, quarter] = season.split("-Q");
   return `T${quarter} ${year}`;
+}
+
+/** How the match card explains the rating moves (§4.12). */
+export interface MatchRatingView {
+  title: string;
+  /** In roster order: team 1's players, then team 2's. */
+  changes: MatchRatingChange[];
+  explanation:
+    | { kind: "provisional"; intro: string; notes: { playerId: PlayerId; text: string }[] }
+    | { kind: "forecast"; teams: { team: 1 | 2; name: string; reason: string }[]; expected: string };
+  footer: string;
+}
+
+const percent = (value: number) => `${Math.round(value * 100)} %`;
+
+/** The match card's heading. */
+export const matchRatingTitle = (seasonsEnabled: boolean) => (seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo");
+
+/**
+ * Under «Partido en juego»: what finishing the match counts for. A match with
+ * no set scored yet doesn't count even once finished (getEligibleMatchResult).
+ */
+export function liveMatchNote(seasonsEnabled: boolean, sets: readonly MatchSet[]): string {
+  const counts = seasonsEnabled ? "la temporada y el nivel Elo" : "el nivel Elo";
+  return sets.some((set) => set.team1Score + set.team2Score > 0)
+    ? `Cuenta para ${counts} cuando lo finalices.`
+    : `Aún no tiene resultado: si lo finalizas así, no contará para ${counts}.`;
+}
+
+/**
+ * The match detail's «Puntos y nivel Elo» card from a rating summary: rows in
+ * roster order and, unless someone was calibrating (no reliable forecast), why
+ * each team moved and what was expected before the match.
+ */
+export function matchRatingView(
+  summary: MatchRatingSummary,
+  match: Pick<Match, "team1" | "team2">,
+  nameOf: (playerId: PlayerId) => string,
+  seasonsEnabled: boolean,
+): MatchRatingView {
+  const roster = [...match.team1, ...match.team2];
+  const changes = [...summary.changes].sort((a, b) => roster.indexOf(a.playerId) - roster.indexOf(b.playerId));
+  const teamName = (team: 1 | 2) => (team === 1 ? match.team1 : match.team2).map(nameOf).join(" y ");
+  return {
+    title: matchRatingTitle(seasonsEnabled),
+    changes,
+    explanation: summary.anyProvisional
+      ? {
+          kind: "provisional",
+          intro: ELO_COPY.noForecast,
+          // Keyed by player: two players can share a display name.
+          notes: changes
+            .filter((change) => change.provisional && change.change !== 0)
+            .map((change) => ({ playerId: change.playerId, text: provisionalChangeNote(nameOf(change.playerId)) })),
+        }
+      : {
+          kind: "forecast",
+          teams: summary.teams.map(({ team, reason }) => ({ team, name: teamName(team), reason: describeEloChange(reason) })),
+          expected:
+            `Resultado esperado antes del partido: ${summary.teams
+              .map(({ team, expected }) => `${teamName(team)} ${percent(expected)}`)
+              .join(" · ")}. ${ELO_COPY.expected}`,
+        },
+    footer:
+      (seasonsEnabled ? "Los puntos de temporada premian jugar: siempre suman. " : "") +
+      "El nivel Elo estima cómo juegas: sube o baja según el resultado.",
+  };
 }
