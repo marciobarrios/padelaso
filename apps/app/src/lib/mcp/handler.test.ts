@@ -583,6 +583,7 @@ describe("MCP protocol and tools", () => {
     expect(await changes({ elo_limit: 2 })).toEqual([["m3", "m2"], 2]);
     expect(await changes({ elo_limit: 2, elo_offset: 2 })).toEqual([["m1", "m0"], null]);
     expect(await changes({ elo_offset: 4 })).toEqual([[], null]);
+    expect(await changes({ elo_offset: 20_000 })).toEqual([[], null]);
   });
 
   it("leaves the season out when the group turned seasons off, and Elo out before a rated match", async () => {

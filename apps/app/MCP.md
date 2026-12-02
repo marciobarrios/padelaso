@@ -231,8 +231,8 @@ only: no invite codes, account IDs, creators or internal fields.
     `SEASON_AWARD_NAMES` in `@padelaso/domain/season-copy`); field names stay technical. Ratings
     are whole numbers (`shownElo`) and a change is the difference of the shown ratings, as on the
     match page. No adjustment-factor (K) values are returned.
-  - Deleted players (MAR-257) keep their place in past season tables with `name: null` and no
-    `elo`; they are left out of `get_elo_ratings`. The Elo table and rating changes use the domain helpers the
+  - Deleted players (MAR-257) keep their place in past season tables with `name: null` and the
+    `elo` they had, as on the web; they are left out of `get_elo_ratings`. The Elo table and rating changes use the domain helpers the
     web uses (`eloLeaderboard`, `shownEloChange`).
   - Awards carry `state` (`live` while the season can still change them, `final` once settled,
     `getSeasonAwardState`) and the stored `evidence`.

@@ -395,7 +395,8 @@ const outputs = {
         isYou: z.boolean().describe("True for the player linked to the signed-in user."),
         meetsMinimum: z.boolean().describe("True with at least minimumMatches matches in the season."),
         elo: shownRating.nullable().describe(
-          "The player's current Elo rating («Nivel Elo»), shown beside the table but not part of it. Null for a deleted player."),
+          "The player's current Elo rating («Nivel Elo»), shown beside the table but not part of it. A deleted player keeps " +
+          "the rating they had. Null without a rated match."),
       })),
       nextOffset,
     }),
@@ -1346,7 +1347,8 @@ export function registerTools(server: McpServer) {
       group_id: groupId,
       player_id: playerId,
       elo_limit: z.number().int().min(1).max(50).default(ELO_CHANGES_PAGE).describe("How many Elo rating changes to return, newest first."),
-      elo_offset: page.offset.describe("elo.nextOffset from the previous call, for older rating changes."),
+      // Uncapped: every nextOffset this returns must be accepted back, and the history is already in memory.
+      elo_offset: z.number().int().min(0).default(0).describe("elo.nextOffset from the previous call, for older rating changes."),
     }),
     outputSchema: outputs.get_player_stats,
     annotations: READ_ONLY,
