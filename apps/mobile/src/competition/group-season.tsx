@@ -226,7 +226,7 @@ function StandingRow({
       <Text style={styles.emoji}>{player?.emoji ?? "👤"}</Text>
       <View style={styles.middle}>
         <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={2}>
             {name}
           </Text>
           {isMe && <Text style={styles.you}>{es.you}</Text>}
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   },
   emoji: { fontSize: 22 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: theme.space.xs + 2 },
+  nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.xs + 2 },
   name: {
     flexShrink: 1,
     color: theme.color.text,
