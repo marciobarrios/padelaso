@@ -26,7 +26,7 @@ policy for beta and store builds are in [RELEASE.md](RELEASE.md).
 - Expo SDK **58.0.23**, React Native **0.88.1**, React **19.3.0**
 - Expo Router **58.0.30**, TypeScript **6.0.3**
 - Node **26.13.1**, pnpm **12.23.0** (pinned in the root `mise.toml`)
-- Optional EAS CLI **27.4.1**, invoked with `pnpm dlx eas-cli@27.4.1`
+- Optional EAS CLI **27.11.0**, invoked with `pnpm dlx eas-cli@27.11.0`
 
 Expo selects mobile React/native versions independently of the web apps.
 Use `expo install` when adding native dependencies; pin the resulting versions,
@@ -168,13 +168,13 @@ Local compilation needs no Expo account. For EAS, run the commands from
 app config. This repository does not invent a project ID or signing credentials.
 
 ```bash
-pnpm dlx eas-cli@27.4.1 login
-pnpm dlx eas-cli@27.4.1 init
-pnpm dlx eas-cli@27.4.1 build --profile development-simulator --platform ios
-pnpm dlx eas-cli@27.4.1 build --profile development --platform android
+pnpm dlx eas-cli@27.11.0 login
+pnpm dlx eas-cli@27.11.0 init
+pnpm dlx eas-cli@27.11.0 build --profile development-simulator --platform ios
+pnpm dlx eas-cli@27.11.0 build --profile development --platform android
 # Signed iPhone development client (registered devices and Apple team required):
-pnpm dlx eas-cli@27.4.1 device:create
-pnpm dlx eas-cli@27.4.1 build --profile development --platform ios
+pnpm dlx eas-cli@27.11.0 device:create
+pnpm dlx eas-cli@27.11.0 build --profile development --platform ios
 ```
 
 `test` and `test-simulator` use EAS's `preview` environment and select the test
