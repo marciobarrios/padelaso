@@ -22,11 +22,6 @@ export function MatchCompetition({
   match: Match;
   onFinished: (finishedAt: string) => void;
 }) {
-  const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
-  const [finishing, setFinishing] = useState(false);
-  const [finishFailed, setFinishFailed] = useState(false);
-  const data = state.status === "ready" ? state.data : null;
-  const stale = state.status === "ready" && state.stale;
   // The teams need only the players: a failed rating history must not hide them.
   const [roster, setRoster] = useState<PlayerSummary[] | null>(null);
   useEffect(() => {
@@ -40,67 +35,80 @@ export function MatchCompetition({
       current = false;
     };
   }, [match.groupId]);
-  const players = new Map((data?.players ?? roster ?? []).map((player) => [player.id, player]));
-  const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
-  const live = match.finishedAt === null;
-  // Right after finishing, the old history would say the match doesn't count: wait for the new one.
-  const loading = state.status === "loading" || refreshing;
+  const nameOf = (playerId: string) => roster?.find((player) => player.id === playerId)?.name ?? DELETED_PLAYER_LABEL;
+
+  return (
+    <>
+      {roster && (
+        <Body>
+          {match.team1.map(nameOf).join(" y ")} contra {match.team2.map(nameOf).join(" y ")}
+        </Body>
+      )}
+      {match.finishedAt === null ? (
+        <LiveMatch matchId={match.id} onFinished={onFinished} />
+      ) : (
+        // Mounted once finished, so it reads the rating history the finish replayed.
+        <FinishedMatchElo match={match} />
+      )}
+    </>
+  );
+}
+
+/** Live scoring still open: it only counts for the season once finished. */
+function LiveMatch({ matchId, onFinished }: { matchId: string; onFinished: (finishedAt: string) => void }) {
+  const [finishing, setFinishing] = useState(false);
+  const [finishFailed, setFinishFailed] = useState(false);
 
   const finish = async () => {
     if (!supabase) return;
     setFinishing(true);
     setFinishFailed(false);
     try {
-      const finishedAt = await finishMatch(supabase, match.id);
-      onFinished(finishedAt);
-      // Finishing replays the group's ratings in the same transaction.
-      refresh();
+      onFinished(await finishMatch(supabase, matchId));
     } catch {
       setFinishFailed(true);
-    } finally {
       setFinishing(false);
     }
   };
 
   return (
-    <>
-      {(data || roster) && (
-        <Body>
-          {match.team1.map(nameOf).join(" y ")} contra {match.team2.map(nameOf).join(" y ")}
-        </Body>
+    <View style={[ui.card, styles.live]}>
+      <Text style={styles.text}>
+        <Text style={styles.strong}>🔴 Partido en juego. </Text>
+        <Text style={styles.muted}>Cuenta para la temporada cuando lo finalices.</Text>
+      </Text>
+      <Action label={finishing ? es.finishing : es.finish} onPress={() => void finish()} disabled={finishing} />
+      {finishFailed && (
+        <Text accessibilityRole="alert" style={styles.text}>
+          {es.finishFailed}
+        </Text>
       )}
-      {/* Live scoring still open: it only counts for the season once finished. */}
-      {live && (
-        <View style={[ui.card, styles.live]}>
-          <Text style={styles.text}>
-            <Text style={styles.strong}>🔴 Partido en juego. </Text>
-            <Text style={styles.muted}>Cuenta para la temporada cuando lo finalices.</Text>
-          </Text>
-          <Action label={finishing ? es.finishing : es.finish} onPress={() => void finish()} disabled={finishing} />
-          {finishFailed && (
-            <Text accessibilityRole="alert" style={styles.text}>
-              {es.finishFailed}
-            </Text>
-          )}
-        </View>
-      )}
-      {!live && loading && <Body muted>{es.loadingElo}</Body>}
-      {!live && !loading && state.status === "missing" && <Body muted>{es.missingGroup}</Body>}
-      {!live && !loading && data && !stale && (
-        <MatchRatingCard
-          match={match}
-          events={data.elo.events}
-          players={players}
-          seasonsEnabled={data.seasons.seasonsEnabled}
-        />
-      )}
-      {!live && !loading && (state.status === "failed" || stale) && (
-        <View style={styles.retry}>
-          <Body muted>{es.eloFailed}</Body>
-          <Action label={es.retry} onPress={stale ? refresh : retry} />
-        </View>
-      )}
-    </>
+    </View>
+  );
+}
+
+function FinishedMatchElo({ match }: { match: Match }) {
+  const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
+  const data = state.status === "ready" ? state.data : null;
+  const stale = state.status === "ready" && state.stale;
+
+  if (state.status === "loading" || refreshing) return <Body muted>{es.loadingElo}</Body>;
+  if (state.status === "missing") return <Body muted>{es.missingGroup}</Body>;
+  if (data && !stale) {
+    return (
+      <MatchRatingCard
+        match={match}
+        events={data.elo.events}
+        players={new Map(data.players.map((player) => [player.id, player]))}
+        seasonsEnabled={data.seasons.seasonsEnabled}
+      />
+    );
+  }
+  return (
+    <View style={styles.retry}>
+      <Body muted>{es.eloFailed}</Body>
+      <Action label={es.retry} onPress={stale ? refresh : retry} />
+    </View>
   );
 }
 

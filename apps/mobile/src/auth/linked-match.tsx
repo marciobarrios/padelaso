@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { mapMatch } from "@padelaso/data/mappers";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
+import { es } from "../strings";
 import { useAuth } from "./provider";
 import { supabase } from "./client";
 import { pendingPath } from "./links";
@@ -26,6 +27,9 @@ export function LinkedMatch({ id }: { id: string }) {
     "loading" | "missing" | "failed" | "ready"
   >("loading");
   const [attempt, setAttempt] = useState(0);
+  // After finishing, the re-read failed: the score shown may miss a set.
+  const [scoreStale, setScoreStale] = useState(false);
+  const [rereading, setRereading] = useState(false);
   const valid = !!supabase && !!pendingPath(`/matches/${id}`);
   useEffect(() => {
     const abort = new AbortController();
@@ -83,6 +87,26 @@ export function LinkedMatch({ id }: { id: string }) {
           {match.sets.length === 0 && (
             <Body>El partido aún no tiene resultado.</Body>
           )}
+          {scoreStale && (
+            <>
+              <Body muted>{es.scoreStale}</Body>
+              <Action
+                label={es.retry}
+                disabled={rereading}
+                onPress={() => {
+                  setRereading(true);
+                  void readMatch(match.id)
+                    .then((fresh) => {
+                      if (!fresh) return;
+                      setMatch(fresh);
+                      setScoreStale(false);
+                    })
+                    .catch(() => {})
+                    .finally(() => setRereading(false));
+                }}
+              />
+            </>
+          )}
         </Card>
       )}
       {match && (
@@ -91,9 +115,10 @@ export function LinkedMatch({ id }: { id: string }) {
           match={match}
           onFinished={(finishedAt) => {
             setMatch({ ...match, finishedAt });
-            void settleFinishedMatch(match, finishedAt, (matchId) => readMatch(matchId)).then((fresh) =>
-              setMatch((current) => (current?.id === fresh.id ? fresh : current)),
-            );
+            void settleFinishedMatch(match, finishedAt, (matchId) => readMatch(matchId)).then((settled) => {
+              setMatch((current) => (current?.id === settled.match.id ? settled.match : current));
+              setScoreStale(!settled.current);
+            });
           }}
         />
       )}
