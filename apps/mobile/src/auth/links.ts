@@ -44,7 +44,12 @@ export function opensFromAccount(raw: string, scheme: string, webOrigin: string 
   try {
     const url = new URL(raw);
     if (webOrigin && url.origin === webOrigin) return true;
-    return url.protocol === `${scheme}:` && url.hostname === "groups";
+    if (url.protocol !== `${scheme}:`) return false;
+    // The router resolves the host and path together (`scheme://groups/…`) and
+    // also hostless forms (`scheme:/groups/…`, `scheme:///groups/…`), so judge
+    // the first segment of the path it will route.
+    const route = `${url.hostname}/${url.pathname}`.split("/").filter(Boolean)[0] ?? "";
+    return decodeURIComponent(route).toLowerCase() === "groups";
   } catch {
     return false;
   }

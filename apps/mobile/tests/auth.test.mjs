@@ -430,6 +430,12 @@ test("group and shared web links route through the account screen; match and inv
     `padelaso://groups/${group}`,
     `padelaso://groups/${group}/elo?extra=1`,
     "padelaso://groups/not-a-uuid",
+    // Hostless and odd forms the router still resolves to /groups.
+    `padelaso:/groups/${group}?extra=1`,
+    `padelaso:///groups/${group}/elo?extra=1`,
+    `padelaso:groups/${group}`,
+    `padelaso://GROUPS/${group}`,
+    `padelaso:///%67roups/${group}`,
     `${origin}/temporada?grupo=${group}&temporada=2026-Q3`,
     `${origin}/temporada`,
   ])
@@ -466,6 +472,18 @@ test("dismissing a reached link keeps a newer one", async () => {
   await dismissing;
   assert.equal(f.controller.getSnapshot().pending, first);
   assert.equal(f.storage.values.get("auth.pending"), first);
+});
+
+test("a failed delete still consumes the reached link", async () => {
+  const f = fixture();
+  const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  await f.controller.start(`padelaso-dev:/${path}`);
+  f.storage.removeItem = async () => {
+    throw new Error("keychain");
+  };
+  await f.controller.dismissPending(path);
+  assert.equal(f.controller.getSnapshot().pending, null);
+  assert.ok(f.controller.getSnapshot().message);
 });
 
 test("a saved group link survives a cold start and clears with dismissPending", async () => {
