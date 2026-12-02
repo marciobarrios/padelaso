@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
+import Svg, { Polyline } from "react-native-svg";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import { playerRatingHistory, type PlayerRating } from "@padelaso/domain/elo";
 import {
@@ -284,12 +285,13 @@ function EloChange({ change }: { change: number }) {
 }
 
 /**
- * Rating line from `points`, drawn with rotated Views (the app has no SVG).
+ * Rating line from `points`, an SVG polyline as on web (`EloTrendLine` in apps/app).
  * Decorative: callers give the same trend as text, so screen readers skip it.
  */
 export function EloTrendLine({ points, height }: { points: readonly number[]; height: number }) {
   const [width, setWidth] = useState(0);
   const stroke = 2;
+  // Drawn at the measured width in real points, so the stroke keeps its width (the web scales a viewBox instead).
   const coords = eloTrendCoords(points, width, height, stroke + 1);
   return (
     <View
@@ -298,29 +300,18 @@ export function EloTrendLine({ points, height }: { points: readonly number[]; he
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={{ height, width: "100%" }}
     >
-      {width > 0 &&
-        coords.slice(1).map((end, i) => {
-          const start = coords[i];
-          const dx = end.x - start.x;
-          const dy = end.y - start.y;
-          // Each segment overlaps the next by its stroke so the joins have no gaps.
-          const length = Math.hypot(dx, dy) + stroke;
-          return (
-            <View
-              key={i}
-              style={{
-                position: "absolute",
-                left: (start.x + end.x) / 2 - length / 2,
-                top: (start.y + end.y) / 2 - stroke / 2,
-                width: length,
-                height: stroke,
-                borderRadius: stroke / 2,
-                backgroundColor: theme.color.accent,
-                transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }],
-              }}
-            />
-          );
-        })}
+      {width > 0 && coords.length > 1 && (
+        <Svg width={width} height={height}>
+          <Polyline
+            points={coords.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")}
+            fill="none"
+            stroke={theme.color.accent}
+            strokeWidth={stroke}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </Svg>
+      )}
     </View>
   );
 }
