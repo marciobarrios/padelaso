@@ -21,7 +21,7 @@
 -- and at least one played set. A match belongs to the day it was played.
 --
 -- Columns:
---   first_day, last_day        the window, in local days
+--   first_day, last_day        the window, in local days (empty while weeks = 0)
 --   weeks                      complete weeks in the window
 --   matches, matches_per_week  matches played
 --   active_players             players with at least one match
@@ -124,8 +124,10 @@ summary as (
   from windows as w
 )
 select w.group_id, w.group_name, w.seasons_enabled, w.period,
-  -- As text: the CLI prints a date column as a midnight UTC timestamp.
-  w.first_day::text as first_day, (w.first_day + 7 * w.weeks - 1)::text as last_day, w.weeks,
+  -- As text: the CLI prints a date column as a midnight UTC timestamp. Empty
+  -- until the pilot's first week has ended: nothing to compare yet.
+  case when w.weeks > 0 then w.first_day::text end as first_day,
+  case when w.weeks > 0 then (w.first_day + 7 * w.weeks - 1)::text end as last_day, w.weeks,
   s.matches,
   round(s.matches::numeric / nullif(w.weeks, 0), 1) as matches_per_week,
   s.active_players,

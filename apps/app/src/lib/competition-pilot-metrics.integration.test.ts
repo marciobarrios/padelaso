@@ -85,9 +85,9 @@ const COLUMNS = [
   "partnerships", "partnership_coverage_pct", "new_partnerships", "votes_per_match", "highlights_per_match",
 ];
 
-function report(params: { weeks?: number; groupIds?: string[] | null } = {}) {
+function report(params: { start?: string; weeks?: number; groupIds?: string[] | null } = {}) {
   const sql = withParams(readFileSync(METRICS, "utf8"), {
-    pilotStart, weeks: params.weeks ?? 2, groupIds: params.groupIds === undefined ? [groupId] : params.groupIds,
+    pilotStart: params.start ?? pilotStart, weeks: params.weeks ?? 2, groupIds: params.groupIds === undefined ? [groupId] : params.groupIds,
   });
   // An edited copy, run with -f exactly as the owner runs the file.
   const dir = mkdtempSync(path.join(tmpdir(), "pilot-metrics-"));
@@ -261,6 +261,13 @@ describe("competition pilot metrics (read-only)", () => {
     const [before, after] = report({ weeks: 4 });
     expect(before).toMatchObject({ weeks: 2, matches: 2 });
     expect(after).toMatchObject({ weeks: 2, matches: 3, matches_per_week: 1.5 });
+  });
+
+  it("has nothing to compare before the pilot's first week has ended", () => {
+    const today = new Date(Date.parse(`${pilotStart}T00:00:00Z`) + 14 * DAY).toISOString().slice(0, 10);
+    for (const row of report({ start: today })) {
+      expect(row).toMatchObject({ weeks: 0, first_day: null, last_day: null, matches: 0 });
+    }
   });
 
   it("leaves repeat participation empty in a 1-week window", () => {

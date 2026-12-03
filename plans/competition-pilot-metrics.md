@@ -44,6 +44,8 @@ Equal lengths matter: repeat participation and pair counts grow with the
 window, so a short window can't be compared with a long one. Early in the
 pilot both windows are short; run it again later rather than reading much
 into one or two weeks. In a 1-week window `repeat_players_pct` is empty.
+Until the pilot's first week has ended, `weeks` is 0 and the days are empty:
+there is nothing to compare yet.
 
 Only matches that count for competition are included: finished, four
 different players, at least one played set. A match belongs to the day it
