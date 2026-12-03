@@ -210,6 +210,25 @@ Never make the only copy of a Swift file or Watch target inside `ios/`.
 If MAR-44 chooses to maintain Xcode projects instead, it must change this
 ownership/ignore policy before manual project changes are made.
 
+## Languages
+
+The app reads the shared catalog in `@padelaso/i18n` with use-intl
+(`src/i18n/provider.tsx`). Native copy lives under the catalog's `native`
+namespace; season, Elo and award text still comes from `@padelaso/domain`.
+Never write user-facing text in `src/`; add a Spanish message to
+`packages/i18n/messages/es.json` and read it with `useTranslations`.
+
+The language is, in order: the language saved in the account, the language
+chosen for Padelaso in the phone's settings, the phone's language when Padelaso
+supports it, then Spanish. English falls back to Spanish message by message.
+The app reads the phone and the account again each time it returns to the
+foreground.
+
+`expo-localization` lists Spanish and English as per-app languages
+(`supportedLocales` in `app.config.ts`), so they need a new native build:
+iOS Settings → Padelaso Dev → Language, Android 13+ Settings → Apps →
+Padelaso Dev → Language.
+
 ## Checks and smoke test
 
 Root `lint`, `typecheck`, `test`, `build` and `check` discover this workspace.

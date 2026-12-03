@@ -2,7 +2,7 @@
   "name": "@padelaso/mobile",
   "version": "0.1.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "src/entry.ts",
   "scripts": {
     "dev": "expo start --dev-client",
     "ios": "expo run:ios",
@@ -18,6 +18,8 @@
   },
   "dependencies": {
     "@bacons/apple-targets": "5.0.0",
+    "@formatjs/intl-locale": "5.5.0",
+    "@formatjs/intl-pluralrules": "7.1.0",
     "@padelaso/data": "workspace:*",
     "@padelaso/domain": "workspace:*",
     "@padelaso/i18n": "workspace:*",
