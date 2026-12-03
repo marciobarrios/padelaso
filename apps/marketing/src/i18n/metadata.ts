@@ -60,6 +60,8 @@ export function pageMetadata({
       description,
       url: `${siteUrl}${localizedPath(pathname, locale)}`,
       locale: ogLocales[locale],
+      // A page's own openGraph replaces the layout's, file-based image included.
+      images: [{ url: `/${locale}/opengraph-image/share`, width: 1200, height: 630, type: "image/png" }],
     },
     twitter: { title, description },
   };
