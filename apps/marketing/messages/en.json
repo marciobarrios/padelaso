@@ -1,0 +1,330 @@
+{
+  "common": {
+    "backHome": "← Back to Padelaso",
+    "aiAssistants": "AI assistants",
+    "notFound": "This page doesn't exist.",
+    "language": {
+      "label": "Language",
+      "es": "Español",
+      "en": "English"
+    },
+    "languageSuggestion": {
+      "text": "Looks like your browser speaks English.",
+      "action": "Read Padelaso in English",
+      "dismiss": "Dismiss"
+    },
+    "theme": {
+      "label": "Color theme",
+      "system": "Use system theme",
+      "light": "Use light theme",
+      "dark": "Use dark theme"
+    },
+    "copyUrl": {
+      "copy": "Copy URL",
+      "copied": "Copied",
+      "copiedStatus": "URL copied to the clipboard.",
+      "failed": "Couldn't copy it. Select the URL and copy it by hand."
+    }
+  },
+  "site": {
+    "title": "Padelaso — The third set starts here",
+    "description": "Save your padel matches, celebrate every great shot and find out who really runs your group.",
+    "shareDescription": "Matches, highlights and stats for groups of friends who play padel.",
+    "shareTitleLine1": "The third set",
+    "shareTitleLine2": "starts here.",
+    "shareTagline": "Matches, highlights and stats among friends.",
+    "appDescription": "An app to log padel matches, highlights and stats among friends."
+  },
+  "home": {
+    "navLabel": "Main navigation",
+    "brandLabel": "Padelaso, home",
+    "openApp": "Open the app",
+    "hero": {
+      "eyebrow": "The app for your padel crew",
+      "titleLine1": "The third set",
+      "titleLine2": "starts here.",
+      "lead": "Save your matches, follow the stats and relive the best moments of your padel crew.",
+      "start": "Start playing",
+      "howItWorks": "See how it works",
+      "perks": "Free · No spreadsheets · Made for your phone",
+      "stickerShot": "What a shot!",
+      "stickerStreak": "🔥 4 in a row",
+      "dashboardLabel": "Padelaso's home screen with the group's latest matches"
+    },
+    "ticker": {
+      "matches": "MATCHES",
+      "shots": "WINNERS",
+      "rivalries": "RIVALRIES",
+      "comebacks": "COMEBACKS",
+      "stats": "STATS",
+      "achievements": "ACHIEVEMENTS",
+      "standings": "STANDINGS",
+      "streaks": "STREAKS"
+    },
+    "features": {
+      "eyebrow": "THE GAME GOES ON",
+      "titleLine1": "Everything that happens",
+      "titleLine2": "off the court.",
+      "group": {
+        "eyebrow": "Your group, your rules",
+        "title": "Every match in one place",
+        "copy": "Create your group, add your players and stop scrolling the group chat for that lost score."
+      },
+      "moments": {
+        "eyebrow": "Way more than the score",
+        "title": "Never miss a highlight",
+        "copy": "Log points and events live from your Apple Watch: aces, epic falls, comebacks and impossible shots."
+      },
+      "stats": {
+        "eyebrow": "Friendly rivalry",
+        "title": "Stats with a long memory",
+        "copy": "Streaks, partners, rivals and achievements, some of them pretty funny, that unlock when events combine."
+      }
+    },
+    "showcase": {
+      "eyebrow": "THE NUMBERS TALK",
+      "titleLine1": "Your group's memory,",
+      "titleLine2": "match by match.",
+      "copy": "Padelaso turns every result into stories that last for weeks: the unbeatable pair, the comeback of the year or that streak nobody wants to bring up.",
+      "ranking": "Rankings adjusted for experience",
+      "history": "Partner and rival history",
+      "moments": "Your group's achievements and highlights",
+      "statsLabel": "Player stats and rankings inside Padelaso"
+    },
+    "cta": {
+      "eyebrow": "LET'S PLAY",
+      "titleLine1": "Your next match",
+      "titleLine2": "deserves an after-match.",
+      "copy": "Create the group, log the score and let Padelaso remember the rest.",
+      "button": "Jump into Padelaso"
+    },
+    "footer": "Made for groups who take padel just seriously enough. <privacy>Privacy</privacy>"
+  },
+  "previews": {
+    "group": "Thursday crew",
+    "groupSummary": "24 matches · 8 players",
+    "addMatch": "+ Add match",
+    "recentMatches": "Latest matches",
+    "seeAll": "See all",
+    "versus": "vs",
+    "yesterday": "Yesterday",
+    "august12": "Aug 12",
+    "august7": "Aug 7",
+    "comeback": "🔄 Epic comeback",
+    "vibora": "🐍 Killer víbora",
+    "fall": "🤸 Epic fall",
+    "rankingDetail": "{matches} matches · streak {streak}",
+    "nav": {
+      "home": "Home",
+      "matches": "Matches",
+      "new": "Add",
+      "players": "Players",
+      "stats": "Stats"
+    },
+    "statsTitle": "Stats",
+    "statsSubtitle": "The rankings never lie (well, almost never).",
+    "overall": "Overall",
+    "pairs": "Pairs",
+    "events": "Events",
+    "hotStreak": "Player on fire",
+    "streakWins": "🔥 4 wins",
+    "groupRanking": "Group ranking",
+    "minMatches": "min. 10 matches",
+    "wins": "wins",
+    "mostAccurate": "🎯 Sharpshooter",
+    "mostAccurateValue": "Pau · 9 aces",
+    "showman": "🤸 Showman",
+    "showmanValue": "Javi · 7 falls"
+  },
+  "assistants": {
+    "metaTitle": "Padelaso in your AI assistant · Padelaso",
+    "metaDescription": "What you can ask ChatGPT, Claude, Grok Bot and other assistants connected to Padelaso, how they log a match and what their limits are.",
+    "title": "Padelaso in your AI assistant",
+    "lead": "Connect your account to an AI assistant and ask it for your matches, stats, rankings, the season standings or your Elo rating, or have it log today's match, without opening the app.",
+    "updated": "Updated December 2, 2026",
+    "connect": {
+      "heading": "Connect your assistant",
+      "intro": "You need a Padelaso account and to be in at least one group. You only have to connect it once.",
+      "link": "Connect {client}",
+      "chatgpt": "All you need is Padelaso's URL and your account. No client ID or secret.",
+      "claude": "On the web or the desktop app, with Padelaso's URL and your account. No client ID or secret.",
+      "grok": "A Remote HTTPS connector with Padelaso's URL. No ID, secret or headers.",
+      "more": "We'll add more assistants here over time. What they can do, and their limits, are the same in all of them."
+    },
+    "examples": {
+      "heading": "What you can ask",
+      "record": "Save today's match in Thursday crew: Ana and Pablo beat Lucía and Marta 6-4, 3-6, 7-5.",
+      "recent": "Show me my last five matches.",
+      "playerStats": "What are Pablo's stats?",
+      "ranking": "Who's top of the group ranking?",
+      "season": "How are the season standings looking?",
+      "elo": "What's my Elo rating, and how much has it changed over my last few matches?",
+      "events": "Add two aces by Ana to yesterday's match.",
+      "fix": "Fix yesterday's match: the second set was 6-3, not 6-4.",
+      "note": "If you're in more than one group, tell it which one. The assistant only sees the groups you're a member of."
+    },
+    "record": {
+      "heading": "How it logs a match",
+      "find": "It looks up the group and the four players. If a name matches several players, or none, it asks you: it never guesses.",
+      "confirm": "Padelaso asks it to read back the teams, the sets and the date, and to get your confirmation before saving. Your assistant may also show its own approval prompt before saving data.",
+      "link": "It replies with a link to the saved match. From then on, the match counts in the stats and rankings."
+    },
+    "rules": {
+      "heading": "Match rules",
+      "teams": "Each team has two players from the group, and all four are different.",
+      "sets": "From 1 to 5 sets, with 0 to 99 games per team. A 0-0 set doesn't count: leave it out.",
+      "date": "The date is now unless you say otherwise. It can't be in the future or more than a year ago.",
+      "optional": "The court (1 to 99) and events (aces, double faults, match plays…) are optional. Up to 50 events per match, always by one of the four players.",
+      "duplicates": "If an identical match was saved in the last 15 minutes (same group, same teams and score, and a date no more than 12 hours apart), Padelaso returns that match instead of creating a duplicate."
+    },
+    "fix": {
+      "heading": "Fixing a match",
+      "intro": "If something went wrong, ask the assistant. Padelaso asks it to show you what it's going to change and to get your confirmation first. It can:",
+      "events": "Add events to a match that's already logged.",
+      "removeEvent": "Remove an event logged by mistake, one at a time.",
+      "details": "Fix the date, the court, the teams or the score. To swap out a player who has events in the match, remove their events first.",
+      "limits": "It can't delete matches, or change or delete players or groups. For that, use <app>the app</app>."
+    },
+    "trouble": {
+      "heading": "If something goes wrong",
+      "staleTools": "If the assistant says it can't log or fix matches, it may have an old list of tools saved. Start a new chat or refresh the Padelaso connection in your assistant's settings. The exact steps are in each assistant's guide.",
+      "disconnect": "To disconnect an assistant, open <settings>Padelaso settings</settings> and find it under <strong>Integrations</strong>. More about your data in <privacy>Privacy</privacy>."
+    }
+  },
+  "guides": {
+    "metaTitle": "Connect {client} · Padelaso",
+    "metaDescription": "How to connect your Padelaso account to {client} to check matches and stats, and log matches from the chat.",
+    "title": "Padelaso in {client}",
+    "lead": "Ask about your matches, streaks and rankings, or log a new match, without leaving {client}.",
+    "before": "Before you start",
+    "needAccount": "You need a Padelaso account and to be in at least one group.",
+    "howToConnect": "How to connect it",
+    "connectOnce": "You only have to connect it once.",
+    "howToDisconnect": "How to disconnect it",
+    "trouble": "If something goes wrong",
+    "permission": {
+      "heading": "What you're allowing",
+      "intro": "Padelaso asks for a single permission: <strong>read and log matches</strong>. With it, {client} can:",
+      "groups": "See the groups you belong to.",
+      "read": "Check the players, match history and stats of those groups.",
+      "write": "Log new matches in those groups, add events to matches already logged, and fix their date, court, teams or score. {client} asks you to confirm the details before saving them.",
+      "removeEvent": "Remove an event logged by mistake, one at a time. {client} asks you to confirm which one before removing it.",
+      "limits": "The current tools can't delete matches, or change or delete players or groups. Access is limited to the groups you're a member of. More details in <privacy>Privacy</privacy>."
+    },
+    "examples": {
+      "heading": "Try asking",
+      "recent": "Show me my group's latest matches.",
+      "myStats": "What are my stats this year? Who do I win most with?",
+      "ranking": "Who's top of the group ranking?",
+      "record": "Log a match: Ana and I beat Luis and Marta 6-4, 3-6, 7-5.",
+      "events": "Add two aces by Ana to yesterday's match.",
+      "removeEvent": "Remove Luis's double fault from the last match, it was a mistake.",
+      "fix": "Fix yesterday's match: the second set was 6-3, not 6-4.",
+      "note": "If you're in more than one group, tell it which one you want to check or log in. How it logs a match and which rules it follows: <assistants>Padelaso in your AI assistant</assistants>."
+    }
+  },
+  "chatgpt": {
+    "updated": "Updated November 17, 2026",
+    "requirements": {
+      "where": "You can add it from ChatGPT on the web or in the Mac app. It works on the Plus, Business, Enterprise and Edu plans; on Business, Enterprise and Edu, your admin can restrict it. Check <requirements>OpenAI's current requirements</requirements>.",
+      "noSecret": "You don't need a client ID or an app password: just Padelaso's URL and your own account."
+    },
+    "buttonsNote": "Button names are shown as they appear in ChatGPT in English.",
+    "steps": {
+      "open": "Open <strong>Plugins</strong> in ChatGPT (on the web, <plugins>chatgpt.com/plugins</plugins>), click <strong>+</strong> (or <strong>Add</strong>) at the top right and choose <strong>Add custom MCP server</strong>. Don't use the <strong>MCPs</strong> tab: it adds local servers and doesn't work with Padelaso.",
+      "url": "Type <strong>Padelaso</strong> as the name and paste this URL into <strong>Server URL</strong>, under <strong>Connection</strong>:",
+      "oauth": "For authentication, choose <strong>OAuth</strong>. Leave the client ID and secret empty (<strong>Advanced OAuth settings</strong>): ChatGPT registers itself.",
+      "risk": "Read ChatGPT's risk notice, tick <strong>I understand and want to continue</strong> and click <strong>Create as a plugin</strong>.",
+      "connect": "Click <strong>Connect</strong> to install it. Padelaso opens: sign in with your account, review the permission and click <strong>Allow access</strong>.",
+      "use": "In a new chat, type <strong>@</strong> and choose <strong>Padelaso</strong>."
+    },
+    "after": "You only have to connect it once. After that, you can use it in your ChatGPT chats with the same account.",
+    "disconnect": "Open <settings>Padelaso settings</settings>, find ChatGPT under <strong>Integrations</strong>, click <strong>Disconnect</strong> and confirm. Access that was already granted can keep working for up to an hour. You can also remove the plugin in ChatGPT, but that doesn't revoke the permission in Padelaso.",
+    "trouble": {
+      "noOption": "<strong>You don't see Add custom MCP server:</strong> your plan or workspace doesn't allow it. Ask your admin.",
+      "clientId": "<strong>ChatGPT asks for a client ID or secret:</strong> you don't need them. Delete the plugin and create it again with the URL and OAuth.",
+      "staleTools": "<strong>ChatGPT says it can't log or fix matches:</strong> it may have an old list of tools saved. Start a new chat; if nothing changes, disconnect it and connect it again.",
+      "noAnswer": "<strong>Padelaso doesn't answer in the chat:</strong> type @ and choose Padelaso again, or disconnect it and connect it again."
+    }
+  },
+  "claude": {
+    "updated": "Updated November 27, 2026",
+    "requirements": {
+      "where": "You can add it from Claude on the web (claude.ai) or in the desktop app. It works on every plan; on the free plan you can only have one custom connector. On Team and Enterprise, an admin adds it first. Check <requirements>Anthropic's current requirements</requirements>.",
+      "noSecret": "You don't need a client ID or an app password: just Padelaso's URL and your own account."
+    },
+    "buttonsNote": "Button names are shown as they appear in Claude in English.",
+    "steps": {
+      "open": "Open <strong>Customize → Connectors</strong> in Claude, click <strong>+ Add</strong> and choose <strong>Add custom connector</strong>.",
+      "url": "Type <strong>Padelaso</strong> as the name, paste this URL and click <strong>Continue</strong>:",
+      "signIn": "Claude detects that Padelaso uses sign-in. Click <strong>Continue</strong> again.",
+      "oauth": "Under <strong>OAuth client</strong>, choose <strong>Register automatically</strong>: Claude registers itself, with no client ID or secret. The option Claude recommends (<strong>Use Claude's published identity</strong>) doesn't work with Padelaso. Don't add anything under <strong>Request headers</strong>, and click <strong>Add</strong>.",
+      "connect": "Click <strong>Connect</strong> if Claude doesn't open it by itself. Padelaso opens: sign in with your account, review the permission and click <strong>Allow access</strong>.",
+      "use": "In a new chat, ask it something about Padelaso. If it doesn't use it, open the chat's <strong>+</strong> menu, go to <strong>Connectors</strong> and check that Padelaso is turned on."
+    },
+    "after": "You only have to connect it once. After that, you can use it in your Claude chats with the same account. Before saving or changing data, Claude asks your permission to use the tool: you can allow it once or always.",
+    "organizations": "<strong>On Claude Team or Enterprise</strong>, an admin adds it first in <strong>Organization settings → Connectors → Add → Custom → Web</strong>, following the same steps from step 2. Then each member opens <strong>Customize → Connectors</strong>, finds Padelaso and clicks <strong>Connect</strong>.",
+    "disconnect": "Open <settings>Padelaso settings</settings>, find Claude under <strong>Integrations</strong>, click <strong>Disconnect</strong> and confirm. If Claude shows up more than once, disconnect all of them. Access that was already granted can keep working for up to an hour. You can also remove the connector in Claude, but that doesn't revoke the permission in Padelaso.",
+    "trouble": {
+      "noOption": "<strong>You don't see Add custom connector:</strong> on Team or Enterprise, ask your admin to add Padelaso to the organization; after that you can connect it yourself.",
+      "clientId": "<strong>Padelaso says the app can't connect yet, or Claude asks for a client ID or secret:</strong> you don't need them. Remove the connector and add it again, choosing <strong>Register automatically</strong>.",
+      "staleTools": "<strong>Claude says it can't log or fix matches:</strong> it may have an old list of tools saved. Start a new chat; if nothing changes, remove the connector and add it again.",
+      "noAnswer": "<strong>Padelaso doesn't answer in the chat:</strong> check in the <strong>+</strong> menu → <strong>Connectors</strong> that it's turned on, or disconnect it and connect it again."
+    }
+  },
+  "grok": {
+    "updated": "Updated November 27, 2026",
+    "requirements": {
+      "noSecret": "You don't need a client ID, an app password or a header: just Padelaso's URL and your own account.",
+      "cursor": "Grok Bot connects through Cursor, so Padelaso may show it under the name <strong>Cursor</strong>."
+    },
+    "buttonsNote": "Button names are shown as they appear in Grok Bot.",
+    "steps": {
+      "open": "In Grok Bot, add a custom connector and choose <strong>Remote HTTPS</strong>.",
+      "url": "Type <strong>Padelaso</strong> as the name and paste this URL:",
+      "empty": "Leave <strong>Client ID</strong> and <strong>Client Secret</strong> empty, and don't add any <strong>HTTP headers</strong>: Grok Bot registers itself.",
+      "connect": "Save the connector and connect it. Padelaso opens (it may say that <strong>Cursor</strong> wants to access your account): sign in with your account, review the permission and click <strong>Allow access</strong>.",
+      "use": "In a new chat, ask it something about Padelaso."
+    },
+    "disconnect": "Open <settings>Padelaso settings</settings>, find <strong>Cursor</strong> under <strong>Integrations</strong>, click <strong>Disconnect</strong> and confirm. Access that was already granted can keep working for up to an hour. You can also remove the connector in Grok Bot, but that doesn't revoke the permission in Padelaso.",
+    "trouble": {
+      "cannotConnect": "<strong>Padelaso says the app can't connect yet:</strong> check that the URL is exactly the one above and that you left the client ID and secret empty. Delete the connector and create it again.",
+      "staleTools": "<strong>Grok Bot says it can't log or fix matches:</strong> it may have an old list of tools saved. Start a new chat; if nothing changes, delete the connector and create it again."
+    }
+  },
+  "privacy": {
+    "metaTitle": "Privacy · Padelaso",
+    "metaDescription": "How data, permissions and logs work for connections to AI assistants in Padelaso.",
+    "title": "Privacy",
+    "updated": "Updated November 18, 2026",
+    "intro": "This first privacy section explains Padelaso's connections to artificial intelligence assistants through MCP (Model Context Protocol).",
+    "clients": {
+      "heading": "Connected assistants and clients",
+      "intro": "Connecting a client, such as ChatGPT, is optional. By authorizing it, you allow it to request Padelaso data on your behalf. Only connect apps you trust. See <chatgpt>how to connect ChatGPT</chatgpt>.",
+      "read": "It can see the groups you belong to, their players, the match history and their stats. This includes data about other players in those groups, such as names and results.",
+      "record": "It can log new matches with their teams, scores, date, court and events. Review and confirm the details in the client before saving them. Logged matches appear in Padelaso and affect the group's stats.",
+      "addEvents": "It can add events to matches already logged. Review and confirm the events in the client before saving them. They appear in the match and in the group's stats.",
+      "removeEvent": "It can remove an event logged by mistake, one at a time. Review and confirm the event in the client before removing it. It disappears from the match and from the group's stats.",
+      "fix": "It can correct the date, court, teams or score of a match already logged. Review and confirm the change in the client before saving it. The match's events don't change, and the group's stats reflect the correction.",
+      "limits": "The current tools can't delete matches, or change or delete players or groups. Access is limited to the groups you're a member of.",
+      "identity": "The authorization screen also shows whether identity data, such as your email or your profile, is shared, depending on the permissions requested."
+    },
+    "provider": {
+      "heading": "What the AI provider receives",
+      "responses": "Responses to queries are sent to the client you have authorized. Its provider may keep them along with your conversations and process them under its own privacy policy and settings. Check those terms before connecting, including their options for retention, deletion and use for training models.",
+      "revoke": "Revoking access in Padelaso doesn't delete data the client has already received. To delete it, use the provider's options or contact the provider."
+    },
+    "revoke": {
+      "heading": "How to stop sharing data",
+      "client": "You can disconnect Padelaso from your assistant's connector or integration settings. This stops the connection from being used in that client; it doesn't guarantee that the permission has been revoked in Padelaso.",
+      "padelaso": "To revoke the permission in Padelaso, open <settings>Padelaso settings</settings>, find the client in the Integrations section, click Disconnect and confirm.",
+      "effect": "Once the permission is revoked, the client can no longer renew its access. Access that was already granted can keep working for up to an hour, until it expires. To connect again later, you'll have to authorize it again."
+    },
+    "logs": {
+      "heading": "What we log about MCP calls",
+      "what": "To monitor how it works and detect errors or abuse, we log the user and client identifiers, the tool name, the result of the call (success, denied or error) and its duration.",
+      "notIncluded": "The dedicated tool-call log doesn't include the arguments or responses, scores, player names, conversations or access tokens. Names of unknown tools are logged as unknown.",
+      "sentry": "Unexpected failures in running a tool or validating its response are reported to Sentry with the tool and the client identifier, without the original error, the arguments, the responses, the tokens or the request context. Expected rejections of input or permissions aren't reported to Sentry as errors."
+    }
+  }
+}

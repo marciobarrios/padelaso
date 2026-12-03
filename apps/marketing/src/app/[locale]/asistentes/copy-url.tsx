@@ -1,9 +1,11 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 export function CopyUrl({ url }: { url: string }) {
+  const t = useTranslations("common.copyUrl");
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copy() {
@@ -25,12 +27,12 @@ export function CopyUrl({ url }: { url: string }) {
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-button px-4 font-[750] text-button-ink focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           {status === "copied" ? <Check aria-hidden="true" size={18} /> : <Copy aria-hidden="true" size={18} />}
-          {status === "copied" ? "Copiada" : "Copiar URL"}
+          {status === "copied" ? t("copied") : t("copy")}
         </button>
       </div>
       <p role="status" className="text-sm text-ink-soft">
-        {status === "copied" && "URL copiada en el portapapeles."}
-        {status === "failed" && "No se pudo copiar. Selecciona la URL y cópiala a mano."}
+        {status === "copied" && t("copiedStatus")}
+        {status === "failed" && t("failed")}
       </p>
     </div>
   );

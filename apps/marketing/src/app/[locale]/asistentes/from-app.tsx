@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import type { Pathname } from "@/i18n/routing";
+import { Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
@@ -31,12 +32,12 @@ export function BackLink(props: LinkProps) {
   );
 }
 
-function GuideLinkInner({ href, className, children }: LinkProps & { href: string }) {
-  return <Link href={useFromApp() ? `${href}?from=app` : href} className={className}>{children}</Link>;
+function GuideLinkInner({ href, className, children }: LinkProps & { href: Pathname }) {
+  return <Link href={useFromApp() ? { pathname: href, query: { from: "app" } } : href} className={className}>{children}</Link>;
 }
 
 /** Link between guide pages that keeps the `from=app` flag. */
-export function GuideLink(props: LinkProps & { href: string }) {
+export function GuideLink(props: LinkProps & { href: Pathname }) {
   return (
     <Suspense fallback={<Link href={props.href} className={props.className}>{props.children}</Link>}>
       <GuideLinkInner {...props} />
