@@ -53,12 +53,12 @@ export function MatchRatingChanges({
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-xs text-muted-foreground">
-                  <th scope="col" className="pb-1 text-left font-normal">{t("player")}</th>
+                  <th scope="col" className="w-full max-w-0 pb-1 text-left font-normal">{t("player")}</th>
                   {seasonsEnabled && (
                     <th scope="col" className="pb-1 text-right font-normal">{t("points")}</th>
                   )}
-                  <th scope="col" className="pb-1 text-right font-normal">{t("rating")}</th>
-                  <th scope="col" className="pb-1 text-right font-normal">{t("change")}</th>
+                  <th scope="col" className="pb-1 pl-2 text-right font-normal">{t("rating")}</th>
+                  <th scope="col" className="pb-1 pl-2 text-right font-normal">{t("change")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,7 +66,7 @@ export function MatchRatingChanges({
                   const player = playerMap.get(change.playerId);
                   return (
                     <tr key={change.playerId} className="border-t border-border">
-                      <th scope="row" className="py-2 text-left font-normal">
+                      <th scope="row" className="w-full max-w-0 py-2 text-left font-normal">
                         <span className="flex min-w-0 items-center gap-2">
                           {player ? (
                             <PlayerAvatar emoji={player.emoji} size="sm" />
@@ -84,11 +84,11 @@ export function MatchRatingChanges({
                       {seasonsEnabled && (
                         <td className="py-2 text-right tabular-nums">+{change.points}</td>
                       )}
-                      <td className="py-2 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                      <td className="py-2 pl-2 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                         <span className="sr-only">{t("fromTo", { before: String(change.before), after: String(change.after) })}</span>
                         <span aria-hidden="true">{change.before} → {change.after}</span>
                       </td>
-                      <td className="py-2 text-right font-medium">
+                      <td className="py-2 pl-2 text-right font-medium">
                         <EloChange change={change.change} />
                       </td>
                     </tr>

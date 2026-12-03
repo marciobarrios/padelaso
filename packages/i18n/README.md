@@ -132,11 +132,13 @@ Change a term in `GLOSSARY.md` before redrafting the messages that use it.
 - a message doesn't parse as ICU MessageFormat,
 - a translation has a key `es.json` doesn't have,
 - a translation uses different arguments or rich-text tags than the Spanish
-  message.
+  message,
+- a translation is missing a message `es.json` has (`--require-complete`).
 
-Missing translations are listed but don't fail yet. Pass `--require-complete`
-to make them fail (the English issue turns this on):
+So every new Spanish message needs its English in the same PR: run `translate`
+(or write it by hand and run `translate --accept`) before pushing. Without
+`--require-complete`, the script only lists missing translations:
 
 ```bash
-node packages/i18n/scripts/check-messages.ts --require-complete
+node packages/i18n/scripts/check-messages.ts
 ```
