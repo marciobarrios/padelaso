@@ -4,6 +4,7 @@ import { getGroupSeasonStandings, getGroupSeasons, setGroupSeasonsEnabled } from
 import { getNextPosition, getSeasonKey, seasonKeyOf as seasonKey } from "@padelaso/domain/seasons";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { seasonName } from "@padelaso/domain/season-copy";
+import { writeSpanish } from "@/i18n/translator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
@@ -146,7 +147,7 @@ describe("season selector", () => {
     expect(oldest.season.status).not.toBe("active");
     // Quarter dates are local calendar days of a full quarter.
     expect(current.season.startsOn).toMatch(/^\d{4}-(01|04|07|10)-01$/);
-    expect(seasonName(current.season)).toBe(`Temporada T${currentQuarter} ${currentYear}`);
+    expect(writeSpanish(seasonName(current.season))).toBe(`Temporada T${currentQuarter} ${currentYear}`);
   });
 
   it("keeps the current quarter selectable before its first match", async () => {

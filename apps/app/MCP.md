@@ -97,12 +97,12 @@ these tokens to what the tools need
 (`supabase/migrations/20261115150000_lock_down_oauth_client_tokens.sql`):
 
 - **Restrictive RLS policies** on every `public` table: no inserts, updates or deletes, and no
-  reads beyond `groups`, `players` and `matches`. They apply to the Data API, GraphQL and
+  reads beyond `groups`, `players`, `matches` and the user's own `user_preferences` row (MAR-323). They apply to the Data API, GraphQL and
   Realtime alike. Security definer functions bypass RLS, so `create_match`,
   `add_match_events`, `remove_match_event` and `update_match` keep working.
 - **A Data API pre-request guard** (`mcp_private.check_request`, set as
   `pgrst.db_pre_request` on `authenticator`): OAuth tokens may only `GET`/`HEAD` `/groups`,
-  `/players` and `/matches`, `POST /rpc/create_match`, `POST /rpc/get_match_detail`,
+  `/players`, `/matches` and `/user_preferences`, `POST /rpc/create_match`, `POST /rpc/get_match_detail`,
   `POST /rpc/add_match_events`, `POST /rpc/remove_match_event`, `POST /rpc/update_match`,
   `POST /rpc/get_group_event_stats`, `POST /rpc/get_group_competition` and
   `POST /rpc/hit_mcp_rate_limit` (the rate limit counter). Anything else is a `403` with code
@@ -226,9 +226,9 @@ only: no invite codes, account IDs, creators or internal fields.
     it answers with a tool error that says so; `get_player_stats` then returns `season: null`.
     Elo keeps working either way.
   - Season points, the Elo rating and the all-time stats `ranking` are separate fields with
-    separate descriptions. Spanish display strings (`name`, `statusLabel`, award `name`) follow the
-    glossary in `plans/seasons-elo-ux.md` (`seasonName`, `SEASON_STATUS_LABEL`,
-    `SEASON_AWARD_NAMES` in `@padelaso/domain/season-copy`); field names stay technical. Ratings
+    separate descriptions. Display strings (`name`, `statusLabel`, award `name`; Spanish unless the client asks for another language, see Language) follow the
+    glossary in `plans/seasons-elo-ux.md`: the domain's `seasonName`, `seasonStatusLabel` and
+    `awardName` messages, written with the shared catalog (`seasons`, `awards`); field names stay technical. Ratings
     are whole numbers (`shownElo`) and a change is the difference of the shown ratings, as on the
     match page. No adjustment-factor (K) values are returned.
   - Deleted players (MAR-257) keep their place in past season tables with `name: null` and the
@@ -252,6 +252,21 @@ only: no invite codes, account IDs, creators or internal fields.
 - Match reads live in `@padelaso/data/queries`. Paging and the player filter run in the
   database. Full-history reads page until PostgREST's exact count is reached, so the API's
   `max_rows` cap can't truncate stats.
+
+## Language (MAR-323)
+
+- The labels the tools write from the shared catalog (event `label`, season `name` and
+  `statusLabel`, award `name`) follow the user's saved language (MAR-317), then the assistant
+  client's `Accept-Language` when Padelaso supports it, otherwise Spanish (`toolLocale` in
+  `src/lib/mcp/locale.ts`). Without either, the output is byte-for-byte what it was (the
+  `Spanish output (MAR-318)` snapshots).
+- Every tool call reads the setting with the caller's own token (`getMyLocalePreference`): RLS
+  returns only their row, and OAuth tokens can read it but never change it
+  (`20261203060000_mcp_reads_own_locale.sql`). A failed read counts as Automático.
+- Nothing else changes with the language: field names, codes, IDs and dates stay as they are.
+  Text written for the model stays in English (`message`, tool errors, tool descriptions and the
+  server instructions); the model answers the user in their own language anyway. Tool
+  descriptions keep the Spanish event names, the words users say.
 
 ## Recording matches
 

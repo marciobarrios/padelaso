@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
@@ -22,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { invitePath, inviteShareText } from "@padelaso/domain/invites";
 import { SeasonsSetting } from "@/components/group/seasons-setting";
+import { useMessage } from "@/i18n/message";
 
 const ConfirmDialog = dynamic(() =>
   import("@/components/confirm-dialog").then((m) => ({ default: m.ConfirmDialog }))
@@ -33,7 +35,10 @@ const GROUP_EMOJIS = [
 ];
 
 export function GroupSettingsContent({ groupId }: { groupId: string }) {
+  const t = useTranslations("groups");
+  const tCommon = useTranslations("common");
   const router = useRouter();
+  const m = useMessage();
   const { user } = useAuth();
   const { groups, setActiveGroupId } = useGroup();
 
@@ -83,10 +88,10 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   async function shareInvite() {
     if (!group) return;
     const url = new URL(invitePath(group.inviteCode), window.location.origin).toString();
-    const text = inviteShareText(group);
+    const text = m(inviteShareText(group));
     if (navigator.share) {
       try {
-        await navigator.share({ title: `Únete a ${group.name} en Padelaso`, text, url });
+        await navigator.share({ title: t("shareTitle", { name: group.name }), text, url });
       } catch {
         // Closing the share sheet rejects; nothing to do.
       }
@@ -126,9 +131,9 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   if (!group) {
     return (
       <MobileShell>
-        <PageHeader title="Grupo" back />
+        <PageHeader title={t("group")} back />
         <p className="text-center py-12 text-muted-foreground">
-          Grupo no encontrado
+          {t("notFound")}
         </p>
       </MobileShell>
     );
@@ -137,7 +142,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   // Find player names for members (match via players with user_id)
   function getMemberDisplayName(userId: string): string {
     const player = players.find((p) => p.userId === userId);
-    return player?.name ?? "Usuario";
+    return player?.name ?? t("unknownMember");
   }
 
   function getMemberEmoji(userId: string): string {
@@ -148,7 +153,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   return (
     <MobileShell>
       <PageHeader
-        title="Ajustes del grupo"
+        title={t("settings")}
         back
         action={
           isAdmin && !editing ? (
@@ -170,7 +175,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
                 autoFocus
               />
               <div>
-                <p className="text-sm text-muted-foreground mb-2">Icono</p>
+                <p className="text-sm text-muted-foreground mb-2">{t("icon")}</p>
                 <div className="grid grid-cols-8 gap-1">
                   {GROUP_EMOJIS.map((e) => (
                     <button
@@ -191,10 +196,10 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setEditing(false)} className="flex-1">
-                  Cancelar
+                  {tCommon("cancel")}
                 </Button>
                 <Button onClick={saveEdit} disabled={!editName.trim()} className="flex-1">
-                  Guardar
+                  {t("save")}
                 </Button>
               </div>
             </CardContent>
@@ -204,7 +209,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
             <span className="text-5xl">{group.emoji}</span>
             <h2 className="text-xl font-bold">{group.name}</h2>
             <p className="text-sm text-muted-foreground">
-              {members.length} miembro{members.length !== 1 ? "s" : ""}
+              {t("memberCount", { count: members.length })}
             </p>
           </div>
         )}
@@ -212,7 +217,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
         {/* Invite code */}
         <Card>
           <CardContent className="p-4 space-y-3">
-            <p className="text-sm text-muted-foreground">Código de invitación</p>
+            <p className="text-sm text-muted-foreground">{t("inviteCode")}</p>
             <div className="flex items-center justify-center gap-3">
               <span className="text-2xl font-heading font-bold tracking-[0.3em] font-mono">
                 {group.inviteCode}
@@ -227,10 +232,10 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={shareInvite} className="flex-1">
-                {linkCopied ? "Enlace copiado" : "Compartir enlace"}
+                {linkCopied ? t("linkCopied") : t("shareLink")}
               </Button>
               {isAdmin && (
-                <Button variant="outline" size="icon" onClick={handleRegenerateCode} title="Regenerar código">
+                <Button variant="outline" size="icon" onClick={handleRegenerateCode} title={t("regenerateCode")}>
                   <RefreshCw className="size-4" />
                 </Button>
               )}
@@ -243,7 +248,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
         {/* Members */}
         <div>
           <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-            Miembros
+            {t("members")}
           </h3>
           <div className="space-y-2">
             {members.map((member) => (
@@ -254,14 +259,14 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
                     <p className="font-medium text-sm truncate">
                       {getMemberDisplayName(member.userId)}
                       {member.userId === user?.id && (
-                        <span className="text-muted-foreground"> (tú)</span>
+                        <span className="text-muted-foreground"> {t("you")}</span>
                       )}
                     </p>
                   </div>
                   {member.role === "admin" && (
                     <Badge variant="secondary" className="gap-1">
                       <Crown className="size-3" />
-                      Admin
+                      {t("admin")}
                     </Badge>
                   )}
                 </CardContent>
@@ -278,7 +283,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
             onClick={() => { setLeaveMounted(true); setLeaveOpen(true); }}
           >
             <LogOut className="size-4 mr-2" />
-            Salir del grupo
+            {t("leaveGroup")}
           </Button>
           {isAdmin && (
             <Button
@@ -287,7 +292,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
               onClick={() => { setDeleteMounted(true); setDeleteOpen(true); }}
             >
               <Trash2 className="size-4 mr-2" />
-              Eliminar grupo
+              {t("deleteGroup")}
             </Button>
           )}
         </div>
@@ -297,9 +302,9 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
         <ConfirmDialog
           open={leaveOpen}
           onOpenChange={setLeaveOpen}
-          title="Salir del grupo"
-          description={`¿Seguro que quieres salir de "${group.name}"? Podrás volver a unirte con el código de invitación.`}
-          confirmLabel="Salir"
+          title={t("leaveGroup")}
+          description={t("leaveConfirm", { name: group.name })}
+          confirmLabel={t("leaveAction")}
           onConfirm={handleLeave}
         />
       )}
@@ -307,9 +312,9 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
         <ConfirmDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          title="Eliminar grupo"
-          description={`¿Seguro que quieres eliminar "${group.name}"? Se borrarán todos los jugadores, partidos y eventos del grupo. Esta acción no se puede deshacer.`}
-          confirmLabel="Eliminar"
+          title={t("deleteGroup")}
+          description={t("deleteConfirm", { name: group.name })}
+          confirmLabel={t("deleteAction")}
           onConfirm={handleDelete}
         />
       )}

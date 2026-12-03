@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { invitePath, memberCountLabel } from "@padelaso/domain/invites";
 import type { GroupInvitePreview } from "@padelaso/data/queries";
+import { useMessage } from "@/i18n/message";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
@@ -48,6 +50,8 @@ interface InviteContentProps {
 }
 
 export function InviteContent({ code, preview, signedIn, memberGroupId }: InviteContentProps) {
+  const t = useTranslations("join");
+  const m = useMessage();
   const router = useRouter();
   const { signInWithGoogle } = useAuth();
   const { setActiveGroup, setActiveGroupId } = useGroup();
@@ -65,11 +69,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
       router.replace("/");
     } catch (e) {
       const notFound = (e as { code?: string } | null)?.code === "P0002";
-      setError(
-        notFound
-          ? "Esta invitación ya no es válida. Pide un enlace nuevo a quien te invitó."
-          : "No pudimos unirte al grupo. Comprueba tu conexión e inténtalo de nuevo.",
-      );
+      setError(notFound ? t("noLongerValid") : t("joinFailed"));
       setStatus("idle");
     }
   }
@@ -99,17 +99,17 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
     try {
       await signInWithGoogle(invitePath(code));
     } catch {
-      setError("No pudimos abrir el inicio de sesión. Inténtalo de nuevo.");
+      setError(t("signInFailed"));
       setStatus("idle");
     }
   }
 
   const busy = status !== "idle";
   const label = {
-    idle: "Unirme al grupo",
-    joining: "Uniéndote…",
-    "signing-in": "Abriendo Google…",
-    opening: "Abriendo el grupo…",
+    idle: t("button.idle"),
+    joining: t("button.joining"),
+    "signing-in": t("button.signingIn"),
+    opening: t("button.opening"),
   }[status];
 
   return (
@@ -120,13 +120,13 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
             {preview.emoji}
           </p>
           <p className="text-sm text-muted-foreground">
-            {memberGroupId ? "Ya formas parte de" : "Te han invitado a"}
+            {memberGroupId ? t("alreadyMember") : t("invited")}
           </p>
           <h1 className="text-3xl font-bold font-heading text-balance break-words">
             {preview.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {memberCountLabel(preview.memberCount)} en Padelaso
+            {t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}
           </p>
         </div>
 
@@ -142,7 +142,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
           </Button>
           {!signedIn && !memberGroupId && (
             <p className="text-xs text-muted-foreground">
-              Entrarás con tu cuenta de Google.
+              {t("googleAccount")}
             </p>
           )}
           {error && (
@@ -157,6 +157,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
 }
 
 export function InvalidInvite() {
+  const t = useTranslations("join");
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-6 text-center">
@@ -165,18 +166,17 @@ export function InvalidInvite() {
         </p>
         <div className="space-y-2">
           <h1 className="text-2xl font-bold font-heading">
-            Esta invitación no es válida
+            {t("invalid.title")}
           </h1>
           <p className="text-sm text-muted-foreground text-pretty">
-            Puede que el enlace esté incompleto o que el grupo haya cambiado
-            su código. Pide un enlace nuevo a quien te invitó.
+            {t("invalid.body")}
           </p>
         </div>
         <Link
           href="/"
           className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}
         >
-          Ir a Padelaso
+          {t("goToApp")}
         </Link>
       </div>
     </main>

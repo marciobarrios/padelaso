@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useFormatter, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
-import { getSetWins, dateFormatter } from "@/lib/utils";
+import { getSetWins } from "@/lib/utils";
+import { matchDay } from "@/i18n/config";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
 
 interface MatchCardProps {
@@ -15,6 +17,9 @@ interface MatchCardProps {
 }
 
 export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProps) {
+  const format = useFormatter();
+  const t = useTranslations("matches.card");
+  const common = useTranslations("common");
   const team1Slots = getMatchTeamSlots(match.team1, playerMap);
   const team2Slots = getMatchTeamSlots(match.team2, playerMap);
 
@@ -56,12 +61,13 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
         <CardContent className="p-3 sm:p-4">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs text-muted-foreground">
-              {dateFormatter.format(new Date(match.date))}
-              {creatorName && `. Creado por ${creatorName}`}
+              {creatorName
+                ? t("createdBy", { date: format.dateTime(new Date(match.date), matchDay), name: creatorName })
+                : format.dateTime(new Date(match.date), matchDay)}
             </span>
             {match.courtNumber && (
               <span className="text-xs text-muted-foreground">
-                Pista {match.courtNumber}
+                {t("court", { number: match.courtNumber })}
               </span>
             )}
           </div>
@@ -84,7 +90,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
                 )}
               </div>
               <div className="text-sm">
-                {getMatchTeamLabel(team1Slots)}
+                {getMatchTeamLabel(team1Slots, common("deletedPlayer"))}
               </div>
             </div>
 
@@ -112,7 +118,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
                 )}
               </div>
               <div className="text-sm">
-                {getMatchTeamLabel(team2Slots)}
+                {getMatchTeamLabel(team2Slots, common("deletedPlayer"))}
               </div>
             </div>
           </div>
@@ -124,7 +130,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
                 className="text-xs text-muted-foreground tabular-nums"
               >
                 {i > 0 && <span className="mx-1">·</span>}
-                Set {i + 1}: {set.team1Score}-{set.team2Score}
+                {t("setScore", { number: i + 1, team1: set.team1Score, team2: set.team2Score })}
               </span>
             ))}
           </div>

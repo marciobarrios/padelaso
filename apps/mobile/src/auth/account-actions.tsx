@@ -3,10 +3,11 @@ import { Platform, StyleSheet, View } from "react-native";
 import * as Apple from "expo-apple-authentication";
 import { Action, Body } from "../components/ui";
 import { useAuth } from "./provider";
-import { authMessages } from "./messages";
+import { useTranslations } from "use-intl";
 
 export function AccountActions({ link = false }: { link?: boolean }) {
   const { state, controller } = useAuth();
+  const t = useTranslations("native.auth");
   const [appleAvailable, setAppleAvailable] = useState(false);
   useEffect(() => {
     let active = true;
@@ -23,11 +24,11 @@ export function AccountActions({ link = false }: { link?: boolean }) {
   const identities = state.session?.user.identities ?? [];
   return (
     <>
-      {!link && <Body muted>{authMessages.recovery}</Body>}
+      {!link && <Body muted>{t("recovery")}</Body>}
       {(!link ||
         !identities.some((identity) => identity.provider === "google")) && (
         <Action
-          label={link ? "Vincular Google" : "Continuar con Google"}
+          label={link ? t("linkGoogle") : t("continueWithGoogle")}
           disabled={state.busy || !controller}
           onPress={() => {
             void controller?.signIn("google", link);
@@ -44,7 +45,7 @@ export function AccountActions({ link = false }: { link?: boolean }) {
               state.busy ? "no-hide-descendants" : "auto"
             }
           >
-            {link && <Body>Vincular Apple a esta cuenta</Body>}
+            {link && <Body>{t("linkApple")}</Body>}
             <Apple.AppleAuthenticationButton
               buttonType={
                 link
@@ -60,10 +61,10 @@ export function AccountActions({ link = false }: { link?: boolean }) {
             />
           </View>
         )}
-      {state.busy && <Body>Comprobando el acceso…</Body>}
+      {state.busy && <Body>{t("checking")}</Body>}
       {state.message && (
         <View accessibilityLiveRegion="polite">
-          <Body>{state.message}</Body>
+          <Body>{t(`messages.${state.message}`)}</Body>
         </View>
       )}
     </>

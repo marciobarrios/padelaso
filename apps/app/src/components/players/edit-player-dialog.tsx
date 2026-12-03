@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,7 @@ export function EditPlayerDialog({
   open,
   onOpenChange,
 }: EditPlayerDialogProps) {
+  const t = useTranslations("players");
   const [name, setName] = useState(player.name);
   const [emoji, setEmoji] = useState(player.emoji);
 
@@ -42,11 +44,11 @@ export function EditPlayerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Editar jugador</DialogTitle>
+          <DialogTitle>{t("edit.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <Input
-            placeholder="Nombre"
+            placeholder={t("namePlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
@@ -54,7 +56,7 @@ export function EditPlayerDialog({
           />
           <EmojiPicker value={emoji} onChange={setEmoji} />
           <Button onClick={handleSave} disabled={!name.trim()} className="w-full">
-            Guardar cambios
+            {t("edit.save")}
           </Button>
         </div>
       </DialogContent>

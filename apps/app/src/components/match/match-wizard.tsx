@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Player, PlayerId, MatchSet, MatchEventType, GroupId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { TeamPicker } from "./team-picker";
-import { PairingSuggestionCard, eloLabel, team1Percent } from "./pairing-suggestion";
+import { PairingSuggestionCard, team1Percent, useEloLabel } from "./pairing-suggestion";
 import { useGroupElo } from "@/lib/db-hooks";
 import { ratingsBefore } from "@padelaso/domain/elo";
 import { suggestPairings } from "@padelaso/domain/pairings";
@@ -21,11 +22,11 @@ import { Check, ChevronLeft, ChevronRight, Radio } from "lucide-react";
 import { getEventConfig } from "@padelaso/domain/events";
 
 const STEPS = [
-  "Jugadores",
-  "Equipos",
-  "Resultado",
-  "Eventos",
-  "Confirmar",
+  "players",
+  "teams",
+  "score",
+  "events",
+  "confirm",
 ] as const;
 
 interface PendingEvent {
@@ -41,6 +42,9 @@ interface MatchWizardProps {
 export function MatchWizard({ players, groupId }: MatchWizardProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const t = useTranslations("matches");
+  const tCommon = useTranslations("common");
+  const eloLabel = useEloLabel();
 
   const [step, setStep] = useState(0);
 
@@ -217,7 +221,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       </div>
 
       <div className="px-4 pt-2 pb-1">
-        <h2 className="text-lg font-bold font-heading">{STEPS[step]}</h2>
+        <h2 className="text-lg font-bold font-heading">{t(`wizard.steps.${STEPS[step]}`)}</h2>
       </div>
 
       {/* Content */}
@@ -226,7 +230,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {step === 0 && (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground mb-3">
-              Elige 4 jugadores ({selectedIds.length}/4)
+              {t("wizard.pickPlayers", { selected: selectedIds.length })}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {players.map((player) => {
@@ -281,10 +285,13 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
               footer={
                 currentPercent !== undefined && (
                   <p className="text-sm text-center tabular-nums">
-                    <span className="text-muted-foreground">Con estas parejas: </span>
-                    <span className="font-medium text-blue-500">Equipo 1 {currentPercent}%</span>
-                    <span className="text-muted-foreground"> · </span>
-                    <span className="font-medium text-orange-500">Equipo 2 {100 - currentPercent}%</span>
+                    {t.rich("wizard.currentOdds", {
+                      team1Percent: currentPercent,
+                      team2Percent: 100 - currentPercent,
+                      muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
+                      team1: (chunks) => <span className="font-medium text-blue-500">{chunks}</span>,
+                      team2: (chunks) => <span className="font-medium text-orange-500">{chunks}</span>,
+                    })}
                   </p>
                 )
               }
@@ -296,9 +303,9 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {step === 2 && (
           <div className="space-y-4">
             <div className="flex justify-center gap-8 text-sm font-medium mb-4">
-              <span className="text-blue-500">Equipo 1</span>
-              <span className="text-muted-foreground">vs</span>
-              <span className="text-orange-500">Equipo 2</span>
+              <span className="text-blue-500">{t("team1")}</span>
+              <span className="text-muted-foreground">{t("wizard.versus")}</span>
+              <span className="text-orange-500">{t("team2")}</span>
             </div>
             <ScoreInput sets={sets} onChange={setSets} />
             <div className="pt-2 space-y-2">
@@ -309,10 +316,10 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                 disabled={!canStartLive}
               >
                 <Radio className="size-4 mr-2" />
-                Empezar partido en vivo
+                {t("wizard.startLive")}
               </Button>
               <p className="text-xs text-muted-foreground text-center">
-                Salta directo al scorer en pantalla grande y mete los puntos mientras jugáis.
+                {t("wizard.startLiveHint")}
               </p>
               <Button
                 variant="ghost"
@@ -320,10 +327,10 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                 onClick={() => startLiveMatch("watch")}
                 disabled={!canStartLive}
               >
-                ⌚ Configurar Apple Watch y Siri
+                {t("wizard.setUpWatch")}
               </Button>
               <p className="text-xs text-muted-foreground text-center">
-                Crea el partido y te lleva al scorekeeper donde podrás generar el token y copiar la URL para tu Shortcut.
+                {t("wizard.setUpWatchHint")}
               </p>
             </div>
           </div>
@@ -333,15 +340,13 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {step === 3 && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground text-center">
-              Opcional: registra momentos del partido
+              {t("wizard.eventsOptional")}
             </p>
             <EventGrid counts={eventCounts} onSelect={handleEventSelect} />
             {pendingEvents.length > 0 && (
               <div className="space-y-1 mt-4">
                 <p className="text-xs text-muted-foreground">
-                  {pendingEvents.length} evento
-                  {pendingEvents.length !== 1 ? "s" : ""} registrado
-                  {pendingEvents.length !== 1 ? "s" : ""}
+                  {t("wizard.eventsRecorded", { count: pendingEvents.length })}
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {pendingEvents.map((e, i) => {
@@ -357,7 +362,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                           )
                         }
                         className="flex items-center gap-1 px-2 py-1 rounded-full bg-muted text-xs hover:bg-destructive/20 transition-colors"
-                        title="Toca para eliminar"
+                        title={t("wizard.tapToRemove")}
                       >
                         <span>{config.emoji}</span>
                         <span>{player?.name}</span>
@@ -384,7 +389,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
             {/* Teams summary */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <h3 className="text-sm font-medium text-blue-500">Equipo 1</h3>
+                <h3 className="text-sm font-medium text-blue-500">{t("team1")}</h3>
                 {team1.map((id) => {
                   const p = playerMap.get(id);
                   return (
@@ -398,7 +403,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                 })}
               </div>
               <div className="space-y-2">
-                <h3 className="text-sm font-medium text-orange-500">Equipo 2</h3>
+                <h3 className="text-sm font-medium text-orange-500">{t("team2")}</h3>
                 {team2.map((id) => {
                   const p = playerMap.get(id);
                   return (
@@ -418,7 +423,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
               {sets.map((set, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
-                    Set {i + 1}:
+                    {t("wizard.setLabel", { number: i + 1 })}
                   </span>
                   <span className="text-xl font-heading font-bold tabular-nums">
                     <span className="text-blue-500">{set.team1Score}</span>
@@ -433,8 +438,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
             {pendingEvents.length > 0 && (
               <div>
                 <h3 className="text-sm font-medium text-muted-foreground mb-2">
-                  {pendingEvents.length} evento
-                  {pendingEvents.length !== 1 ? "s" : ""}
+                  {t("wizard.eventCount", { count: pendingEvents.length })}
                 </h3>
                 <div className="flex flex-wrap gap-1">
                   {pendingEvents.map((e, i) => {
@@ -460,12 +464,12 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       <div className="sticky bottom-0 border-t border-border bg-background p-4 flex gap-3">
         {step === 0 ? (
           <Button variant="outline" onClick={() => router.back()} className="flex-1">
-            Cancelar
+            {tCommon("cancel")}
           </Button>
         ) : (
           <Button variant="outline" onClick={goBack} className="flex-1">
             <ChevronLeft className="size-4 mr-1" />
-            Atrás
+            {t("wizard.back")}
           </Button>
         )}
         {step < STEPS.length - 1 ? (
@@ -474,13 +478,13 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
             disabled={!canAdvance()}
             className="flex-1"
           >
-            Siguiente
+            {t("wizard.next")}
             <ChevronRight className="size-4 ml-1" />
           </Button>
         ) : (
           <Button onClick={handleSave} className="flex-1">
             <Check className="size-4 mr-1" />
-            Guardar partido
+            {t("wizard.save")}
           </Button>
         )}
       </div>

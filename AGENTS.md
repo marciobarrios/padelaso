@@ -4,6 +4,13 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+## Copy and languages
+
+- Text people read lives in the message catalogs, never in components. The web app and the native app share `packages/i18n/messages/{es,en}.json`; the marketing site has its own in `apps/marketing/messages/`.
+- To add a message: write the Spanish in `es.json` first, under the namespace for its area (`common`, `matches`, `stats`, …), then add the English (`pnpm --filter @padelaso/i18n translate` drafts it) and follow `packages/i18n/GLOSSARY.md`. Read it with `useTranslations` / `getTranslations` (next-intl) on the web and `useTranslations` (use-intl) on the phone. `packages/i18n/README.md` has the details.
+- When moving existing copy, keep the Spanish word for word. `@padelaso/domain` returns codes and values, never sentences.
+- `pnpm lint` fails on text written in JSX or in `aria-label`, `placeholder`, `title`, `alt`, `accessibilityLabel` and `accessibilityHint` (rule in `packages/eslint-config/copy.js`). Other props (`label`, screen `options`) and strings passed to functions aren't checked, so keep their text in the catalogs too. Tests are exempt, and so is text made only of numbers, symbols or the words Padelaso, Elo and MVP. For text that really is the same in every language (a sample name), add `// eslint-disable-next-line padelaso/no-literal-copy -- <why>`.
+
 ## Tests
 
 - Add a test only for a rule a reader can't verify from the diff. It must meet at least one of: an external boundary (Supabase, PostgREST, Auth, a provider or file format), money, auth, permissions, data loss or privacy, concurrency, time zones or ordering, a large input space (parsers, formatters, validators), a regression that actually happened (cite the issue), or a public contract others depend on (MCP tools, native API, app links). Everything else is checked by reading.

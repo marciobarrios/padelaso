@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,11 +60,12 @@ export interface SeasonLink {
 export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null; onSwitch?: () => void }) {
   const { activeGroup, groups, setActiveGroupId } = useGroup();
   const router = useRouter();
+  const t = useTranslations("stats.seasonLink");
   if (!groupId || groupId === activeGroup?.id) return null;
   const linkedGroup = groups.find((g) => g.id === groupId);
   return linkedGroup ? (
     <div role="note" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
-      <p>Este resumen es de otro de tus grupos: {linkedGroup.emoji} {linkedGroup.name}.</p>
+      <p>{t("otherGroup", { emoji: linkedGroup.emoji, name: linkedGroup.name })}</p>
       <Button
         variant="outline"
         onClick={() => {
@@ -74,17 +76,19 @@ export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null
           router.refresh();
         }}
       >
-        Ver en {linkedGroup.name}
+        {t("viewIn", { name: linkedGroup.name })}
       </Button>
     </div>
   ) : (
     <p role="note" className="rounded-2xl border border-border p-4 text-sm">
-      No puedes ver esa temporada: solo la ven los miembros de su grupo.
+      {t("noAccess")}
     </p>
   );
 }
 
 export function StatsPageContent({ link }: { link?: SeasonLink }) {
+  const t = useTranslations("stats");
+  const tCommon = useTranslations("common");
   const { activeGroup } = useGroup();
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
   const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
@@ -216,7 +220,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   if (!matchesLoaded || !playersLoaded || !eventsLoaded || !votesLoaded) {
     return (
       <>
-        <PageHeader title="Stats" />
+        <PageHeader title={t("title")} />
         <StatsPageSkeleton />
       </>
     );
@@ -228,10 +232,10 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
       players={players}
       matches={timeFilteredMatches}
       events={timeFilteredEvents}
-      period={timeRange === "all" ? "Todo el historial" : `Últimos ${timeRange === "30d" ? 30 : 90} días`}
+      period={timeRange === "all" ? t("period.all") : t("period.lastDays", { days: timeRange === "30d" ? 30 : 90 })}
     >
       <PageHeader
-        title="Stats"
+        title={t("title")}
         action={
           <PlayerFilter
             players={players}
@@ -256,11 +260,11 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
         >
           <TabsList className="w-full">
             {seasonsEnabled && (
-              <TabsTrigger value="temporada">Temporada</TabsTrigger>
+              <TabsTrigger value="temporada">{t("tabs.season")}</TabsTrigger>
             )}
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="parejas">Parejas</TabsTrigger>
-            <TabsTrigger value="eventos">Eventos</TabsTrigger>
+            <TabsTrigger value="general">{t("tabs.general")}</TabsTrigger>
+            <TabsTrigger value="parejas">{t("tabs.pairs")}</TabsTrigger>
+            <TabsTrigger value="eventos">{t("tabs.events")}</TabsTrigger>
           </TabsList>
 
           {/* The season selector replaces the time range on Temporada. */}
@@ -280,7 +284,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
                       ).length
                     : countedMatches.length}
                 </p>
-                <p className="text-xs text-muted-foreground">Partidos</p>
+                <p className="text-xs text-muted-foreground">{t("counters.matches")}</p>
               </CardContent>
             </Card>
             <Card>
@@ -290,7 +294,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
                     ? countedEvents.filter((e) => e.playerId === selectedPlayer).length
                     : countedEvents.length}
                 </p>
-                <p className="text-xs text-muted-foreground">Eventos</p>
+                <p className="text-xs text-muted-foreground">{t("counters.events")}</p>
               </CardContent>
             </Card>
           </div>
@@ -299,9 +303,9 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
             <TabsContent value="temporada">
               {competitionError && !competition ? (
                 <div role="alert" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
-                  <p>No se pudo cargar la clasificación.</p>
+                  <p>{t("standingsError")}</p>
                   <Button variant="outline" onClick={retryCompetition}>
-                    Reintentar
+                    {tCommon("retry")}
                   </Button>
                 </div>
               ) : competition && selectedSeason ? (
@@ -320,7 +324,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
                   highlightedPlayerId={selectedPlayer}
                 />
               ) : (
-                <div className="space-y-2" aria-busy="true" aria-label="Cargando clasificación">
+                <div className="space-y-2" aria-busy="true" aria-label={t("loadingStandings")}>
                   <Skeleton className="h-11 w-full rounded-full" />
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Skeleton key={i} className="h-[66px] w-full rounded-2xl" />

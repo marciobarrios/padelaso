@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { Match, MatchEvent, Player, PlayerId } from "@padelaso/domain/types";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function PlayerCardDialog({
   period: string;
   children: ReactNode;
 }) {
+  const t = useTranslations("players.card");
   const [playerId, setPlayerId] = useState<PlayerId | null>(null);
   const player = players.find((candidate) => candidate.id === playerId);
 
@@ -33,13 +35,13 @@ export function PlayerCardDialog({
       </PlayerCardContext.Provider>
       {player && (
         <DialogContent className="gap-4 p-4 pt-14 motion-reduce:animate-none">
-          <DialogTitle className="sr-only">Cromo de {player.name}</DialogTitle>
+          <DialogTitle className="sr-only">{t("label", { name: player.name })}</DialogTitle>
           <DialogDescription className="sr-only">
-            Atributos y rachas de {player.name}. {period}.
+            {t("description", { name: player.name, period })}
           </DialogDescription>
           <PlayerTradingCard player={player} matches={matches} events={events} period={period} />
           <Link className={buttonVariants({ variant: "outline" })} href={`/players/${player.id}`}>
-            Ver perfil completo
+            {t("fullProfile")}
           </Link>
         </DialogContent>
       )}
@@ -56,12 +58,13 @@ export function PlayerCardTrigger({
   children: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations("players.card");
   const selectPlayer = useContext(PlayerCardContext);
   if (!selectPlayer) throw new Error("PlayerCardTrigger requires PlayerCardDialog");
 
   return (
     <DialogTrigger
-      aria-label={`Ver cromo de ${player.name}`}
+      aria-label={t("open", { name: player.name })}
       onClick={() => selectPlayer(player.id)}
       className={cn(
         "flex min-h-11 min-w-0 items-center gap-2 rounded-md text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",

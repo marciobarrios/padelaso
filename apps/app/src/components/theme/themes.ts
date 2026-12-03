@@ -5,30 +5,21 @@ export type ThemePreference = ResolvedTheme | "system";
 
 export const STORAGE_KEY = "padelaso-theme";
 
-export interface ThemeOption {
-  id: ThemePreference;
-  family: ThemeFamily | "system";
-  mode: ThemeMode | "auto";
-  label: string;
-  hint?: string;
-}
+/** Each option's name comes from `settings.theme` in the messages. */
+export type ThemeOption =
+  | { id: Exclude<ThemePreference, "system">; family: ThemeFamily; mode: ThemeMode }
+  | { id: "system"; family: "system"; mode: "auto" };
 
 export const THEME_OPTIONS: ThemeOption[] = [
-  { id: "default-dark", family: "default", mode: "dark", label: "Default · Dark" },
-  { id: "default-light", family: "default", mode: "light", label: "Default · Light" },
-  {
-    id: "system",
-    family: "system",
-    mode: "auto",
-    label: "System",
-    hint: "Tema Default según tu sistema",
-  },
-  { id: "gameboy-light", family: "gameboy", mode: "light", label: "Gameboy · Light" },
-  { id: "gameboy-dark", family: "gameboy", mode: "dark", label: "Gameboy · Dark" },
-  { id: "sega-light", family: "sega", mode: "light", label: "Sega · Light" },
-  { id: "sega-dark", family: "sega", mode: "dark", label: "Sega · Dark" },
-  { id: "zelda-light", family: "zelda", mode: "light", label: "Zelda · Light" },
-  { id: "zelda-dark", family: "zelda", mode: "dark", label: "Zelda · Dark" },
+  { id: "default-dark", family: "default", mode: "dark" },
+  { id: "default-light", family: "default", mode: "light" },
+  { id: "system", family: "system", mode: "auto" },
+  { id: "gameboy-light", family: "gameboy", mode: "light" },
+  { id: "gameboy-dark", family: "gameboy", mode: "dark" },
+  { id: "sega-light", family: "sega", mode: "light" },
+  { id: "sega-dark", family: "sega", mode: "dark" },
+  { id: "zelda-light", family: "zelda", mode: "light" },
+  { id: "zelda-dark", family: "zelda", mode: "dark" },
 ];
 
 export const DEFAULT_PREFERENCE: ThemePreference = "default-dark";

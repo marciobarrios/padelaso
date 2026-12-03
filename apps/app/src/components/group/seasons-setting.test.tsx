@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Group } from "@padelaso/domain/types";
@@ -32,7 +33,7 @@ describe("SeasonsSetting", () => {
 
   it("asks before an admin switches seasons off, and saves only on confirm", async () => {
     const user = userEvent.setup();
-    render(<SeasonsSetting group={group(true)} isAdmin />);
+    renderWithIntl(<SeasonsSetting group={group(true)} isAdmin />);
     const toggle = screen.getByRole("switch", { name: "Temporadas trimestrales" });
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText(/Zona horaria: Europa\/Madrid/)).toBeTruthy();
@@ -50,7 +51,7 @@ describe("SeasonsSetting", () => {
 
   it("switches seasons back on without asking", async () => {
     const user = userEvent.setup();
-    render(<SeasonsSetting group={group(false)} isAdmin />);
+    renderWithIntl(<SeasonsSetting group={group(false)} isAdmin />);
     expect(screen.getByText(/Las temporadas están desactivadas en este grupo/)).toBeTruthy();
     await user.click(screen.getByRole("switch", { name: "Temporadas trimestrales" }));
     await waitFor(() => expect(calls.save).toEqual([true]));
@@ -58,7 +59,7 @@ describe("SeasonsSetting", () => {
   });
 
   it("shows members the state read-only", () => {
-    render(<SeasonsSetting group={group(true)} isAdmin={false} />);
+    renderWithIntl(<SeasonsSetting group={group(true)} isAdmin={false} />);
     expect((screen.getByRole("switch", { name: "Temporadas trimestrales" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Solo los administradores/)).toBeTruthy();
   });

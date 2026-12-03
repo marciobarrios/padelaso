@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Match, MatchEvent, MatchVote, Player } from "@padelaso/domain/types";
@@ -90,7 +91,7 @@ describe("player cards in statistics", () => {
 
   it("opens the selected player's card by keyboard, restores focus, and can open another player", async () => {
     const user = userEvent.setup();
-    render(<StatsPageContent />);
+    renderWithIntl(<StatsPageContent />);
     const trigger = screen.getByRole("button", { name: "Ver cromo de Ana" });
     trigger.focus();
     await user.keyboard("{Enter}");
@@ -108,7 +109,7 @@ describe("player cards in statistics", () => {
 
   it("uses the selected time range for both events and match results", async () => {
     const user = userEvent.setup();
-    render(<StatsPageContent />);
+    renderWithIntl(<StatsPageContent />);
     await user.click(screen.getByRole("tab", { name: "30 días" }));
     await user.click(screen.getByRole("button", { name: "Ver cromo de Ana" }));
     const dialog = await screen.findByRole("dialog", { name: "Cromo de Ana" });
@@ -119,7 +120,7 @@ describe("player cards in statistics", () => {
 
   it("opens cards from event leaders and pairs without nesting buttons", async () => {
     const user = userEvent.setup();
-    const { container } = render(<StatsPageContent />);
+    const { container } = renderWithIntl(<StatsPageContent />);
     await user.click(screen.getByRole("tab", { name: "Eventos" }));
     await user.click(screen.getByRole("button", { name: "Ver cromo de Ana" }));
     expect(await screen.findByRole("dialog", { name: "Cromo de Ana" })).toBeTruthy();
@@ -141,7 +142,7 @@ describe("player cards in statistics", () => {
       id: "mvp", matchId: "match-1", voterPlayerId: "bruno",
       votedForPlayerId: "ana", voteType: "mvp", createdAt: "2026-11-04",
     }];
-    render(<StatsPageContent />);
+    renderWithIntl(<StatsPageContent />);
 
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
       "Stats", "Ranking de rendimiento", "🏆 MVP", "Logros", "Pregúntale a tu asistente",
@@ -170,7 +171,7 @@ describe("player cards in statistics", () => {
 
   it("closes a previous group's card when switching groups", async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<StatsPageContent />);
+    const { rerender } = renderWithIntl(<StatsPageContent />);
     await user.click(screen.getByRole("button", { name: "Ver cromo de Ana" }));
     await screen.findByRole("dialog", { name: "Cromo de Ana" });
     state.groupId = "another-group";
@@ -185,7 +186,7 @@ describe("player cards in statistics", () => {
     const user = userEvent.setup();
     state.seasonsEnabled = true;
     state.competition = competitionFor("group");
-    render(<StatsPageContent />);
+    renderWithIntl(<StatsPageContent />);
 
     expect(screen.getAllByRole("tab").slice(0, 2).map((tab) => tab.textContent)).toEqual(["Temporada", "General"]);
     expect(screen.getByRole("tab", { name: "Temporada" }).getAttribute("aria-selected")).toBe("true");
@@ -203,7 +204,7 @@ describe("player cards in statistics", () => {
 
   it("hides Temporada when the group switched seasons off", () => {
     state.competition = { ...competitionFor("group"), seasons: { ...competitionFor("group").seasons, seasonsEnabled: false } };
-    render(<StatsPageContent />);
+    renderWithIntl(<StatsPageContent />);
     expect(screen.queryByRole("tab", { name: "Temporada" })).toBeNull();
     expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
   });
@@ -215,14 +216,14 @@ describe("player cards in statistics", () => {
     });
 
     it("opens the linked season of the active group", () => {
-      render(<StatsPageContent link={{ groupId: "group", season: "2026-Q1" }} />);
+      renderWithIntl(<StatsPageContent link={{ groupId: "group", season: "2026-Q1" }} />);
       expect(screen.getByRole("heading", { name: "Temporada T1 2026" })).toBeTruthy();
       expect(screen.queryByText(/otro de tus grupos|No puedes ver/)).toBeNull();
     });
 
     it("offers to switch to another of the viewer's groups, and stays on the current season meanwhile", async () => {
       const user = userEvent.setup();
-      render(<StatsPageContent link={{ groupId: "friends", season: "2026-Q1" }} />);
+      renderWithIntl(<StatsPageContent link={{ groupId: "friends", season: "2026-Q1" }} />);
       expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
       expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
       // Whatever tab is open, the switch lands on the season.
@@ -234,13 +235,13 @@ describe("player cards in statistics", () => {
     });
 
     it("shows nothing of a group the viewer is not in", () => {
-      render(<StatsPageContent link={{ groupId: "strangers", season: "2026-Q1" }} />);
+      renderWithIntl(<StatsPageContent link={{ groupId: "strangers", season: "2026-Q1" }} />);
       expect(screen.getByText("No puedes ver esa temporada: solo la ven los miembros de su grupo.")).toBeTruthy();
       expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
     });
 
     it("falls back to the current season when the linked one has no matches", () => {
-      render(<StatsPageContent link={{ groupId: "group", season: "2025-Q2" }} />);
+      renderWithIntl(<StatsPageContent link={{ groupId: "group", season: "2025-Q2" }} />);
       expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
     });
   });

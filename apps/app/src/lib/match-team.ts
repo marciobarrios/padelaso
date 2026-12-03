@@ -1,8 +1,4 @@
 import { Player, PlayerId } from "@padelaso/domain/types";
-import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
-
-export { DELETED_PLAYER_LABEL };
-
 export interface MatchTeamSlot {
   id: PlayerId | null;
   player: Player | null;
@@ -32,8 +28,9 @@ export function getMatchTeamSlots(
   return slots;
 }
 
-export function getMatchTeamLabel(slots: MatchTeamSlot[]): string {
+/** «Ana · Luis»; `deletedLabel` (`common.deletedPlayer`) stands in for a deleted player. */
+export function getMatchTeamLabel(slots: MatchTeamSlot[], deletedLabel: string): string {
   return slots
-    .map(({ player }) => player?.name ?? DELETED_PLAYER_LABEL)
+    .map(({ player }) => player?.name ?? deletedLabel)
     .join(" · ");
 }

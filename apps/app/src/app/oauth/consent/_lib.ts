@@ -28,18 +28,10 @@ export function isSafeClientRedirect(url: string): boolean {
 }
 
 /**
- * Human labels for the scopes Supabase supports, written to follow "También recibirá:"
- * in a sentence. Unknown scopes show as-is.
+ * The requested scopes, each once, in order. The consent page names the ones
+ * Supabase supports (`oauth.scopes` in the messages) and shows others as-is.
  */
-const SCOPE_LABELS: Record<string, string> = {
-  openid: "tu identidad en Padelaso",
-  email: "tu dirección de email",
-  profile: "tu nombre y foto de perfil",
-  phone: "tu número de teléfono",
-  offline_access: "acceso continuado sin que vuelvas a iniciar sesión",
-};
-
-export function describeScopes(scope: string | undefined): string[] {
+export function requestedScopes(scope: string | undefined): string[] {
   const scopes = (scope ?? "").split(" ").filter(Boolean);
-  return [...new Set(scopes)].map((s) => SCOPE_LABELS[s] ?? s);
+  return [...new Set(scopes)];
 }

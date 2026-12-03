@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Plus, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { GroupId } from "@padelaso/domain/types";
 import { Button } from "@/components/ui/button";
 import { MatchCard } from "@/components/match/match-card";
@@ -12,13 +13,12 @@ import { HomePageSkeleton } from "@/components/layout/skeletons";
 import { usePullToRefresh } from "./use-pull-to-refresh";
 
 const REFRESH_MESSAGES = {
-  idle: "",
-  pulling: "Desliza para actualizar",
-  ready: "Suelta para actualizar",
-  refreshing: "Actualizando…",
-  success: "Inicio actualizado",
-  error: "No se pudo actualizar. Inténtalo de nuevo.",
-};
+  pulling: "pulling",
+  ready: "ready",
+  refreshing: "refreshing",
+  success: "refreshed",
+  error: "refreshFailed",
+} as const;
 
 export function HomePageContent() {
   const { activeGroup } = useGroup();
@@ -26,6 +26,7 @@ export function HomePageContent() {
 }
 
 function HomeGroupContent({ groupId }: { groupId?: GroupId }) {
+  const t = useTranslations("matches");
   const { matches, loaded: matchesLoaded, refresh: refreshMatches } = useMatches(groupId);
   const { players, loaded: playersLoaded, refresh: refreshPlayers } = usePlayers(groupId);
   const { containerRef, indicatorRef, status, refresh, refreshing } = usePullToRefresh(
@@ -36,6 +37,7 @@ function HomeGroupContent({ groupId }: { groupId?: GroupId }) {
     !!groupId && matchesLoaded && playersLoaded,
   );
   const playerMap = buildPlayerMap(players);
+  const refreshMessage = status === "idle" ? "" : t(`home.${REFRESH_MESSAGES[status]}`);
 
   if (!matchesLoaded || !playersLoaded) {
     return <HomePageSkeleton />;
@@ -50,25 +52,24 @@ function HomeGroupContent({ groupId }: { groupId?: GroupId }) {
       >
         <div className="flex h-11 items-center gap-2 rounded-full border border-border bg-background px-4 text-xs text-primary shadow-sm">
           <RefreshCw className={refreshing ? "size-4 motion-safe:animate-spin" : "size-4"} />
-          {REFRESH_MESSAGES[status]}
+          {refreshMessage}
         </div>
       </div>
       <p role="status" className={status === "error" ? "mb-3 text-sm text-destructive" : "sr-only"}>
-        {REFRESH_MESSAGES[status]}
+        {refreshMessage}
       </p>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold font-heading">Padelaso</h1>
           <p className="text-sm text-muted-foreground">
-            {matches.length} partido{matches.length !== 1 ? "s" : ""} ·{" "}
-            {players.length} jugador{players.length !== 1 ? "es" : ""}
+            {t("home.summary", { matches: matches.length, players: players.length })}
           </p>
         </div>
         <Button
           variant="ghost"
           size="icon"
           className="size-11 shrink-0"
-          aria-label="Actualizar inicio"
+          aria-label={t("home.refresh")}
           aria-busy={refreshing}
           disabled={refreshing}
           onClick={() => void refresh()}
@@ -80,14 +81,14 @@ function HomeGroupContent({ groupId }: { groupId?: GroupId }) {
       <Link href="/matches/new">
         <Button size="lg" className="w-full text-lg h-14 mb-8">
           <Plus className="size-5 mr-2" />
-          Nuevo partido
+          {t("newMatch")}
         </Button>
       </Link>
 
       {matches.length > 0 ? (
         <div>
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-            Partidos
+            {t("title")}
           </h2>
           <div className="space-y-6">
             {matches.slice(0, 10).map((match) => (
@@ -98,8 +99,8 @@ function HomeGroupContent({ groupId }: { groupId?: GroupId }) {
       ) : (
         <div className="text-center py-16 text-muted-foreground">
           <p className="text-4xl mb-4">🎾</p>
-          <p>No hay partidos todavía.</p>
-          <p className="text-sm">¡Crea tu primer partido!</p>
+          <p>{t("home.empty")}</p>
+          <p className="text-sm">{t("home.createFirst")}</p>
         </div>
       )}
     </div>

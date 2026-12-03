@@ -14,7 +14,7 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkCatalogs, type CatalogProblem } from "../src/catalog-check.ts";
-import { defaultLocale, isLocale, locales } from "../src/locales.ts";
+import { defaultLocale, draftLocales, isCatalogLocale, locales } from "../src/locales.ts";
 
 const args = process.argv.slice(2);
 const completeFlag = args.find(
@@ -32,7 +32,7 @@ const dir =
 
 const problems: CatalogProblem[] = [];
 if (Array.isArray(requireComplete)) {
-  for (const locale of requireComplete.filter((tag) => !isLocale(tag))) {
+  for (const locale of requireComplete.filter((tag) => !isCatalogLocale(tag))) {
     problems.push({ locale, key: "", problem: "--require-complete names an unsupported locale" });
   }
 }
@@ -40,8 +40,12 @@ const catalogs: Record<string, unknown> = {};
 
 for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
   const locale = basename(file, ".json");
-  if (!isLocale(locale)) {
-    problems.push({ locale, key: "", problem: `not a supported locale (${locales.join(", ")})` });
+  if (!isCatalogLocale(locale)) {
+    problems.push({
+      locale,
+      key: "",
+      problem: `not a supported locale (${[...locales, ...draftLocales].join(", ")})`,
+    });
     continue;
   }
   try {
@@ -50,6 +54,7 @@ for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
     problems.push({ locale, key: "", problem: `invalid JSON: ${(error as Error).message}` });
   }
 }
+// Draft languages are optional: a messages dir only needs the languages the apps show.
 for (const locale of locales) {
   if (!(locale in catalogs) && !problems.some((p) => p.locale === locale)) {
     problems.push({ locale, key: "", problem: `${locale}.json is missing` });

@@ -97,6 +97,18 @@ export function checkCatalogs(
   return { problems, missing };
 }
 
+/**
+ * The messages of a catalog as a flat map of dotted keys to text, in catalog
+ * order. Malformed entries are skipped; `checkCatalogs` reports them.
+ */
+export function messagesOf(catalog: unknown): Record<string, string> {
+  const messages: Record<string, string> = {};
+  for (const [key, entry] of flatten(catalog, () => {})) {
+    if (entry !== NAMESPACE) messages[key] = entry;
+  }
+  return messages;
+}
+
 /** Marks a namespace (an object of messages) among the flattened entries. */
 const NAMESPACE = null;
 type Entry = string | typeof NAMESPACE;

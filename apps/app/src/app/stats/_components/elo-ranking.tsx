@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
-import { ELO_COPY, calibrationBadge, eloLeaderboard, recentEloByPlayer, shownElo } from "@padelaso/domain/elo-display";
+import { calibrationBadge, eloLeaderboard, recentEloByPlayer, shownElo } from "@padelaso/domain/elo-display";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -10,6 +11,7 @@ import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import { EloChange } from "@/components/elo/elo-change";
 import { EloHelp } from "@/components/elo/elo-help";
 import { EloTrendLine } from "@/components/elo/elo-trend";
+import { useMessage } from "@/i18n/message";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,6 +30,9 @@ export function EloRanking({
   selectedPlayer: PlayerId | null;
   seasonsEnabled: boolean;
 }) {
+  const t = useTranslations("stats.elo");
+  const eloCopy = useTranslations("elo");
+  const m = useMessage();
   // Per player: the last-10 sparkline and the last match's change.
   const recent = useMemo(() => recentEloByPlayer(elo.events), [elo.events]);
 
@@ -54,8 +59,8 @@ export function EloRanking({
               <p className="truncate text-sm font-medium">{player.name}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {rating.provisional
-                  ? calibrationBadge(rating.matches)
-                  : `${rating.matches} partidos`}
+                  ? m(calibrationBadge(rating.matches))
+                  : t("matches", { count: rating.matches })}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -82,20 +87,20 @@ export function EloRanking({
           id="elo-ranking-title"
           className="text-sm font-medium uppercase tracking-wider text-muted-foreground"
         >
-          Nivel Elo
+          {t("title")}
         </h2>
         <EloHelp seasonsEnabled={seasonsEnabled} />
       </div>
-      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{ELO_COPY.rankingIntro}</p>
+      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{eloCopy("rankingIntro")}</p>
       {table.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{ELO_COPY.noRatedMatches}</p>
+        <p className="text-sm text-muted-foreground">{eloCopy("noRatedMatches")}</p>
       ) : (
         <div className="space-y-2">
           {established.map(({ rating, rank }) => row(rating, rank))}
           {calibrating.length > 0 && (
             <>
               <h3 className="pt-3 text-xs font-medium text-muted-foreground">
-                Nivel en calibración
+                {t("calibrating")}
               </h3>
               {calibrating.map(({ rating }) => row(rating, null))}
             </>

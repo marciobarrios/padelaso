@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Home, Users, BarChart3, LogOut, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -11,12 +12,13 @@ import { GroupSwitcher } from "@/components/group/group-switcher";
 import { MobileShellSkeleton } from "./skeletons";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Inicio", icon: Home },
-  { href: "/players", label: "Jugadores", icon: Users },
-  { href: "/stats", label: "Stats", icon: BarChart3 },
+  { href: "/", label: "home", icon: Home },
+  { href: "/players", label: "players", icon: Users },
+  { href: "/stats", label: "stats", icon: BarChart3 },
 ] as const;
 
 export function MobileShell({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("nav");
   const pathname = usePathname();
   const { user, signOut } = useAuth();
   const { groups, loading: groupLoading } = useGroup();
@@ -31,7 +33,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
       {/* Group switcher bar */}
       <div className="relative mx-auto flex w-full max-w-lg items-center justify-center px-14 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] in-[.ios-web-app]:pt-[calc(env(safe-area-inset-top)+1.25rem)]">
         <GroupSwitcher />
-        <Link href="/settings" aria-label="Ajustes" className="absolute left-2 p-3 rounded-full focus-visible:ring-2 focus-visible:ring-ring"><Settings className="size-5" /></Link>
+        <Link href="/settings" aria-label={t("settings")} className="absolute left-2 p-3 rounded-full focus-visible:ring-2 focus-visible:ring-ring"><Settings className="size-5" /></Link>
       </div>
       <main className="flex-1 overflow-y-auto pb-20">{children}</main>
       <nav className="fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
@@ -52,7 +54,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
                 )}
               >
                 <Icon className="size-5" />
-                <span>{label}</span>
+                <span>{t(label)}</span>
               </Link>
             );
           })}
@@ -71,7 +73,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
             ) : (
               <LogOut className="size-5" />
             )}
-            <span>Salir</span>
+            <span>{t("signOut")}</span>
           </button>
         </div>
       </nav>

@@ -3,32 +3,36 @@ import { Platform } from "react-native";
 import { watchSpike } from "../../modules/watch-spike";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { settings } from "../config/settings";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
 import { AccountActions } from "../auth/account-actions";
-import { authMessages } from "../auth/messages";
+import { languageChoices } from "../i18n/catalogs";
+import { LanguagePicker } from "../i18n/language-picker";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
 
 export default function SettingsScreen() {
   const { state, controller } = useAuth();
   const [watchError, setWatchError] = useState(false);
+  const t = useTranslations("native");
   return (
     <Screen>
-      <Heading>{es.settings}</Heading>
+      <Heading>{t("titles.settings")}</Heading>
       {state.session && (
         <Card>
-          <Body>{state.session.user.email ?? "Cuenta de Padelaso"}</Body>
+          <Body>{state.session.user.email ?? t("settings.accountFallback")}</Body>
           <Body muted>
-            Proveedores:{" "}
-            {state.session.user.identities
-              ?.map((identity) => identity.provider)
-              .join(", ")}
+            {t("settings.providers", {
+              providers:
+                state.session.user.identities
+                  ?.map((identity) => identity.provider)
+                  .join(", ") ?? "",
+            })}
           </Body>
-          <Body muted>{authMessages.recovery}</Body>
+          <Body muted>{t("auth.recovery")}</Body>
           <AccountActions link />
           <Action
-            label="Cerrar sesión"
+            label={t("settings.signOut")}
             disabled={state.busy}
             onPress={() => {
               void controller?.signOut();
@@ -36,31 +40,32 @@ export default function SettingsScreen() {
           />
         </Card>
       )}
+      {state.session && languageChoices.length > 1 && <LanguagePicker />}
       <Card>
         {settings.status === "invalid" ? (
-          <Body>{es.backendInvalid}</Body>
+          <Body>{t("settings.backendInvalid")}</Body>
         ) : (
           <>
             <Body>
-              {es.environment}: {es[settings.environment]}
+              {t("settings.environment", {
+                name: t(`settings.environments.${settings.environment}`),
+              })}
             </Body>
             <Body>
               {settings.status === "configured"
-                ? es.backendReady
-                : es.backendSample}
+                ? t("settings.backendReady")
+                : t("settings.backendSample")}
             </Body>
           </>
         )}
       </Card>
-      <Body muted>{es.settingsHint}</Body>
+      <Body muted>{t("settings.hint")}</Body>
       {Platform.OS === "ios" && settings.status === "sample" && (
         <Card>
-          <Body>Prueba de Apple Watch · MAR-44</Body>
-          <Body muted>
-            Configura un partido de prueba en el formulario nativo.
-          </Body>
+          <Body>{t("settings.watchTitle")}</Body>
+          <Body muted>{t("settings.watchHint")}</Body>
           <Action
-            label="Preparar prueba del Watch"
+            label={t("settings.watchAction")}
             onPress={async () => {
               setWatchError(false);
               try {
@@ -72,10 +77,7 @@ export default function SettingsScreen() {
             }}
           />
           {watchError && (
-            <Body>
-              No se pudo abrir la prueba. Instala una compilación nativa con el
-              módulo del Watch.
-            </Body>
+            <Body>{t("settings.watchFailed")}</Body>
           )}
         </Card>
       )}

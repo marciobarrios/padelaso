@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { finishMatch, getMemberGroupSettings, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
-import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Action, Body, styles as ui } from "../components/ui";
 import { theme } from "../theme";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
+import { useTeamName } from "../i18n/team";
+import { useMessage } from "../i18n/message";
 import { MatchRatingCard } from "./match-elo";
 import { useGroupElo } from "./use-group-season";
 
@@ -27,6 +28,9 @@ export function MatchCompetition({
   scoreCurrent: boolean;
   onFinished: (finishedAt: string) => Promise<void>;
 }) {
+  const t = useTranslations("native.match");
+  const teamName = useTeamName();
+  const common = useTranslations("common");
   // The teams need only the players: a failed rating history must not hide them.
   const [roster, setRoster] = useState<PlayerSummary[] | null>(null);
   useEffect(() => {
@@ -40,20 +44,20 @@ export function MatchCompetition({
       current = false;
     };
   }, [match.groupId]);
-  const nameOf = (playerId: string) => roster?.find((player) => player.id === playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (playerId: string) => roster?.find((player) => player.id === playerId)?.name ?? common("deletedPlayer");
 
   return (
     <>
       {roster && (
         <Body>
-          {match.team1.map(nameOf).join(" y ")} contra {match.team2.map(nameOf).join(" y ")}
+          {t("teams", { team1: teamName(match.team1.map(nameOf)), team2: teamName(match.team2.map(nameOf)) })}
         </Body>
       )}
       {match.finishedAt === null ? (
         <LiveMatch match={match} onFinished={onFinished} />
       ) : !scoreCurrent ? (
         // The ratings used the server's final score; don't show them beside one that may miss a set.
-        <Body muted>{es.eloAfterScore}</Body>
+        <Body muted>{t("eloAfterScore")}</Body>
       ) : (
         // Mounted once finished, so it reads the rating history the finish replayed.
         <FinishedMatchElo match={match} onPlayers={(list) => setRoster((current) => current ?? list)} />
@@ -83,6 +87,8 @@ function LiveMatch({
       current = false;
     };
   }, [match.groupId]);
+  const t = useTranslations("native.match");
+  const m = useMessage();
   const [finishing, setFinishing] = useState(false);
   const [finishFailed, setFinishFailed] = useState(false);
 
@@ -101,13 +107,13 @@ function LiveMatch({
   return (
     <View style={[ui.card, styles.live]}>
       <Text style={styles.text}>
-        <Text style={styles.strong}>🔴 Partido en juego. </Text>
-        <Text style={styles.muted}>{liveMatchNote(seasonsEnabled, match.sets)}</Text>
+        <Text style={styles.strong}>{t("live")} </Text>
+        <Text style={styles.muted}>{m(liveMatchNote(seasonsEnabled, match.sets))}</Text>
       </Text>
-      <Action label={finishing ? es.finishing : es.finish} onPress={() => void finish()} disabled={finishing} />
+      <Action label={finishing ? t("finishing") : t("finish")} onPress={() => void finish()} disabled={finishing} />
       {finishFailed && (
         <Text accessibilityRole="alert" style={styles.text}>
-          {es.finishFailed}
+          {t("finishFailed")}
         </Text>
       )}
     </View>
@@ -116,6 +122,8 @@ function LiveMatch({
 
 function FinishedMatchElo({ match, onPlayers }: { match: Match; onPlayers: (players: PlayerSummary[]) => void }) {
   const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
+  const t = useTranslations("native");
+  const common = useTranslations("common");
   const data = state.status === "ready" ? state.data : null;
   const stale = state.status === "ready" && state.stale;
   // If the teams line's own player read failed, these names fill it in.
@@ -123,8 +131,8 @@ function FinishedMatchElo({ match, onPlayers }: { match: Match; onPlayers: (play
     if (data) onPlayers(data.players);
   }, [data, onPlayers]);
 
-  if (state.status === "loading" || refreshing) return <Body muted>{es.loadingElo}</Body>;
-  if (state.status === "missing") return <Body muted>{es.missingGroup}</Body>;
+  if (state.status === "loading" || refreshing) return <Body muted>{t("elo.loading")}</Body>;
+  if (state.status === "missing") return <Body muted>{t("season.missingGroup")}</Body>;
   if (data && !stale) {
     return (
       <MatchRatingCard
@@ -137,8 +145,8 @@ function FinishedMatchElo({ match, onPlayers }: { match: Match; onPlayers: (play
   }
   return (
     <View style={styles.retry}>
-      <Body muted>{es.eloFailed}</Body>
-      <Action label={es.retry} onPress={stale ? refresh : retry} />
+      <Body muted>{t("elo.failed")}</Body>
+      <Action label={common("retry")} onPress={stale ? refresh : retry} />
     </View>
   );
 }

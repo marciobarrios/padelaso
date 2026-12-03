@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { castMatchVote, removeMatchVote } from "@/lib/supabase-mutations";
 import { Match, MatchVote, Player, PlayerId } from "@padelaso/domain/types";
 import { VoteConfig } from "@padelaso/domain/events";
 import { cn } from "@/lib/utils";
+import { useMessage } from "@/i18n/message";
 
 const MIN_VOTES_FOR_WINNER = 3;
 
@@ -28,7 +30,8 @@ export function MatchVoting({
   currentUserPlayerId,
   config,
 }: MatchVotingProps) {
-
+  const t = useTranslations("matches.voting");
+  const m = useMessage();
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [isChangingVote, setIsChangingVote] = useState(false);
@@ -99,9 +102,9 @@ export function MatchVoting({
         <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
           {config.type === "mvp"
             ? !hasEnoughVotes || winnerIds.length === 0
-              ? "Elige MVP"
-              : "MVP"
-            : config.label}
+              ? t("pickMvp")
+              : t("mvp")
+            : m(config.label)}
         </h3>
         <span
           className={cn(
@@ -120,7 +123,7 @@ export function MatchVoting({
         )}
         {!hasEnoughVotes && totalVotes > 0 && (
           <span className="ml-auto text-xs text-muted-foreground">
-            {totalVotes}/4 {totalVotes === 1 ? "voto" : "votos"}
+            {t("progress", { count: totalVotes })}
           </span>
         )}
       </button>
@@ -157,8 +160,7 @@ export function MatchVoting({
                         </div>
                         {playerVoteCount > 0 && (
                           <div className="text-xs text-muted-foreground">
-                            {playerVoteCount}{" "}
-                            {playerVoteCount === 1 ? "voto" : "votos"}
+                            {t("votes", { count: playerVoteCount })}
                           </div>
                         )}
                       </div>
@@ -219,14 +221,14 @@ export function MatchVoting({
                 onClick={() => setIsChangingVote(true)}
                 disabled={loading}
               >
-                Cambiar voto
+                {t("change")}
               </Button>
             )}
 
             {/* Progress indicator when not enough votes */}
             {canVote && !hasEnoughVotes && totalVotes > 0 && (
               <p className="text-xs text-center text-muted-foreground">
-                Se necesitan {MIN_VOTES_FOR_WINNER} votos para declarar ganador
+                {t("needed", { count: MIN_VOTES_FOR_WINNER })}
               </p>
             )}
           </CardContent>

@@ -1,6 +1,6 @@
 import { UserRoundX } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
 
 const sizes = {
   sm: "size-8",
@@ -8,11 +8,12 @@ const sizes = {
 } as const;
 
 export function DeletedPlayerAvatar({ size = "sm" }: { size?: keyof typeof sizes }) {
+  const t = useTranslations();
   return (
     <span
       role="img"
-      aria-label={DELETED_PLAYER_LABEL}
-      title={DELETED_PLAYER_LABEL}
+      aria-label={t("common.deletedPlayer")}
+      title={t("common.deletedPlayer")}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground",
         sizes[size],

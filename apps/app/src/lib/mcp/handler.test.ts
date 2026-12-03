@@ -209,6 +209,9 @@ const groupCompetition = (seasonsEnabled = true) => ({
   awards: [awardRow(3, ANA, 1), awardRow(3, GONE, 1), awardRow(4, ANA, 3), awardRow(4, LUCIA, 3), awardRow(4, PABLO, 3)],
 });
 
+/** The caller's user_preferences rows, as RLS returns them (none: Automático). */
+let preferenceRows: object[];
+
 /** Rate limit counters by window, as public.hit_mcp_rate_limit keeps them. */
 let rateWindows: Map<string, number>;
 
@@ -239,6 +242,7 @@ function stubSupabase(overrides: Route = () => undefined) {
       return json(visible ? [groupRow] : []);
     }
     if (url.pathname === "/rest/v1/players") return json(players);
+    if (url.pathname === "/rest/v1/user_preferences") return json(preferenceRows);
     if (url.pathname === "/rest/v1/rpc/hit_mcp_rate_limit") return Response.json(hitRateLimit(init));
     if (url.pathname === "/rest/v1/rpc/get_match_detail") {
       return Response.json(matchDetailAnswer(JSON.parse(String(init?.body))));
@@ -269,7 +273,7 @@ function stubSupabase(overrides: Route = () => undefined) {
   vi.stubGlobal("fetch", database);
 }
 
-async function rpc(body: unknown, token?: string, url = `${ORIGIN}/api/mcp`) {
+async function rpc(body: unknown, token?: string, url = `${ORIGIN}/api/mcp`, headers: Record<string, string> = {}) {
   return POST(new Request(url, {
     method: "POST",
     headers: {
@@ -277,6 +281,7 @@ async function rpc(body: unknown, token?: string, url = `${ORIGIN}/api/mcp`) {
       Accept: "application/json, text/event-stream",
       "MCP-Protocol-Version": "2025-06-18",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: JSON.stringify(body),
   }));
@@ -289,17 +294,18 @@ async function payload(response: Response) {
   return JSON.parse(data.at(-1)!);
 }
 
-async function callTool(name: string, args: Record<string, unknown> = {}, token?: string) {
+async function callTool(name: string, args: Record<string, unknown> = {}, token?: string, headers?: Record<string, string>) {
   const response = await rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
-    token ?? await sign(claims()));
+    token ?? await sign(claims()), undefined, headers);
   expect(response.status).toBe(200);
   return (await payload(response)).result;
 }
 
-/** Data access by tools; the rate limit counter is left out. */
+/** Data access by tools; the rate limit counter and the language read are left out. */
 function restCalls() {
   return database.mock.calls.filter(([input]) =>
-    String(input).includes("/rest/v1/") && !String(input).includes("/rpc/hit_mcp_rate_limit"));
+    String(input).includes("/rest/v1/") && !String(input).includes("/rpc/hit_mcp_rate_limit")
+    && !String(input).includes("/rest/v1/user_preferences"));
 }
 
 function rateLimitCalls() {
@@ -317,6 +323,7 @@ beforeEach(() => {
   captureException.mockClear();
   vi.spyOn(console, "info").mockImplementation(() => {});
   rateWindows = new Map();
+  preferenceRows = [];
   createMatchAnswer = savedAs("created");
   matchDetailAnswer = foundMatch;
   eventStatsAnswer = groupEventStats;
@@ -1702,5 +1709,106 @@ describe("MCP tool audit", () => {
     expect(captureException).toHaveBeenCalledWith(expect.objectContaining({ message: "MCP tool failed" }),
       expect.objectContaining({ tags: { operation: "mcp-tool", tool: "list_groups", client: CLIENT_ID } }));
     expect(JSON.stringify(captureException.mock.calls)).not.toContain("private-database-payload");
+  });
+});
+
+describe("Spanish output (MAR-318)", () => {
+  // Generated before the domain stopped returning Spanish sentences: the raw
+  // text of every answer that shows domain copy must stay byte-identical.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function text(name: string, args: Record<string, unknown>) {
+    const result = await callTool(name, { group_id: GROUP_ID, ...args });
+    expect(result.isError).toBeFalsy();
+    return result.content[0].text;
+  }
+
+  it("keeps every tool answer and description byte for byte", async () => {
+    const { result } = await payload(await rpc(listTools, await sign(claims())));
+    const answers = {
+      tools: JSON.stringify(result.tools, null, 2),
+      currentSeason: await text("get_season_standings", {}),
+      pastSeason: await text("get_season_standings", { season: "2026-Q3" }),
+      elo: await text("get_elo_ratings", {}),
+      player: await text("get_player_stats", { player_id: ANA }),
+      groupStats: await text("get_group_stats", {}),
+      match: await text("get_match", { match_id: MATCH_ID }),
+      created: await text("create_match", {
+        team1: [ANA, PABLO], team2: [LUCIA, MARTA], sets: [{ team1: 6, team2: 4 }],
+        events: [{ player_id: ANA, type: "ace" }, { player_id: MARTA, type: "salvada_top" }],
+        idempotency_key: "c4d1a9a0-0000-4000-8000-000000000001",
+      }),
+      added: await text("add_match_events", {
+        match_id: MATCH_ID, events: [{ player_id: ANA, type: "remate" }],
+        idempotency_key: "c4d1a9a0-0000-4000-8000-000000000002",
+      }),
+    };
+    for (const [name, answer] of Object.entries(answers)) {
+      await expect(answer).toMatchFileSnapshot(`__snapshots__/spanish-output/${name}.txt`);
+    }
+  });
+});
+
+describe("the caller's language (MAR-323)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function seasonLabels(acceptLanguage?: string) {
+    const result = await callTool("get_season_standings", { group_id: GROUP_ID }, undefined,
+      acceptLanguage ? { "Accept-Language": acceptLanguage } : {});
+    expect(result.isError).toBeFalsy();
+    const { season } = result.structuredContent;
+    return { name: season.name, statusLabel: season.statusLabel };
+  }
+
+  it("writes labels in the assistant client's language", async () => {
+    expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
+  });
+
+  it("writes labels in the user's saved language, whatever the client asks for", async () => {
+    preferenceRows = [{ locale: "en" }];
+    expect(await seasonLabels()).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
+    preferenceRows = [{ locale: "es" }];
+    expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Temporada T4 2026", statusLabel: "En curso" });
+  });
+
+  it("reads the setting with the caller's own token", async () => {
+    const token = await sign(claims());
+    await callTool("get_season_standings", { group_id: GROUP_ID }, token);
+    const reads = database.mock.calls.filter(([input]) => String(input).includes("/rest/v1/user_preferences"));
+    expect(reads).toHaveLength(1);
+    expect(new Headers(reads[0][1]?.headers).get("authorization")).toBe(`Bearer ${token}`);
+  });
+
+  it("falls back to the client's language when the setting can't be read", async () => {
+    stubSupabase((url) => url.pathname === "/rest/v1/user_preferences"
+      ? Response.json({ message: "unavailable" }, { status: 503 }) : undefined);
+    expect(await seasonLabels("en")).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), { tags: { operation: "mcp-locale" } });
+  });
+
+  it("writes Spanish without a supported language, as before", async () => {
+    const spanish = { name: "Temporada T4 2026", statusLabel: "En curso" };
+    expect(await seasonLabels()).toEqual(spanish);
+    expect(await seasonLabels("*")).toEqual(spanish);
+    expect(await seasonLabels("fr-FR")).toEqual(spanish);
+    expect(await seasonLabels("es-ES,en;q=0.5")).toEqual(spanish);
+  });
+
+  it("keeps codes, IDs and field names whatever the language", async () => {
+    const shape = (result: { structuredContent: Record<string, unknown> }) =>
+      JSON.stringify(result.structuredContent, (key, value) => (typeof value === "string" ? typeof value : value));
+    const english = await callTool("get_season_standings", { group_id: GROUP_ID }, undefined, { "Accept-Language": "en" });
+    const spanish = await callTool("get_season_standings", { group_id: GROUP_ID });
+    expect(shape(english)).toBe(shape(spanish));
+    expect(english.structuredContent.season.id).toBe(spanish.structuredContent.season.id);
+    expect(english.structuredContent.season.status).toBe(spanish.structuredContent.season.status);
   });
 });

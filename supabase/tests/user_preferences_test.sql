@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(27);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -25,7 +25,7 @@ GRANT ALL ON affected TO authenticated;
 -- ------------------------------------------------------------
 SELECT columns_are(
   'public', 'user_preferences', ARRAY['user_id', 'locale'],
-  'user_preferences holds only the owner and the locale'
+  'user_preferences holds only the owner and the locale (OAuth clients read every column)'
 );
 
 SELECT col_is_null('public', 'user_preferences', 'locale', 'locale is nullable (null = Automático)');
@@ -143,19 +143,40 @@ SELECT lives_ok(
 );
 
 -- ------------------------------------------------------------
--- OAuth client tokens (MCP) get no direct access, even to their own row.
+-- OAuth client tokens (MCP) read their own user's setting (MAR-323), and
+-- nothing else: no other row, and no writes.
 -- ------------------------------------------------------------
 SELECT pg_temp.act_as('12000000-0000-0000-0000-000000000001', 'mcp-client');
 
-SELECT is_empty(
-  $$ SELECT locale FROM public.user_preferences $$,
-  'an OAuth client token cannot read preferences'
+SELECT results_eq(
+  $$ SELECT user_id, locale FROM public.user_preferences $$,
+  $$ VALUES ('12000000-0000-0000-0000-000000000001'::uuid, 'en'::text) $$,
+  'an OAuth client token reads only its own user''s preferences'
 );
 
 SELECT throws_ok(
   $$ INSERT INTO public.user_preferences (locale) VALUES ('es')
      ON CONFLICT (user_id) DO UPDATE SET locale = excluded.locale $$,
   '42501', NULL, 'an OAuth client token cannot write preferences'
+);
+
+WITH changed AS (UPDATE public.user_preferences SET locale = 'es' RETURNING 1)
+INSERT INTO affected SELECT 'oauth update', count(*) FROM changed;
+SELECT is((SELECT rows FROM affected WHERE name = 'oauth update'), 0,
+  'an OAuth client token cannot change its own preferences');
+
+SELECT throws_ok(
+  $$ DELETE FROM public.user_preferences $$,
+  '42501', NULL, 'an OAuth client token cannot delete preferences'
+);
+
+SELECT ok(
+  NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'user_preferences'
+      AND permissive = 'RESTRICTIVE' AND cmd = 'SELECT'
+  ),
+  'no restrictive policy hides the row from OAuth reads'
 );
 
 -- ------------------------------------------------------------

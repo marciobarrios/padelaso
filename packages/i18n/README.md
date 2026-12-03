@@ -2,29 +2,32 @@
 
 One message catalog for the web app, the marketing site and the native app
 (MAR-316). The web apps read it with next-intl, the native app with use-intl.
-Nothing uses it yet; the apps move their copy here in later issues.
 
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
 | `messages/es.json` | Spanish, the source. Every key starts here. |
-| `messages/en.json` | English. Starts empty. |
-| `messages/ca.json` | Catalan. Starts empty. |
-| `src/locales.ts` | `locales`, `defaultLocale`, `isLocale`, `matchLocale` (the package root, `@padelaso/i18n`) |
+| `messages/en.json` | English, drafted by `scripts/translate.ts` and reviewed. |
+| `messages/ca.json` | Catalan, being translated. Checked, but not offered yet (see `draftLocales`). |
+| `translated-from/en.json` | The Spanish each English message was drafted from, so the script knows what changed |
+| `GLOSSARY.md` | How padel and Padelaso terms read in each language, and the tone |
+| `src/locales.ts` | `locales`, `draftLocales`, `defaultLocale`, `isLocale`, `isCatalogLocale`, `matchLocale`, `localeNames`, `completeLocales` (the package root, `@padelaso/i18n`) |
 | `src/types.ts` | `Locale` and `Messages` types (`@padelaso/i18n/types`) |
 | `scripts/check-messages.ts` | The catalog check |
+| `scripts/translate.ts` | Drafts translations for new or changed Spanish messages |
 
 ## API
 
 ```ts
 import { defaultLocale, isLocale, locales, matchLocale } from "@padelaso/i18n";
 
-locales; // ["es", "en", "ca"]
+locales; // ["es", "en"]
+draftLocales; // ["ca"]
 defaultLocale; // "es"
 isLocale("en"); // true; use it to validate a stored setting or cookie
 matchLocale(["en-GB", "es"]); // "en"
-matchLocale(["ca-ES", "es"]); // "ca"
+matchLocale(["ca-ES", "es"]); // "es": Catalan isn't offered yet
 matchLocale(["fr-FR"]); // "es"
 matchLocale([]); // "es"
 ```
@@ -35,9 +38,21 @@ the first one whose language is supported. Only the language counts: `en-GB`,
 account setting, then the browser's or phone's languages; Spanish is the
 fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
 
-Locales are language-only tags (`es`, `en`, `ca`) for now. To add a language,
-add its tag to `locales` and an empty `messages/<tag>.json`, and add it to the
-loader map below.
+Locales are language-only tags (`es`, `en`) for now. To add a language, add
+its tag to `draftLocales` and an empty `messages/<tag>.json`. The catalog check
+covers it from then on, but the apps don't offer or match it. Once it's
+translated, add it to `--require-complete=` in `check:messages`, then move the
+tag from `draftLocales` to `locales` and add it to `localeNames` and the
+loaders below. Catalan (`ca`) is a draft locale today.
+
+The language picker in settings (MAR-324) lists `localeNames` (each language
+written in its own language) for the languages `completeLocales` returns:
+those whose catalog has every Spanish message. Until a second language is
+complete, the list is only Spanish and the apps hide the picker.
+
+```ts
+completeLocales({ es: spanish, en: english }); // ["es"] while English is partial
+```
 
 Catalogs load as JSON: `import messages from "@padelaso/i18n/messages/es.json"`.
 To load one locale on demand, map each locale to an import with a literal path
@@ -47,7 +62,6 @@ To load one locale on demand, map each locale to an import with a literal path
 const loaders = {
   es: () => import("@padelaso/i18n/messages/es.json"),
   en: () => import("@padelaso/i18n/messages/en.json"),
-  ca: () => import("@padelaso/i18n/messages/ca.json"),
 } satisfies Record<Locale, () => Promise<{ default: object }>>;
 ```
 
@@ -85,6 +99,38 @@ and pnpm can give this package a different copy of use-intl than the app's.
 - `@padelaso/domain` stays free of i18n: it returns codes and values, and the
   apps turn them into messages.
 
+## Translating
+
+Write new copy in Spanish (`es.json`) first. Then draft the other languages:
+
+```bash
+pnpm --filter @padelaso/i18n translate --check   # what's new or changed, no network
+pnpm --filter @padelaso/i18n translate           # draft it with Claude
+```
+
+The script sends only the Spanish messages that are new or changed since the
+last draft (it compares `es.json` with `translated-from/<locale>.json`),
+together with [`GLOSSARY.md`](GLOSSARY.md). It never sends user data. Each draft
+must pass the catalog check (valid ICU, same arguments and tags as the Spanish)
+before it's written; the ones that fail are retried once, then listed. Have a
+fluent speaker review the drafts in the PR.
+
+It needs one of these, read from the environment:
+
+| Variable | Use |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Claude API key. |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway key, used when `ANTHROPIC_API_KEY` isn't set. |
+| `TRANSLATE_MODEL` | Optional. Overrides the model (`claude-opus-5-5`, or `anthropic/claude-opus-5.5` on the gateway). |
+
+With neither key set, the script uses an `ant auth login` profile.
+
+After editing a translation by hand, or changing Spanish wording that doesn't
+change the meaning, run `translate --accept` to record the current Spanish as
+the source of every existing translation.
+
+Change a term in `GLOSSARY.md` before redrafting the messages that use it.
+
 ## Catalog check
 
 `pnpm --filter @padelaso/i18n check:messages` runs in the package's `lint`, so
@@ -94,12 +140,14 @@ and pnpm can give this package a different copy of use-intl than the app's.
 - a message doesn't parse as ICU MessageFormat,
 - a translation has a key `es.json` doesn't have,
 - a translation uses different arguments or rich-text tags than the Spanish
-  message.
+  message,
+- a translation is missing a message `es.json` has (`--require-complete`).
 
-Missing translations are listed but don't fail yet. Pass
-`--require-complete=<locales>` to make them fail for those languages, so each
-one turns strict when its translation is done (the English issue adds `en`).
-`--require-complete` alone makes every translation strict.
+`pnpm lint` runs it with `--require-complete=en`, so every new Spanish message
+needs its English in the same PR: run `translate` (or write it by hand and run
+`translate --accept`) before pushing. Missing messages in a draft locale such as
+Catalan are only listed. `--require-complete=<locales>` makes those languages
+strict, and `--require-complete` alone makes every translation strict.
 
 ```bash
 node packages/i18n/scripts/check-messages.ts --require-complete=en

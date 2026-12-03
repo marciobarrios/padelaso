@@ -71,6 +71,7 @@ function SheetContent({
             }
           >
             <X className="size-4" />
+            {/* eslint-disable-next-line padelaso/no-literal-copy -- English on Spanish screens too; MAR-351 moves it to common.close */}
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}

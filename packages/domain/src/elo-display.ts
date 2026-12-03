@@ -1,7 +1,8 @@
 // How Elo reads on screen (MAR-241): match rating changes, the words that
 // explain them and rating trends, built from the stored rating history
 // (getGroupElo). Copy follows plans/seasons-elo-ux.md §2; no K values or
-// formulas reach the normal UI.
+// formulas reach the normal UI. The wording lives in the shared catalog's
+// `elo` namespace: these functions return messages (MAR-318).
 
 import {
   ELO_CALIBRATION_MATCHES,
@@ -11,7 +12,9 @@ import {
   type PlayerRating,
   type RatingEvent,
 } from "./elo";
-import { DEFAULT_GROUP_TIMEZONE } from "./season-lifecycle";
+import { message, messageKeyOf, type Message, type MessageValue } from "./message";
+import { joinNames, seasonShortName } from "./season-copy";
+import { DEFAULT_GROUP_TIMEZONE, type GroupSeason } from "./season-lifecycle";
 import { SEASON_POINTS, getSeasonKey } from "./seasons";
 import type { Match, MatchId, MatchSet, PlayerId } from "./types";
 
@@ -47,39 +50,16 @@ export function formatEloChange(change: number): string {
   return change > 0 ? `+${change}` : `−${Math.abs(change)}`;
 }
 
-export function eloChangeLabel(change: number): string {
-  if (change === 0) return "Variación de Elo: sin cambios";
-  return `Variación de Elo: ${change > 0 ? "más" : "menos"} ${Math.abs(change)}`;
+/** «Variación de Elo: más 11», for screen readers. */
+export function eloChangeLabel(change: number): Message {
+  if (change === 0) return message("elo.changeLabel.none");
+  return message(change > 0 ? "elo.changeLabel.up" : "elo.changeLabel.down", { points: Math.abs(change) });
 }
 
-export const ELO_COPY = {
-  explainer:
-    "El nivel Elo estima cómo juegas. Sube si ganas y baja si pierdes, y se mueve más cuando el resultado sorprende: ganar a una pareja más fuerte suma más que ganar a una más débil. No se reinicia entre temporadas.",
-  calibration:
-    "Durante tus primeros diez partidos, tu nivel Elo se ajusta más rápidamente para encontrar tu nivel de juego.",
-  factorHelp:
-    "El factor de ajuste decide cuánto se mueve tu nivel en cada partido. Es mayor durante la calibración y luego se estabiliza.",
-  pointsExplainer:
-    "Cada partido terminado de dos contra dos suma: 3 puntos por victoria, 2 por empate y 1 por derrota. Los partidos sin terminar, anulados o con jugadores incompletos no cuentan. No hay límite: cuantos más partidos juegas, más puntos sumas. Cada temporada empieza de cero.",
-  compare:
-    "Los puntos de temporada premian jugar y ganar este trimestre. El nivel Elo estima tu nivel de juego a largo plazo. El índice resume tu rendimiento histórico.",
-  expected:
-    "El resultado esperado cuenta el empate como medio partido ganado, así que no es exactamente la probabilidad de ganar.",
-  noForecast:
-    "Hay jugadores en calibración: todavía no hay datos suficientes para un pronóstico fiable.",
-  notCounted: "Este partido no cuenta para la temporada ni para el nivel Elo.",
-  noRatedMatches: "Aún no hay partidos terminados que cuenten para el nivel Elo.",
-  rankingIntro:
-    "Estima cómo juegas. No se reinicia. Cuenta todo el historial; la cifra pequeña es la variación del último partido.",
-  noPlayerRating: "Aún no tiene partidos terminados que cuenten para el nivel Elo.",
-  noSeasonMatches: "Sin partidos esta temporada.",
-  highest: "Máximo alcanzado",
-  helpTitle: "¿Cómo funciona?",
-  noPointsForMoments: "Los momentos destacados y los votos MVP no suman puntos.",
-} as const;
-
-export const calibrationBadge = (matches: number) => `Nivel en calibración · ${matches}/${ELO_CALIBRATION_MATCHES}`;
-export const provisionalChangeNote = (name: string) => `Variación mayor: ${name} está en calibración.`;
+/** «Nivel en calibración · 4/10». */
+export const calibrationBadge = (matches: number) =>
+  message("elo.calibrationBadge", { matches, total: ELO_CALIBRATION_MATCHES });
+export const provisionalChangeNote = (name: string) => message("elo.provisionalChangeNote", { name });
 
 /** Why a team's rating moved as it did, from what was expected before the match. */
 export type EloChangeReason =
@@ -91,18 +71,9 @@ export type EloChangeReason =
   | "draw_loss"
   | "even";
 
-const REASONS: Record<EloChangeReason, string> = {
-  upset_win: "Ganaron a una pareja con más nivel Elo, así que suben más.",
-  expected_win: "Eran favoritos, así que ganar suma menos.",
-  upset_loss: "Eran favoritos, así que perder resta más.",
-  expected_loss: "Perdieron contra una pareja con más nivel Elo, así que restan menos.",
-  draw_gain: "Empataron contra una pareja con más nivel Elo, así que suben.",
-  draw_loss: "Eran favoritos y empataron, así que bajan.",
-  even: "Las parejas tenían el mismo nivel Elo.",
-};
-
-export function describeEloChange(reason: EloChangeReason): string {
-  return REASONS[reason];
+/** Why the team moved as it did, in words. */
+export function describeEloChange(reason: EloChangeReason): Message {
+  return message(`elo.reasons.${messageKeyOf(reason)}`);
 }
 
 function reasonFor(result: EloResult, expected: number): EloChangeReason {
@@ -167,7 +138,8 @@ export interface EloTrend {
   /** Ratings: the one before the first match in the period, then after each. */
   points: number[];
   matches: number;
-  summary: (name: string) => string;
+  /** «Nivel Elo de Ana: de 1500 a 1530 en 3 partidos (mínimo 1500, máximo 1530)». */
+  summary: (name: string) => Message;
 }
 
 /**
@@ -185,16 +157,22 @@ export function getEloTrend(
   const points = [window[0].ratingBefore, ...window.map((event) => event.ratingAfter)];
   const count = window.length;
   const period = season
-    ? `en la temporada ${seasonLabel(season)}`
+    ? message("elo.trendRange.season", { season: seasonLabel(season) })
     : last !== undefined && count > 1
-      ? `en los últimos ${count} partidos`
-      : `en ${count} ${count === 1 ? "partido" : "partidos"}`;
+      ? message("elo.trendRange.last", { count })
+      : message("elo.trendRange.matches", { count });
   return {
     points,
     matches: count,
     summary: (name) =>
-      `Nivel Elo de ${name}: de ${shownElo(points[0])} a ${shownElo(points[count])} ${period}` +
-      ` (mínimo ${shownElo(Math.min(...points))}, máximo ${shownElo(Math.max(...points))})`,
+      message("elo.trendSummary", {
+        name,
+        from: shownElo(points[0]),
+        to: shownElo(points[count]),
+        period,
+        min: shownElo(Math.min(...points)),
+        max: shownElo(Math.max(...points)),
+      }),
   };
 }
 
@@ -234,13 +212,13 @@ export function eloTrendPeriods({
   /** The current quarter, in the group's timezone. */
   season: string;
   timeZone: string;
-}): { value: EloTrendPeriod; label: string; window: Parameters<typeof getEloTrend>[1] }[] {
+}): { value: EloTrendPeriod; label: Message; window: Parameters<typeof getEloTrend>[1] }[] {
   return [
-    { value: "recent", label: "Últimos 20", window: { last: 20 } },
+    { value: "recent", label: message("elo.periods.recent", { count: 20 }), window: { last: 20 } },
     ...(seasonsEnabled
       ? [{ value: "season" as const, label: seasonLabel(season), window: { season, timeZone } }]
       : []),
-    { value: "all", label: "Todo", window: {} },
+    { value: "all", label: message("elo.periods.all"), window: {} },
   ];
 }
 
@@ -265,36 +243,35 @@ export function eloTrendCoords(
 }
 
 /** «T4 2026» for "2026-Q4". */
-export function seasonLabel(season: string): string {
+export function seasonLabel(season: string): Message {
   const [year, quarter] = season.split("-Q");
-  return `T${quarter} ${year}`;
+  return seasonShortName({ year: Number(year), quarter: Number(quarter) as GroupSeason["quarter"] });
 }
 
 /** How the match card explains the rating moves (§4.12). */
 export interface MatchRatingView {
-  title: string;
+  title: Message;
   /** In roster order: team 1's players, then team 2's. */
   changes: MatchRatingChange[];
   explanation:
-    | { kind: "provisional"; intro: string; notes: { playerId: PlayerId; text: string }[] }
-    | { kind: "forecast"; teams: { team: 1 | 2; name: string; reason: string }[]; expected: string };
-  footer: string;
+    | { kind: "provisional"; intro: Message; notes: { playerId: PlayerId; text: Message }[] }
+    | { kind: "forecast"; teams: { team: 1 | 2; name: MessageValue; reason: Message }[]; expected: Message };
+  footer: Message;
 }
 
-const percent = (value: number) => `${Math.round(value * 100)} %`;
-
 /** The match card's heading. */
-export const matchRatingTitle = (seasonsEnabled: boolean) => (seasonsEnabled ? "Puntos y nivel Elo" : "Nivel Elo");
+export const matchRatingTitle = (seasonsEnabled: boolean) =>
+  message(seasonsEnabled ? "elo.matchTitle.seasons" : "elo.matchTitle.elo");
 
 /**
  * Under «Partido en juego»: what finishing the match counts for. A match with
  * no set scored yet doesn't count even once finished (getEligibleMatchResult).
  */
-export function liveMatchNote(seasonsEnabled: boolean, sets: readonly MatchSet[]): string {
-  const counts = seasonsEnabled ? "la temporada y el nivel Elo" : "el nivel Elo";
+export function liveMatchNote(seasonsEnabled: boolean, sets: readonly MatchSet[]): Message {
+  const target = message(seasonsEnabled ? "elo.countsFor.seasonAndElo" : "elo.countsFor.elo");
   return sets.some((set) => set.team1Score + set.team2Score > 0)
-    ? `Cuenta para ${counts} cuando lo finalices.`
-    : `Aún no tiene resultado: si lo finalizas así, no contará para ${counts}.`;
+    ? message("elo.liveNote.scored", { target })
+    : message("elo.liveNote.noScore", { target });
 }
 
 /**
@@ -310,14 +287,14 @@ export function matchRatingView(
 ): MatchRatingView {
   const roster = [...match.team1, ...match.team2];
   const changes = [...summary.changes].sort((a, b) => roster.indexOf(a.playerId) - roster.indexOf(b.playerId));
-  const teamName = (team: 1 | 2) => (team === 1 ? match.team1 : match.team2).map(nameOf).join(" y ");
+  const teamName = (team: 1 | 2) => joinNames((team === 1 ? match.team1 : match.team2).map(nameOf));
   return {
     title: matchRatingTitle(seasonsEnabled),
     changes,
     explanation: summary.anyProvisional
       ? {
           kind: "provisional",
-          intro: ELO_COPY.noForecast,
+          intro: message("elo.noForecast"),
           // Keyed by player: two players can share a display name.
           notes: changes
             .filter((change) => change.provisional && change.change !== 0)
@@ -326,13 +303,14 @@ export function matchRatingView(
       : {
           kind: "forecast",
           teams: summary.teams.map(({ team, reason }) => ({ team, name: teamName(team), reason: describeEloChange(reason) })),
-          expected:
-            `Resultado esperado antes del partido: ${summary.teams
-              .map(({ team, expected }) => `${teamName(team)} ${percent(expected)}`)
-              .join(" · ")}. ${ELO_COPY.expected}`,
+          expected: message("elo.expectedResult", {
+            teams: summary.teams
+              .map(({ team, expected }): MessageValue =>
+                message("elo.expectedTeam", { team: teamName(team), percent: Math.round(expected * 100) }))
+              .reduce((first, second) => message("elo.expectedTeams", { first, second })),
+            note: message("elo.expected"),
+          }),
         },
-    footer:
-      (seasonsEnabled ? "Los puntos de temporada premian jugar: siempre suman. " : "") +
-      "El nivel Elo estima cómo juegas: sube o baja según el resultado.",
+    footer: message(seasonsEnabled ? "elo.footer.seasons" : "elo.footer.elo"),
   };
 }

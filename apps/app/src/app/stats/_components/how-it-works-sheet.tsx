@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Info } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Drawer,
   DrawerContent,
@@ -9,8 +10,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { SEASON_COPY } from "@padelaso/domain/season-copy";
-import { ELO_COPY } from "@padelaso/domain/elo-display";
 
 type HowItWorksSection = "points" | "elo";
 
@@ -25,6 +24,9 @@ export function HowItWorksSheet({
   /** Text trigger; an ⓘ icon button when omitted. */
   children?: ReactNode;
 }) {
+  const t = useTranslations("stats.howItWorks");
+  const seasons = useTranslations("seasons");
+  const elo = useTranslations("elo");
   return (
     <Drawer
       onAnimationEnd={(open) => {
@@ -53,47 +55,47 @@ export function HowItWorksSheet({
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>¿Cómo funciona?</DrawerTitle>
+          <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
         <div className="space-y-6 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
           <section id="how-it-works-points" aria-labelledby="how-it-works-points-title" className="space-y-2">
-            <h3 id="how-it-works-points-title" className="font-heading font-semibold">Puntos de temporada</h3>
-            <p>{SEASON_COPY.pointsExplainer}</p>
-            <p>{SEASON_COPY.tiebreakExplainer}</p>
-            <p className="text-muted-foreground">{SEASON_COPY.highlightsDontCount}</p>
+            <h3 id="how-it-works-points-title" className="font-heading font-semibold">{t("points")}</h3>
+            <p>{elo("pointsExplainer")}</p>
+            <p>{seasons("tiebreakExplainer")}</p>
+            <p className="text-muted-foreground">{seasons("highlightsDontCount")}</p>
           </section>
           <section id="how-it-works-elo" aria-labelledby="how-it-works-elo-title" className="space-y-2">
-            <h3 id="how-it-works-elo-title" className="font-heading font-semibold">Nivel Elo</h3>
-            <p>{ELO_COPY.explainer}</p>
-            <p>{ELO_COPY.calibration}</p>
-            <p className="text-muted-foreground">{ELO_COPY.factorHelp}</p>
+            <h3 id="how-it-works-elo-title" className="font-heading font-semibold">{t("elo")}</h3>
+            <p>{elo("explainer")}</p>
+            <p>{elo("calibration")}</p>
+            <p className="text-muted-foreground">{elo("factorHelp")}</p>
           </section>
           <section aria-labelledby="how-it-works-compare-title" className="space-y-2">
-            <h3 id="how-it-works-compare-title" className="font-heading font-semibold">¿Qué número miro?</h3>
-            <p>{ELO_COPY.compare}</p>
+            <h3 id="how-it-works-compare-title" className="font-heading font-semibold">{t("compare")}</h3>
+            <p>{elo("compare")}</p>
             <table className="w-full text-left text-xs">
               <thead className="text-muted-foreground">
                 <tr>
-                  <th scope="col" className="py-1 pr-2 font-medium"><span className="sr-only">Número</span></th>
-                  <th scope="col" className="py-1 pr-2 font-medium">Mide</th>
-                  <th scope="col" className="py-1 font-medium">Se reinicia</th>
+                  <th scope="col" className="py-1 pr-2 font-medium"><span className="sr-only">{t("number")}</span></th>
+                  <th scope="col" className="py-1 pr-2 font-medium">{t("measures")}</th>
+                  <th scope="col" className="py-1 font-medium">{t("resets")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 <tr>
-                  <th scope="row" className="py-1.5 pr-2 font-medium">Puntos de temporada</th>
-                  <td className="py-1.5 pr-2">Jugar y ganar este trimestre</td>
-                  <td className="py-1.5">Cada trimestre</td>
+                  <th scope="row" className="py-1.5 pr-2 font-medium">{t("points")}</th>
+                  <td className="py-1.5 pr-2">{t("pointsMeasures")}</td>
+                  <td className="py-1.5">{t("pointsResets")}</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="py-1.5 pr-2 font-medium">Nivel Elo</th>
-                  <td className="py-1.5 pr-2">Tu nivel de juego estimado</td>
-                  <td className="py-1.5">Nunca</td>
+                  <th scope="row" className="py-1.5 pr-2 font-medium">{t("elo")}</th>
+                  <td className="py-1.5 pr-2">{t("eloMeasures")}</td>
+                  <td className="py-1.5">{t("eloResets")}</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="py-1.5 pr-2 font-medium">Índice</th>
-                  <td className="py-1.5 pr-2">Rendimiento en el periodo elegido</td>
-                  <td className="py-1.5">Según el filtro</td>
+                  <th scope="row" className="py-1.5 pr-2 font-medium">{t("index")}</th>
+                  <td className="py-1.5 pr-2">{t("indexMeasures")}</td>
+                  <td className="py-1.5">{t("indexResets")}</td>
                 </tr>
               </tbody>
             </table>

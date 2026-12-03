@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const appOrigin = "https://app.padelaso.com";
 
@@ -6,6 +7,8 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   async redirects() {
     return [
+      // The share image moved under the locale when the site became bilingual.
+      { source: "/opengraph-image", destination: "/es/opengraph-image/share", permanent: false },
       { source: "/login", destination: `${appOrigin}/login`, permanent: false },
       {
         source: "/matches/:path*",
@@ -40,4 +43,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(nextConfig);

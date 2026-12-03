@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./next": "./next.js"
+    "./next": "./next.js",
+    "./copy": "./copy.js"
+  },
+  "scripts": {
+    "test": "node --test copy.test.js"
   },
   "dependencies": {
     "eslint": "^9",

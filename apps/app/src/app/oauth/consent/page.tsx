@@ -2,26 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check, X } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { canUseMcpClient } from "@/lib/mcp/client-admission";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
-import { describeScopes, isSafeClientRedirect, loginPath, parseAuthorizationId } from "./_lib";
+import { isSafeClientRedirect, loginPath, parseAuthorizationId, requestedScopes } from "./_lib";
 import { ConsentForm } from "./consent-form";
 
-export const metadata: Metadata = {
-  title: "Autorizar acceso · Padelaso",
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("oauth");
+  return { title: t("metaTitle"), robots: { index: false } };
+}
 
-const CAN = [
-  "Ver los grupos a los que perteneces",
-  "Consultar los jugadores, el historial de partidos y las estadísticas de esos grupos",
-  "Registrar partidos nuevos en esos grupos, añadir eventos a partidos ya registrados y corregir su fecha, pista, equipos o resultado, después de que confirmes los detalles",
-  "Quitar un evento registrado por error, de uno en uno, después de que confirmes cuál",
-];
+const CAN = ["groups", "read", "record", "removeEvent"] as const;
+/** Scopes Supabase supports, named in `oauth.scopes`; others show as they are. */
+const NAMED_SCOPES = ["openid", "email", "profile", "phone", "offline_access"] as const;
+const isNamedScope = (scope: string): scope is (typeof NAMED_SCOPES)[number] =>
+  (NAMED_SCOPES as readonly string[]).includes(scope);
 // The grant is a full account token, so this describes the connection's tools
-// and never promises that the application is unable to do more.
-const NOT_OFFERED = ["No incluye herramientas para borrar partidos, ni cambiar ni borrar jugadores o grupos"];
+// and never promises that the application is unable to do more (`notOffered`).
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -37,12 +36,12 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+function Notice({ title, body, action }: { title: string; body: string; action: string }) {
   return (
     <Shell>
       <h1 id="consent-title" className="font-heading text-2xl font-bold text-balance">{title}</h1>
-      <p role="alert" className="text-muted-foreground text-pretty">{children}</p>
-      <Button size="lg" render={<Link href="/" />}>Ir a Padelaso</Button>
+      <p role="alert" className="text-muted-foreground text-pretty">{body}</p>
+      <Button size="lg" render={<Link href="/" />}>{action}</Button>
     </Shell>
   );
 }
@@ -61,20 +60,13 @@ export default async function ConsentPage({
   searchParams: Promise<{ authorization_id?: string | string[]; error?: string }>;
 }) {
   const params = await searchParams;
+  const t = await getTranslations("oauth");
   if (params.error === "expired") {
-    return (
-      <Notice title="La solicitud ha caducado">
-        Vuelve a iniciar la conexión desde la aplicación que quieres conectar.
-      </Notice>
-    );
+    return <Notice title={t("expired.title")} body={t("expired.body")} action={t("goToApp")} />;
   }
   const authorizationId = parseAuthorizationId(params.authorization_id);
   if (!authorizationId) {
-    return (
-      <Notice title="Enlace no válido">
-        Este enlace de autorización no es válido. Vuelve a iniciar la conexión desde la aplicación que quieres conectar.
-      </Notice>
-    );
+    return <Notice title={t("invalid.title")} body={t("invalid.body")} action={t("goToApp")} />;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -83,11 +75,7 @@ export default async function ConsentPage({
 
   const { data: details, error } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
   if (error || !details) {
-    return (
-      <Notice title="La solicitud ha caducado">
-        Esta solicitud ya no es válida o ya se ha usado. Vuelve a iniciar la conexión desde la aplicación que quieres conectar.
-      </Notice>
-    );
+    return <Notice title={t("expired.title")} body={t("expired.usedBody")} action={t("goToApp")} />;
   }
   // Supabase skips consent for a client the user already approved with these scopes.
   if (!("authorization_id" in details)) {
@@ -95,69 +83,76 @@ export default async function ConsentPage({
     redirect(details.redirect_url);
   }
 
-  const clientName = details.client.name?.trim() || "Una aplicación";
+  const clientName = details.client.name?.trim() || t("unknownClient");
   const destination = hostOf(details.redirect_uri);
-  const identity = describeScopes(details.scope);
+  const identity = requestedScopes(details.scope).map((scope) =>
+    isNamedScope(scope) ? t(`scopes.${scope}`) : scope,
+  );
   const canApprove = await canUseMcpClient(details.client.id);
 
   return (
     <Shell>
       <div className="space-y-2">
         <h1 id="consent-title" className="font-heading text-2xl font-bold text-balance">
-          {clientName} quiere acceder a tu cuenta
+          {t("title", { client: clientName })}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Has iniciado sesión como <span className="font-medium text-foreground">{details.user.email || user.email}</span>.
+          {t.rich("signedInAs", {
+            email: details.user.email || user.email || "",
+            strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+          })}
         </p>
       </div>
 
       {canApprove ? (
         <>
           <div className="space-y-3">
-            <h2 className="text-sm font-medium">Permiso: leer y registrar partidos</h2>
+            <h2 className="text-sm font-medium">{t("permission")}</h2>
             <ul className="space-y-2 text-sm">
               {CAN.map((item) => (
                 <li key={item} className="flex gap-2">
                   <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-                  <span>{item}</span>
+                  <span>{t(`can.${item}`)}</span>
                 </li>
               ))}
-              {NOT_OFFERED.map((item) => (
-                <li key={item} className="flex gap-2 text-muted-foreground">
-                  <X aria-hidden className="mt-0.5 size-4 shrink-0" />
-                  <span>{item}</span>
-                </li>
-              ))}
+              <li className="flex gap-2 text-muted-foreground">
+                <X aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>{t("notOffered")}</span>
+              </li>
             </ul>
             {identity.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                También recibirá: {identity.join(", ")}.
+                {t("alsoReceives", { scopes: identity.join(", ") })}
               </p>
             )}
           </div>
           <div className="space-y-2 text-xs text-muted-foreground text-pretty">
-            <p>
-              Esta conexión permite leer los datos de tus grupos, registrar partidos, añadirles eventos, quitar eventos y corregirlos.
-            </p>
-            <p>Si se revoca el permiso, un acceso ya emitido puede seguir funcionando hasta una hora.</p>
+            <p>{t("summary")}</p>
+            <p>{t("revokeDelay")}</p>
             {destination && (
               <p>
-                Al continuar volverás a <span className="font-medium text-foreground">{destination}</span>. Permite el acceso solo si has iniciado tú esta conexión.
+                {t.rich("returnTo", {
+                  host: destination,
+                  strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+                })}
               </p>
             )}
           </div>
         </>
       ) : (
         <p role="alert" className="text-muted-foreground text-pretty">
-          Esta aplicación todavía no puede conectarse a Padelaso.
+          {t("notAllowed")}
         </p>
       )}
 
       <p className="text-xs text-muted-foreground">
-        Consulta cómo se comparten tus datos y cómo revocar el acceso en la{" "}
-        <a href="https://padelaso.com/privacidad" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
-          política de privacidad (se abre en otra pestaña)
-        </a>.
+        {t.rich("privacy", {
+          link: (chunks) => (
+            <a href="https://padelaso.com/privacidad" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+              {chunks}
+            </a>
+          ),
+        })}
       </p>
       <ConsentForm authorizationId={authorizationId} canApprove={canApprove} />
     </Shell>

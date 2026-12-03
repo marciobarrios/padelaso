@@ -4,6 +4,7 @@ import { SWRConfig } from "swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HomePageContent } from "./home-page-content";
 import { GroupDataHydrator } from "@/lib/swr-hydration";
+import { IntlProvider } from "@/test/intl";
 
 const { state, query } = vi.hoisted(() => ({
   state: { groupId: "group-a" },
@@ -47,7 +48,11 @@ function Home() {
 
 function renderHome() {
   return render(<Home />, {
-    wrapper: ({ children }) => <SWRConfig value={{ provider: () => new Map(), shouldRetryOnError: false }}>{children}</SWRConfig>,
+    wrapper: ({ children }) => (
+      <IntlProvider>
+        <SWRConfig value={{ provider: () => new Map(), shouldRetryOnError: false }}>{children}</SWRConfig>
+      </IntlProvider>
+    ),
   });
 }
 

@@ -451,6 +451,15 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     expect(must(await direct.rpc("get_group_competition", { p_group_id: groupId }))).toMatchObject({ status: "found" });
     expect(must(await direct.rpc("get_group_competition", { p_group_id: otherGroupId })))
       .toMatchObject({ status: "rejected", code: "GROUP_NOT_FOUND" });
+    // In the user's saved language (MAR-323), read with the OAuth token itself.
+    must(await admin.from("user_preferences").upsert({ user_id: memberId, locale: "en" }, { onConflict: "user_id" }));
+    try {
+      const english = (await callTool("get_season_standings", { group_id: groupId, season: "2026-Q4" })).structuredContent;
+      expect(english.season).toMatchObject({ id: "2026-Q4", name: "Q4 2026 season" });
+    } finally {
+      must(await admin.from("user_preferences").delete().eq("user_id", memberId));
+    }
+
     const invalid = await callTool("get_season_standings", { group_id: groupId, season: "2019-Q1" });
     expect(invalid.isError).toBe(true);
     expect(invalid.content[0].text).toMatch(/^Season 2019-Q1 not found/);
@@ -782,6 +791,15 @@ describe("MCP over Supabase OAuth on the real stack", () => {
       expect(must(await direct.from("players").select("id").eq("group_id", groupId))).toHaveLength(4);
       const { count } = await direct.from("matches").select("id", { count: "exact", head: true }).eq("group_id", groupId);
       expect(count).toBeGreaterThan(0);
+      // The user's own language setting (MAR-323), and nobody else's.
+      must(await admin.from("user_preferences").upsert(
+        [{ user_id: memberId, locale: "en" }, { user_id: stranger.id, locale: "es" }], { onConflict: "user_id" }));
+      try {
+        expect(must(await direct.from("user_preferences").select("user_id, locale")))
+          .toEqual([{ user_id: memberId, locale: "en" }]);
+      } finally {
+        must(await admin.from("user_preferences").delete().in("user_id", [memberId, stranger.id]));
+      }
       // The rate limit counter (MAR-145), called before every MCP request.
       expect(must(await direct.rpc("hit_mcp_rate_limit"))).toMatchObject({
         client_requests: expect.any(Number), user_requests: expect.any(Number), retry_after: expect.any(Number),
@@ -806,6 +824,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
         "rename the group": await direct.from("groups").update({ name: "Hijacked" }).eq("id", groupId),
         "delete matches": await direct.from("matches").delete().eq("group_id", groupId),
         "call another RPC": await direct.rpc("join_group_by_code", { code: "NOPE0000" }),
+        "change the language": await direct.from("user_preferences").upsert({ locale: "es" }, { onConflict: "user_id" }),
       };
       for (const [attempt, result] of Object.entries(attempts)) {
         expect({ attempt, status: result.status, error: result.error }).toMatchObject({
