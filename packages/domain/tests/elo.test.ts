@@ -123,6 +123,37 @@ describe("computeGroupElo fixtures", () => {
     expect(e.new.delta).toBeCloseTo(2 * e.a.delta, 0);
   });
 
+  it("mixed K drifts the group's total rating by the newcomer's extra K, and only while someone calibrates", () => {
+    // a-d calibrate together, then e plays 10 calibration matches with them, then 5 more.
+    const day = (month: number, d: number) => `2026-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}T20:00:00Z`;
+    const settled = streak(10);
+    const debuts = Array.from({ length: 10 }, (_, i) =>
+      m(day(2, i + 1), i % 2 ? "e,a" : "e,c", i % 2 ? "c,d" : "a,b", i % 3 ? "6-3" : "3-6"));
+    const later = Array.from({ length: 5 }, (_, i) => m(day(3, i + 1), "e,b", "a,c", i % 2 ? "6-4" : "4-6"));
+    const { events, ratings } = computeGroupElo(GROUP, [...settled, ...debuts, ...later]);
+    const inMatch = (id: string) => events.filter((e) => e.matchId === id);
+    const drift = (id: string) => inMatch(id).reduce((sum, e) => sum + e.delta, 0);
+
+    for (const match of [...settled, ...later]) {
+      expect(new Set(inMatch(match.id).map((e) => e.k)).size).toBe(1);
+      expect(drift(match.id)).toBeCloseTo(0, 9);
+    }
+    let total = 0;
+    for (const match of debuts) {
+      const e = byPlayer(events, match.id).e;
+      expect(e.k).toBe(ELO_CALIBRATION_K);
+      expect(inMatch(match.id).filter((x) => x.playerId !== "e").every((x) => x.k === ELO_K)).toBe(true);
+      // Teammates share the expectation, so the sum is the newcomer's extra K on their result; deltas round to 0.1.
+      const extra = (ELO_CALIBRATION_K - ELO_K) * (e.actual - e.expected);
+      expect(Math.abs(drift(match.id) - extra)).toBeLessThanOrEqual(0.2);
+      expect(Math.abs(drift(match.id))).toBeGreaterThan(1);
+      total += drift(match.id);
+    }
+    // No other source of drift: the group's ratings sum to 5 × 1500 plus the calibration drift.
+    const sum = ratings.reduce((acc, r) => acc + r.rating, 0);
+    expect(Math.abs(sum - 5 * ELO_INITIAL_RATING - total)).toBeLessThanOrEqual(0.5);
+  });
+
   it("calibration ends after 10 matches: K=64 on match 10, K=32 on match 11", () => {
     const { events, ratings } = computeGroupElo(GROUP, streak(11));
     const a = playerRatingHistory(events, "a");
