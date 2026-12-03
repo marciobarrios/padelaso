@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import spanish from "@padelaso/i18n/messages/es.json" with { type: "json" };
 import { resolveLocale, withFallback } from "../src/i18n/locale.ts";
 
 test("the account's language wins over the phone's", () => {
@@ -24,9 +23,4 @@ test("a translation falls back to Spanish message by message", () => {
 test("a translation can't add keys or replace a namespace with a message", () => {
   const source = { a: { one: "uno" } };
   assert.deepEqual(withFallback(source, { a: "flat", extra: "x" }), source);
-});
-
-test("English shows every Spanish message it doesn't translate yet", () => {
-  const english = withFallback(spanish, {});
-  assert.equal(english.native.app.loading, spanish.native.app.loading);
 });

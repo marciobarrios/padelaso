@@ -37,7 +37,7 @@ import {
 import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
@@ -389,8 +389,7 @@ function StandingRow({
 /** `low.data`: everyone at 0 pts, alphabetical, rank «—». */
 function EmptySeason({ players }: { players: PlayerSummary[] }) {
   const t = useTranslations("native.season");
-  const locale = useLocale();
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, locale));
+  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "es"));
   return (
     <View style={styles.list}>
       <View style={styles.note}>

@@ -1,6 +1,9 @@
 import type { ErrorBoundaryProps } from "expo-router";
 import { Action, Body, Heading, Screen } from "./ui";
-import { useTranslations } from "use-intl";
+import { getLocales } from "expo-localization";
+import { IntlProvider, useTranslations } from "use-intl";
+import { catalogs } from "../i18n/catalogs";
+import { resolveLocale } from "../i18n/locale";
 
 export function RouteError({ retry }: ErrorBoundaryProps) {
   const t = useTranslations("native.app");
@@ -17,5 +20,18 @@ export function RouteError({ retry }: ErrorBoundaryProps) {
         }}
       />
     </Screen>
+  );
+}
+
+/**
+ * The root layout's boundary renders in place of the layout and its providers,
+ * so it picks the phone's language itself (no account: auth is gone too).
+ */
+export function RootRouteError(props: ErrorBoundaryProps) {
+  const locale = resolveLocale(null, getLocales().map((entry) => entry.languageTag));
+  return (
+    <IntlProvider locale={locale} messages={catalogs[locale]}>
+      <RouteError {...props} />
+    </IntlProvider>
   );
 }

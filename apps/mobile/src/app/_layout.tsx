@@ -12,7 +12,7 @@ import { reachedGroupDestination } from "../auth/links";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
 
-export { RouteError as ErrorBoundary } from "../components/route-error";
+export { RootRouteError as ErrorBoundary } from "../components/route-error";
 
 export default function RootLayout() {
   useEffect(() => {

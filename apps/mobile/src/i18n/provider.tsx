@@ -2,17 +2,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { getLocales, useCalendars, useLocales } from "expo-localization";
 import { IntlProvider } from "use-intl";
-import type { Locale } from "@padelaso/i18n";
 import type { LocalePreference } from "@padelaso/data/contracts";
 import { getMyLocalePreference } from "@padelaso/data/queries";
-import spanish from "@padelaso/i18n/messages/es.json";
-import english from "@padelaso/i18n/messages/en.json";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
-import { resolveLocale, withFallback } from "./locale";
-
-// Both catalogs ship in the bundle; English falls back to Spanish message by message.
-const catalogs = { es: spanish, en: withFallback(spanish, english) } satisfies Record<Locale, typeof spanish>;
+import { catalogs } from "./catalogs";
+import { resolveLocale } from "./locale";
 
 /**
  * Picks the language (account, then the phone, then Spanish) and provides it
