@@ -3,12 +3,12 @@ import Script from "next/script";
 import { Suspense } from "react";
 import { GeistPixelSquare } from "geist/font/pixel";
 import { Analytics } from "@vercel/analytics/next";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getMessages } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/theme/theme-provider";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
+import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { getAccountLocale } from "@/i18n/request-locale";
 import "./globals.css";
 
@@ -34,7 +34,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, account] = await Promise.all([getLocale(), getAccountLocale()]);
+  const [locale, messages, account] = await Promise.all([
+    getLocale(),
+    getMessages(),
+    getAccountLocale(),
+  ]);
   return (
     <html
       lang={locale}
@@ -48,7 +52,7 @@ export default async function RootLayout({
         <Script id="ios-web-app" strategy="beforeInteractive">
           {IOS_WEB_APP_SCRIPT}
         </Script>
-        <NextIntlClientProvider>
+        <IntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <AuthProvider>{children}</AuthProvider>
             <Suspense fallback={null}>
@@ -56,7 +60,7 @@ export default async function RootLayout({
             </Suspense>
           </ThemeProvider>
           {account !== undefined && <LocaleCookieSync account={account} />}
-        </NextIntlClientProvider>
+        </IntlClientProvider>
         <Analytics />
       </body>
     </html>

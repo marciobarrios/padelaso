@@ -1,9 +1,9 @@
-// Translators and formatters for a given language, outside a page render:
+// A translator for a given language, outside a page render:
 // route handlers, MCP tools and other server code that knows the language it
 // answers in. Inside a page or layout, use next-intl's `getTranslations` and
 // `getFormatter` (server) or `useTranslations` and `useFormatter` (client).
 
-import { createFormatter, createTranslator } from "next-intl";
+import { createTranslator } from "next-intl";
 import type { Locale } from "@padelaso/i18n";
 import { intlDefaults } from "./config";
 import { loadMessages } from "./messages";
@@ -19,9 +19,4 @@ export async function getTranslator(locale: Locale) {
     messages: await loadMessages(locale),
     ...intlDefaults,
   });
-}
-
-/** Dates, numbers and lists in `locale`, in the app's time zone. */
-export function getFormatterFor(locale: Locale) {
-  return createFormatter({ locale, ...intlDefaults });
 }

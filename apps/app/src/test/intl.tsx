@@ -2,17 +2,16 @@
 // the Spanish catalog and the app's time zone. Tests assert the Spanish text.
 
 import { render, type RenderOptions } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
 import type { Locale } from "@padelaso/i18n";
 import spanish from "@padelaso/i18n/messages/es.json";
-import { intlDefaults } from "@/i18n/config";
+import { IntlClientProvider } from "@/i18n/intl-client-provider";
 
 export function IntlProvider({ children, locale = "es" }: { children: ReactNode; locale?: Locale }) {
   return (
-    <NextIntlClientProvider locale={locale} messages={spanish} {...intlDefaults}>
+    <IntlClientProvider locale={locale} messages={spanish}>
       {children}
-    </NextIntlClientProvider>
+    </IntlClientProvider>
   );
 }
 
