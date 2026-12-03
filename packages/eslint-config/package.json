@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
-    "eslint-plugin-i18next": "6.1.5"
+    "eslint-config-next": "16.3.5"
   }
 }

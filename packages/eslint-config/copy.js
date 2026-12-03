@@ -4,46 +4,88 @@
 //
 // Shared by the web app and the marketing site (through `./next`) and by the
 // native app (`apps/mobile/eslint.config.cjs`).
-import i18next from "eslint-plugin-i18next";
+
+// Props whose text people read or hear.
+const textProps = new Set([
+  "aria-label",
+  "placeholder",
+  "title",
+  "alt",
+  "accessibilityLabel",
+  "accessibilityHint",
+]);
 
 // Words that read the same in every language.
-const sameInEveryLanguage = ["Padelaso", "Elo", "MVP"];
+const sameInEveryLanguage = /\b(?:Padelaso|Elo|MVP)\b/giu;
 
-/** Options for `i18next/no-literal-string`. Each list replaces the plugin's default. */
-export const copyRuleOptions = {
-  // JSX text, strings in JSX expressions (`{"Hola"}`, `{a ? "Sí" : "No"}`),
-  // and the props below.
-  mode: "jsx-only",
-  "jsx-attributes": {
-    include: [
-      "aria-label",
-      "placeholder",
-      "title",
-      "alt",
-      "accessibilityLabel",
-      "accessibilityHint",
-    ],
+/** Text with letters left once the words above are taken out. */
+export function isCopy(text) {
+  return /\p{L}/u.test(text.replace(sameInEveryLanguage, ""));
+}
+
+// The strings an expression shows as is: `"Hola"`, `` `Hola ${name}` ``, and
+// either side of `a ? "Sí" : "No"` or `ok && "Hola"`. Strings passed to a
+// function (`t("retry")`) are message keys or options, not text.
+function* shownStrings(node) {
+  switch (node.type) {
+    case "Literal":
+      if (typeof node.value === "string") yield [node, node.value];
+      break;
+    case "TemplateLiteral":
+      yield [node, node.quasis.map((quasi) => quasi.value.cooked ?? "").join(" ")];
+      break;
+    case "ConditionalExpression":
+      yield* shownStrings(node.consequent);
+      yield* shownStrings(node.alternate);
+      break;
+    case "LogicalExpression":
+      yield* shownStrings(node.left);
+      yield* shownStrings(node.right);
+      break;
+  }
+}
+
+const noLiteralCopy = {
+  meta: {
+    type: "problem",
+    docs: { description: "Disallow user-facing text outside the message catalogs" },
+    schema: [],
+    messages: {
+      copy: 'Move "{{text}}" to the shared messages (AGENTS.md, "Copy and languages")',
+    },
   },
-  // Template literals too: `{`Hola ${name}`}`.
-  "should-validate-template": true,
-  // Strings passed to a function are message keys (`t("retry")`,
-  // `common("close")`), class names or options, never text on screen.
-  callees: { exclude: [".*"] },
-  // Object literals inside JSX hold options and styles.
-  "object-properties": { exclude: [".*"] },
-  words: {
-    exclude: [
-      // No letters: numbers, punctuation, symbols and emoji ("12", "·", "▾", "🏆").
-      /^[^\p{L}]*$/u,
-      // Only words from `sameInEveryLanguage`, in any case ("PADELASO", "🏆 MVP").
-      new RegExp(
-        `^[^\\p{L}]*(?:(?:${sameInEveryLanguage.join("|")})[^\\p{L}]*)+$`,
-        "iu",
-      ),
-    ],
+  create(context) {
+    function check(node, text) {
+      if (isCopy(text)) {
+        context.report({ node, messageId: "copy", data: { text: text.trim() } });
+      }
+    }
+    function checkExpression(expression) {
+      for (const [node, text] of shownStrings(expression)) check(node, text);
+    }
+
+    return {
+      // `<p>Hola</p>`, at any depth: inside `.map()`, `memo()` or a prop's JSX.
+      JSXText(node) {
+        check(node, node.value);
+      },
+      // `<p>{"Hola"}</p>`, `<p>{ok ? "Sí" : "No"}</p>`
+      JSXExpressionContainer(node) {
+        if (node.parent.type === "JSXElement" || node.parent.type === "JSXFragment") {
+          checkExpression(node.expression);
+        }
+      },
+      // `<input placeholder="Buscar" />`, `<button aria-label={ok ? "Abrir" : "Cerrar"} />`
+      JSXAttribute(node) {
+        if (node.name.type !== "JSXIdentifier" || !textProps.has(node.name.name) || !node.value) {
+          return;
+        }
+        checkExpression(
+          node.value.type === "JSXExpressionContainer" ? node.value.expression : node.value,
+        );
+      },
+    };
   },
-  message:
-    "Move this text to the shared messages (AGENTS.md, \"Copy and languages\")",
 };
 
 export default [
@@ -58,23 +100,9 @@ export default [
       "**/tests/**",
       "**/__tests__/**",
     ],
-    plugins: { i18next },
+    plugins: { padelaso: { rules: { "no-literal-copy": noLiteralCopy } } },
     rules: {
-      "i18next/no-literal-string": ["error", copyRuleOptions],
-      // The plugin reads `<a>` as an SVG link and lets all its props through,
-      // so a link's labels are checked here: a string with letters, directly
-      // or in a ternary.
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: [
-            "JSXOpeningElement[name.name='a']",
-            "> JSXAttribute[name.name=/^(aria-label|title)$/]",
-            ":matches(JSXAttribute > Literal, JSXExpressionContainer > Literal, JSXExpressionContainer > ConditionalExpression > Literal)[value=/[a-zà-ÿ]/i]",
-          ].join(" "),
-          message: copyRuleOptions.message,
-        },
-      ],
+      "padelaso/no-literal-copy": "error",
     },
   },
 ];
