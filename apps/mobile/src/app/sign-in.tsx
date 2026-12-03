@@ -34,7 +34,7 @@ export default function SignInScreen() {
           )}
           {state.status === "error" ? (
             <>
-              <Body>{state.message}</Body>
+              {state.message && <Body>{t(`auth.messages.${state.message}`)}</Body>}
               <Action
                 label={t("auth.checkSession")}
                 disabled={state.busy}

@@ -245,7 +245,7 @@ test("private-relay linking failure retains the original session and explains re
     f.controller.getSnapshot().session.user.id,
     "original-google-user",
   );
-  assert.match(f.controller.getSnapshot().message, /proveedor original/);
+  assert.equal(f.controller.getSnapshot().message, "linking");
   assert.equal(
     f.calls.some(([name]) => name === "apple"),
     false,
@@ -292,7 +292,7 @@ test("Apple linking revokes only the session it replaced", async () => {
   await f.controller.signIn("apple", true);
   assert.deepEqual(revoked, [[jwt("before"), "local"]]);
   assert.equal(f.controller.getSnapshot().session.access_token, jwt("after"));
-  assert.match(f.controller.getSnapshot().message, /Apple vinculado/);
+  assert.equal(f.controller.getSnapshot().message, "appleLinked");
 });
 
 test("Google linking revokes the replaced session after the callback", async () => {
@@ -309,7 +309,7 @@ test("Google linking revokes the replaced session after the callback", async () 
   };
   await f.controller.signIn("google", true);
   assert.deepEqual(revoked, [[jwt("before"), "local"]]);
-  assert.match(f.controller.getSnapshot().message, /vinculado/);
+  assert.equal(f.controller.getSnapshot().message, "providerLinked");
 });
 
 test("linking that keeps the same session revokes nothing", async () => {
@@ -338,7 +338,7 @@ test("a failed revocation of the replaced session keeps the completed link", asy
   };
   await f.controller.signIn("apple", true);
   assert.equal(f.controller.getSnapshot().status, "ready");
-  assert.match(f.controller.getSnapshot().message, /Apple vinculado/);
+  assert.equal(f.controller.getSnapshot().message, "appleLinked");
 });
 
 test("duplicate warm callbacks exchange only once", async () => {
@@ -590,7 +590,7 @@ test("cancellation is recoverable and preserves a pending invite", async () => {
   await f.controller.start("padelaso-dev://join/ABCD1234");
   f.native.openBrowser = async () => ({ type: "cancel" });
   await f.controller.signIn("google");
-  assert.match(f.controller.getSnapshot().message, /cancelado/);
+  assert.equal(f.controller.getSnapshot().message, "cancelled");
   assert.equal(f.controller.getSnapshot().pending, "/join/ABCD1234");
   assert.equal(f.controller.getSnapshot().busy, false);
   assert.equal(f.storage.values.has("auth-code-verifier"), false);
@@ -685,7 +685,7 @@ test("offline sign-out still removes credentials from persistent storage", async
   await f.controller.signOut();
   assert.equal(f.storage.values.has("auth"), false);
   assert.equal(f.controller.getSnapshot().session, null);
-  assert.match(f.controller.getSnapshot().message, /revocación remota/);
+  assert.equal(f.controller.getSnapshot().message, "signedOutLocally");
 });
 
 test("a pending match survives session revocation and the following cold start", async () => {
@@ -743,5 +743,5 @@ test("failure to securely clear a revoked session presents recovery instead of s
   await f.controller.start(null);
   assert.equal(f.controller.getSnapshot().status, "error");
   assert.equal(f.controller.getSnapshot().session, null);
-  assert.match(f.controller.getSnapshot().message, /forma segura/);
+  assert.equal(f.controller.getSnapshot().message, "storage");
 });
