@@ -1,9 +1,14 @@
 {
+  "auth": {
+    "signInWithGoogle": "Iniciar sesión con Google",
+    "signOut": "Cerrar sesión"
+  },
   "common": {
     "appName": "Padelaso",
     "cancel": "Cancelar",
     "close": "Cerrar",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "tagline": "Gamifica tus partidos de pádel con amigos"
   },
   "elo": {
     "title": "Nivel Elo",
@@ -23,6 +28,73 @@
       "fromTo": "De {before} a {after}"
     },
     "trendPeriod": "Periodo de la tendencia"
+  },
+  "groups": {
+    "admin": "Admin",
+    "back": "Atrás",
+    "codePlaceholder": "Ej: ABC123",
+    "create": "Crear",
+    "createError": "No se pudo crear el grupo",
+    "createGroup": "Crear grupo",
+    "creating": "Creando...",
+    "deleteAction": "Eliminar",
+    "deleteConfirm": "¿Seguro que quieres eliminar \"{name}\"? Se borrarán todos los jugadores, partidos y eventos del grupo. Esta acción no se puede deshacer.",
+    "deleteGroup": "Eliminar grupo",
+    "enterCode": "Introduce el código de invitación",
+    "enterCodeLength": "Introduce el código de invitación de 6 caracteres",
+    "group": "Grupo",
+    "icon": "Icono",
+    "inviteCode": "Código de invitación",
+    "join": "Unirse",
+    "joinError": "Código no válido o grupo no encontrado",
+    "joinGroup": "Unirse a grupo",
+    "joining": "Uniendo...",
+    "leaveAction": "Salir",
+    "leaveConfirm": "¿Seguro que quieres salir de \"{name}\"? Podrás volver a unirte con el código de invitación.",
+    "leaveGroup": "Salir del grupo",
+    "linkCopied": "Enlace copiado",
+    "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
+    "members": "Miembros",
+    "namePlaceholder": "Nombre del grupo",
+    "notFound": "Grupo no encontrado",
+    "onboarding": {
+      "intro": "Crea un grupo para jugar con tus amigos o únete a uno existente",
+      "joinWithCode": "Unirse con código",
+      "welcome": "Bienvenido a Padelaso"
+    },
+    "regenerateCode": "Regenerar código",
+    "save": "Guardar",
+    "settings": "Ajustes del grupo",
+    "shareLink": "Compartir enlace",
+    "shareTitle": "Únete a {name} en Padelaso",
+    "unknownMember": "Usuario",
+    "you": "(tú)",
+    "yourGroups": "Tus grupos"
+  },
+  "join": {
+    "alreadyMember": "Ya formas parte de",
+    "button": {
+      "idle": "Unirme al grupo",
+      "joining": "Uniéndote…",
+      "opening": "Abriendo el grupo…",
+      "signingIn": "Abriendo Google…"
+    },
+    "goToApp": "Ir a Padelaso",
+    "googleAccount": "Entrarás con tu cuenta de Google.",
+    "invalid": {
+      "body": "Puede que el enlace esté incompleto o que el grupo haya cambiado su código. Pide un enlace nuevo a quien te invitó.",
+      "title": "Esta invitación no es válida"
+    },
+    "invited": "Te han invitado a",
+    "joinFailed": "No pudimos unirte al grupo. Comprueba tu conexión e inténtalo de nuevo.",
+    "membersOnPadelaso": "{members} en Padelaso",
+    "metadata": {
+      "description": "{emoji} {name} · {members}. Apuntad vuestros partidos de pádel, estadísticas y rankings.",
+      "invalidTitle": "Invitación no válida · Padelaso",
+      "title": "Únete a {name} en Padelaso"
+    },
+    "noLongerValid": "Esta invitación ya no es válida. Pide un enlace nuevo a quien te invitó.",
+    "signInFailed": "No pudimos abrir el inicio de sesión. Inténtalo de nuevo."
   },
   "matches": {
     "title": "Partidos",
@@ -287,6 +359,46 @@
       "move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
     }
   },
+  "oauth": {
+    "alsoReceives": "También recibirá: {scopes}.",
+    "back": "Volver",
+    "can": {
+      "groups": "Ver los grupos a los que perteneces",
+      "read": "Consultar los jugadores, el historial de partidos y las estadísticas de esos grupos",
+      "record": "Registrar partidos nuevos en esos grupos, añadir eventos a partidos ya registrados y corregir su fecha, pista, equipos o resultado, después de que confirmes los detalles",
+      "removeEvent": "Quitar un evento registrado por error, de uno en uno, después de que confirmes cuál"
+    },
+    "connecting": "Conectando…",
+    "expired": {
+      "body": "Vuelve a iniciar la conexión desde la aplicación que quieres conectar.",
+      "title": "La solicitud ha caducado",
+      "usedBody": "Esta solicitud ya no es válida o ya se ha usado. Vuelve a iniciar la conexión desde la aplicación que quieres conectar."
+    },
+    "goToApp": "Ir a Padelaso",
+    "invalid": {
+      "body": "Este enlace de autorización no es válido. Vuelve a iniciar la conexión desde la aplicación que quieres conectar.",
+      "title": "Enlace no válido"
+    },
+    "metaTitle": "Autorizar acceso · Padelaso",
+    "notAllowed": "Esta aplicación todavía no puede conectarse a Padelaso.",
+    "notOffered": "No incluye herramientas para borrar partidos, ni cambiar ni borrar jugadores o grupos",
+    "permission": "Permiso: leer y registrar partidos",
+    "permit": "Permitir acceso",
+    "privacy": "Consulta cómo se comparten tus datos y cómo revocar el acceso en la <link>política de privacidad (se abre en otra pestaña)</link>.",
+    "returnTo": "Al continuar volverás a <strong>{host}</strong>. Permite el acceso solo si has iniciado tú esta conexión.",
+    "revokeDelay": "Si se revoca el permiso, un acceso ya emitido puede seguir funcionando hasta una hora.",
+    "scopes": {
+      "email": "tu dirección de email",
+      "offline_access": "acceso continuado sin que vuelvas a iniciar sesión",
+      "openid": "tu identidad en Padelaso",
+      "phone": "tu número de teléfono",
+      "profile": "tu nombre y foto de perfil"
+    },
+    "signedInAs": "Has iniciado sesión como <strong>{email}</strong>.",
+    "summary": "Esta conexión permite leer los datos de tus grupos, registrar partidos, añadirles eventos, quitar eventos y corregirlos.",
+    "title": "{client} quiere acceder a tu cuenta",
+    "unknownClient": "Una aplicación"
+  },
   "players": {
     "title": "Jugadores",
     "player": "Jugador",
@@ -437,5 +549,186 @@
         "extras": "<strong>Extras opcionales</strong>: en el cuerpo JSON del marcador, <code>delta = -1</code> deshace un punto y <code>newSet = true</code> abre un set nuevo (puedes añadirlos como opciones extra del menú). La URL de eventos también acepta voz con un campo <code>query</code> (p.ej. <em>“víbora Marcio”</em>) si prefieres un atajo por dictado."
       }
     }
+  },
+  "seasons": {
+    "awardCount": "{award} ×{count}",
+    "awardProgress": "Tu camino a los trofeos",
+    "corrected": "Corregida",
+    "dates": "Del {start} al {end}",
+    "daysLeft": "Quedan {count, plural, one {# día} other {# días}}",
+    "history": {
+      "closedSeasons": "Títulos y trofeos de {count, plural, one {# temporada cerrada} other {# temporadas cerradas}}.",
+      "firstChampion": "El primer campeón saldrá al cerrar la {season}.",
+      "loadError": "No se pudo cargar el historial de temporadas.",
+      "loading": "Cargando historial",
+      "noneClosed": "Aún no se ha cerrado ninguna temporada.",
+      "playerTrophies": "Trofeos de {name}",
+      "title": "Campeones",
+      "titles": "{count, plural, one {# título} other {# títulos}}",
+      "trophies": "{count, plural, one {# trofeo} other {# trofeos}}",
+      "viewRecap": "Ver resumen"
+    },
+    "noRank": "Sin puesto",
+    "podium": "Podio",
+    "pointsHelp": "Cómo funcionan los puntos de temporada",
+    "pointsUnit": "pts",
+    "rank": "Puesto {rank}{tied, select, true {, empatado} other {}}",
+    "setting": {
+      "adminsOnly": "Solo los administradores del grupo pueden cambiarlo.",
+      "disable": "Desactivar",
+      "saveError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+      "timeZone": "Zona horaria: {zone} · las temporadas cambian a medianoche de esta zona",
+      "title": "Temporadas trimestrales"
+    },
+    "share": {
+      "copyLink": "Copia el enlace: {url}",
+      "text": "{title} en Padelaso ({status})",
+      "title": "Resumen de la {season}"
+    },
+    "tiebreak": "desempate",
+    "tiebreakHelp": "Por qué decide el desempate",
+    "viewMatch": "Ver partido",
+    "viewSeason": "Ver {season}",
+    "you": "Tú"
+  },
+  "settings": {
+    "integrations": {
+      "connectGuide": "Cómo conectar un asistente",
+      "disconnect": "Desconectar",
+      "disconnectError": "No se pudo desconectar. Inténtalo de nuevo.",
+      "disconnectTitle": "¿Desconectar {name}?",
+      "disconnected": "{name} desconectada. Su acceso puede durar hasta 1 hora.",
+      "disconnecting": "Desconectando…",
+      "emptyBody": "Cuando conectes una aplicación de IA, aparecerá aquí.",
+      "emptyTitle": "Sin aplicaciones conectadas",
+      "intro": "Aplicaciones de IA conectadas a tu cuenta de Padelaso.",
+      "loadError": "No se pudieron cargar las conexiones.",
+      "loading": "Cargando conexiones…",
+      "revocationNote": "Al desconectar, la aplicación no podrá renovar su acceso. El acceso que ya tiene puede durar hasta 1 hora.",
+      "title": "Integraciones",
+      "unknownApp": "Aplicación",
+      "unknownAppLower": "aplicación",
+      "whatToAsk": "Qué puedes pedirle a un asistente"
+    },
+    "theme": {
+      "change": "Cambiar tema",
+      "families": {
+        "default": "Default",
+        "gameboy": "Gameboy",
+        "sega": "Sega",
+        "zelda": "Zelda"
+      },
+      "modes": {
+        "dark": "Dark",
+        "light": "Light"
+      },
+      "option": "{family} · {mode}",
+      "system": "System",
+      "systemHint": "Tema Default según tu sistema",
+      "title": "Tema"
+    },
+    "title": "Ajustes"
+  },
+  "stats": {
+    "askAssistant": {
+      "analyzeWith": "Analizar con {assistant}",
+      "copied": "Copiada",
+      "copiedStatus": "Pregunta copiada. Pégala en tu asistente.",
+      "copy": "Copiar pregunta",
+      "copyFailed": "No se pudo copiar. Selecciona la pregunta y cópiala a mano.",
+      "copyHint": "Si no se rellena sola, copia la pregunta y pégala en el chat:",
+      "howToConnect": "Cómo conectar {assistant}",
+      "intro": "Si conectaste Padelaso a ChatGPT o Claude, pídele que analice tu grupo: rachas, parejas, rivales y más.",
+      "newTab": "(se abre en otra pestaña)",
+      "prompt": "Usa Padelaso para analizar mi grupo de pádel. Si tengo más de un grupo, pregúntame cuál.",
+      "title": "Pregúntale a tu asistente"
+    },
+    "counters": {
+      "events": "Eventos",
+      "matches": "Partidos"
+    },
+    "elo": {
+      "calibrating": "Nivel en calibración",
+      "matches": "{count} partidos",
+      "title": "Nivel Elo"
+    },
+    "empty": {
+      "recordMatch": "Registra un partido para empezar la temporada",
+      "title": "Juega partidos para ver estadísticas"
+    },
+    "events": {
+      "empty": "No hay eventos registrados",
+      "leaderboard": "Clasificación de {event}",
+      "perMatch": "{value}/p",
+      "record": "Récord: <player>{name}</player> · {count} en un partido ({date})",
+      "total": "{count} total"
+    },
+    "general": {
+      "achievements": "Logros",
+      "explainer": "El índice ajusta el % de victorias al promedio del grupo. Con pocos partidos pesa más el promedio; cuantos más se juegan, más se acerca al % real.",
+      "index": "Índice",
+      "losses": "Derrotas",
+      "matches": "Partidos",
+      "personalStats": "Estadísticas personales",
+      "provisional": "Provisionales · menos de {count, plural, one {# partido} other {# partidos}}",
+      "ranking": "Ranking de rendimiento",
+      "record": "{wins}V {losses}D · {matches} partidos",
+      "streak": "{result, select, win {Racha de {count} victorias} other {Racha de {count} derrotas}}",
+      "times": "{count, plural, one {# vez} other {# veces}}",
+      "votes": "{count, plural, one {# voto} other {# votos}}",
+      "winRate": "{percent}% de victorias",
+      "winRateShort": "{percent}%V",
+      "wins": "Victorias"
+    },
+    "howItWorks": {
+      "compare": "¿Qué número miro?",
+      "elo": "Nivel Elo",
+      "eloMeasures": "Tu nivel de juego estimado",
+      "eloResets": "Nunca",
+      "index": "Índice",
+      "indexMeasures": "Rendimiento en el periodo elegido",
+      "indexResets": "Según el filtro",
+      "measures": "Mide",
+      "number": "Número",
+      "points": "Puntos de temporada",
+      "pointsMeasures": "Jugar y ganar este trimestre",
+      "pointsResets": "Cada trimestre",
+      "resets": "Se reinicia",
+      "title": "¿Cómo funciona?"
+    },
+    "loadingStandings": "Cargando clasificación",
+    "pairs": {
+      "empty": "No hay datos de parejas todavía",
+      "ranking": "Ranking de parejas",
+      "record": "{wins}V {losses}D · {matches} partidos",
+      "rivalries": "Rivalidades",
+      "streak": "{count} racha"
+    },
+    "period": {
+      "all": "Todo el historial",
+      "lastDays": "Últimos {days} días"
+    },
+    "playerFilter": {
+      "all": "Todos",
+      "title": "Filtrar por jugador"
+    },
+    "seasonLink": {
+      "noAccess": "No puedes ver esa temporada: solo la ven los miembros de su grupo.",
+      "otherGroup": "Este resumen es de otro de tus grupos: {emoji} {name}.",
+      "viewIn": "Ver en {name}"
+    },
+    "standingsError": "No se pudo cargar la clasificación.",
+    "tabs": {
+      "events": "Eventos",
+      "general": "General",
+      "pairs": "Parejas",
+      "season": "Temporada"
+    },
+    "timeRange": {
+      "all": "Todo",
+      "label": "Rango de tiempo",
+      "lastDays": "{days} días"
+    },
+    "title": "Stats"
   }
 }

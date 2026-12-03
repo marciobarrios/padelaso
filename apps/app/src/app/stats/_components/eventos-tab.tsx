@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -22,12 +22,14 @@ interface EventosTabProps {
 }
 
 function CountRate({ entry }: { entry: EventLeaderboardEntry }) {
+  const t = useTranslations("stats.events");
   return (
     <div className="flex items-baseline gap-1 tabular-nums shrink-0">
       <span className="text-sm font-medium">{entry.count}</span>
       <span className="text-xs text-muted-foreground">·</span>
       <span className="text-xs text-muted-foreground">
-        {entry.eligible ? `${entry.perMatch.toFixed(1)}/p` : "—"}
+        {/* A decimal point in every language for now (MAR-322 follow-up). */}
+        {entry.eligible ? t("perMatch", { value: entry.perMatch.toFixed(1) }) : "—"}
       </span>
     </div>
   );
@@ -40,6 +42,7 @@ export function EventosTab({
   selectedPlayer,
 }: EventosTabProps) {
   const format = useFormatter();
+  const t = useTranslations("stats.events");
   const [expandedEvent, setExpandedEvent] = useState<MatchEventType | null>(
     null,
   );
@@ -48,7 +51,7 @@ export function EventosTab({
     return (
       <div>
         <p className="text-sm text-muted-foreground text-center py-8">
-          No hay eventos registrados
+          {t("empty")}
         </p>
       </div>
     );
@@ -91,13 +94,13 @@ export function EventosTab({
                 <button
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring"
                   aria-expanded={isExpanded}
-                  aria-label={`Clasificación de ${config.label}`}
+                  aria-label={t("leaderboard", { event: config.label })}
                   onClick={() => setExpandedEvent(isExpanded ? null : lb.type)}
                 >
                   <span className="text-2xl">{config.emoji}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{config.label}</span>
-                    <span className="block text-xs text-muted-foreground">{lb.totalCount} total</span>
+                    <span className="block text-xs text-muted-foreground">{t("total", { count: lb.totalCount })}</span>
                   </span>
                   {isExpanded ? (
                     <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
@@ -130,12 +133,16 @@ export function EventosTab({
                     <div className="px-3 py-2 border-t text-xs text-muted-foreground flex items-center gap-2">
                       <span aria-hidden>🏆</span>
                       <span>
-                        Récord:{" "}
-                        <PlayerCardTrigger player={recordPlayer} className="inline-flex min-h-0 font-medium text-foreground underline underline-offset-2">
-                          {recordPlayer.name}
-                        </PlayerCardTrigger>{" "}
-                        · {record.count} en un partido (
-                        {format.dateTime(new Date(record.date), { day: "numeric", month: "short" })})
+                        {t.rich("record", {
+                          name: recordPlayer.name,
+                          count: record.count,
+                          date: format.dateTime(new Date(record.date), { day: "numeric", month: "short" }),
+                          player: (chunks) => (
+                            <PlayerCardTrigger player={recordPlayer} className="inline-flex min-h-0 font-medium text-foreground underline underline-offset-2">
+                              {chunks}
+                            </PlayerCardTrigger>
+                          ),
+                        })}
                       </span>
                     </div>
                   )}

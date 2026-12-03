@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   getLocalDate,
   getNextPosition,
@@ -71,6 +72,7 @@ function StandingRow({
   isMe: boolean;
   highlighted: boolean;
 }) {
+  const t = useTranslations("seasons");
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const content = (
     <>
@@ -78,14 +80,14 @@ function StandingRow({
         <span className="text-lg font-heading font-bold text-muted-foreground tabular-nums" aria-hidden="true">
           {standing.rank}
         </span>
-        <span className="sr-only">Puesto {standing.rank}{shared ? ", empatado" : ""}</span>
+        <span className="sr-only">{t("rank", { rank: standing.rank, tied: String(shared) })}</span>
         {medal && <span aria-hidden="true" className="text-xs leading-none">{medal}</span>}
       </span>
       {player ? <PlayerAvatar emoji={player.emoji} size="sm" /> : <DeletedPlayerAvatar />}
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium">{player?.name ?? DELETED_PLAYER_LABEL}</span>
-          {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">Tú</span>}
+          {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
           <Movement delta={movement} />
         </span>
         <span className="block text-xs text-muted-foreground tabular-nums">
@@ -93,7 +95,7 @@ function StandingRow({
         </span>
       </span>
       <span className="ml-0.5 shrink-0 text-right text-base font-semibold tabular-nums">
-        {standing.points} <span className="text-xs font-normal text-muted-foreground">pts</span>
+        {standing.points} <span className="text-xs font-normal text-muted-foreground">{t("pointsUnit")}</span>
       </span>
     </>
   );
@@ -115,8 +117,8 @@ function StandingRow({
           {tiebreak && (
             // Outside the row's button: tapping it explains the tie-break.
             <div className="-mt-2 flex justify-end px-3 pb-1">
-              <HowItWorksSheet section="points" label="Por qué decide el desempate">
-                desempate
+              <HowItWorksSheet section="points" label={t("tiebreakHelp")}>
+                {t("tiebreak")}
               </HowItWorksSheet>
             </div>
           )}
@@ -162,6 +164,7 @@ export function SeasonTab({
   myPlayerId: PlayerId | null;
   highlightedPlayerId: PlayerId | null;
 }) {
+  const t = useTranslations("seasons");
   const key = seasonKeyOf(season);
   const closed = season.status === "closed";
   // A closed season shows its finalized result: the latest snapshot version.
@@ -198,7 +201,7 @@ export function SeasonTab({
               className="mt-1 min-h-11 font-medium text-primary underline-offset-4 hover:underline"
               onClick={() => onSelectSeason(closing.id)}
             >
-              Ver {seasonShortName(closing)}
+              {t("viewSeason", { season: seasonShortName(closing) })}
             </button>
           )}
         </div>
@@ -211,13 +214,13 @@ export function SeasonTab({
             <SeasonStatusChip season={season} />
           </div>
           <p className="text-xs text-muted-foreground">
-            Del {formatLocalDay(season.startsOn)} al {formatLocalDay(season.endsOn)}
-            {remaining != null && <> · Quedan {remaining} {remaining === 1 ? "día" : "días"}</>}
+            {t("dates", { start: formatLocalDay(season.startsOn), end: formatLocalDay(season.endsOn) })}
+            {remaining != null && <> · {t("daysLeft", { count: remaining })}</>}
           </p>
           {correctedLabel(season) && <p className="text-xs text-muted-foreground">{correctedLabel(season)}</p>}
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm">{SEASON_COPY.pointsShort}</p>
-            <HowItWorksSheet section="points" label="Cómo funcionan los puntos de temporada" />
+            <HowItWorksSheet section="points" label={t("pointsHelp")} />
           </div>
         </CardContent>
       </Card>
@@ -243,8 +246,8 @@ export function SeasonTab({
         <Card className="ring-2 ring-primary">
           <CardContent className="p-4">
             <p className="text-sm font-medium tabular-nums">
-              <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">Tú</span>
-              {ordinal(mine.rank)} · {mine.points} pts
+              <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>
+              {ordinal(mine.rank)} · {mine.points} {t("pointsUnit")}
               {myHint && <> · {nextPositionText(myHint, nameOf)}</>}
             </p>
             {myHint?.kind === "gap" && myHint.points <= 3 && (
@@ -302,6 +305,7 @@ export function SeasonTab({
 
 /** `low.data`: everyone at 0 pts, alphabetical, rank «—». */
 function EmptySeason({ players }: { players: Player[] }) {
+  const t = useTranslations("seasons");
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "es"));
   return (
     <div className="space-y-3">
@@ -311,11 +315,11 @@ function EmptySeason({ players }: { players: Player[] }) {
           <li key={player.id}>
             <Card>
               <CardContent className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 p-3">
-                <span className="w-7 text-center text-lg font-heading font-bold text-muted-foreground" aria-label="Sin puesto">—</span>
+                <span className="w-7 text-center text-lg font-heading font-bold text-muted-foreground" aria-label={t("noRank")}>—</span>
                 <PlayerAvatar emoji={player.emoji} size="sm" />
                 <span className="truncate text-sm font-medium">{player.name}</span>
                 <span className="text-base font-semibold tabular-nums">
-                  0 <span className="text-xs font-normal text-muted-foreground">pts</span>
+                  0 <span className="text-xs font-normal text-muted-foreground">{t("pointsUnit")}</span>
                 </span>
               </CardContent>
             </Card>

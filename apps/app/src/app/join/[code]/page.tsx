@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import {
   invitePath,
   memberCountLabel,
@@ -30,14 +31,22 @@ async function requestOrigin() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const invite = await loadInvite(params);
+  const [invite, t, locale] = await Promise.all([
+    loadInvite(params),
+    getTranslations("join.metadata"),
+    getLocale(),
+  ]);
   // Invite links are private to a chat; keep them out of search results.
   const robots = { index: false, follow: false };
-  if (!invite) return { title: "Invitación no válida · Padelaso", robots };
+  if (!invite) return { title: t("invalidTitle"), robots };
 
   const { code, preview } = invite;
-  const title = `Únete a ${preview.name} en Padelaso`;
-  const description = `${preview.emoji} ${preview.name} · ${memberCountLabel(preview.memberCount)}. Apuntad vuestros partidos de pádel, estadísticas y rankings.`;
+  const title = t("title", { name: preview.name });
+  const description = t("description", {
+    emoji: preview.emoji,
+    name: preview.name,
+    members: memberCountLabel(preview.memberCount),
+  });
   return {
     title,
     description,
@@ -48,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: new URL(invitePath(code), await requestOrigin()).toString(),
       siteName: "Padelaso",
       type: "website",
-      locale: "es_ES",
+      locale: locale === "en" ? "en_GB" : "es_ES",
     },
     twitter: { card: "summary_large_image", title, description },
   };

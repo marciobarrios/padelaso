@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Group } from "@padelaso/domain/types";
@@ -58,7 +59,7 @@ describe("InviteContent", () => {
 
   it("shows the group before sign-in and sends a tap straight to Google, back to the invite", async () => {
     const user = userEvent.setup();
-    render(<InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null} />);
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null} />);
     expect(screen.getByRole("heading", { name: "Los del jueves" })).toBeTruthy();
     expect(screen.getByText("5 miembros en Padelaso")).toBeTruthy();
 
@@ -69,20 +70,20 @@ describe("InviteContent", () => {
 
   it("joins without a second tap when back from sign-in after tapping «Unirme»", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(
+    const { unmount } = renderWithIntl(
       <InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null} />,
     );
     await user.click(screen.getByRole("button", { name: "Unirme al grupo" }));
     unmount();
 
-    render(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
     await waitFor(() => expect(calls.replace).toEqual(["/"]));
     expect(calls.join).toEqual(["ABC123"]);
     expect(calls.activeGroup).toEqual(["g1"]);
   });
 
   it("never joins just because a signed-in visitor opened the link", async () => {
-    render(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls.join).toEqual([]);
     expect(screen.getByRole("button", { name: "Unirme al grupo" })).toBeTruthy();
@@ -90,13 +91,13 @@ describe("InviteContent", () => {
 
   it("ignores an intent left for a different invite", async () => {
     sessionStorage.setItem("padelaso:join-intent", "OTHER1");
-    render(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls.join).toEqual([]);
   });
 
   it("takes a member straight to the group", async () => {
-    render(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId="g1" />);
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId="g1" />);
     await waitFor(() => expect(calls.replace).toEqual(["/"]));
     expect(calls.activeGroup).toEqual(["g1"]);
     expect(calls.join).toEqual([]);
@@ -105,7 +106,7 @@ describe("InviteContent", () => {
   it("explains a code that stopped working and lets the visitor retry", async () => {
     const user = userEvent.setup();
     calls.joinError = { code: "P0002" };
-    render(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
     await user.click(screen.getByRole("button", { name: "Unirme al grupo" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/ya no es válida/);
     expect(screen.getByRole("button", { name: "Unirme al grupo" })).toBeTruthy();

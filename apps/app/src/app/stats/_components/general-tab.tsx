@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { ChevronDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -60,6 +61,7 @@ export function GeneralTab({
   elo,
   seasonsEnabled,
 }: GeneralTabProps) {
+  const t = useTranslations("stats.general");
   const selectedPlayerObj = selectedPlayer
     ? playerMap.get(selectedPlayer)
     : null;
@@ -84,33 +86,34 @@ export function GeneralTab({
                 <p className="truncate text-sm font-medium">{player.name}</p>
                 <div className="flex min-w-0 items-center gap-2">
                   <p className="truncate text-xs text-muted-foreground">
-                    {stats.wins}V {stats.losses}D · {stats.matches} partidos
+                    {t("record", { wins: stats.wins, losses: stats.losses, matches: stats.matches })}
                   </p>
                   <RecentFormDots playerId={player.id} matches={matches} />
                 </div>
               </div>
               <div className="ml-0.5 shrink-0 text-right">
                 <p className="flex items-baseline justify-end gap-1 tabular-nums">
-                  <span className="text-xs text-muted-foreground">Índice</span>
+                  <span className="text-xs text-muted-foreground">{t("index")}</span>
                   <span className="text-base font-semibold text-foreground">
                     {Math.round(stats.rankingScore * 100)}
                   </span>
                 </p>
                 <p className="flex items-center justify-end gap-1.5 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                   <span
-                    aria-label={`${Math.round(stats.winRate * 100)}% de victorias`}
+                    aria-label={t("winRate", { percent: Math.round(stats.winRate * 100) })}
                   >
                     <span aria-hidden="true">
-                      {Math.round(stats.winRate * 100)}%V
+                      {t("winRateShort", { percent: Math.round(stats.winRate * 100) })}
                     </span>
                   </span>
                   {stats.currentStreak !== 0 && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span
-                        aria-label={`Racha de ${Math.abs(stats.currentStreak)} ${
-                          stats.currentStreak > 0 ? "victorias" : "derrotas"
-                        }`}
+                        aria-label={t("streak", {
+                          count: Math.abs(stats.currentStreak),
+                          result: stats.currentStreak > 0 ? "win" : "loss",
+                        })}
                         className={
                           stats.currentStreak > 0
                             ? "text-primary"
@@ -144,7 +147,7 @@ export function GeneralTab({
               <div>
                 <p className="font-medium">{selectedPlayerObj.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  Estadísticas personales
+                  {t("personalStats")}
                 </p>
               </div>
             </PlayerCardTrigger>
@@ -153,19 +156,19 @@ export function GeneralTab({
                 <p className="text-2xl font-heading font-bold">
                   {selectedPlayerStats.matches}
                 </p>
-                <p className="text-xs text-muted-foreground">Partidos</p>
+                <p className="text-xs text-muted-foreground">{t("matches")}</p>
               </div>
               <div>
                 <p className="text-2xl font-heading font-bold text-primary">
                   {selectedPlayerStats.wins}
                 </p>
-                <p className="text-xs text-muted-foreground">Victorias</p>
+                <p className="text-xs text-muted-foreground">{t("wins")}</p>
               </div>
               <div>
                 <p className="text-2xl font-heading font-bold text-destructive">
                   {selectedPlayerStats.losses}
                 </p>
-                <p className="text-xs text-muted-foreground">Derrotas</p>
+                <p className="text-xs text-muted-foreground">{t("losses")}</p>
               </div>
             </div>
           </CardContent>
@@ -176,7 +179,7 @@ export function GeneralTab({
       {selectedPlayer ? (
         <div>
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-            Partidos
+            {t("matches")}
           </h2>
           <div className="space-y-2">
             {playerMatches.map((match) => (
@@ -192,12 +195,10 @@ export function GeneralTab({
       ) : (
         <div>
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-            Ranking de rendimiento
+            {t("ranking")}
           </h2>
           <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-            El índice ajusta el % de victorias al promedio del grupo. Con pocos
-            partidos pesa más el promedio; cuantos más se juegan, más se acerca
-            al % real.
+            {t("explainer")}
           </p>
           {establishedStats.length > 0 && renderRanking(establishedStats, false)}
           {provisionalStats.length > 0 && (
@@ -206,8 +207,7 @@ export function GeneralTab({
             >
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 text-xs font-medium">
-                  Provisionales · menos de {minimumMatchesForRanking}{" "}
-                  {minimumMatchesForRanking === 1 ? "partido" : "partidos"}
+                  {t("provisional", { count: minimumMatchesForRanking })}
                 </span>
                 <span className="text-xs tabular-nums">
                   ({provisionalStats.length})
@@ -259,7 +259,7 @@ export function GeneralTab({
                       <span className="truncate text-sm font-medium">{p.name}</span>
                     </PlayerCardTrigger>
                     <Badge variant="secondary">
-                      {mvp.count} voto{mvp.count !== 1 ? "s" : ""}
+                      {t("votes", { count: mvp.count })}
                     </Badge>
                   </CardContent>
                 </Card>
@@ -274,7 +274,7 @@ export function GeneralTab({
         <details className="group/awards border-t border-border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <h2 className="text-sm font-medium uppercase tracking-wider">
-              Logros
+              {t("achievements")}
             </h2>
             <span className="text-xs tabular-nums">({visibleAwards.length})</span>
             <ChevronDown
@@ -316,8 +316,7 @@ export function GeneralTab({
                               <span />
                             )}
                             <span className="text-xs text-muted-foreground">
-                              {leader.count}{" "}
-                              {leader.count === 1 ? "vez" : "veces"}
+                              {t("times", { count: leader.count })}
                             </span>
                           </div>
                         );

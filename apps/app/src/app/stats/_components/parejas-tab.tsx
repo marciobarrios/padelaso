@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
@@ -19,16 +20,17 @@ export function ParejasTab({
   filteredH2H,
   selectedPlayer,
 }: ParejasTabProps) {
+  const t = useTranslations("stats.pairs");
   return (
     <div className="space-y-6">
       {/* Pair rankings */}
       <div>
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-          Ranking de parejas
+          {t("ranking")}
         </h2>
         {filteredPairStats.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">
-            No hay datos de parejas todavía
+            {t("empty")}
           </p>
         ) : (
           <div className="space-y-2">
@@ -71,8 +73,7 @@ export function ParejasTab({
                         ))}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {pair.wins}V {pair.losses}D · {pair.matches}{" "}
-                        partidos
+                        {t("record", { wins: pair.wins, losses: pair.losses, matches: pair.matches })}
                       </p>
                     </div>
                     <div className="text-right">
@@ -88,7 +89,7 @@ export function ParejasTab({
                           }`}
                         >
                           {pair.currentStreak > 0 ? "🔥" : "💀"}{" "}
-                          {Math.abs(pair.currentStreak)} racha
+                          {t("streak", { count: Math.abs(pair.currentStreak) })}
                         </p>
                       )}
                     </div>
@@ -104,7 +105,7 @@ export function ParejasTab({
       {filteredH2H.length > 0 && (
         <div>
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-            Rivalidades
+            {t("rivalries")}
           </h2>
           <div className="space-y-2">
             {filteredH2H.slice(0, 10).map((h2h, i) => {

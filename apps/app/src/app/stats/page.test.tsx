@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import StatsPage from "./page";
 
 const requireGroupContext = vi.fn();
 const { setActiveGroupId, refresh } = vi.hoisted(() => ({ setActiveGroupId: vi.fn(), refresh: vi.fn() }));
+vi.mock("next-intl/server", () => import("@/test/intl-server"));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/server-data", () => ({ requireGroupContext: (returnTo?: string) => requireGroupContext(returnTo) }));
 vi.mock("@/components/layout/mobile-shell", () => ({ MobileShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
@@ -29,7 +31,7 @@ afterEach(() => {
 describe("Stats page with a shared season link", () => {
   it("offers the switch even when the active group has no matches", async () => {
     requireGroupContext.mockResolvedValue(empty);
-    render(await open({ grupo: "friends", temporada: "2026-Q1" }));
+    renderWithIntl(await open({ grupo: "friends", temporada: "2026-Q1" }));
     expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
     expect(screen.getByText("Juega partidos para ver estadísticas")).toBeTruthy();
     // Switching renders the page again for that group, still on the link.
@@ -40,7 +42,7 @@ describe("Stats page with a shared season link", () => {
 
   it("says a group the viewer is not in is members-only, with no matches either", async () => {
     requireGroupContext.mockResolvedValue(empty);
-    render(await open({ grupo: "stranger", temporada: "2026-Q1" }));
+    renderWithIntl(await open({ grupo: "stranger", temporada: "2026-Q1" }));
     expect(screen.getByText(/solo la ven los miembros de su grupo/)).toBeTruthy();
   });
 

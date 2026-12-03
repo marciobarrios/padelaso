@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
@@ -21,11 +22,12 @@ export default async function StatsPage({
     link.groupId && link.season ? seasonLinkPath(link.groupId, link.season) : undefined,
   );
 
+  const t = await getTranslations("stats");
   const linkElsewhere = link.groupId !== null && link.groupId !== activeGroup.id;
   if (data.matches.length === 0) {
     return (
       <MobileShell>
-        <PageHeader title="Stats" />
+        <PageHeader title={t("title")} />
         <div className="flex-1 flex flex-col items-center justify-center gap-6 px-4">
           {linkElsewhere && (
             <div className="w-full max-w-lg">
@@ -35,14 +37,14 @@ export default async function StatsPage({
           <div className={cn("text-center space-y-2", !linkElsewhere && "-mt-20")}>
             <p className="text-4xl">📊</p>
             <p className="text-muted-foreground">
-              Juega partidos para ver estadísticas
+              {t("empty.title")}
             </p>
             {activeGroup.seasonsEnabled !== false && (
               <Link
                 href="/matches/new"
                 className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
               >
-                Registra un partido para empezar la temporada
+                {t("empty.recordMatch")}
               </Link>
             )}
           </div>

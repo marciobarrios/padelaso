@@ -1,6 +1,7 @@
 "use client";
 
 import { Filter } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Drawer,
   DrawerTrigger,
@@ -23,6 +24,7 @@ export function PlayerFilter({
   selectedPlayer,
   onSelect,
 }: PlayerFilterProps) {
+  const t = useTranslations("stats.playerFilter");
   const selectedPlayerObj = selectedPlayer
     ? players.find((p) => p.id === selectedPlayer)
     : null;
@@ -45,14 +47,14 @@ export function PlayerFilter({
           ) : (
             <>
               <Filter className="size-3.5" />
-              <span>Todos</span>
+              <span>{t("all")}</span>
             </>
           )}
         </button>
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>Filtrar por jugador</DrawerTitle>
+          <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
         <div className="p-4 space-y-1">
           <DrawerClose asChild>
@@ -67,7 +69,7 @@ export function PlayerFilter({
               <div className="size-8 flex items-center justify-center rounded-full bg-muted shrink-0">
                 <Filter className="size-4" />
               </div>
-              Todos
+              {t("all")}
             </button>
           </DrawerClose>
           {players.map((p) => (
