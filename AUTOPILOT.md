@@ -80,21 +80,30 @@ pnpm build
 
 ## Vercel Preview
 
-- Depth: `read-only`. Previews talk to a hosted Supabase project, so never
-  sign in with a real account, submit forms, create matches, or trigger any
-  write. Load the touched pages (web app and marketing) and check rendering,
-  console and network errors only.
-- Interactions and data flows are verified locally against the local
-  Supabase stack (see Verification), not on the Preview.
-- The mobile app has no Preview; this step covers `apps/app` and
-  `apps/marketing` only.
+- Depth: `skip`. Vercel builds `main` only (`git.deploymentEnabled` in
+  `apps/app/vercel.json` and `apps/marketing/vercel.json`), so PRs get no
+  Preview deployment and no Vercel checks. The free plan allows 100
+  deployments a day, and Previews for every push used them up.
+- Do the Preview check locally instead, after CI is green, in the worktree:
+  start the local Supabase stack and the dev server for each app the PR
+  touches (`pnpm dev`, `pnpm dev:marketing`; see Commands). Load the touched
+  pages at a phone-sized viewport, then desktop, and check rendering, console
+  and network errors. The local stack holds seed data only, so signing in
+  with a seeded user and exercising writes is fine.
+- `pnpm check` already runs each app's production build; the dev server
+  covers how the pages behave.
+- Say in the PR that the Preview check ran locally, with the URLs you loaded.
+- To share a branch with a person, deploy it by hand with `vercel deploy`
+  from the app's folder. Each one counts toward the daily limit, so don't
+  do it as part of an autopilot run.
 
 ## Production monitoring
 
 - Vercel projects: `padelaso` (web app) and `padelaso-marketing`
   (https://padelaso.com). Get the app's production domain from the Vercel
   project (`list_project_domains`) rather than guessing it.
-- After a merge: deployment Ready for each project the PR touched, smoke
+- After a merge: deployment Ready for each project the PR touched (the
+  merge to `main` is the first Vercel deployment of the change), smoke
   the touched pages, Vercel runtime errors for 15 minutes, plus Supabase
   MCP `query_logs` (API, auth, Postgres) and `get_advisors` (security) for
   the production project.
@@ -132,8 +141,9 @@ pnpm build
 
 ## Merge rules
 
-Auto-merge allowed at **low** risk when all checks are green. Never auto-merge
-when the PR touches:
+Auto-merge allowed at **low** risk when all checks are green. PRs have no
+Vercel checks (see Vercel Preview); their absence is expected, not a missing
+check. Never auto-merge when the PR touches:
 
 - `supabase/migrations/` (production data, hard to roll back),
 - RLS policies, `security definer` functions, grants, or public RPCs,
