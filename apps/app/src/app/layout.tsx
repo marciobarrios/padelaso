@@ -3,9 +3,13 @@ import Script from "next/script";
 import { Suspense } from "react";
 import { GeistPixelSquare } from "geist/font/pixel";
 import { Analytics } from "@vercel/analytics/next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/theme/theme-provider";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
+import { getAccountLocale } from "@/i18n/request-locale";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,14 +29,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [locale, account] = await Promise.all([getLocale(), getAccountLocale()]);
   return (
     <html
-      lang="es"
+      lang={locale}
       className={`${GeistPixelSquare.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -43,12 +48,15 @@ export default function RootLayout({
         <Script id="ios-web-app" strategy="beforeInteractive">
           {IOS_WEB_APP_SCRIPT}
         </Script>
-        <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
-          <Suspense fallback={null}>
-            <ThemeSwitcher />
-          </Suspense>
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider>
+            <AuthProvider>{children}</AuthProvider>
+            <Suspense fallback={null}>
+              <ThemeSwitcher />
+            </Suspense>
+          </ThemeProvider>
+          {account !== undefined && <LocaleCookieSync account={account} />}
+        </NextIntlClientProvider>
         <Analytics />
       </body>
     </html>

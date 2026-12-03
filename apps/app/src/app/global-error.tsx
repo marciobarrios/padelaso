@@ -1,7 +1,34 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { matchLocale, type Locale } from "@padelaso/i18n";
+import { readLocaleCookie } from "@/i18n/locale-cookie-sync";
+
+// This page replaces the root layout, so it renders outside next-intl's
+// provider and can't rely on the catalog loading. It carries its own copy.
+const copy = {
+  es: {
+    title: "Error | Padelaso",
+    heading: "Algo ha salido mal",
+    body: "Inténtalo de nuevo en unos instantes.",
+    retry: "Reintentar",
+  },
+  en: {
+    title: "Error | Padelaso",
+    heading: "Something went wrong",
+    body: "Please try again in a moment.",
+    retry: "Try again",
+  },
+} satisfies Record<Locale, Record<string, string>>;
+
+/** The `NEXT_LOCALE` cookie, then the browser's languages, then Spanish. */
+function browserLocale(): Locale {
+  const cookie = readLocaleCookie();
+  return matchLocale([...(cookie ? [cookie] : []), ...navigator.languages]);
+}
+
+const subscribe = () => () => {};
 
 export default function GlobalError({
   error,
@@ -10,17 +37,20 @@ export default function GlobalError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  // Spanish on the server; the browser's language once hydrated.
+  const locale = useSyncExternalStore(subscribe, browserLocale, () => "es" as const);
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
 
+  const t = copy[locale];
   return (
-    <html lang="es">
+    <html lang={locale}>
       <body>
-        <title>Error | Padelaso</title>
-        <h1>Algo ha salido mal</h1>
-        <p>Inténtalo de nuevo en unos instantes.</p>
-        <button onClick={() => retry()}>Reintentar</button>
+        <title>{t.title}</title>
+        <h1>{t.heading}</h1>
+        <p>{t.body}</p>
+        <button onClick={() => retry()}>{t.retry}</button>
       </body>
     </html>
   );
