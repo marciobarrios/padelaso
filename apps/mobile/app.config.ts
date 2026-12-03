@@ -74,8 +74,8 @@ const config: ExpoConfig = {
     supportsTablet: true,
     usesAppleSignIn: true,
     infoPlist: {
+      // The expo-localization plugin below lists the languages (CFBundleLocalizations).
       CFBundleDevelopmentRegion: "es",
-      CFBundleLocalizations: ["es"],
       ITSAppUsesNonExemptEncryption: false,
     },
   },
@@ -104,6 +104,9 @@ const config: ExpoConfig = {
     "expo-secure-store",
     "expo-web-browser",
     "expo-apple-authentication",
+    // Padelaso's languages (@padelaso/i18n `locales`), so iOS Settings and Android 13+
+    // list them as per-app languages. Android applies a change without restarting.
+    ["expo-localization", { supportedLocales: ["es", "en"], allowDynamicLocaleChangesAndroid: true }],
     ["expo-splash-screen", { backgroundColor: "#121410" }],
     "@bacons/apple-targets",
     "./plugins/with-watch-build-number",
