@@ -15,6 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const CAN = ["groups", "read", "record", "removeEvent"] as const;
+/** Scopes Supabase supports, named in `oauth.scopes`; others show as they are. */
+const NAMED_SCOPES = ["openid", "email", "profile", "phone", "offline_access"] as const;
+const isNamedScope = (scope: string): scope is (typeof NAMED_SCOPES)[number] =>
+  (NAMED_SCOPES as readonly string[]).includes(scope);
 // The grant is a full account token, so this describes the connection's tools
 // and never promises that the application is unable to do more (`notOffered`).
 
@@ -81,9 +85,8 @@ export default async function ConsentPage({
 
   const clientName = details.client.name?.trim() || t("unknownClient");
   const destination = hostOf(details.redirect_uri);
-  // Known scopes by name; an unknown one shows as it is.
   const identity = requestedScopes(details.scope).map((scope) =>
-    t.has(`scopes.${scope}` as "scopes.openid") ? t(`scopes.${scope}` as "scopes.openid") : scope,
+    isNamedScope(scope) ? t(`scopes.${scope}`) : scope,
   );
   const canApprove = await canUseMcpClient(details.client.id);
 
