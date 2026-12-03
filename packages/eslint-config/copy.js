@@ -19,13 +19,13 @@ const textProps = new Set([
 const sameInEveryLanguage = /\b(?:Padelaso|Elo|MVP)\b/giu;
 
 /** Text with letters left once the words above are taken out. */
-export function isCopy(text) {
+function isCopy(text) {
   return /\p{L}/u.test(text.replace(sameInEveryLanguage, ""));
 }
 
 // The strings an expression shows as is: `"Hola"`, `` `Hola ${name}` ``, and
-// either side of `a ? "Sí" : "No"` or `ok && "Hola"`. Strings passed to a
-// function (`t("retry")`) are message keys or options, not text.
+// the sides of `a ? "Sí" : "No"`, `ok && "Hola"` and `"Hola " + name`.
+// Strings passed to a function (`t("retry")`) are message keys or options.
 function* shownStrings(node) {
   switch (node.type) {
     case "Literal":
@@ -41,6 +41,17 @@ function* shownStrings(node) {
     case "LogicalExpression":
       yield* shownStrings(node.left);
       yield* shownStrings(node.right);
+      break;
+    case "BinaryExpression":
+      if (node.operator === "+") {
+        yield* shownStrings(node.left);
+        yield* shownStrings(node.right);
+      }
+      break;
+    case "TSAsExpression":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+      yield* shownStrings(node.expression);
       break;
   }
 }

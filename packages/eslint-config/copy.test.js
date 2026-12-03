@@ -38,6 +38,9 @@ const web = {
     "<a title={ok && \"Ayuda\"} href=\"/\" />",
     "<svg role=\"img\" aria-label=\"Trofeo\" />",
     "<p>{ok && \"Hola\"}</p>",
+    "<p>{\"Hola \" + name}</p>",
+    "<a title={\"Ver \" + name} href=\"/\" />",
+    "<p>{\"Hola\" as string}</p>",
     "<>Hola</>",
     // Nested in calls and in other props.
     "<ul>{[1, 2].map((i) => <li key={i}>Hola</li>)}</ul>",
@@ -64,6 +67,7 @@ const web = {
     "<span>·</span>",
     "<span>{ok ? \"▴\" : \"▾\"}</span>",
     "<p>{name} — 6-4</p>",
+    "<p>{ok + 1}</p>",
     "<div className=\"flex gap-2\" id=\"probe\" data-slot=\"card\" />",
     "<a href=\"https://padelaso.com\" target=\"_blank\" rel=\"noopener\" />",
     "<input type=\"email\" autoComplete=\"email\" />",
