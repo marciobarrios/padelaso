@@ -4,11 +4,11 @@ import { router } from "expo-router";
 import type { StoredSeasonAward } from "@padelaso/data/queries";
 import { getSeasonAwardState, type SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
-import { ordinal, seasonName, seasonShortName, SEASON_STATUS_LABEL } from "@padelaso/domain/season-copy";
+import type { Message } from "@padelaso/domain/message";
+import { ordinal, seasonName, seasonShortName, seasonStatusLabel } from "@padelaso/domain/season-copy";
 import {
   AWARD_LABEL,
   PODIUM_MEDALS,
-  RECAP_COPY,
   awardEvidenceText,
   awardGroups,
   awardProgressLines,
@@ -23,7 +23,8 @@ import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
 import { Action, styles as ui } from "../components/ui";
 import { webOrigin } from "../config/settings";
 import { theme } from "../theme";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { useMessage } from "../i18n/message";
 
 type NameOf = (playerId: string) => string;
 
@@ -46,25 +47,28 @@ export function SeasonPodiumCard({
   awards: readonly StoredSeasonAward[];
   nameOf: NameOf;
   /** «52 partidos · 9 jugadores», for a closed season. */
-  recap?: string;
+  recap?: Message;
   /** Retroactive and corrected labels. */
-  notes?: string[];
+  notes?: Message[];
   /** «Compartir resumen», for a closed season. */
   share?: ReactNode;
 }) {
   const t = useTranslations("native.season");
+  const copy = useTranslations("awards");
+  const locale = useLocale();
+  const m = useMessage();
   const final = season.status === "closed";
   const champions = awards.filter((award) => award.award === "champion").map((award) => award.playerId);
-  const places = seasonPodium(standings, awards, nameOf);
-  const title = final ? RECAP_COPY.podium.final : RECAP_COPY.podium.provisional;
-  const line = championLine(champions, season.status, nameOf);
+  const places = seasonPodium(standings, awards, nameOf, locale);
+  const title = final ? copy("podium.final") : copy("podium.provisional");
+  const line = m(championLine(champions, season.status, nameOf, locale));
   return (
     <View style={ui.card}>
       <View style={styles.titleRow}>
         <Text accessibilityRole="header" style={styles.cardTitle}>
           {title}
         </Text>
-        {recap && <Text style={[styles.small, styles.muted, styles.tabular]}>{recap}</Text>}
+        {recap && <Text style={[styles.small, styles.muted, styles.tabular]}>{m(recap)}</Text>}
       </View>
       <Text style={[styles.champion, !final && styles.championProvisional]}>
         {final && champions.length > 0 ? `🏆 ${line}` : line}
@@ -75,22 +79,22 @@ export function SeasonPodiumCard({
             const vacant = place.points === null;
             const who = vacant
               ? final
-                ? RECAP_COPY.vacantPlace.final
-                : RECAP_COPY.vacantPlace.provisional
-              : joinNamesSorted(place.playerIds, nameOf);
+                ? copy("vacantPlace.final")
+                : copy("vacantPlace.provisional")
+              : m(joinNamesSorted(place.playerIds, nameOf, locale));
             return (
               <View
                 key={place.rank}
                 accessible
                 accessibilityLabel={
                   vacant
-                    ? t("spokenPlace", { place: ordinal(place.rank), who })
-                    : t("spokenPlacePoints", { place: ordinal(place.rank), who, points: place.points ?? 0 })
+                    ? t("spokenPlace", { place: m(ordinal(place.rank)), who })
+                    : t("spokenPlacePoints", { place: m(ordinal(place.rank)), who, points: place.points ?? 0 })
                 }
                 style={styles.place}
               >
                 <Text style={styles.medal}>{PODIUM_MEDALS[place.rank - 1]}</Text>
-                <Text style={styles.placeRank}>{ordinal(place.rank)}</Text>
+                <Text style={styles.placeRank}>{m(ordinal(place.rank))}</Text>
                 <Text style={[styles.placeName, vacant && styles.muted]} numberOfLines={2}>
                   {who}
                 </Text>
@@ -101,9 +105,9 @@ export function SeasonPodiumCard({
         </View>
       )}
       {places.some((place) => place.points === null) && (
-        <Text style={[styles.small, styles.muted]}>{vacantPlaceNote(final)}</Text>
+        <Text style={[styles.small, styles.muted]}>{m(vacantPlaceNote(final))}</Text>
       )}
-      {notes?.map((note) => (
+      {notes?.map(m).map((note) => (
         <Text key={note} style={[styles.small, styles.muted]}>
           {note}
         </Text>
@@ -119,13 +123,15 @@ export function SeasonPodiumCard({
  */
 export function ShareSeasonButton({ groupId, season }: { groupId: string; season: GroupSeason }) {
   const t = useTranslations("native.season");
+  const copy = useTranslations("awards");
+  const m = useMessage();
   if (!webOrigin) return null;
   const url = `${webOrigin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
-  const title = t("shareTitle", { season: seasonName(season) });
-  const text = t("shareText", { title, status: SEASON_STATUS_LABEL[season.status].toLowerCase() });
+  const title = t("shareTitle", { season: m(seasonName(season)) });
+  const text = t("shareText", { title, status: m(seasonStatusLabel(season.status)).toLowerCase() });
   // iOS shares the link as its own item; Android shares one message.
   const content = Platform.OS === "ios" ? { title, message: text, url } : { title, message: `${text}\n${url}` };
-  return <Action outline label={RECAP_COPY.share} onPress={() => void Share.share(content).catch(() => {})} />;
+  return <Action outline label={copy("share")} onPress={() => void Share.share(content).catch(() => {})} />;
 }
 
 /**
@@ -147,23 +153,26 @@ export function SeasonAwardsSection({
   nameOf: NameOf;
   /** The group's local date (YYYY-MM-DD), for unbeaten weeks. */
   today: string;
-  correctedNotes: ReadonlyMap<SeasonAwardType, string>;
-  correctedWeekNotes: ReadonlyMap<string, string>;
-  retroactiveNote: string | null;
+  correctedNotes: ReadonlyMap<SeasonAwardType, Message>;
+  correctedWeekNotes: ReadonlyMap<string, Message>;
+  retroactiveNote: Message | null;
 }) {
   const t = useTranslations("native.match");
+  const copy = useTranslations("awards");
+  const locale = useLocale();
+  const m = useMessage();
   const final = season.status === "closed";
   // Champion and podium are on the podium card.
-  const groups = awardGroups(awards, nameOf).filter((group) => group.award !== "champion" && group.award !== "podium");
+  const groups = awardGroups(awards, nameOf, locale).filter((group) => group.award !== "champion" && group.award !== "podium");
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
-          {final ? RECAP_COPY.awards.final : RECAP_COPY.awards.live}
+          {final ? copy("title.final") : copy("title.live")}
         </Text>
-        {!final && <Text style={[styles.chip, styles.chipDashed]}>{RECAP_COPY.liveChip}</Text>}
+        {!final && <Text style={[styles.chip, styles.chipDashed]}>{copy("liveChip")}</Text>}
       </View>
-      {!final && <Text style={[styles.small, styles.muted]}>{RECAP_COPY.liveExplainer}</Text>}
+      {!final && <Text style={[styles.small, styles.muted]}>{copy("liveExplainer")}</Text>}
       {groups.map(({ award, holders }) => {
         const label = AWARD_LABEL[award];
         // Unbeaten weeks are dated one by one, beside each week; the card keeps
@@ -184,12 +193,12 @@ export function SeasonAwardsSection({
             <View style={styles.awardBody}>
               <View style={styles.awardTitleRow}>
                 <Text accessibilityRole="header" style={styles.awardName}>
-                  {label.name}
+                  {m(label.name)}
                 </Text>
-                {final && <Text style={[styles.chip, styles.chipFilled]}>{seasonShortName(season)}</Text>}
+                {final && <Text style={[styles.chip, styles.chipFilled]}>{m(seasonShortName(season))}</Text>}
               </View>
               {holders.length === 0 ? (
-                <Text style={[styles.small, styles.muted]}>{vacantAwardText(award, final)}</Text>
+                <Text style={[styles.small, styles.muted]}>{m(vacantAwardText(award, final))}</Text>
               ) : (
                 holders.map((holder) => {
                   const weekDone =
@@ -205,18 +214,18 @@ export function SeasonAwardsSection({
                       <View style={styles.awardTitleRow}>
                         <Text style={styles.holderName}>
                           {!final && award !== "unbeaten_week" && (
-                            <Text style={styles.muted}>{RECAP_COPY.holderNow} </Text>
+                            <Text style={styles.muted}>{copy("holderNow")} </Text>
                           )}
-                          {joinNamesSorted(holder.playerIds, nameOf)}
+                          {m(joinNamesSorted(holder.playerIds, nameOf, locale))}
                         </Text>
                         {!final && award === "unbeaten_week" && (
                           <Text style={[styles.chip, weekDone ? styles.chipFilled : styles.chipDashed]}>
-                            {weekDone ? RECAP_COPY.weekState.final : RECAP_COPY.weekState.live}
+                            {weekDone ? copy("weekState.final") : copy("weekState.live")}
                           </Text>
                         )}
                       </View>
                       <Text style={[styles.small, styles.muted, styles.tabular]}>
-                        {awardEvidenceText(holder.award, nameOf)}
+                        {m(awardEvidenceText(holder.award, nameOf, locale))}
                       </Text>
                       {matchId && (
                         <Pressable
@@ -228,15 +237,15 @@ export function SeasonAwardsSection({
                           <Text style={styles.linkText}>{t("open")}</Text>
                         </Pressable>
                       )}
-                      {weekNote && <Text style={[styles.small, styles.muted]}>{weekNote}</Text>}
+                      {weekNote && <Text style={[styles.small, styles.muted]}>{m(weekNote)}</Text>}
                     </View>
                   );
                 })
               )}
               {retroactiveNote && holders.length > 0 && (
-                <Text style={[styles.small, styles.muted]}>{retroactiveNote}</Text>
+                <Text style={[styles.small, styles.muted]}>{m(retroactiveNote)}</Text>
               )}
-              {cardNote && <Text style={[styles.small, styles.muted]}>{cardNote}</Text>}
+              {cardNote && <Text style={[styles.small, styles.muted]}>{m(cardNote)}</Text>}
             </View>
           </View>
         );
@@ -248,13 +257,14 @@ export function SeasonAwardsSection({
 /** The viewer's way to the trophies with a match minimum («Tú», spec §4.2). */
 export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "matches"> }) {
   const t = useTranslations("native.season");
+  const m = useMessage();
   const lines = awardProgressLines(standing);
   if (lines.length === 0) return null;
   return (
-    <View accessible accessibilityLabel={`${t("awardProgress")}. ${lines.map((line) => line.text).join(". ")}`}>
+    <View accessible accessibilityLabel={`${t("awardProgress")}. ${lines.map((line) => m(line.text)).join(". ")}`}>
       {lines.map((line) => (
         <Text key={line.award} style={[styles.small, styles.muted]}>
-          {AWARD_LABEL[line.award].icon} {line.text}
+          {AWARD_LABEL[line.award].icon} {m(line.text)}
         </Text>
       ))}
     </View>
@@ -263,13 +273,14 @@ export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "
 
 /** «Campeones y salón de la fama». */
 export function HallOfFameLink({ groupId }: { groupId: string }) {
+  const copy = useTranslations("awards");
   return (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push({ pathname: "/groups/[id]/hall-of-fame", params: { id: groupId } })}
       style={({ pressed }) => [styles.link, styles.centered, pressed && ui.pressed]}
     >
-      <Text style={styles.linkText}>{RECAP_COPY.historyLink}</Text>
+      <Text style={styles.linkText}>{copy("historyLink")}</Text>
     </Pressable>
   );
 }

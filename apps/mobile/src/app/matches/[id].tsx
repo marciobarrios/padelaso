@@ -3,6 +3,7 @@ import { Action, Body, Card, Heading, Screen } from "../../components/ui";
 import { sampleCourt, sampleEvents, sampleMatch, teamNames } from "../../sample";
 import { useTranslations } from "use-intl";
 import { useTeamName } from "../../i18n/team";
+import { useMessage } from "../../i18n/message";
 import { useAuth } from "../../auth/provider";
 import { LinkedMatch } from "../../auth/linked-match";
 
@@ -13,6 +14,7 @@ export default function MatchScreen() {
   const { state } = useAuth();
   const t = useTranslations("native");
   const teamName = useTeamName();
+  const m = useMessage();
   if (state.session) return <LinkedMatch key={id} id={id} />;
   if (id !== sampleMatch.id)
     return (
@@ -40,7 +42,7 @@ export default function MatchScreen() {
         <Heading>{t("sample.events")}</Heading>
         {sampleEvents.map((event) => (
           <Body key={event.type}>
-            {event.emoji} {event.label}
+            {event.emoji} {m(event.label)}
           </Body>
         ))}
       </Card>

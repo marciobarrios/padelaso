@@ -5,7 +5,6 @@ import Svg, { Polyline } from "react-native-svg";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import { playerRatingHistory, type PlayerRating } from "@padelaso/domain/elo";
 import {
-  ELO_COPY,
   calibrationBadge,
   eloChangeLabel,
   eloLeaderboard,
@@ -22,6 +21,7 @@ import { getSeasonKey } from "@padelaso/domain/seasons";
 import { Action, Body, Screen, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
+import { useMessage } from "../i18n/message";
 import { useGroupElo, type GroupEloData, type GroupLoadState } from "./use-group-season";
 
 /** Loading, missing and failed states shared by the Elo screens; null when the data is ready. */
@@ -93,6 +93,7 @@ export function EloRankingScreen({ id }: { id: string }) {
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);
   const t = useTranslations("native.elo");
+  const elo = useTranslations("elo");
   if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
   const { data } = state;
   const players = new Map(data.players.map((player) => [player.id, player]));
@@ -113,12 +114,12 @@ export function EloRankingScreen({ id }: { id: string }) {
   return (
     <ReadyScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <View style={styles.section}>
-        <Text style={styles.small}>{ELO_COPY.rankingIntro}</Text>
+        <Text style={styles.small}>{elo("rankingIntro")}</Text>
         <EloHelp seasonsEnabled={data.seasons.seasonsEnabled} />
       </View>
       {table.length === 0 ? (
         <View style={styles.note}>
-          <Body>{ELO_COPY.noRatedMatches}</Body>
+          <Body>{elo("noRatedMatches")}</Body>
         </View>
       ) : (
         <View style={styles.list}>
@@ -151,13 +152,14 @@ function EloRow({
   recent: { points: number[]; change: number } | undefined;
 }) {
   const t = useTranslations("native");
-  const detail = rating.provisional ? calibrationBadge(rating.matches) : t("elo.matches", { count: rating.matches });
+  const m = useMessage();
+  const detail = rating.provisional ? m(calibrationBadge(rating.matches)) : t("elo.matches", { count: rating.matches });
   const spoken = [
     rank === null ? null : t("season.spokenRank", { rank }),
     player.name,
     detail,
     t("elo.rating", { rating: shownElo(rating.rating) }),
-    recent && t("elo.lastMatch", { change: eloChangeLabel(recent.change) }),
+    recent && t("elo.lastMatch", { change: m(eloChangeLabel(recent.change)) }),
   ]
     .filter(Boolean)
     .join(". ");
@@ -197,6 +199,8 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const history = useMemo(() => playerRatingHistory(events ?? [], playerId), [events, playerId]);
   const t = useTranslations("native");
+  const elo = useTranslations("elo");
+  const m = useMessage();
   if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
   const { data } = state;
   const player = data.players.find((candidate) => candidate.id === playerId);
@@ -225,18 +229,18 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
           {t("titles.elo")}
         </Text>
         {!rating ? (
-          <Body muted>{ELO_COPY.noPlayerRating}</Body>
+          <Body muted>{elo("noPlayerRating")}</Body>
         ) : (
           <>
             <View
               accessible
-              accessibilityLabel={`${t("elo.rating", { rating: shownElo(rating.rating) })}${rating.provisional ? `. ${calibrationBadge(rating.matches)}` : ""}`}
+              accessibilityLabel={`${t("elo.rating", { rating: shownElo(rating.rating) })}${rating.provisional ? `. ${m(calibrationBadge(rating.matches))}` : ""}`}
               style={styles.headline}
             >
               <Text style={styles.big}>{shownElo(rating.rating)}</Text>
-              {rating.provisional && <Text style={styles.badge}>{calibrationBadge(rating.matches)}</Text>}
+              {rating.provisional && <Text style={styles.badge}>{m(calibrationBadge(rating.matches))}</Text>}
             </View>
-            {rating.provisional && <Text style={[styles.small, styles.muted]}>{ELO_COPY.calibration}</Text>}
+            {rating.provisional && <Text style={[styles.small, styles.muted]}>{elo("calibration")}</Text>}
 
             <View accessibilityRole="tablist" accessibilityLabel={t("elo.trendPeriod")} style={styles.tabs}>
               {periods.map(({ value, label }) => {
@@ -249,7 +253,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
                     onPress={() => setPeriod(value)}
                     style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && ui.pressed]}
                   >
-                    <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{label}</Text>
+                    <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{m(label)}</Text>
                   </Pressable>
                 );
               })}
@@ -257,15 +261,15 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
             {trend ? (
               <View style={styles.trend}>
                 <EloTrendLine points={trend.points} height={72} />
-                <Text style={[styles.small, styles.muted]}>{trend.summary(player.name)}</Text>
+                <Text style={[styles.small, styles.muted]}>{m(trend.summary(player.name))}</Text>
               </View>
             ) : (
-              <Text style={[styles.small, styles.muted]}>{ELO_COPY.noSeasonMatches}</Text>
+              <Text style={[styles.small, styles.muted]}>{elo("noSeasonMatches")}</Text>
             )}
 
             {highest !== null && (
-              <View accessible accessibilityLabel={`${ELO_COPY.highest}: ${shownElo(highest)}`} style={styles.highest}>
-                <Text style={[ui.body, styles.muted]}>{ELO_COPY.highest}</Text>
+              <View accessible accessibilityLabel={`${elo("highest")}: ${shownElo(highest)}`} style={styles.highest}>
+                <Text style={[ui.body, styles.muted]}>{elo("highest")}</Text>
                 <Text style={[ui.body, styles.tabular]}>{shownElo(highest)}</Text>
               </View>
             )}
@@ -279,9 +283,10 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
 
 /** «Variación de Elo»: signed, with a spelled-out label for screen readers. */
 function EloChange({ change }: { change: number }) {
+  const m = useMessage();
   return (
     <Text
-      accessibilityLabel={eloChangeLabel(change)}
+      accessibilityLabel={m(eloChangeLabel(change))}
       style={[styles.small, styles.tabular, change > 0 ? styles.up : styles.muted]}
     >
       {formatEloChange(change)}
@@ -325,26 +330,27 @@ export function EloTrendLine({ points, height }: { points: readonly number[]; he
 export function EloHelp({ seasonsEnabled }: { seasonsEnabled: boolean }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("native");
+  const elo = useTranslations("elo");
   return (
     <View style={styles.help}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${ELO_COPY.helpTitle} ${t(seasonsEnabled ? "elo.helpTopicsWithSeasons" : "elo.helpTopics")}`}
+        accessibilityLabel={`${elo("helpTitle")} ${t(seasonsEnabled ? "elo.helpTopicsWithSeasons" : "elo.helpTopics")}`}
         onPress={() => setOpen((value) => !value)}
         style={({ pressed }) => [styles.link, pressed && ui.pressed]}
       >
         <Text style={styles.linkText}>
-          ⓘ {ELO_COPY.helpTitle} {open ? "▴" : "▾"}
+          ⓘ {elo("helpTitle")} {open ? "▴" : "▾"}
         </Text>
       </Pressable>
       {open && (
         <View style={[ui.card, styles.helpBody]}>
-          <HelpSection title={t("titles.elo")} paragraphs={[ELO_COPY.explainer, ELO_COPY.calibration, ELO_COPY.factorHelp, ELO_COPY.expected]} />
+          <HelpSection title={t("titles.elo")} paragraphs={[elo("explainer"), elo("calibration"), elo("factorHelp"), elo("expected")]} />
           {seasonsEnabled && (
-            <HelpSection title={t("elo.seasonPoints")} paragraphs={[ELO_COPY.pointsExplainer, ELO_COPY.noPointsForMoments]} />
+            <HelpSection title={t("elo.seasonPoints")} paragraphs={[elo("pointsExplainer"), elo("noPointsForMoments")]} />
           )}
-          <HelpSection title={t("elo.whichNumber")} paragraphs={[ELO_COPY.compare]} />
+          <HelpSection title={t("elo.whichNumber")} paragraphs={[elo("compare")]} />
         </View>
       )}
     </View>
