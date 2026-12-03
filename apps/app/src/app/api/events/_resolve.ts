@@ -9,7 +9,6 @@ export type ResolveResult =
       playerId: string;
       playerName: string;
       type: MatchEventType;
-      eventLabel: string;
     }
   | {
       ok: false;
@@ -236,6 +235,5 @@ export function resolveEventQuery(
     playerId: playerResult.player.id,
     playerName: playerResult.player.name,
     type: best.type,
-    eventLabel: best.label,
   };
 }

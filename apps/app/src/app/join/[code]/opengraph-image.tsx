@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
-import { getMessageWriter } from "@/i18n/translator";
+import { getRequestLocale } from "@/i18n/request-locale";
+import { getMessageWriter, getTranslator } from "@/i18n/translator";
 import { readInvitePreview } from "./_lib/invite-preview";
 
 // WhatsApp drops previews whose image is over ~300KB; a flat 1200×630 PNG
@@ -25,9 +26,13 @@ const geistBold = await readFile(
 
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
   const code = normalizeInviteCode((await params).code);
-  const preview = code ? await readInvitePreview(code) : null;
-  // Spanish for now; MAR-323 writes invite previews in the reader's language.
-  const write = await getMessageWriter("es");
+  // The language of the request that fetches the image, as for the page's
+  // title. Chat apps usually send none, so most previews stay in Spanish.
+  const [preview, locale] = await Promise.all([
+    code ? readInvitePreview(code) : null,
+    getRequestLocale(),
+  ]);
+  const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
 
   return new ImageResponse(
     (
@@ -62,7 +67,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
             <div style={{ fontSize: 40, color: MUTED }}>
-              {preview ? "Te han invitado a" : "Invitación no válida"}
+              {preview ? t("join.invited") : t("join.image.invalid")}
             </div>
             <div
               style={{
@@ -73,7 +78,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
                 display: "block",
               }}
             >
-              {preview?.name ?? "Pide un enlace nuevo"}
+              {preview?.name ?? t("join.image.requestNewLink")}
             </div>
             {preview && (
               <div style={{ fontSize: 40, color: PRIMARY }}>
@@ -96,7 +101,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
         >
           <span>🏸</span>
           <span style={{ color: "#f5f5f0", fontFamily: "Geist" }}>Padelaso</span>
-          <span>· Partidos, estadísticas y rankings con tus amigos</span>
+          <span>{t("join.image.tagline")}</span>
         </div>
       </div>
     ),

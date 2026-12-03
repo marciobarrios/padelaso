@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { getMyLocalePreference, setMyLocalePreference } from '../src/queries';
+import { getMyLocalePreference, getUserLocalePreference, setMyLocalePreference } from '../src/queries';
 import { localePreferenceSchema, SUPPORTED_LOCALES } from '../src/contracts';
 
 /** A PostgREST stub that records each request and answers with `rows`. */
@@ -45,6 +45,22 @@ describe('getMyLocalePreference', () => {
 
   it('throws rather than pick a row when it can see several (not a user client)', async () => {
     await expect(getMyLocalePreference(stub([{ locale: 'en' }, { locale: 'es' }]).client)).rejects.toThrow();
+  });
+});
+
+describe('getUserLocalePreference', () => {
+  it('reads one user\'s row by ID, for a service-role client', async () => {
+    const { client, requests } = stub([{ locale: 'en' }]);
+    expect(await getUserLocalePreference(client, 'user-1')).toBe('en');
+    expect(requests).toHaveLength(1);
+    expect(requests[0].url.pathname).toBe('/rest/v1/user_preferences');
+    expect(requests[0].url.searchParams.get('select')).toBe('locale');
+    expect(requests[0].url.searchParams.get('user_id')).toBe('eq.user-1');
+  });
+
+  it('reads Automático (null) without a row, and for an unknown code', async () => {
+    expect(await getUserLocalePreference(stub([]).client, 'user-1')).toBeNull();
+    expect(await getUserLocalePreference(stub([{ locale: 'fr' }]).client, 'user-1')).toBeNull();
   });
 });
 

@@ -8,6 +8,11 @@ import { OPTIONS, POST } from "@/app/api/mcp/route";
 const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({ captureException, withScope: (fn: (scope: unknown) => void) =>
   fn({ clear() {}, addEventProcessor() {} }) }));
+// A stand-in English catalog (the real one fills in with MAR-325), so tests
+// can tell which language the tools wrote in.
+vi.mock("@padelaso/i18n/messages/en.json", () => ({ default: {
+  seasons: { name: "Season {season}", shortName: "Q{quarter} {year}", status: { active: "Ongoing", closing: "Closing", closed: "Closed" } },
+} }));
 
 const SUPABASE = "https://project.supabase.co";
 const ISSUER = `${SUPABASE}/auth/v1`;
@@ -270,7 +275,7 @@ function stubSupabase(overrides: Route = () => undefined) {
   vi.stubGlobal("fetch", database);
 }
 
-async function rpc(body: unknown, token?: string, url = `${ORIGIN}/api/mcp`) {
+async function rpc(body: unknown, token?: string, url = `${ORIGIN}/api/mcp`, headers: Record<string, string> = {}) {
   return POST(new Request(url, {
     method: "POST",
     headers: {
@@ -278,6 +283,7 @@ async function rpc(body: unknown, token?: string, url = `${ORIGIN}/api/mcp`) {
       Accept: "application/json, text/event-stream",
       "MCP-Protocol-Version": "2025-06-18",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: JSON.stringify(body),
   }));
@@ -290,9 +296,9 @@ async function payload(response: Response) {
   return JSON.parse(data.at(-1)!);
 }
 
-async function callTool(name: string, args: Record<string, unknown> = {}, token?: string) {
+async function callTool(name: string, args: Record<string, unknown> = {}, token?: string, headers?: Record<string, string>) {
   const response = await rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
-    token ?? await sign(claims()));
+    token ?? await sign(claims()), undefined, headers);
   expect(response.status).toBe(200);
   return (await payload(response)).result;
 }
@@ -1775,5 +1781,43 @@ describe("Spanish output (MAR-318)", () => {
     for (const [name, answer] of Object.entries(answers)) {
       await expect(answer).toMatchFileSnapshot(`__snapshots__/spanish-output/${name}.txt`);
     }
+  });
+});
+
+describe("the caller's language (MAR-323)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function seasonLabels(acceptLanguage?: string) {
+    const result = await callTool("get_season_standings", { group_id: GROUP_ID }, undefined,
+      acceptLanguage ? { "Accept-Language": acceptLanguage } : {});
+    expect(result.isError).toBeFalsy();
+    const { season } = result.structuredContent;
+    return { name: season.name, statusLabel: season.statusLabel };
+  }
+
+  it("writes labels in the assistant client's language", async () => {
+    expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Season Q4 2026", statusLabel: "Ongoing" });
+  });
+
+  it("writes Spanish without a supported language, as before", async () => {
+    const spanish = { name: "Temporada T4 2026", statusLabel: "En curso" };
+    expect(await seasonLabels()).toEqual(spanish);
+    expect(await seasonLabels("*")).toEqual(spanish);
+    expect(await seasonLabels("fr-FR")).toEqual(spanish);
+    expect(await seasonLabels("es-ES,en;q=0.5")).toEqual(spanish);
+  });
+
+  it("keeps codes, IDs and field names whatever the language", async () => {
+    const shape = (result: { structuredContent: Record<string, unknown> }) =>
+      JSON.stringify(result.structuredContent, (key, value) => (typeof value === "string" ? typeof value : value));
+    const english = await callTool("get_season_standings", { group_id: GROUP_ID }, undefined, { "Accept-Language": "en" });
+    const spanish = await callTool("get_season_standings", { group_id: GROUP_ID });
+    expect(shape(english)).toBe(shape(spanish));
+    expect(english.structuredContent.season.id).toBe(spanish.structuredContent.season.id);
+    expect(english.structuredContent.season.status).toBe(spanish.structuredContent.season.status);
   });
 });

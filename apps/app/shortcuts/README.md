@@ -15,6 +15,11 @@ works both with and without the API's newer `ok` field. Do not replace these
 checks with numeric comparisons: an earlier generated comparison imported
 without its numeric operand on iOS.
 
+`spoken` and a saved event's `eventLabel` follow the token owner's language
+(MAR-323): their saved setting, then the iPhone's `Accept-Language`, then
+Spanish. `error`, codes and IDs don't change. Picker options and voice phrases
+stay Spanish: the Shortcut sends them back and the API matches them by name.
+
 ## Validate and sign on macOS
 
 From this directory:

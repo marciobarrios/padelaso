@@ -141,6 +141,9 @@ own client:
   row and read as `null`, as does a code this build doesn't know yet.
 - `setMyLocalePreference(client, locale)` saves a supported code, or `null` to go
   back to Automático. Idempotent; unsupported codes throw before any request.
+- `getUserLocalePreference(client, userId)` reads another user's setting, for
+  server code that answers on their behalf (the Shortcut API, MAR-323). It needs
+  a service-role client.
 
 `SUPPORTED_LOCALES` and `localePreferenceSchema` live in `/contracts`. Adding a
 language means widening the `user_preferences_locale_supported` check in a new

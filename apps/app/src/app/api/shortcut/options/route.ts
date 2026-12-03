@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
+import { shortcutFailure } from "../../_language";
 import { requireActiveMatch } from "../../_token";
 import {
   buildEventOptions,
@@ -16,7 +17,7 @@ import {
 export async function GET(request: NextRequest) {
   const auth = await requireActiveMatch(request);
   if (auth instanceof Response) return auth;
-  const { verified, matchId } = auth;
+  const { verified, matchId, language } = auth;
 
   const admin = createAdminSupabaseClient();
   const { data: match } = await admin
@@ -25,14 +26,7 @@ export async function GET(request: NextRequest) {
     .eq("id", matchId)
     .maybeSingle();
   if (!match) {
-    return Response.json(
-      {
-        ok: false,
-        error: "Match not found",
-        spoken: "Partido no encontrado.",
-      },
-      { status: 404 }
-    );
+    return shortcutFailure(language, 404, "Match not found", "matchNotFound");
   }
 
   const orderedIds = [

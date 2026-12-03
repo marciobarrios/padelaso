@@ -1,8 +1,10 @@
 import { NextRequest } from "next/server";
-import { writeSpanish } from "@/i18n/translator";
+import { getMessageWriter, getTranslator } from "@/i18n/translator";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { EVENT_CONFIGS, getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
+import type { Locale } from "@padelaso/i18n";
+import { shortcutFailure, type SpokenKey } from "../_language";
 import { requireActiveMatch } from "../_token";
 import { fetchMatchRoster } from "../_match";
 import { buildEventOptions, buildPlayerOptions } from "../shortcut/_options";
@@ -10,24 +12,12 @@ import { resolveEventQuery } from "./_resolve";
 
 const VALID_EVENT_TYPES = new Set<string>(EVENT_CONFIGS.map((e) => e.type));
 
-type ResolveErrorCode =
-  | "no_event"
-  | "no_player"
-  | "ambiguous_event"
-  | "ambiguous_player";
-
-function spokenForResolveError(code: ResolveErrorCode): string {
-  switch (code) {
-    case "no_event":
-      return "No reconocí ningún evento. Repite la frase.";
-    case "no_player":
-      return "No encontré al jugador en este partido.";
-    case "ambiguous_event":
-      return "Hay varios eventos posibles, sé más específico.";
-    case "ambiguous_player":
-      return "Hay varios jugadores posibles, dilo con apellido.";
-  }
-}
+const RESOLVE_ERRORS = {
+  no_event: "noEvent",
+  no_player: "noPlayer",
+  ambiguous_event: "ambiguousEvent",
+  ambiguous_player: "ambiguousPlayer",
+} as const satisfies Record<string, SpokenKey>;
 
 interface EventRequestBody {
   eventOption?: string;
@@ -40,20 +30,13 @@ interface EventRequestBody {
 export async function POST(request: NextRequest) {
   const auth = await requireActiveMatch(request);
   if (auth instanceof Response) return auth;
-  const { verified, matchId } = auth;
+  const { verified, matchId, language } = auth;
 
   let body: EventRequestBody;
   try {
     body = (await request.json()) as EventRequestBody;
   } catch {
-    return Response.json(
-      {
-        ok: false,
-        error: "Body must be JSON",
-        spoken: "Cuerpo de la petición no válido.",
-      },
-      { status: 400 }
-    );
+    return shortcutFailure(language, 400, "Body must be JSON", "invalidBody");
   }
 
   let { playerId, type } = body;
@@ -64,28 +47,16 @@ export async function POST(request: NextRequest) {
   if (typeof query === "string" && query.trim() !== "" && (!playerId || !type)) {
     const roster = await fetchMatchRoster(admin, matchId);
     if (!roster) {
-      return Response.json(
-        {
-          ok: false,
-          error: "Match not found",
-          spoken: "Partido no encontrado.",
-        },
-        { status: 404 }
-      );
+      return shortcutFailure(language, 404, "Match not found", "matchNotFound");
     }
     const result = resolveEventQuery(query, roster.players, verified.createdBy);
     if (!result.ok) {
-      return Response.json(
-        {
-          ok: false,
-          error: result.error,
-          understood: result.understood,
-          spoken: spokenForResolveError(result.error),
-        },
-        { status: 400 }
-      );
+      return shortcutFailure(language, 400, result.error, RESOLVE_ERRORS[result.error], {
+        extra: { understood: result.understood },
+      });
     }
 
+    const replyLocale = language(); // read while the event saves
     const { data: inserted, error } = await admin
       .from("match_events")
       .insert({
@@ -97,25 +68,15 @@ export async function POST(request: NextRequest) {
       .select("id")
       .single();
     if (error) {
-      return Response.json(
-        {
-          ok: false,
-          error: error.message,
-          spoken: "Error al guardar el evento.",
-        },
-        { status: 500 }
-      );
+      return shortcutFailure(language, 500, error.message, "saveEventFailed");
     }
 
-    return Response.json({
-      ok: true,
-      match: { id: matchId },
+    return eventSaved(await replyLocale, {
+      matchId,
       id: inserted.id,
       type: result.type,
       playerId: result.playerId,
       playerName: result.playerName,
-      eventLabel: result.eventLabel,
-      spoken: `${result.eventLabel} para ${result.playerName}`,
     });
   }
 
@@ -132,14 +93,7 @@ export async function POST(request: NextRequest) {
   ) {
     resolvedRoster = await fetchMatchRoster(admin, matchId);
     if (!resolvedRoster) {
-      return Response.json(
-        {
-          ok: false,
-          error: "Match not found",
-          spoken: "Partido no encontrado.",
-        },
-        { status: 404 }
-      );
+      return shortcutFailure(language, 404, "Match not found", "matchNotFound");
     }
 
     type = buildEventOptions()[eventOption];
@@ -150,74 +104,37 @@ export async function POST(request: NextRequest) {
     )[playerOption];
 
     if (!type) {
-      return Response.json(
-        {
-          ok: false,
-          error: `Unknown event option: ${eventOption}`,
-          spoken: "Tipo de evento desconocido.",
-        },
-        { status: 400 }
-      );
+      return shortcutFailure(language, 400, `Unknown event option: ${eventOption}`, "unknownEvent");
     }
     if (!playerId) {
-      return Response.json(
-        {
-          ok: false,
-          error: `Unknown player option: ${playerOption}`,
-          spoken: "El jugador no está en este partido.",
-        },
-        { status: 400 }
-      );
+      return shortcutFailure(language, 400, `Unknown player option: ${playerOption}`, "playerNotInMatch");
     }
   }
 
   // Legacy path: explicit playerId + type.
   if (!playerId || !type) {
-    return Response.json(
-      {
-        ok: false,
-        error:
-          "playerId and type, or eventOption and playerOption, are required",
-        spoken: "Faltan datos del evento.",
-      },
-      { status: 400 }
+    return shortcutFailure(
+      language,
+      400,
+      "playerId and type, or eventOption and playerOption, are required",
+      "missingEvent"
     );
   }
   if (!VALID_EVENT_TYPES.has(type)) {
-    return Response.json(
-      {
-        ok: false,
-        error: `Unknown event type: ${type}`,
-        spoken: "Tipo de evento desconocido.",
-      },
-      { status: 400 }
-    );
+    return shortcutFailure(language, 400, `Unknown event type: ${type}`, "unknownEvent");
   }
 
   const roster = resolvedRoster ?? (await fetchMatchRoster(admin, matchId));
   if (!roster) {
-    return Response.json(
-      {
-        ok: false,
-        error: "Match not found",
-        spoken: "Partido no encontrado.",
-      },
-      { status: 404 }
-    );
+    return shortcutFailure(language, 404, "Match not found", "matchNotFound");
   }
   // The roster, not the team ids: it leaves out deleted players (MAR-257).
   const matchPlayers = new Set(roster.players.map((p) => p.id));
   if (!matchPlayers.has(playerId)) {
-    return Response.json(
-      {
-        ok: false,
-        error: "playerId is not part of this match",
-        spoken: "El jugador no está en este partido.",
-      },
-      { status: 400 }
-    );
+    return shortcutFailure(language, 400, "playerId is not part of this match", "playerNotInMatch");
   }
 
+  const replyLocale = language(); // read while the event saves
   const { data: inserted, error } = await admin
     .from("match_events")
     .insert({
@@ -229,28 +146,34 @@ export async function POST(request: NextRequest) {
     .select("id")
     .single();
   if (error) {
-    return Response.json(
-      {
-        ok: false,
-        error: error.message,
-        spoken: "Error al guardar el evento.",
-      },
-      { status: 500 }
-    );
+    return shortcutFailure(language, 500, error.message, "saveEventFailed");
   }
 
-  const playerName =
-    roster.players.find((p) => p.id === playerId)?.name ?? "el jugador";
-  const eventLabel = writeSpanish(getEventConfig(type).label);
-
-  return Response.json({
-    ok: true,
-    match: { id: matchId },
+  return eventSaved(await replyLocale, {
+    matchId,
     id: inserted.id,
     type,
     playerId,
+    playerName: roster.players.find((p) => p.id === playerId)?.name ?? null,
+  });
+}
+
+/** The saved event, its label and the sentence Siri reads, in `locale`. */
+async function eventSaved(
+  locale: Locale,
+  saved: { matchId: string; id: string; type: MatchEventType; playerId: string; playerName: string | null }
+) {
+  const [write, t] = await Promise.all([getMessageWriter(locale), getTranslator(locale)]);
+  const playerName = saved.playerName ?? t("shortcut.spoken.somePlayer");
+  const eventLabel = write(getEventConfig(saved.type).label);
+  return Response.json({
+    ok: true,
+    match: { id: saved.matchId },
+    id: saved.id,
+    type: saved.type,
+    playerId: saved.playerId,
     playerName,
     eventLabel,
-    spoken: `${eventLabel} para ${playerName}`,
+    spoken: t("shortcut.spoken.eventSaved", { event: eventLabel, player: playerName }),
   });
 }

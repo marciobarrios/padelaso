@@ -226,7 +226,7 @@ only: no invite codes, account IDs, creators or internal fields.
     it answers with a tool error that says so; `get_player_stats` then returns `season: null`.
     Elo keeps working either way.
   - Season points, the Elo rating and the all-time stats `ranking` are separate fields with
-    separate descriptions. Spanish display strings (`name`, `statusLabel`, award `name`) follow the
+    separate descriptions. Display strings (`name`, `statusLabel`, award `name`; Spanish unless the client asks for another language, see Language) follow the
     glossary in `plans/seasons-elo-ux.md`: the domain's `seasonName`, `seasonStatusLabel` and
     `awardName` messages, written with the shared catalog (`seasons`, `awards`); field names stay technical. Ratings
     are whole numbers (`shownElo`) and a change is the difference of the shown ratings, as on the
@@ -252,6 +252,20 @@ only: no invite codes, account IDs, creators or internal fields.
 - Match reads live in `@padelaso/data/queries`. Paging and the player filter run in the
   database. Full-history reads page until PostgREST's exact count is reached, so the API's
   `max_rows` cap can't truncate stats.
+
+## Language (MAR-323)
+
+- The labels the tools write from the shared catalog (event `label`, season `name` and
+  `statusLabel`, award `name`) follow the assistant client's `Accept-Language` when Padelaso
+  supports that language, otherwise Spanish (`toolLocale` in `src/lib/mcp/locale.ts`). Without a
+  supported language the output is byte-for-byte what it was (the `Spanish output (MAR-318)`
+  snapshots).
+- The account's saved language (MAR-317) isn't read yet: OAuth tokens have no access to
+  `user_preferences` (see Direct database access), so every account counts as Automático here.
+- Nothing else changes with the language: field names, codes, IDs and dates stay as they are.
+  Text written for the model stays in English (`message`, tool errors, tool descriptions and the
+  server instructions); the model answers the user in their own language anyway. Tool
+  descriptions keep the Spanish event names, the words users say.
 
 ## Recording matches
 
