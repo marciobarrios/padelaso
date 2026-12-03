@@ -35,11 +35,9 @@ const reads = (overrides = {}) => ({
 });
 
 test("the Elo screens read the group with its season settings, the players and the rating history", async () => {
-  const data = await readGroupElo(reads());
-  assert.deepEqual(data, { group, seasons: { seasonsEnabled: true, timezone: "Europe/Madrid" }, players: [], elo });
-  // Every rating and every rating event reaches the screens (MAR-336).
-  assert.equal(data.elo.ratings.length, 2);
-  assert.equal(data.elo.events.length, 4);
+  // Every rating and every rating event reaches the screens (MAR-336), compared with a copy taken first.
+  const expected = structuredClone({ group, seasons: { seasonsEnabled: true, timezone: "Europe/Madrid" }, players: [], elo });
+  assert.deepEqual(await readGroupElo(reads()), expected);
 });
 
 test("a non-member is missing even when the other reads fail first", async () => {
@@ -171,8 +169,8 @@ const seasonReads = (overrides = {}) => ({
 });
 
 test("the season screen gets every standings table, Elo rating and award the reads return, unchanged", async () => {
-  const data = await readGroupSeason(seasonReads());
-  assert.deepEqual(data, {
+  // Copied first, so a loader that empties or trims the rows in place can't change what is expected.
+  const expected = structuredClone({
     group,
     seasons: seasons(),
     tables,
@@ -182,10 +180,7 @@ test("the season screen gets every standings table, Elo rating and award the rea
     ratings: elo.ratings,
     matches,
   });
-  // The same rows, not copies the loader could have trimmed.
-  assert.equal(data.tables, tables);
-  assert.equal(data.awards, awards);
-  assert.equal(data.ratings, elo.ratings);
+  assert.deepEqual(await readGroupSeason(seasonReads()), expected);
 });
 
 test("the season screen reads the snapshots only after the seasons, which close any ended season", async () => {
