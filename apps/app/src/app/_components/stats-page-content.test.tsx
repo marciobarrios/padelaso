@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Match, MatchEvent, MatchVote, Player } from "@padelaso/domain/types";
 import { computeSeasons } from "@padelaso/domain/seasons";
+import { computeGroupElo, type GroupElo } from "@padelaso/domain/elo";
 import type { Competition } from "@/lib/db-hooks";
 import { StatsPageContent } from "./stats-page-content";
 
@@ -13,6 +14,7 @@ const { state, setActiveGroupId, refresh } = vi.hoisted(() => ({
   state: {
     groupId: "group", seasonsEnabled: false, players: [] as Player[], matches: [] as Match[],
     events: [] as MatchEvent[], votes: [] as MatchVote[], competition: undefined as Competition | undefined,
+    elo: undefined as GroupElo | undefined,
   },
 }));
 
@@ -38,7 +40,7 @@ vi.mock("@/lib/db-hooks", () => ({
   useMatches: () => ({ matches: state.matches, loaded: true }),
   useAllMatchEvents: () => ({ events: state.events, loaded: true }),
   useAllMatchVotes: () => ({ votes: state.votes, loaded: true }),
-  useGroupElo: () => ({ elo: undefined }),
+  useGroupElo: () => ({ elo: state.elo }),
   useCompetition: () => ({ competition: state.competition, error: undefined, retry: () => {} }),
 }));
 
@@ -72,6 +74,7 @@ describe("player cards in statistics", () => {
     state.groupId = "group";
     state.seasonsEnabled = false;
     state.competition = undefined;
+    state.elo = undefined;
     state.votes = [];
     state.players = ["Ana", "Bruno", "Carla", "Diego"].map((name) => ({
       id: name.toLowerCase(), name, emoji: "🎾", groupId: "group", createdAt: "2026-01-01",
@@ -133,7 +136,7 @@ describe("player cards in statistics", () => {
     expect(await screen.findByRole("dialog", { name: "Cromo de Carla" })).toBeTruthy();
   });
 
-  it("keeps provisional, MVP, and achievement sections collapsed while allowing cards after expansion", async () => {
+  it("keeps MVP and achievement sections collapsed while allowing cards after expansion", async () => {
     const user = userEvent.setup();
     state.players.push({ id: "eva", name: "Eva", emoji: "🎾", groupId: "group", createdAt: "2026-11-04" });
     state.matches.push({ ...state.matches[1], id: "match-2", team2: ["carla", "eva"] });
@@ -145,10 +148,12 @@ describe("player cards in statistics", () => {
     renderWithIntl(<StatsPageContent />);
 
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
-      "Stats", "Ranking de rendimiento", "🏆 MVP", "Logros", "Pregúntale a tu asistente",
+      "Stats", "Resultados", "🏆 MVP", "Logros", "Pregúntale a tu asistente",
     ]);
+    // A player with few matches is listed with the rest, not set apart.
+    expect(within(screen.getByRole("region", { name: "Resultados" }))
+      .getByRole("button", { name: "Ver cromo de Eva" })).toBeTruthy();
     const sections = [
-      { element: screen.getByText(/Provisionales · menos de/), player: "Eva" },
       { element: screen.getByRole("heading", { name: "🏆 MVP" }), player: "Ana" },
       { element: screen.getByRole("heading", { name: "Logros" }), player: "Ana" },
     ];
@@ -167,6 +172,40 @@ describe("player cards in statistics", () => {
       await user.click(summary);
       expect(section.open).toBe(false);
     }
+  });
+
+  it("ranks only by Nivel Elo, above an unranked Resultados list that follows the time range", async () => {
+    const user = userEvent.setup();
+    state.players.push({ id: "eva", name: "Eva", emoji: "🎾", groupId: "group", createdAt: "2026-01-01" });
+    state.matches.push({
+      ...state.matches[0], id: "match-2", date: "2026-01-02", createdAt: "2026-01-02",
+      team1: ["diego", "eva"], team2: ["ana", "bruno"],
+    });
+    state.elo = computeGroupElo("group", state.matches);
+    renderWithIntl(<StatsPageContent />);
+
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(headings.indexOf("Nivel Elo")).toBeLessThan(headings.indexOf("Resultados"));
+    expect(screen.queryByText("Índice")).toBeNull();
+
+    const results = screen.getByRole("region", { name: "Resultados" });
+    const rows = () => within(results).getAllByRole("button").map((row) => row.getAttribute("aria-label"));
+    // Most matches first (Ana, Bruno and Diego 3, Carla 2, Eva 1), with no positions.
+    expect(rows()).toEqual(["Ana", "Bruno", "Diego", "Carla", "Eva"].map((name) => `Ver cromo de ${name}`));
+    const ana = within(results).getByRole("button", { name: "Ver cromo de Ana" });
+    expect(within(ana).getByText("67% de victorias")).toBeTruthy();
+    expect(within(ana).queryByText("1")).toBeNull();
+    expect(within(results).getByText(/^Todo el historial/)).toBeTruthy();
+
+    const eloRows = () => within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("button", { name: /^Ver cromo/ }).length;
+    expect(eloRows()).toBe(5);
+
+    await user.click(screen.getByRole("tab", { name: "30 días" }));
+    // Only the latest match is in range; Elo still counts every match.
+    expect(rows()).toEqual(["Ana", "Bruno", "Carla", "Diego"].map((name) => `Ver cromo de ${name}`));
+    expect(within(results).getByText(/^Últimos 30 días/)).toBeTruthy();
+    expect(within(results).getByRole("button", { name: "Ver cromo de Ana" }).textContent).toContain("100% de victorias");
+    expect(eloRows()).toBe(5);
   });
 
   it("closes a previous group's card when switching groups", async () => {

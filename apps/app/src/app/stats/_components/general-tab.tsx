@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import { MatchCard } from "@/components/match/match-card";
@@ -12,7 +13,6 @@ import { getEventConfig } from "@padelaso/domain/events";
 import {
   getRecentForm,
   type PlayerStats,
-  type RankedPlayerStats,
   type FunAwardResult,
 } from "@padelaso/domain/stats";
 import type { Player, PlayerId, Match, MatchEventType } from "@padelaso/domain/types";
@@ -37,8 +37,10 @@ interface GeneralTabProps {
   players: Player[];
   matches: Match[];
   playerMap: Map<PlayerId, Player>;
-  allStats: { player: Player; stats: RankedPlayerStats }[];
-  minimumMatchesForRanking: number;
+  /** «Resultados»: each player's record in the period, most matches first. */
+  allStats: { player: Player; stats: PlayerStats }[];
+  /** The time range, e.g. «Últimos 30 días». */
+  period: string;
   mvpRankings: { playerId: PlayerId; count: number }[];
   funAwards: FunAwardResult[];
   selectedPlayer: PlayerId | null;
@@ -53,7 +55,7 @@ export function GeneralTab({
   matches,
   playerMap,
   allStats,
-  minimumMatchesForRanking,
+  period,
   mvpRankings,
   funAwards,
   selectedPlayer,
@@ -67,22 +69,16 @@ export function GeneralTab({
   const selectedPlayerObj = selectedPlayer
     ? playerMap.get(selectedPlayer)
     : null;
-  const establishedStats = allStats.filter(({ stats }) => !stats.provisional);
-  const provisionalStats = allStats.filter(({ stats }) => stats.provisional);
   const visibleAwards = funAwards.filter((award) => award.leaders.length > 0);
 
-  const renderRanking = (
-    entries: typeof allStats,
-    provisional: boolean,
-  ) => (
+  // Not a ranking: no positions and no score, so it never competes with
+  // «Nivel Elo». Win rate is a plain fact of the period.
+  const renderResults = () => (
     <div className="space-y-2">
-      {entries.map(({ player, stats }, i) => (
+      {allStats.map(({ player, stats }) => (
         <Card key={player.id}>
           <CardContent className="p-0">
-            <PlayerCardTrigger player={player} className="grid w-full grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2.5 p-3 sm:gap-x-3">
-              <span className="w-5 text-center text-lg font-heading font-bold text-muted-foreground sm:w-6">
-                {provisional ? "—" : i + 1}
-              </span>
+            <PlayerCardTrigger player={player} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5 p-3 sm:gap-x-3">
               <PlayerAvatar emoji={player.emoji} size="sm" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{player.name}</p>
@@ -94,42 +90,32 @@ export function GeneralTab({
                 </div>
               </div>
               <div className="ml-0.5 shrink-0 text-right">
-                <p className="flex items-baseline justify-end gap-1 tabular-nums">
-                  <span className="text-xs text-muted-foreground">{t("index")}</span>
-                  <span className="text-base font-semibold text-foreground">
-                    {Math.round(stats.rankingScore * 100)}
+                <p className="text-base font-semibold tabular-nums">
+                  <span className="sr-only">
+                    {t("winRate", { percent: Math.round(stats.winRate * 100) })}
+                  </span>
+                  <span aria-hidden="true">
+                    {t("winRateShort", { percent: Math.round(stats.winRate * 100) })}
                   </span>
                 </p>
-                <p className="flex items-center justify-end gap-1.5 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-                  <span
-                    aria-label={t("winRate", { percent: Math.round(stats.winRate * 100) })}
+                {stats.currentStreak !== 0 && (
+                  <p
+                    className={`whitespace-nowrap text-xs tabular-nums ${
+                      stats.currentStreak > 0 ? "text-primary" : "text-destructive"
+                    }`}
                   >
-                    <span aria-hidden="true">
-                      {t("winRateShort", { percent: Math.round(stats.winRate * 100) })}
+                    <span className="sr-only">
+                      {t("streak", {
+                        count: Math.abs(stats.currentStreak),
+                        result: stats.currentStreak > 0 ? "win" : "loss",
+                      })}
                     </span>
-                  </span>
-                  {stats.currentStreak !== 0 && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span
-                        aria-label={t("streak", {
-                          count: Math.abs(stats.currentStreak),
-                          result: stats.currentStreak > 0 ? "win" : "loss",
-                        })}
-                        className={
-                          stats.currentStreak > 0
-                            ? "text-primary"
-                            : "text-destructive"
-                        }
-                      >
-                        <span aria-hidden="true">
-                          {stats.currentStreak > 0 ? "🔥" : "💀"}{" "}
-                          {Math.abs(stats.currentStreak)}
-                        </span>
-                      </span>
-                    </>
-                  )}
-                </p>
+                    <span aria-hidden="true">
+                      {stats.currentStreak > 0 ? "🔥" : "💀"}{" "}
+                      {Math.abs(stats.currentStreak)}
+                    </span>
+                  </p>
+                )}
               </div>
             </PlayerCardTrigger>
           </CardContent>
@@ -177,7 +163,25 @@ export function GeneralTab({
         </Card>
       )}
 
-      {/* Win rate leaderboard OR player matches */}
+      {/* The group's one ranking; always all history. Held in place while it
+          loads so «Resultados» below doesn't jump. */}
+      {elo ? (
+        <EloRanking
+          elo={elo}
+          playerMap={playerMap}
+          selectedPlayer={selectedPlayer}
+          seasonsEnabled={seasonsEnabled}
+        />
+      ) : (
+        <div className="space-y-2" aria-busy="true" aria-label={t("loadingElo")}>
+          <Skeleton className="h-5 w-24" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-[66px] w-full rounded-2xl" />
+          ))}
+        </div>
+      )}
+
+      {/* Results of the period OR the selected player's matches */}
       {selectedPlayer ? (
         <div>
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
@@ -195,43 +199,22 @@ export function GeneralTab({
           </div>
         </div>
       ) : (
-        <div>
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-            {t("ranking")}
+        <section aria-labelledby="results-title">
+          <h2
+            id="results-title"
+            className="mb-1 text-sm font-medium uppercase tracking-wider text-muted-foreground"
+          >
+            {t("results")}
           </h2>
           <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-            {t("explainer")}
+            {t("resultsIntro", { period })}
           </p>
-          {establishedStats.length > 0 && renderRanking(establishedStats, false)}
-          {provisionalStats.length > 0 && (
-            <details
-              className={`group/provisional border-t border-border${establishedStats.length > 0 ? " mt-5" : ""}`}
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 text-xs font-medium">
-                  {t("provisional", { count: minimumMatchesForRanking })}
-                </span>
-                <span className="text-xs tabular-nums">
-                  ({provisionalStats.length})
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="ml-auto size-4 shrink-0 group-open/provisional:rotate-180"
-                />
-              </summary>
-              <div className="pt-1">{renderRanking(provisionalStats, true)}</div>
-            </details>
+          {allStats.length > 0 ? (
+            renderResults()
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("noResults")}</p>
           )}
-        </div>
-      )}
-
-      {elo && (
-        <EloRanking
-          elo={elo}
-          playerMap={playerMap}
-          selectedPlayer={selectedPlayer}
-          seasonsEnabled={seasonsEnabled}
-        />
+        </section>
       )}
 
       {/* MVP Rankings */}

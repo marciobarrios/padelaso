@@ -184,8 +184,8 @@ only: no invite codes, account IDs, creators or internal fields.
 | `list_players` | `group_id`, optional `name` (case- and accent-insensitive substring) | `group`, `players: [{ id, name, emoji, isYou }]` |
 | `list_matches` | `group_id`, optional `player_id`, `limit` 1–50 (default 10), `offset` 0–10000 | `group`, `matches: [{ id, date, court, team1, team2, sets, winner }]`, `nextOffset` |
 | `get_match` | `group_id`, `match_id` | `group`, `match` (as in `list_matches`), `events: [{ id, player, type, label }]`, `version`, `url` |
-| `get_player_stats` | `group_id`, `player_id`, optional `elo_limit` (default 5), `elo_offset` | `group`, `player`, `matches`, `wins`, `losses`, `undecided`, `winRate`, `currentStreak`, `bestStreak`, `recentForm`, `ranking`, `partners`, `elo` (rating, calibration, rating changes newest first, 5 by default, paged with `elo_offset`; `null` before a rated match), `season` (current season place; `null` when seasons are off or the player has no match in it) |
-| `get_group_stats` | `group_id`, optional `range` (`all` default, `90d`, `30d`), `pairs_by` (`matches` default, `winRate`) | `group`, `range`, `matches`, `ranking` (top 10), `pairs` (top 5), `rivalries` (top 5 pair-against-pair) |
+| `get_player_stats` | `group_id`, `player_id`, optional `elo_limit` (default 5), `elo_offset` | `group`, `player`, `matches`, `wins`, `losses`, `undecided`, `winRate`, `currentStreak`, `bestStreak`, `recentForm`, `partners`, `elo` (rating, calibration, rating changes newest first, 5 by default, paged with `elo_offset`; `null` before a rated match), `season` (current season place; `null` when seasons are off or the player has no match in it) |
+| `get_group_stats` | `group_id`, optional `range` (`all` default, `90d`, `30d`), `pairs_by` (`matches` default, `winRate`) | `group`, `range`, `matches`, `results` (top 10 players by matches played, unranked), `pairs` (top 5), `rivalries` (top 5 pair-against-pair) |
 | `compare_players` | `group_id`, `player_ids` (two), optional `range` | `group`, `range`, `players` (each one's record), `together` (as partners), `against` (on opposite teams) |
 | `get_pair_stats` | `group_id`, `player_ids` (two), optional `range` | `group`, `range`, `players`, the pair's record and `currentStreak`, `rivalries` (top 5 opposing pairs) |
 | `get_season_standings` | `group_id`, optional `season` (`YYYY-Qn`, default the current season), `limit` 1–50 (default 10), `offset` | `group`, `season` (id, Spanish name and status, dates, `retroactive`, `correctedAt`), `seasons` (newest first), `standings` (`players` by rank with season points and a separate `elo`, `nextOffset`), `awards` |
@@ -200,11 +200,10 @@ only: no invite codes, account IDs, creators or internal fields.
 - Teams list `{ id, name }` per player; `name` is `null` for deleted players. `winner` is `null`
   for ties and unfinished matches.
 - Stats reuse `@padelaso/domain/stats` (`calculatePlayerStats`, `getRecentForm`,
-  `getPartnerStats`, `getRankedPlayerStats`) over the group's full history, so they match the
-  app's player page and all-time stats ranking.
+  `getPartnerStats`) over the group's full history, so they match the app's player page.
 - Group, pair and rivalry stats (MAR-205) use the stats page's own pieces from
   `@padelaso/domain/stats`: the `range` is the page's period filter (`getTimeRangeCutoff`,
-  `filterMatchesFrom`), the ranking is `getGroupRanking`, pairs are `getPairStats` ordered by
+  `filterMatchesFrom`), `results` is `getGroupResults` (the page's «Resultados»), pairs are `getPairStats` ordered by
   `sortPairStats` (`winRate` lists only pairs with `MIN_MATCHES_FOR_RATE` matches together),
   rivalries are `getHeadToHeadStats`, and `compare_players`'s `against` is
   `getPlayerVersusStats`: every decided match the two played on opposite teams, whoever their
@@ -225,8 +224,10 @@ only: no invite codes, account IDs, creators or internal fields.
     the schema, and a season its picker can't open (unknown, or past without matches) with the group's season IDs. When the group turned seasons off,
     it answers with a tool error that says so; `get_player_stats` then returns `season: null`.
     Elo keeps working either way.
-  - Season points, the Elo rating and the all-time stats `ranking` are separate fields with
-    separate descriptions. Display strings (`name`, `statusLabel`, award `name`; Spanish unless the client asks for another language, see Language) follow the
+  - Season points and the Elo rating are separate fields with separate descriptions. There is no
+    win-rate ranking: the stats page dropped its «Índice» ranking, so the Elo rating is the one
+    ranking of playing level, and `results` and `winRate` are records, not positions.
+    Display strings (`name`, `statusLabel`, award `name`; Spanish unless the client asks for another language, see Language) follow the
     glossary in `plans/seasons-elo-ux.md`: the domain's `seasonName`, `seasonStatusLabel` and
     `awardName` messages, written with the shared catalog (`seasons`, `awards`); field names stay technical. Ratings
     are whole numbers (`shownElo`) and a change is the difference of the shown ratings, as on the

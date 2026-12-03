@@ -93,9 +93,9 @@ export function HowItWorksSheet({
                   <td className="py-1.5">{t("eloResets")}</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="py-1.5 pr-2 font-medium">{t("index")}</th>
-                  <td className="py-1.5 pr-2">{t("indexMeasures")}</td>
-                  <td className="py-1.5">{t("indexResets")}</td>
+                  <th scope="row" className="py-1.5 pr-2 font-medium">{t("winRate")}</th>
+                  <td className="py-1.5 pr-2">{t("winRateMeasures")}</td>
+                  <td className="py-1.5">{t("winRateResets")}</td>
                 </tr>
               </tbody>
             </table>

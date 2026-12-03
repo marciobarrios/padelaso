@@ -23,7 +23,7 @@ import { useGroup } from "@/components/group/group-provider";
 import {
   filterEventsToMatches,
   filterMatchesFrom,
-  getGroupRanking,
+  getGroupResults,
   getTimeRangeCutoff,
   getEventLeaderboards,
   getEventRecords,
@@ -168,12 +168,11 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
     ? timeFilteredEvents.filter((e) => e.playerId === selectedPlayer)
     : timeFilteredEvents;
 
-  const { minimumMatches: minimumMatchesForRanking, ranked: rankedStats } =
-    getGroupRanking(
-      players.map((p) => p.id),
-      timeFilteredMatches,
-    );
-  const allStats = rankedStats.flatMap((stats) => {
+  const results = getGroupResults(
+    players.map((p) => p.id),
+    timeFilteredMatches,
+  );
+  const allStats = results.flatMap((stats) => {
     const player = playerMap.get(stats.playerId);
     return player ? [{ player, stats }] : [];
   });
@@ -217,6 +216,9 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
         )
     : [];
 
+  const period =
+    timeRange === "all" ? t("period.all") : t("period.lastDays", { days: timeRange === "30d" ? 30 : 90 });
+
   if (!matchesLoaded || !playersLoaded || !eventsLoaded || !votesLoaded) {
     return (
       <>
@@ -232,7 +234,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
       players={players}
       matches={timeFilteredMatches}
       events={timeFilteredEvents}
-      period={timeRange === "all" ? t("period.all") : t("period.lastDays", { days: timeRange === "30d" ? 30 : 90 })}
+      period={period}
     >
       <PageHeader
         title={t("title")}
@@ -340,7 +342,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
               matches={timeFilteredMatches}
               playerMap={playerMap}
               allStats={allStats}
-              minimumMatchesForRanking={minimumMatchesForRanking}
+              period={period}
               mvpRankings={mvpRankings}
               funAwards={funAwards}
               selectedPlayer={selectedPlayer}

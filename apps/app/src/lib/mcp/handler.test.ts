@@ -552,12 +552,12 @@ describe("MCP protocol and tools", () => {
       currentStreak: expected.currentStreak, bestStreak: expected.bestStreak,
       undecided: 0, winRate: 0.667, recentForm: ["W", "L", "W"],
     });
-    // Pablo won all three matches, so Ana (2 of 3) ranks second.
-    expect(stats.ranking).toEqual({ position: 2, rankedPlayers: 4, provisional: false, minimumMatches: 2 });
+    // No win-rate ranking: the Elo rating is the one ranking of playing level.
+    expect(stats).not.toHaveProperty("ranking");
     expect(stats.partners[0]).toEqual({ id: PABLO, name: "Pablo", matches: 2, wins: 2, winRate: 1 });
   });
 
-  it("adds the player's Elo rating and current season place, kept apart from the stats ranking (MAR-245)", async () => {
+  it("adds the player's Elo rating and current season place, kept apart from the win rate (MAR-245)", async () => {
     const result = await callTool("get_player_stats", { group_id: GROUP_ID, player_id: ANA });
     expect(result.isError).toBeFalsy();
     const { elo, season } = result.structuredContent;
@@ -652,19 +652,20 @@ describe("group, pair and rivalry stats", () => {
     return result.structuredContent;
   }
 
-  it("ranks the group like the stats page, with pairs and rivalries", async () => {
+  it("lists results like the stats page, unranked, with pairs and rivalries", async () => {
     const result = await stats("get_group_stats", { group_id: GROUP_ID });
     expect(result.range).toBe("all");
     expect(result.matches).toBe(3);
-    // The deleted player is left out of the ranking, as on the stats page.
-    expect(result.ranking).toEqual({
-      minimumMatches: 2,
-      rankedPlayers: 4,
-      players: [
-        { position: 1, id: PABLO, name: "Pablo", matches: 3, wins: 3, losses: 0, winRate: 1, undecided: 0, provisional: false },
-        { position: 2, id: ANA, name: "Ana", matches: 3, wins: 2, losses: 1, winRate: 0.667, undecided: 0, provisional: false },
-        { position: 3, id: MARTA, name: "Marta", matches: 2, wins: 0, losses: 2, winRate: 0, undecided: 0, provisional: false },
-        { position: 4, id: LUCIA, name: "Lucía", matches: 3, wins: 0, losses: 3, winRate: 0, undecided: 0, provisional: false },
+    // Most matches first, then by name, whatever the win rate; the deleted
+    // player is left out, as on the stats page.
+    expect(result).not.toHaveProperty("ranking");
+    expect(result.results).toEqual({
+      players: 4,
+      top: [
+        { id: ANA, name: "Ana", matches: 3, wins: 2, losses: 1, winRate: 0.667, undecided: 0, currentStreak: 1 },
+        { id: PABLO, name: "Pablo", matches: 3, wins: 3, losses: 0, winRate: 1, undecided: 0, currentStreak: 3 },
+        { id: LUCIA, name: "Lucía", matches: 3, wins: 0, losses: 3, winRate: 0, undecided: 0, currentStreak: -3 },
+        { id: MARTA, name: "Marta", matches: 2, wins: 0, losses: 2, winRate: 0, undecided: 0, currentStreak: -2 },
       ],
     });
     expect(result.pairs).toEqual({
@@ -695,11 +696,11 @@ describe("group, pair and rivalry stats", () => {
   it("limits every list to the range", async () => {
     const result = await stats("get_group_stats", { group_id: GROUP_ID, range: "30d" });
     expect(result).toMatchObject({ range: "30d", matches: 2 });
-    expect(result.ranking.players.find((p: { id: string }) => p.id === MARTA)).toMatchObject({ matches: 1 });
+    expect(result.results.top.find((p: { id: string }) => p.id === MARTA)).toMatchObject({ matches: 1 });
     expect(result.rivalries.top[0]).toMatchObject({ matches: 1 });
   });
 
-  it("caps the ranking at ten, pairs and rivalries at five", async () => {
+  it("caps the results at ten, pairs and rivalries at five", async () => {
     const many = Array.from({ length: 12 }, (_, i) => `55555555-5555-4555-8555-5555555555${String(i).padStart(2, "0")}`);
     const roster = many.map((id, i) => ({ id, name: `P${i}`, emoji: "🎾", user_id: null }));
     const games = many.map((id, i) => match(`g${i}`, "2026-11-20T19:00:00Z",
@@ -709,12 +710,8 @@ describe("group, pair and rivalry stats", () => {
         ? Response.json(games, { headers: { "Content-Range": `0-${games.length - 1}/${games.length}` } })
         : undefined);
     const result = await stats("get_group_stats", { group_id: GROUP_ID });
-    expect(result.ranking.rankedPlayers).toBe(12);
-    expect(result.ranking.players).toHaveLength(10);
-    // Four matches each, under the threshold of six: the stats page lists them all unranked.
-    expect(result.ranking.minimumMatches).toBe(6);
-    expect(result.ranking.players.every((p: { position: number | null; provisional: boolean }) =>
-      p.provisional && p.position === null)).toBe(true);
+    expect(result.results.players).toBe(12);
+    expect(result.results.top).toHaveLength(10);
     expect(result.pairs.total).toBe(12);
     expect(result.pairs.top).toHaveLength(5);
     expect(result.rivalries.total).toBe(12);
