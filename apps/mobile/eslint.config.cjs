@@ -1,8 +1,10 @@
 const { defineConfig } = require("eslint/config");
 const expo = require("eslint-config-expo/flat");
+const { default: copy } = require("@padelaso/eslint-config/copy");
 
 module.exports = defineConfig([
   expo,
+  ...copy,
   {
     files: ["*.cjs"],
     languageOptions: {
