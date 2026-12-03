@@ -7,9 +7,9 @@ packages:
 overrides:
   "@expo/plist@0.0.18>@xmldom/xmldom": "0.8.15"
 
-# next-intl pulls these in for its optional message extractor, which Padelaso
-# doesn't use. Their native builds aren't needed.
 allowBuilds:
+  # next-intl's message extractor (unused here) brings these; their
+  # prebuilt binaries ship as optional dependencies, so skip the scripts.
   "@parcel/watcher": false
   "@sentry/cli": true
   "@swc/core": false
