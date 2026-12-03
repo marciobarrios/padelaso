@@ -172,6 +172,10 @@ test("JS-only changes keep the native runtime; Watch Swift changes replace it", 
   await withEnvironment({ EXPO_PUBLIC_APP_ENV: "test" }, async () => {
     const base = await hashWithEdit();
     assert.equal(await hashWithEdit("src/i18n/locale.ts"), base);
+    // Store listing text goes to the stores without a build; iOS prompt text ships in it.
+    assert.equal(await hashWithEdit("store.config.json"), base);
+    assert.equal(await hashWithEdit("fastlane/metadata/android/en-US/full_description.txt"), base);
+    assert.notEqual(await hashWithEdit("locales/en.json"), base);
     assert.notEqual(
       await hashWithEdit("targets/watch/PadelasoWatchApp.swift"),
       base,

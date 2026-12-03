@@ -64,6 +64,12 @@ const config: ExpoConfig = {
   userInterfaceStyle: "dark",
   platforms: ["ios", "android"],
   backgroundColor: "#121410",
+  // System-shown iOS text (permission prompts) per language, written to each
+  // <lang>.lproj/InfoPlist.strings. Keep one file per @padelaso/i18n locale.
+  locales: {
+    es: "./locales/es.json",
+    en: "./locales/en.json",
+  },
   ios: {
     ...(process.env.APPLE_TEAM_ID
       ? { appleTeamId: process.env.APPLE_TEAM_ID }

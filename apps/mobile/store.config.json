@@ -1,0 +1,75 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "es-ES": {
+        "title": "Padelaso",
+        "subtitle": "Partidos de pádel entre amigos",
+        "promoText": "El tercer set empieza aquí: los partidos, las temporadas y el nivel Elo de tu grupo, para saber quién manda de verdad.",
+        "description": "El tercer set empieza aquí.\n\nPadelaso es la app para tu grupo de pádel: sigue los partidos, las temporadas y el nivel Elo de todos, y descubre quién manda de verdad.\n\nTODOS LOS PARTIDOS EN UN MISMO SITIO\nResultados set a set y parejas de cada partido. Se acabó buscar resultados perdidos en el chat.\n\nTEMPORADAS CON PIQUE SANO\nCada trimestre empieza una temporada nueva, con su clasificación, sus puntos de temporada y sus premios. Los campeones se quedan para siempre en el salón de la fama.\n\nUN NIVEL ELO CON MEMORIA\nCada jugador tiene su nivel Elo, que se mueve partido a partido. Mira cuánto valió esa remontada y en qué puesto acaba cada uno la temporada.\n\nTU GRUPO, AL MOMENTO\nEntra con Apple o Google y verás los grupos en los que ya juegas.\n\nHecho para grupos que se toman el pádel lo justo.",
+        "keywords": [
+          "estadísticas",
+          "resultados",
+          "marcador",
+          "ranking",
+          "clasificación",
+          "liga",
+          "temporada",
+          "elo",
+          "nivel",
+          "grupo",
+          "pala"
+        ],
+        "marketingUrl": "https://padelaso.com",
+        "supportUrl": "https://padelaso.com",
+        "privacyPolicyUrl": "https://padelaso.com/privacidad"
+      },
+      "en-US": {
+        "title": "Padelaso",
+        "subtitle": "Padel matches with your crew",
+        "promoText": "The third set starts here: your crew's matches, seasons and Elo ratings, so you know who really runs the group.",
+        "description": "The third set starts here.\n\nPadelaso is the app for your padel crew: follow the matches, the seasons and everyone's Elo rating, and find out who really runs your group.\n\nEVERY MATCH IN ONE PLACE\nScores set by set and the pairs from every match. No more scrolling the group chat for that lost score.\n\nSEASONS WITH A FRIENDLY RIVALRY\nA new season starts every quarter, with its own standings, season points and awards. Champions stay in the Hall of Fame forever.\n\nELO RATINGS WITH A LONG MEMORY\nEvery player has an Elo rating that moves match by match. See what that comeback was worth and where everyone finishes the season.\n\nYOUR GROUP, RIGHT THERE\nSign in with Apple or Google and the groups you already play in are waiting for you.\n\nMade for groups who take padel just seriously enough.",
+        "keywords": [
+          "stats",
+          "scores",
+          "leaderboard",
+          "ranking",
+          "league",
+          "season",
+          "elo",
+          "rating",
+          "group",
+          "doubles",
+          "racket",
+          "standings"
+        ],
+        "marketingUrl": "https://padelaso.com/en",
+        "supportUrl": "https://padelaso.com/en",
+        "privacyPolicyUrl": "https://padelaso.com/en/privacy"
+      },
+      "en-GB": {
+        "title": "Padelaso",
+        "subtitle": "Padel matches with your crew",
+        "promoText": "The third set starts here: your crew's matches, seasons and Elo ratings, so you know who really runs the group.",
+        "description": "The third set starts here.\n\nPadelaso is the app for your padel crew: follow the matches, the seasons and everyone's Elo rating, and find out who really runs your group.\n\nEVERY MATCH IN ONE PLACE\nScores set by set and the pairs from every match. No more scrolling the group chat for that lost score.\n\nSEASONS WITH A FRIENDLY RIVALRY\nA new season starts every quarter, with its own standings, season points and awards. Champions stay in the Hall of Fame forever.\n\nELO RATINGS WITH A LONG MEMORY\nEvery player has an Elo rating that moves match by match. See what that comeback was worth and where everyone finishes the season.\n\nYOUR GROUP, RIGHT THERE\nSign in with Apple or Google and the groups you already play in are waiting for you.\n\nMade for groups who take padel just seriously enough.",
+        "keywords": [
+          "stats",
+          "scores",
+          "leaderboard",
+          "ranking",
+          "league",
+          "season",
+          "elo",
+          "rating",
+          "group",
+          "doubles",
+          "racket",
+          "standings"
+        ],
+        "marketingUrl": "https://padelaso.com/en",
+        "supportUrl": "https://padelaso.com/en",
+        "privacyPolicyUrl": "https://padelaso.com/en/privacy"
+      }
+    }
+  }
+}
