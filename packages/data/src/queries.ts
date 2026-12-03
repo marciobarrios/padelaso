@@ -735,10 +735,7 @@ export async function getGroupInvitePreview(client: SupabaseClient, rawCode: str
  * client, never a service-role one (it would see every row and throw).
  */
 export async function getMyLocalePreference(client: SupabaseClient): Promise<LocalePreference> {
-  const { data, error } = await client.from('user_preferences').select('locale').maybeSingle();
-  if (error) throw error;
-  const locale = localePreferenceSchema.safeParse(data?.locale ?? null);
-  return locale.success ? locale.data : null;
+  return readLocalePreference(await client.from('user_preferences').select('locale').maybeSingle());
 }
 
 /**
@@ -747,7 +744,12 @@ export async function getMyLocalePreference(client: SupabaseClient): Promise<Loc
  * users can only read their own setting.
  */
 export async function getUserLocalePreference(client: SupabaseClient, userId: string): Promise<LocalePreference> {
-  const { data, error } = await client.from('user_preferences').select('locale').eq('user_id', userId).maybeSingle();
+  return readLocalePreference(
+    await client.from('user_preferences').select('locale').eq('user_id', userId).maybeSingle());
+}
+
+/** No row, a null locale and a code this build doesn't know all read as Automático. */
+function readLocalePreference({ data, error }: { data: { locale: unknown } | null; error: unknown }): LocalePreference {
   if (error) throw error;
   const locale = localePreferenceSchema.safeParse(data?.locale ?? null);
   return locale.success ? locale.data : null;

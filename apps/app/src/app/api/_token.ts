@@ -72,12 +72,13 @@ export async function requireActiveMatch(
   if (!verified) {
     return shortcutFailure(shortcutLanguage(request, null), 401, "Invalid token", "invalidToken");
   }
-  const language = shortcutLanguage(request, verified.createdBy);
   if (verified.rateLimited) {
-    return shortcutFailure(language, 429, "Rate limit exceeded", "rateLimited", {
+    // The phone's languages only: an over-limit client costs no database read.
+    return shortcutFailure(shortcutLanguage(request, null), 429, "Rate limit exceeded", "rateLimited", {
       headers: { "Retry-After": "60" },
     });
   }
+  const language = shortcutLanguage(request, verified.createdBy);
   if (!verified.currentMatchId) {
     return shortcutFailure(language, 409, "No hay partido activo", "noActiveMatch");
   }

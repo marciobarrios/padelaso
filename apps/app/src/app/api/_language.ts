@@ -1,11 +1,9 @@
 import * as Sentry from "@sentry/nextjs";
-import { createTranslator } from "next-intl";
 import type { Locale } from "@padelaso/i18n";
 import type { Messages } from "@padelaso/i18n/types";
 import { getUserLocalePreference } from "@padelaso/data/queries";
-import { intlDefaults } from "@/i18n/config";
 import { resolveLocale } from "@/i18n/locale";
-import { loadMessages } from "@/i18n/messages";
+import { getTranslator } from "@/i18n/translator";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 
 // The Shortcut's replies (`spoken`, read aloud by Siri) follow its owner's
@@ -38,23 +36,6 @@ async function resolveShortcutLocale(request: Request, ownerId: string | null): 
   return resolveLocale({ account, acceptLanguage: request.headers.get("accept-language") });
 }
 
-/** The Shortcut's sentences in `locale`, one translator per language. */
-export function getSpoken(locale: Locale) {
-  spokenByLocale[locale] ??= createSpoken(locale);
-  return spokenByLocale[locale];
-}
-
-async function createSpoken(locale: Locale) {
-  return createTranslator({
-    locale,
-    messages: await loadMessages(locale),
-    namespace: "shortcut.spoken",
-    ...intlDefaults,
-  });
-}
-
-const spokenByLocale: Partial<Record<Locale, ReturnType<typeof createSpoken>>> = {};
-
 /** A failed Shortcut request: `error` stays as it was, `spoken` is in the reply language. */
 export async function shortcutFailure(
   language: () => Promise<Locale>,
@@ -63,9 +44,9 @@ export async function shortcutFailure(
   spoken: Exclude<SpokenKey, "eventSaved">,
   init: { headers?: Record<string, string>; extra?: Record<string, unknown> } = {},
 ): Promise<Response> {
-  const t = await getSpoken(await language());
+  const t = await getTranslator(await language());
   return Response.json(
-    { ok: false, error, ...init.extra, spoken: t(spoken) },
+    { ok: false, error, ...init.extra, spoken: t(`shortcut.spoken.${spoken}`) },
     { status, headers: init.headers },
   );
 }

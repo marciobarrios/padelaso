@@ -12,16 +12,23 @@ import { loadMessages } from "./messages";
 
 /**
  * Every message in `locale` (Spanish where a translation is missing), as
- * `t("common.retry")`. Scope it with `createTranslator` and a `namespace`
- * when a caller needs only one area.
+ * `t("common.retry")`. One translator per language, so its parsed messages
+ * are reused across requests.
  */
-export async function getTranslator(locale: Locale) {
+export function getTranslator(locale: Locale) {
+  translators[locale] ??= createLocaleTranslator(locale);
+  return translators[locale];
+}
+
+async function createLocaleTranslator(locale: Locale) {
   return createTranslator({
     locale,
     messages: await loadMessages(locale),
     ...intlDefaults,
   });
 }
+
+const translators: Partial<Record<Locale, ReturnType<typeof createLocaleTranslator>>> = {};
 
 /**
  * Writes the domain's messages (keys and values, MAR-318) in `locale`:

@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
-import { getMessageWriter } from "@/i18n/translator";
+import { getMessageWriter, getTranslator } from "@/i18n/translator";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { EVENT_CONFIGS, getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
 import type { Locale } from "@padelaso/i18n";
-import { getSpoken, shortcutFailure, type SpokenKey } from "../_language";
+import { shortcutFailure, type SpokenKey } from "../_language";
 import { requireActiveMatch } from "../_token";
 import { fetchMatchRoster } from "../_match";
 import { buildEventOptions, buildPlayerOptions } from "../shortcut/_options";
@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const replyLocale = language(); // read while the event saves
     const { data: inserted, error } = await admin
       .from("match_events")
       .insert({
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
       return shortcutFailure(language, 500, error.message, "saveEventFailed");
     }
 
-    return eventSaved(await language(), {
+    return eventSaved(await replyLocale, {
       matchId,
       id: inserted.id,
       type: result.type,
@@ -133,6 +134,7 @@ export async function POST(request: NextRequest) {
     return shortcutFailure(language, 400, "playerId is not part of this match", "playerNotInMatch");
   }
 
+  const replyLocale = language(); // read while the event saves
   const { data: inserted, error } = await admin
     .from("match_events")
     .insert({
@@ -147,7 +149,7 @@ export async function POST(request: NextRequest) {
     return shortcutFailure(language, 500, error.message, "saveEventFailed");
   }
 
-  return eventSaved(await language(), {
+  return eventSaved(await replyLocale, {
     matchId,
     id: inserted.id,
     type,
@@ -161,8 +163,8 @@ async function eventSaved(
   locale: Locale,
   saved: { matchId: string; id: string; type: MatchEventType; playerId: string; playerName: string | null }
 ) {
-  const [write, t] = await Promise.all([getMessageWriter(locale), getSpoken(locale)]);
-  const playerName = saved.playerName ?? t("somePlayer");
+  const [write, t] = await Promise.all([getMessageWriter(locale), getTranslator(locale)]);
+  const playerName = saved.playerName ?? t("shortcut.spoken.somePlayer");
   const eventLabel = write(getEventConfig(saved.type).label);
   return Response.json({
     ok: true,
@@ -172,6 +174,6 @@ async function eventSaved(
     playerId: saved.playerId,
     playerName,
     eventLabel,
-    spoken: t("eventSaved", { event: eventLabel, player: playerName }),
+    spoken: t("shortcut.spoken.eventSaved", { event: eventLabel, player: playerName }),
   });
 }
