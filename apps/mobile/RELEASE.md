@@ -100,6 +100,11 @@ Actions tab (`workflow_dispatch`).
 | **Android (Release)** (Linux) | `native:generate --platform android --clean`, then `./gradlew assembleRelease` (arm64 only, unsigned: the template's debug signing is removed first) |
 | **fingerprint** (PRs only) | Compares the iOS and Android fingerprints with the base branch. When either changes, the PR gets the **needs native build** label and a notice: it ships as a new store build, never as a JavaScript update. The job summary shows both hashes. |
 
+On a PR, the two Release builds run only when the fingerprint changed (or
+the fingerprint job failed). A JavaScript-only PR skips them: the **Check**
+workflow's `expo export` already bundles its JavaScript for iOS and Android.
+Pushes to `main` and manual runs always build both.
+
 All jobs use the `production` environment and no credentials. Signing,
 upload keys and store uploads stay in EAS (MAR-170, MAR-171).
 

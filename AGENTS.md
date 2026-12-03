@@ -4,6 +4,15 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+## Tests
+
+- Add a test only for a rule a reader can't verify from the diff. It must meet at least one of: an external boundary (Supabase, PostgREST, Auth, a provider or file format), money, auth, permissions, data loss or privacy, concurrency, time zones or ordering, a large input space (parsers, formatters, validators), a regression that actually happened (cite the issue), or a public contract others depend on (MCP tools, native API, app links). Everything else is checked by reading.
+- One test per behavior, at the strongest boundary that owns it. Prefer a new row in an existing table test over a near-copy. Don't repeat a check that a shared wrapper or another layer already owns.
+- No tests for private helpers, restated constants or copy, mock call arguments, or what TypeScript already guarantees. Removing or moving code needs no test that it's gone.
+- A bug-fix regression test must fail on the code before the fix.
+- No sleeps, retries or raised timeouts. Await the real signal, or control the clock with fake timers.
+- Database rules (RLS, RPC contracts, constraints) belong in `supabase/tests` (pgTAP). Use `*.integration.test.ts` only when the app's own code must run against the real stack.
+
 ## Linear issues and pull requests
 
 - For every PR that completes a Linear issue, include a closing keyword and the issue identifier in the PR description, on its own line: `Fixes MAR-43` (replace with the actual issue ID). Use one line per completed issue, and preserve these lines when editing the description.

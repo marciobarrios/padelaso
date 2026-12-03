@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same PR makes the older run pointless. Runs on main all finish.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -25,7 +30,19 @@ jobs:
           cache: true
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec supabase start
+
+      # Turbo replays lint, typecheck, build and test for packages whose inputs
+      # match an earlier run, so a web-only PR doesn't rebuild the mobile app.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      # The tests use only Postgres, Auth, PostgREST and the API gateway.
+      - run: >-
+          pnpm exec supabase start -x
+          realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: pnpm check
 
       - name: Stop local Supabase
