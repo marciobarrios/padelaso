@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculatePlayerStats } from "@padelaso/domain/stats";
 import { mapMatch } from "@padelaso/data/mappers";
