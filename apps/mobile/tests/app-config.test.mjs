@@ -171,7 +171,7 @@ test("JS-only changes keep the native runtime; Watch Swift changes replace it", 
   };
   await withEnvironment({ EXPO_PUBLIC_APP_ENV: "test" }, async () => {
     const base = await hashWithEdit();
-    assert.equal(await hashWithEdit("src/strings.ts"), base);
+    assert.equal(await hashWithEdit("src/i18n/locale.ts"), base);
     assert.notEqual(
       await hashWithEdit("targets/watch/PadelasoWatchApp.swift"),
       base,
