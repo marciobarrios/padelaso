@@ -64,11 +64,11 @@ import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeason
 import { getSeasonAwardState, SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { seasonName, seasonStatusLabel } from "@padelaso/domain/season-copy";
 import { awardName } from "@padelaso/domain/season-recap";
-import type { Locale } from "@padelaso/i18n";
 import type { WriteMessage } from "@padelaso/i18n/message";
 import { getMessageWriter, writeSpanish } from "@/i18n/translator";
 import { createUserSupabaseClient } from "@/lib/supabase-user";
 import { mcpUserFrom } from "./auth";
+import { toolLocale } from "./locale";
 
 /** Read tools only read the caller's own groups, so all share these hints. */
 const READ_ONLY = {
@@ -145,9 +145,6 @@ interface Caller {
   /** Writes the domain's messages in the caller's language. */
   write: WriteMessage;
 }
-
-// The tools answer in Spanish until MAR-323 passes each user's language.
-const LOCALE: Locale = "es";
 
 // ---------- Schemas ----------
 
@@ -1288,7 +1285,7 @@ function run<A, R extends Record<string, unknown>>(body: (caller: Caller, args: 
   return async (args: A, ctx: ServerContext): Promise<CallToolResult> => {
     try {
       const { userId, token, appOrigin } = mcpUserFrom(ctx.http?.authInfo);
-      const write = await getMessageWriter(LOCALE);
+      const write = await getMessageWriter(toolLocale(ctx.http?.req));
       const result = await body({ client: createUserSupabaseClient(token), userId, appOrigin, write }, args);
       return { structuredContent: result, content: [{ type: "text", text: JSON.stringify(result) }] };
     } catch (error) {
