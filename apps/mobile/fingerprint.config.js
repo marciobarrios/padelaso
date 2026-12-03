@@ -8,6 +8,9 @@ module.exports = {
     "src/**/*",
     "tests/**/*",
     "evidence/**/*",
+    // Store listing text, pushed to the stores without a new build.
+    "store.config.json",
+    "fastlane/**/*",
     "dist/**/*",
     // Tool caches and logs that change while builds and tests run.
     ".expo/**/*",

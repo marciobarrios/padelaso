@@ -114,6 +114,72 @@ xcodebuild build -workspace ios/Padelaso.xcworkspace -scheme Padelaso \
   -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO
 ```
 
+## Store listings
+
+The App Store and Google Play text lives here, so it's reviewed like code
+(MAR-327). Each store shows the listing in the browser's or phone's language
+and falls back to Spanish.
+
+| Store | Languages | Files |
+| --- | --- | --- |
+| App Store | `es-ES`, `en-US`, `en-GB` | `store.config.json` ([EAS Metadata](https://docs.expo.dev/eas/metadata/)): title, subtitle, promotional text, description, keywords and the padelaso.com links per language |
+| Google Play | `es-ES`, `en-US`, `en-GB` | `fastlane/metadata/android/<locale>/`: `title.txt`, `short_description.txt`, `full_description.txt` ([fastlane supply](https://docs.fastlane.tools/actions/supply/) layout) |
+
+`pnpm --filter @padelaso/mobile test` checks the store limits: title and
+subtitle 30 characters, keywords 100 (joined with commas), promotional text 170,
+Play short description 80, descriptions 4000. Write in the tone of
+`apps/marketing/messages/` and the terms in `packages/i18n/GLOSSARY.md` (MAR-325), and only
+describe what the store build can do. The Play text never mentions Apple
+(no Apple Watch or Sign in with Apple on Android). `en-GB` repeats `en-US`;
+change both.
+
+Neither store gets this text automatically. Pushing it is a manual release
+step, run from `apps/mobile` by someone signed in to the store accounts:
+
+1. **App Store.** The app must exist in App Store Connect (MAR-170). EAS
+   Metadata reads the bundle ID from the app config, so always set the
+   production environment.
+
+   ```bash
+   # Bring down what App Store Connect has now (it can overwrite edits made there).
+   EXPO_PUBLIC_APP_ENV=production pnpm dlx eas-cli@27.11.0 metadata:pull
+   git diff store.config.json   # keep the reviewed text, merge anything new from ASC
+   EXPO_PUBLIC_APP_ENV=production pnpm dlx eas-cli@27.11.0 metadata:push
+   ```
+
+   `metadata:pull` rewrites `store.config.json` with every field App Store
+   Connect holds. Commit only the changes you mean to keep. "What's new"
+   (`releaseNotes`) changes every version, so add it per release; App Store
+   Connect doesn't accept it for the first version.
+2. **Google Play.** The app must exist in the Play Console with at least one
+   uploaded build (MAR-171). Use a Play service account key with access to the
+   app; never commit it. Install fastlane (`brew install fastlane`), check, then
+   upload only the text:
+
+   ```bash
+   fastlane supply --package_name com.padelaso.mobile \
+     --json_key "$PLAY_SERVICE_ACCOUNT_JSON" \
+     --metadata_path fastlane/metadata/android \
+     --skip_upload_apk true --skip_upload_aab true \
+     --skip_upload_changelogs true --skip_upload_images true \
+     --skip_upload_screenshots true --validate_only true
+   # Same command without --validate_only to publish the text.
+   ```
+
+Screenshots aren't in the repo yet. Take them from the production app in each
+language on an iPhone simulator and an Android emulator, and upload them in
+App Store Connect and the Play Console.
+
+### iOS system prompts
+
+Permission prompts and other text iOS shows from `Info.plist` come from
+`locales/<language>.json` (one file per `@padelaso/i18n` locale, `ios` keys
+only). Expo writes them to `<language>.lproj/InfoPlist.strings` at
+`native:generate`. Text there is not expanded, so write the app name instead of
+`$(PRODUCT_NAME)`. When a plugin adds a new `…UsageDescription`, the test
+fails until both files have it. These files change the native fingerprint:
+they ship in a new build, unlike the store listing files above.
+
 ## Credentials and settings by name
 
 None of these belong in the repository or in `EXPO_PUBLIC_` variables.
@@ -129,6 +195,7 @@ not a publishable key.
 | `EAS_PROJECT_ID` | Expo project UUID, only for EAS builds | Shell or EAS environment |
 | Apple distribution certificate and provisioning profiles | iPhone and Watch signing | Xcode automatic signing or EAS credentials (MAR-170) |
 | Android upload keystore | Google Play upload signing | EAS credentials or a password manager (MAR-171) |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Path to a Google Play service account key, only to push the Play listing | A password manager; never the repository |
 
 ## Upgrading versions
 
