@@ -1,11 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { AskAssistant, ASSISTANT_PROMPT } from "./ask-assistant";
+import spanish from "@padelaso/i18n/messages/es.json";
+import { renderWithIntl } from "@/test/intl";
+import { AskAssistant } from "./ask-assistant";
+
+const ASSISTANT_PROMPT = spanish.stats.askAssistant.prompt;
 
 describe("AskAssistant", () => {
   it("opens each assistant with the fixed prompt and links its own guide", () => {
-    render(<AskAssistant />);
+    renderWithIntl(<AskAssistant />);
     const query = encodeURIComponent(ASSISTANT_PROMPT);
 
     const chatgpt = screen.getByRole("link", { name: /Analizar con ChatGPT/ });
@@ -31,7 +35,7 @@ describe("AskAssistant", () => {
   it("shows the prompt and copies it", async () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    render(<AskAssistant />);
+    renderWithIntl(<AskAssistant />);
 
     expect(screen.getByText(ASSISTANT_PROMPT)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Copiar pregunta" }));
@@ -43,7 +47,7 @@ describe("AskAssistant", () => {
   it("tells the user to copy by hand when the clipboard fails", async () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
-    render(<AskAssistant />);
+    renderWithIntl(<AskAssistant />);
 
     await user.click(screen.getByRole("button", { name: "Copiar pregunta" }));
 

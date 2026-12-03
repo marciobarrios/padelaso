@@ -1,4 +1,5 @@
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import { screen, waitFor, cleanup } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SWRConfig } from "swr";
@@ -14,7 +15,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 afterEach(cleanup);
-function mount() { render(<SWRConfig value={{ provider: () => new Map(), shouldRetryOnError: false }}><Integrations /></SWRConfig>); }
+function mount() { renderWithIntl(<SWRConfig value={{ provider: () => new Map(), shouldRetryOnError: false }}><Integrations /></SWRConfig>); }
 it("shows the empty state", async () => {
   listGrants.mockResolvedValue({ data: [], error: null }); mount();
   expect(await screen.findByText("Sin aplicaciones conectadas")).toBeTruthy();

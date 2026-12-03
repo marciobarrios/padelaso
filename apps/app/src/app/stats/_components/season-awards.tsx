@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { StoredSeasonAward } from "@padelaso/data/queries";
 import { getSeasonAwardState, type SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
@@ -52,6 +53,7 @@ export function SeasonPodiumCard({
   notes?: string[];
   share?: React.ReactNode;
 }) {
+  const t = useTranslations("seasons");
   const final = season.status === "closed";
   const champions = awards.filter((award) => award.award === "champion").map((award) => award.playerId);
   const places = seasonPodium(standings, awards, nameOf);
@@ -68,7 +70,7 @@ export function SeasonPodiumCard({
           {championLine(champions, season.status, nameOf)}
         </p>
         {places.length > 0 && (
-          <ol className="grid gap-2" aria-label={final ? "Podio" : title}>
+          <ol className="grid gap-2" aria-label={final ? t("podium") : title}>
             {places.map((place) => (
               <li key={place.rank} className="flex items-center gap-2 rounded-2xl bg-muted/40 px-3 py-2 text-sm">
                 <span aria-hidden="true">{PODIUM_MEDALS[place.rank - 1]}</span>
@@ -79,7 +81,7 @@ export function SeasonPodiumCard({
                     : joinNamesSorted(place.playerIds, nameOf)}
                 </span>
                 {place.points !== null && (
-                  <span className="text-xs text-muted-foreground tabular-nums">{place.points} pts</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{place.points} {t("pointsUnit")}</span>
                 )}
               </li>
             ))}
@@ -123,6 +125,7 @@ export function SeasonAwardsSection({
   /** A backfilled season's trophies say so, each (spec §4.5). */
   retroactiveNote?: string | null;
 }) {
+  const t = useTranslations("seasons");
   const final = season.status === "closed";
   // Champion and podium are on the podium card.
   const groups = awardGroups(awards, nameOf).filter((group) => group.award !== "champion" && group.award !== "podium");
@@ -210,7 +213,7 @@ export function SeasonAwardsSection({
                                       href={`/matches/${matchId}`}
                                       className="font-medium text-primary underline-offset-4 hover:underline"
                                     >
-                                      Ver partido
+                                      {t("viewMatch")}
                                     </Link>
                                   </>
                                 )}
@@ -240,10 +243,11 @@ export function SeasonAwardsSection({
 
 /** The viewer's way to the trophies with a match minimum («Tú», spec §4.2). */
 export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "matches"> }) {
+  const t = useTranslations("seasons");
   const lines = awardProgressLines(standing);
   if (lines.length === 0) return null;
   return (
-    <ul className="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="Tu camino a los trofeos">
+    <ul className="mt-2 space-y-1 text-xs text-muted-foreground" aria-label={t("awardProgress")}>
       {lines.map((line) => (
         <li key={line.award}>
           <span aria-hidden="true">{AWARD_LABEL[line.award].icon} </span>
@@ -275,13 +279,14 @@ export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProp
  * results: only members of the group can open it (spec §10: no images).
  */
 export function ShareSeasonButton({ groupId, season }: { groupId: string; season: GroupSeason }) {
+  const t = useTranslations("seasons.share");
   const [status, setStatus] = useState<string | null>(null);
   async function share() {
     const url = `${window.location.origin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
-    const title = `Resumen de la ${seasonName(season)}`;
+    const title = t("title", { season: seasonName(season) });
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title, text: `${title} en Padelaso (${SEASON_STATUS_LABEL[season.status].toLowerCase()})`, url });
+        await navigator.share({ title, text: t("text", { title, status: SEASON_STATUS_LABEL[season.status].toLowerCase() }), url });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -291,7 +296,7 @@ export function ShareSeasonButton({ groupId, season }: { groupId: string; season
       await navigator.clipboard.writeText(url);
       setStatus(RECAP_COPY.shareCopied);
     } catch {
-      setStatus(`Copia el enlace: ${url}`);
+      setStatus(t("copyLink", { url }));
     }
   }
   return (

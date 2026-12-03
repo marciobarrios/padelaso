@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Monitor, Palette } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Drawer,
@@ -16,6 +17,7 @@ import { THEME_OPTIONS, type ThemeOption } from "./themes";
 
 export function ThemeSwitcher() {
   const { preference, setPreference } = useTheme();
+  const t = useTranslations("settings.theme");
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -33,7 +35,7 @@ export function ThemeSwitcher() {
           <DrawerTrigger asChild>
             <button
               type="button"
-              aria-label="Cambiar tema"
+              aria-label={t("change")}
               className="pointer-events-auto flex size-9 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm ring-1 ring-border backdrop-blur transition-colors hover:bg-muted"
             >
               <Palette className="size-4" />
@@ -43,7 +45,7 @@ export function ThemeSwitcher() {
       </div>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>Tema</DrawerTitle>
+          <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
         <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 gap-2 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:grid-cols-2">
           {THEME_OPTIONS.map((option) => (
@@ -60,10 +62,14 @@ export function ThemeSwitcher() {
               >
                 <ThemePreview option={option} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">{option.label}</span>
-                  {option.hint && (
+                  <span className="truncate font-medium">
+                    {option.family === "system"
+                      ? t("system")
+                      : t("option", { family: t(`families.${option.family}`), mode: t(`modes.${option.mode}`) })}
+                  </span>
+                  {option.family === "system" && (
                     <span className="truncate text-xs text-muted-foreground">
-                      {option.hint}
+                      {t("systemHint")}
                     </span>
                   )}
                 </span>

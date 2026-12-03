@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, UserPlus, LogOut } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
@@ -20,6 +21,8 @@ const GROUP_EMOJIS = [
 // Invite links (/groups/onboarding?code=X, the old format) are redirected to
 // /join/X by page.tsx before this renders; «Unirse con código» is for typed codes.
 export function GroupOnboardingContent() {
+  const t = useTranslations("groups");
+  const tAuth = useTranslations("auth");
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
   const { groups, loading: groupLoading, setActiveGroup } = useGroup();
@@ -53,7 +56,7 @@ export function GroupOnboardingContent() {
       setActiveGroup(group);
       router.replace("/");
     } catch {
-      setError("No se pudo crear el grupo");
+      setError(t("createError"));
       setSaving(false);
     }
   }
@@ -68,7 +71,7 @@ export function GroupOnboardingContent() {
       setActiveGroup(group);
       router.replace("/");
     } catch {
-      setError("Código no válido o grupo no encontrado");
+      setError(t("joinError"));
       setSaving(false);
     }
   }
@@ -82,9 +85,9 @@ export function GroupOnboardingContent() {
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
           <p className="text-5xl">🏸</p>
-          <h1 className="text-2xl font-bold font-heading">Bienvenido a Padelaso</h1>
+          <h1 className="text-2xl font-bold font-heading">{t("onboarding.welcome")}</h1>
           <p className="text-sm text-muted-foreground">
-            Crea un grupo para jugar con tus amigos o únete a uno existente
+            {t("onboarding.intro")}
           </p>
         </div>
 
@@ -96,7 +99,7 @@ export function GroupOnboardingContent() {
               onClick={() => setMode("create")}
             >
               <Plus className="size-5 mr-2" />
-              Crear grupo
+              {t("createGroup")}
             </Button>
             <Button
               size="lg"
@@ -105,7 +108,7 @@ export function GroupOnboardingContent() {
               onClick={() => setMode("join")}
             >
               <UserPlus className="size-5 mr-2" />
-              Unirse con código
+              {t("onboarding.joinWithCode")}
             </Button>
           </div>
         )}
@@ -113,14 +116,14 @@ export function GroupOnboardingContent() {
         {mode === "create" && (
           <div className="space-y-4">
             <Input
-              placeholder="Nombre del grupo"
+              placeholder={t("namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()}
               autoFocus
             />
             <div>
-              <p className="text-sm text-muted-foreground mb-2">Icono</p>
+              <p className="text-sm text-muted-foreground mb-2">{t("icon")}</p>
               <div className="grid grid-cols-8 gap-1">
                 {GROUP_EMOJIS.map((e) => (
                   <button
@@ -142,10 +145,10 @@ export function GroupOnboardingContent() {
             {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => { setMode("choice"); setError(null); }} className="flex-1">
-                Atrás
+                {t("back")}
               </Button>
               <Button onClick={handleCreate} disabled={!name.trim() || saving} className="flex-1">
-                {saving ? "Creando..." : "Crear grupo"}
+                {saving ? t("creating") : t("createGroup")}
               </Button>
             </div>
           </div>
@@ -155,10 +158,10 @@ export function GroupOnboardingContent() {
           <div className="space-y-4">
             <div>
               <p className="text-sm text-muted-foreground mb-2">
-                Introduce el código de invitación
+                {t("enterCode")}
               </p>
               <Input
-                placeholder="Ej: ABC123"
+                placeholder={t("codePlaceholder")}
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
                 onKeyDown={(e) => e.key === "Enter" && handleJoin()}
@@ -170,10 +173,10 @@ export function GroupOnboardingContent() {
             {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => { setMode("choice"); setError(null); }} className="flex-1">
-                Atrás
+                {t("back")}
               </Button>
               <Button onClick={handleJoin} disabled={joinCode.length < 6 || saving} className="flex-1">
-                {saving ? "Uniendo..." : "Unirse"}
+                {saving ? t("joining") : t("join")}
               </Button>
             </div>
           </div>
@@ -185,7 +188,7 @@ export function GroupOnboardingContent() {
             className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <LogOut className="size-3.5" />
-            Cerrar sesión
+            {tAuth("signOut")}
           </button>
         </div>
       </div>

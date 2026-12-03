@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
 import { standingsTable } from "@padelaso/domain/seasons";
@@ -58,7 +59,7 @@ describe("SeasonHistoryContent", () => {
       // Nobody played: not listed.
       snapshot("2026-Q3", 1, [], []),
     ]);
-    render(<SeasonHistoryContent />);
+    renderWithIntl(<SeasonHistoryContent />);
 
     const hall = within(screen.getByRole("region", { name: "Salón de la fama" }));
     const names = hall.getAllByText(/^(Ana|Luis|Marta)$/).map((el) => el.textContent);
@@ -83,14 +84,14 @@ describe("SeasonHistoryContent", () => {
 
   it("explains that no season has closed yet", () => {
     state.competition = competition([]);
-    render(<SeasonHistoryContent />);
+    renderWithIntl(<SeasonHistoryContent />);
     expect(screen.getByText(/Aún no se ha cerrado ninguna temporada. El primer campeón saldrá al cerrar la T4 2026./)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Salón de la fama" })).toBeNull();
   });
 
   it("shows nothing seasonal when the group switched seasons off", () => {
     state.competition = competition([snapshot("2026-Q1", 1, [["ana", 1]], [award("champion", "ana")])], false);
-    render(<SeasonHistoryContent />);
+    renderWithIntl(<SeasonHistoryContent />);
     expect(screen.getByText(/Las temporadas están desactivadas en este grupo/)).toBeTruthy();
     expect(screen.queryByText(/Ana/)).toBeNull();
   });
@@ -98,7 +99,7 @@ describe("SeasonHistoryContent", () => {
   it("offers a retry when the history fails to load", () => {
     state.competition = undefined;
     state.error = new Error("offline");
-    render(<SeasonHistoryContent />);
+    renderWithIntl(<SeasonHistoryContent />);
     expect(screen.getByRole("alert").textContent).toContain("No se pudo cargar el historial de temporadas.");
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
   });

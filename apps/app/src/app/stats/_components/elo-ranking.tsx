@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
 import { ELO_COPY, calibrationBadge, eloLeaderboard, recentEloByPlayer, shownElo } from "@padelaso/domain/elo-display";
 import type { Player, PlayerId } from "@padelaso/domain/types";
@@ -28,6 +29,7 @@ export function EloRanking({
   selectedPlayer: PlayerId | null;
   seasonsEnabled: boolean;
 }) {
+  const t = useTranslations("stats.elo");
   // Per player: the last-10 sparkline and the last match's change.
   const recent = useMemo(() => recentEloByPlayer(elo.events), [elo.events]);
 
@@ -55,7 +57,7 @@ export function EloRanking({
               <p className="truncate text-xs text-muted-foreground">
                 {rating.provisional
                   ? calibrationBadge(rating.matches)
-                  : `${rating.matches} partidos`}
+                  : t("matches", { count: rating.matches })}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -82,7 +84,7 @@ export function EloRanking({
           id="elo-ranking-title"
           className="text-sm font-medium uppercase tracking-wider text-muted-foreground"
         >
-          Nivel Elo
+          {t("title")}
         </h2>
         <EloHelp seasonsEnabled={seasonsEnabled} />
       </div>
@@ -95,7 +97,7 @@ export function EloRanking({
           {calibrating.length > 0 && (
             <>
               <h3 className="pt-3 text-xs font-medium text-muted-foreground">
-                Nivel en calibración
+                {t("calibrating")}
               </h3>
               {calibrating.map(({ rating }) => row(rating, null))}
             </>

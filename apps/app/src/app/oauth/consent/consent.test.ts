@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { describeScopes, isSafeClientRedirect, loginPath, parseAuthorizationId } from "./_lib";
+import { isSafeClientRedirect, loginPath, parseAuthorizationId, requestedScopes } from "./_lib";
 
 const { getClient } = vi.hoisted(() => ({ getClient: vi.fn() }));
 vi.mock("@/lib/supabase-admin", () => ({
@@ -63,11 +63,11 @@ describe("consent helpers", () => {
     expect(isSafeClientRedirect("not a url")).toBe(false);
   });
 
-  it("labels identity scopes", () => {
-    expect(describeScopes("openid email email offline_access custom")).toEqual([
-      "tu identidad en Padelaso", "tu dirección de email", "acceso continuado sin que vuelvas a iniciar sesión", "custom",
+  it("lists each requested scope once, in order", () => {
+    expect(requestedScopes("openid email email offline_access custom")).toEqual([
+      "openid", "email", "offline_access", "custom",
     ]);
-    expect(describeScopes(undefined)).toEqual([]);
+    expect(requestedScopes(undefined)).toEqual([]);
   });
 });
 

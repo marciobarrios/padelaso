@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Plus, UserPlus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Drawer,
   DrawerClose,
@@ -25,6 +26,7 @@ const GROUP_EMOJIS = [
 ];
 
 export function GroupSwitcher() {
+  const t = useTranslations("groups");
   const { groups, activeGroup, setActiveGroup, setActiveGroupId } = useGroup();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"list" | "create" | "join">("list");
@@ -56,7 +58,7 @@ export function GroupSwitcher() {
       setActiveGroup(group);
       resetAndClose();
     } catch {
-      setError("No se pudo crear el grupo");
+      setError(t("createError"));
     } finally {
       setSaving(false);
     }
@@ -72,7 +74,7 @@ export function GroupSwitcher() {
       setActiveGroup(group);
       resetAndClose();
     } catch {
-      setError("Código no válido o grupo no encontrado");
+      setError(t("joinError"));
     } finally {
       setSaving(false);
     }
@@ -92,9 +94,9 @@ export function GroupSwitcher() {
       <DrawerContent>
         <DrawerHeader>
           <DrawerTitle>
-            {mode === "list" && "Tus grupos"}
-            {mode === "create" && "Crear grupo"}
-            {mode === "join" && "Unirse a grupo"}
+            {mode === "list" && t("yourGroups")}
+            {mode === "create" && t("createGroup")}
+            {mode === "join" && t("joinGroup")}
           </DrawerTitle>
         </DrawerHeader>
 
@@ -130,7 +132,7 @@ export function GroupSwitcher() {
                   onClick={() => setMode("create")}
                 >
                   <Plus className="size-4 mr-1" />
-                  Crear grupo
+                  {t("createGroup")}
                 </Button>
                 <Button
                   variant="outline"
@@ -138,7 +140,7 @@ export function GroupSwitcher() {
                   onClick={() => setMode("join")}
                 >
                   <UserPlus className="size-4 mr-1" />
-                  Unirse
+                  {t("join")}
                 </Button>
               </div>
 
@@ -150,7 +152,7 @@ export function GroupSwitcher() {
                 }}
                 className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors pt-1"
               >
-                Ajustes del grupo
+                {t("settings")}
               </button>
             </>
           )}
@@ -158,14 +160,14 @@ export function GroupSwitcher() {
           {mode === "create" && (
             <div className="space-y-4">
               <Input
-                placeholder="Nombre del grupo"
+                placeholder={t("namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleCreate()}
                 autoFocus
               />
               <div>
-                <p className="text-sm text-muted-foreground mb-2">Icono</p>
+                <p className="text-sm text-muted-foreground mb-2">{t("icon")}</p>
                 <div className="grid grid-cols-8 gap-1">
                   {GROUP_EMOJIS.map((e) => (
                     <button
@@ -187,10 +189,10 @@ export function GroupSwitcher() {
               {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => { setMode("list"); setError(null); }} className="flex-1">
-                  Atrás
+                  {t("back")}
                 </Button>
                 <Button onClick={handleCreate} disabled={!name.trim() || saving} className="flex-1">
-                  {saving ? "Creando..." : "Crear"}
+                  {saving ? t("creating") : t("create")}
                 </Button>
               </div>
             </div>
@@ -200,10 +202,10 @@ export function GroupSwitcher() {
             <div className="space-y-4">
               <div>
                 <p className="text-sm text-muted-foreground mb-2">
-                  Introduce el código de invitación de 6 caracteres
+                  {t("enterCodeLength")}
                 </p>
                 <Input
-                  placeholder="Ej: ABC123"
+                  placeholder={t("codePlaceholder")}
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
                   onKeyDown={(e) => e.key === "Enter" && handleJoin()}
@@ -215,10 +217,10 @@ export function GroupSwitcher() {
               {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => { setMode("list"); setError(null); }} className="flex-1">
-                  Atrás
+                  {t("back")}
                 </Button>
                 <Button onClick={handleJoin} disabled={joinCode.length < 6 || saving} className="flex-1">
-                  {saving ? "Uniendo..." : "Unirse"}
+                  {saving ? t("joining") : t("join")}
                 </Button>
               </div>
             </div>
