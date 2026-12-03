@@ -13,12 +13,6 @@ import { canUseMcpClient } from "./client-admission";
  * issued token, authorized by the real database policies.
  */
 
-// A stand-in English catalog (the real one fills in with MAR-325), so tests
-// can tell which language the tools wrote in.
-vi.mock("@padelaso/i18n/messages/en.json", () => ({ default: {
-  seasons: { name: "Season {season}", shortName: "Q{quarter} {year}" },
-} }));
-
 const ORIGIN = "https://padelaso.test";
 const REDIRECT_URI = "https://chatgpt.com/connector/oauth/padelaso-integration";
 const PASSWORD = "integration-test-password";
@@ -479,7 +473,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     must(await admin.from("user_preferences").upsert({ user_id: memberId, locale: "en" }, { onConflict: "user_id" }));
     try {
       const english = (await callTool("get_season_standings", { group_id: groupId, season: "2026-Q4" })).structuredContent;
-      expect(english.season).toMatchObject({ id: "2026-Q4", name: "Season Q4 2026" });
+      expect(english.season).toMatchObject({ id: "2026-Q4", name: "Q4 2026 season" });
     } finally {
       must(await admin.from("user_preferences").delete().eq("user_id", memberId));
     }
