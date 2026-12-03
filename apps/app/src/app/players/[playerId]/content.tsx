@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -41,6 +42,7 @@ const ConfirmDialog = dynamic(() =>
 
 export function PlayerProfileContent({ playerId }: { playerId: string }) {
   const router = useRouter();
+  const t = useTranslations("players");
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
@@ -78,7 +80,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
     try {
       await deletePlayer(playerId);
     } catch {
-      setDeleteError("No se pudo eliminar el jugador. Inténtalo de nuevo.");
+      setDeleteError(t("profile.deleteFailed"));
       return;
     }
 
@@ -109,7 +111,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
       await linkPlayerToUser(playerId, user.id);
       invalidate(matchAll.players);
     } catch {
-      setLinkError("No se pudo vincular la cuenta. Inténtalo de nuevo.");
+      setLinkError(t("profile.linkFailed"));
     }
   }
 
@@ -120,21 +122,21 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
       await unlinkPlayerFromUser(playerId, user.id);
       invalidate(matchAll.players);
     } catch {
-      setLinkError("No se pudo desvincular la cuenta. Inténtalo de nuevo.");
+      setLinkError(t("profile.unlinkFailed"));
     }
   }
 
   if (!player || !matchesLoaded || !eventsLoaded) {
     if (!playersLoaded || !matchesLoaded || !eventsLoaded) return (
       <MobileShell>
-        <PageHeader title="Jugador" back />
+        <PageHeader title={t("player")} back />
       </MobileShell>
     );
     return (
       <MobileShell>
-        <PageHeader title="Jugador" back />
+        <PageHeader title={t("player")} back />
         <p className="text-center py-12 text-muted-foreground">
-          Jugador no encontrado
+          {t("notFound")}
         </p>
       </MobileShell>
     );
@@ -183,7 +185,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
           <div className="flex justify-center">
             <Badge variant="secondary" className="gap-1">
               <UserCheck className="size-3" />
-              Cuenta vinculada
+              {t("profile.linked")}
             </Badge>
           </div>
         )}
@@ -204,7 +206,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
                 className="w-full"
               >
                 <UserCheck className="size-4 mr-2" />
-                Soy yo
+                {t("profile.itsMe")}
               </Button>
             )}
 
@@ -215,21 +217,21 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
                 className="w-full text-muted-foreground"
               >
                 <Unlink2 className="size-4 mr-2" />
-                Desvincular cuenta
+                {t("profile.unlink")}
               </Button>
             )}
 
             {!canLinkSelf && !isOwnPlayer && player.userId && player.userId !== user.id && (
               <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1.5">
                 <Info className="size-3.5 shrink-0" />
-                Este jugador ya tiene una cuenta vinculada
+                {t("profile.linkedToSomeoneElse")}
               </p>
             )}
 
             {!canLinkSelf && !isOwnPlayer && !player.userId && userAlreadyLinked && linkedPlayer && (
               <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1.5">
                 <Info className="size-3.5 shrink-0" />
-                Ya estás vinculado a {linkedPlayer.name}
+                {t("profile.alreadyLinked", { name: linkedPlayer.name })}
               </p>
             )}
 
@@ -244,19 +246,19 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
           <Card>
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-heading font-bold">{playerMatches.length}</p>
-              <p className="text-xs text-muted-foreground">Partidos</p>
+              <p className="text-xs text-muted-foreground">{t("profile.matches")}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-heading font-bold text-primary">{stats.wins}</p>
-              <p className="text-xs text-muted-foreground">Victorias</p>
+              <p className="text-xs text-muted-foreground">{t("profile.wins")}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-heading font-bold">{stats.losses}</p>
-              <p className="text-xs text-muted-foreground">Derrotas</p>
+              <p className="text-xs text-muted-foreground">{t("profile.losses")}</p>
             </CardContent>
           </Card>
         </div>
@@ -275,7 +277,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         {playerMatches.length > 0 && (
           <Card>
             <CardContent className="p-4 flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Win rate</span>
+              <span className="text-sm text-muted-foreground">{t("profile.winRate")}</span>
               <span className="text-lg font-heading font-bold">
                 {Math.round(stats.winRate * 100)}%
               </span>
@@ -288,7 +290,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
           <Card>
             <CardContent className="p-4 flex items-center justify-between">
               <span className="text-sm text-muted-foreground">
-                Pareja favorita
+                {t("profile.topPartner")}
               </span>
               <div className="flex items-center gap-2">
                 <PlayerAvatar
@@ -298,7 +300,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
                 <span className="font-medium">
                   {playerMap.get(topPartner.partnerId)?.name ?? "?"}
                 </span>
-                <Badge variant="secondary">{topPartner.matches}x</Badge>
+                <Badge variant="secondary">{t("profile.timesTogether", { count: topPartner.matches })}</Badge>
               </div>
             </CardContent>
           </Card>
@@ -308,7 +310,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         {sortedEvents.length > 0 && (
           <div>
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-              Eventos
+              {t("profile.events")}
             </h3>
             <div className="grid grid-cols-2 gap-2">
               {sortedEvents.map(([type, count]) => {
@@ -342,8 +344,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         <ConfirmDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          title="Eliminar jugador"
-          description={`¿Seguro que quieres eliminar a ${player.name}? Se borrarán sus eventos. Los partidos en los que participó se mantendrán.`}
+          title={t("profile.deleteTitle")}
+          description={t("profile.deleteDescription", { name: player.name })}
           onConfirm={handleDelete}
         />
       )}
@@ -351,9 +353,9 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         <ConfirmDialog
           open={unlinkOpen}
           onOpenChange={setUnlinkOpen}
-          title="Desvincular cuenta"
-          description={`¿Seguro que quieres desvincular tu cuenta de ${player.name}? Podrás volver a vincularla después.`}
-          confirmLabel="Desvincular"
+          title={t("profile.unlinkTitle")}
+          description={t("profile.unlinkDescription", { name: player.name })}
+          confirmLabel={t("profile.unlinkConfirm")}
           onConfirm={handleUnlinkSelf}
         />
       )}

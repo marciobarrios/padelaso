@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MatchEvent, Player, MatchEventId } from "@padelaso/domain/types";
 import { getEventConfig } from "@padelaso/domain/events";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -18,12 +19,13 @@ export function EventFeed({
   loaded = true,
   onRemove,
 }: EventFeedProps) {
+  const t = useTranslations("matches");
   if (!loaded) return null;
 
   if (events.length === 0) {
     return (
       <p className="text-center text-muted-foreground py-6 text-sm">
-        Sin eventos registrados
+        {t("events.empty")}
       </p>
     );
   }

@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 export const EMOJI_OPTIONS = [
   "😎", "🦁", "🐯", "🦊", "🐻", "🐸", "🦄", "🐙",
   "🎃", "👻", "🤖", "👽", "🧙", "🧛", "🥷", "🏄",
@@ -10,9 +12,10 @@ interface EmojiPickerProps {
 }
 
 export function EmojiPicker({ value, onChange }: EmojiPickerProps) {
+  const t = useTranslations("players");
   return (
     <div>
-      <p className="text-sm text-muted-foreground mb-2">Elige avatar</p>
+      <p className="text-sm text-muted-foreground mb-2">{t("pickAvatar")}</p>
       <div className="grid grid-cols-8 gap-1">
         {EMOJI_OPTIONS.map((e) => (
           <button

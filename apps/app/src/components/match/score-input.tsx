@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MatchSet } from "@padelaso/domain/types";
 import { Button } from "@/components/ui/button";
 import { Minus, Plus, Trash2 } from "lucide-react";
@@ -10,6 +11,7 @@ interface ScoreInputProps {
 }
 
 export function ScoreInput({ sets, onChange }: ScoreInputProps) {
+  const t = useTranslations("matches");
   function updateSet(index: number, field: keyof MatchSet, delta: number) {
     const updated = [...sets];
     const val = updated[index][field] + delta;
@@ -33,7 +35,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
         <div key={i} className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-muted-foreground">
-              Set {i + 1}
+              {t("set", { number: i + 1 })}
             </span>
             {sets.length > 1 && (
               <Button
@@ -106,7 +108,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
           className="w-full touch-manipulation"
           onClick={addSet}
         >
-          + Añadir set
+          {t("addSet")}
         </Button>
       )}
     </div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeasons, type SeasonStatus } from "@padelaso/domain/season-lifecycle";
@@ -92,7 +93,7 @@ const fourSeasons = groupSeasons([
 
 describe("SeasonTab", () => {
   it("opens on the current season with ranks, shared places and the viewer's next position", () => {
-    render(<Harness seasons={fourSeasons} />);
+    renderWithIntl(<Harness seasons={fourSeasons} />);
 
     expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
     expect(screen.getByText(/Del 1 de octubre al 31 de diciembre/)).toBeTruthy();
@@ -108,7 +109,7 @@ describe("SeasonTab", () => {
 
   it("steps between seasons with the arrows, skipping quarters without matches", async () => {
     const user = userEvent.setup();
-    render(<Harness seasons={fourSeasons} />);
+    renderWithIntl(<Harness seasons={fourSeasons} />);
     expect((screen.getByRole("button", { name: "Temporada siguiente" }) as HTMLButtonElement).disabled).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "Temporada anterior" }));
@@ -127,7 +128,7 @@ describe("SeasonTab", () => {
   });
 
   it("shows everyone at 0 pts before the first match of a new season", () => {
-    render(<Harness seasons={groupSeasons([season(2026, 4, "closed"), season(2027, 1, "active")])} />);
+    renderWithIntl(<Harness seasons={groupSeasons([season(2026, 4, "closed"), season(2027, 1, "active")])} />);
     expect(screen.getByRole("heading", { name: "Temporada T1 2027" })).toBeTruthy();
     expect(screen.getByText(/Aún no hay partidos esta temporada/)).toBeTruthy();
     expect(screen.getAllByLabelText("Sin puesto")).toHaveLength(players.length);
@@ -140,7 +141,7 @@ describe("SeasonTab", () => {
       addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false,
     })) as typeof window.matchMedia;
     const user = userEvent.setup();
-    render(<Harness seasons={fourSeasons} />);
+    renderWithIntl(<Harness seasons={fourSeasons} />);
     await user.click(screen.getByRole("button", { name: "Por qué decide el desempate" }));
     expect(await screen.findByText(/Empate a puntos: decide quién tiene más victorias/)).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: /Cromo de/ })).toBeNull();
@@ -152,7 +153,7 @@ describe("SeasonTab", () => {
       season(2026, 2, "closing", { closesAt: "2026-07-07T22:00:00Z" }),
       season(2026, 4, "active"),
     ]);
-    render(<Harness seasons={seasons} />);
+    renderWithIntl(<Harness seasons={seasons} />);
     expect(screen.getByText(/La temporada T2 2026 está en cierre/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ver T2 2026" })).toBeNull();
   });
@@ -170,7 +171,7 @@ describe("SeasonTab rank movement", () => {
       timeZone: TZ, season: "2026-Q4", deletedPlayers: new Map([["teo", "2026-11-01T00:00:00Z"]]),
     });
     const q4 = season(2026, 4, "active");
-    render(
+    renderWithIntl(
       <PlayerCardDialog players={players} matches={played} events={[]} period="Todo el historial">
         <SeasonTab
           groupId="g"

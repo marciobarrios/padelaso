@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import { describe, expect, it } from "vitest";
 import { computeGroupElo } from "@padelaso/domain/elo";
 import type { Match, Player } from "@padelaso/domain/types";
@@ -21,7 +22,7 @@ function match(team1: string[], team2: string[], score: [number, number][], extr
 
 function renderFor(target: Match, history: Match[], seasonsEnabled = true) {
   const elo = computeGroupElo("g", [...history, target]);
-  render(<MatchRatingChanges match={target} events={elo.events} playerMap={playerMap} seasonsEnabled={seasonsEnabled} />);
+  renderWithIntl(<MatchRatingChanges match={target} events={elo.events} playerMap={playerMap} seasonsEnabled={seasonsEnabled} />);
 }
 
 const row = (name: string) => screen.getByRole("rowheader", { name: new RegExp(name) }).closest("tr")!;

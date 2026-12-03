@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,7 @@ export function EditMatchDialog({
   open,
   onOpenChange,
 }: EditMatchDialogProps) {
+  const t = useTranslations("matches");
   const [sets, setSets] = useState<MatchSet[]>(match.sets);
 
   async function handleSave() {
@@ -43,7 +45,7 @@ export function EditMatchDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Editar resultado</DialogTitle>
+          <DialogTitle>{t("edit.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <ScoreInput sets={sets} onChange={setSets} />
@@ -54,7 +56,7 @@ export function EditMatchDialog({
             )}
             className="w-full touch-manipulation"
           >
-            Guardar cambios
+            {t("saveChanges")}
           </Button>
         </div>
       </DialogContent>

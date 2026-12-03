@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Copy, Check, Download } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { richText } from "@/i18n/rich-text";
 import { cn } from "@/lib/utils";
 
 function CopyValue({
@@ -14,6 +16,7 @@ function CopyValue({
   label: string;
   copyLabel: string;
 }) {
+  const t = useTranslations("scorekeeper.shortcut");
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -51,7 +54,7 @@ function CopyValue({
       >
         {copied ? (
           <>
-            <Check aria-hidden="true" /> Copiado
+            <Check aria-hidden="true" /> {t("copied")}
           </>
         ) : (
           <>
@@ -60,21 +63,18 @@ function CopyValue({
         )}
       </Button>
       <p role="status" className="min-h-4 text-xs text-foreground/80">
-        {failed
-          ? "No se pudo copiar. Selecciona el texto y cópialo manualmente."
-          : copied
-            ? "Listo para pegar en Atajos."
-            : null}
+        {failed ? t("copyFailed") : copied ? t("readyToPaste") : null}
       </p>
     </div>
   );
 }
 
 function UrlBlock({ url, label }: { url: string; label: string }) {
+  const t = useTranslations("scorekeeper.shortcut");
   return (
     <div className="space-y-1.5">
       <p className="text-xs font-medium text-foreground/80">{label}</p>
-      <CopyValue key={url} value={url} label={label} copyLabel="Copiar URL" />
+      <CopyValue key={url} value={url} label={label} copyLabel={t("copyUrl")} />
     </div>
   );
 }
@@ -92,60 +92,55 @@ export function ShortcutSetupInstructions({
   eventsUrl: string;
   optionsUrl: string;
 }) {
+  const t = useTranslations("scorekeeper.shortcut");
   return (
     <div className="space-y-5">
       <section className="space-y-2">
-        <h3 className="font-medium">1 · Copia tu token</h3>
+        <h3 className="font-medium">{t("step1")}</h3>
         <p className="text-foreground/80">
-          Es tu clave personal para conectar el atajo. No la compartas.
+          {t("tokenHint")}
         </p>
         <CopyValue
           key={token}
           value={token}
-          label="Token de Padelaso"
-          copyLabel="Copiar token"
+          label={t("tokenLabel")}
+          copyLabel={t("copyToken")}
         />
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-medium">2 · Añade el atajo en tu iPhone</h3>
+        <h3 className="font-medium">{t("step2")}</h3>
         <a
           href="/shortcuts/Padelaso.shortcut"
           download="Padelaso.shortcut"
           className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 w-full touch-manipulation")}
         >
-          <Download aria-hidden="true" /> Añadir atajo
+          <Download aria-hidden="true" /> {t("add")}
         </a>
         <p className="text-foreground/80">
-          Abre el archivo descargado y pega tu token cuando Atajos lo pida.
-          El menú, las URLs y los avisos de error ya están configurados.
+          {t("addHint")}
         </p>
       </section>
 
       <p className="rounded-md bg-muted p-3 text-xs leading-relaxed text-foreground/80">
-        Solo tienes que configurarlo una vez. El mismo token sirve para los
-        próximos partidos y el atajo está preparado para el Apple Watch.
+        {t("once")}
       </p>
 
       <details className="border-t border-border">
         <summary className="min-h-11 cursor-pointer py-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          Ayuda y configuración manual
+          {t("help")}
         </summary>
         <div className="space-y-5 pt-2">
           <section className="space-y-1.5">
-            <h4 className="font-medium">¿Ya tienes un atajo instalado?</h4>
+            <h4 className="font-medium">{t("updateTitle")}</h4>
             <p className="text-foreground/80">
-              Añade esta versión para tener los avisos de error. Tu atajo anterior
-              no se actualiza solo. Puedes conservarlo hasta comprobar que el
-              nuevo funciona, usando el mismo token.
+              {t("updateHint")}
             </p>
           </section>
           <section className="space-y-1.5">
-            <h4 className="font-medium">En el Apple Watch</h4>
+            <h4 className="font-medium">{t("watchTitle")}</h4>
             <p className="text-foreground/80">
-              Abre Atajos en el reloj y elige <em>Padelaso</em>. Si no aparece,
-              revisa en el iPhone que sus ajustes tengan activado <strong>Mostrar
-              en Apple Watch</strong>. También puedes añadirlo a tu esfera.
+              {t.rich("watchHint", richText)}
             </p>
           </section>
           <ManualShortcutInstructions
@@ -168,170 +163,71 @@ function ManualShortcutInstructions({
   eventsUrl: string;
   optionsUrl: string;
 }) {
+  // The action and field names in these steps are the ones Shortcuts shows on
+  // the iPhone; the messages keep them exactly as the app spells them.
+  const t = useTranslations("scorekeeper.shortcut.manual");
+  const heading = "text-xs font-medium uppercase tracking-wider text-foreground/80";
   return (
     <>
       <section className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-wider text-foreground/80">
-          Crear el atajo manualmente (opcional)
-        </p>
+        <p className={heading}>{t("title")}</p>
         <ol className="list-decimal list-outside pl-5 space-y-1.5 text-foreground/80 marker:text-foreground/60">
-          <li>
-            iPhone → <strong>Atajos</strong> → <strong>+</strong> nuevo →
-            nómbralo <em>&ldquo;Padelaso&rdquo;</em>.
-          </li>
-          <li>
-            Añade la acción <strong>Seleccionar en el menú</strong> con tres
-            opciones: <code>🔵 Punto azul</code>, <code>🔴 Punto rojo</code> y{" "}
-            <code>⭐ Evento</code>.
-          </li>
-          <li>
-            La acción crea una <strong>rama por cada opción</strong> (verás las
-            etiquetas <em>Punto azul</em>, <em>Punto rojo</em>, <em>Evento</em> y{" "}
-            <em>Terminar menú</em> debajo). Las acciones que pongas{" "}
-            <strong>bajo cada etiqueta</strong> sólo se ejecutan si eliges esa
-            opción: no hay que comprobar nada, el menú dirige el flujo solo.
-            Añade las acciones de cada apartado de abajo tocando dentro de su
-            etiqueta.
-          </li>
+          <li>{t.rich("create", richText)}</li>
+          <li>{t.rich("menu", richText)}</li>
+          <li>{t.rich("branches", richText)}</li>
         </ol>
       </section>
 
       <section className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-wider text-foreground/80">
-          2 · Bajo la etiqueta 🔵 Punto azul
-        </p>
+        <p className={heading}>{t("blueTitle")}</p>
         <ol className="list-decimal list-outside pl-5 space-y-2 text-foreground/80 marker:text-foreground/60">
           <li>
-            <strong>Obtener contenidos de URL</strong> — pega la URL del
-            marcador (abajo). Toca <strong>Mostrar más</strong>:
+            {t.rich("blueRequest", richText)}
             <ul className="list-disc list-outside pl-5 mt-1 space-y-0.5">
-              <li>
-                <code>Método</code> = <code>POST</code>.
-              </li>
-              <li>
-                <code>Cabeceras</code> → <code>Content-Type</code> ={" "}
-                <code>application/json</code>.
-              </li>
-              <li>
-                <code>Cuerpo de la solicitud</code> tipo <em>JSON</em>, con un
-                campo: <code>Clave</code> = <code>team</code>;{" "}
-                <code>Valor</code> = <code>1</code> (Número).
-              </li>
+              <li>{t.rich("blueMethod", richText)}</li>
+              <li>{t.rich("blueHeaders", richText)}</li>
+              <li>{t.rich("blueBody", richText)}</li>
             </ul>
           </li>
-          <li>
-            <strong>Obtener valor del diccionario</strong> con clave <code>spoken</code>
-            y diccionario = salida <strong>Contenido de URL</strong> de esa petición.
-          </li>
-          <li>
-            Usa <strong>Mostrar contenido</strong> con ese valor. Contiene el
-            marcador actualizado o el mensaje de error; no necesitas una condición.
-          </li>
+          <li>{t.rich("blueValue", richText)}</li>
+          <li>{t.rich("blueShow", richText)}</li>
         </ol>
-        <UrlBlock url={scoreUrl} label="URL del marcador (ramas azul y roja)" />
+        <UrlBlock url={scoreUrl} label={t("scoreUrl")} />
       </section>
 
       <section className="space-y-1.5">
-        <p className="text-xs font-medium uppercase tracking-wider text-foreground/80">
-          3 · Bajo la etiqueta 🔴 Punto rojo
-        </p>
-        <p className="text-foreground/80">
-          Duplica las acciones de la rama azul. Cambia sólo{" "}
-          <code>team</code> a <code>2</code>.
-        </p>
+        <p className={heading}>{t("redTitle")}</p>
+        <p className="text-foreground/80">{t.rich("redHint", richText)}</p>
       </section>
 
       <section className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-wider text-foreground/80">
-          4 · Bajo la etiqueta ⭐ Evento (sin dictado)
-        </p>
-        <p className="text-foreground/80">
-          Registrar un evento son 3 toques: menú → evento → jugador. Las listas
-          vienen del servidor con los eventos más usados primero. No hacen falta
-          pasos de conversión, pero hay que comprobar tanto la descarga de las
-          opciones como el guardado final.
-        </p>
+        <p className={heading}>{t("eventTitle")}</p>
+        <p className="text-foreground/80">{t("eventHint")}</p>
         <ol className="list-decimal list-outside pl-5 space-y-2 text-foreground/80 marker:text-foreground/60">
-          <li>
-            <strong>Obtener contenidos de URL</strong> — pega la URL de opciones
-            (abajo). Método <code>GET</code> (el valor por defecto), sin
-            cabeceras ni cuerpo.
-          </li>
-          <li>
-            Guarda la salida como variable <code>respuestaOpciones</code>, obtén
-            su clave <code>error</code> y añade <strong>Si no tiene ningún valor</strong>. Pon
-            los pasos 3 a 8 dentro de esa rama. En <strong>Si no</strong>, obtén
-            <code>spoken</code> de <code>respuestaOpciones</code> y usa
-            <strong> Mostrar alerta</strong>.
-          </li>
-          <li>
-            Dentro de <strong>Si</strong>, obtén <code>eventOptions</code> de
-            <code>respuestaOpciones</code> y usa <strong>Seleccionar de la
-            lista</strong>. En el Watch verás los eventos con su emoji.
-          </li>
-          <li>
-            <strong>Definir variable</strong> <code>evento</code> con el
-            <strong> Ítem seleccionado</strong>. La API convertirá este
-            nombre visible al código interno.
-          </li>
-          <li>
-            Obtén <code>playerOptions</code> de <code>respuestaOpciones</code> y
-            usa <strong>Seleccionar de la lista</strong>.
-          </li>
-          <li>
-            <strong>Definir variable</strong> <code>jugador</code> con el
-            <strong> Ítem seleccionado</strong>. La API resolverá el
-            identificador sin mostrarlo.
-          </li>
-          <li>
-            <strong>Obtener contenidos de URL</strong> — pega la URL de eventos
-            (abajo). <code>Método</code> = <code>POST</code>;{" "}
-            <code>Content-Type</code> = <code>application/json</code>;{" "}
-            <code>Cuerpo de la solicitud</code> tipo <em>JSON</em> con dos
-            campos: <code>eventOption</code> = variable <code>evento</code> y{" "}
-            <code>playerOption</code> = variable <code>jugador</code>. Escribe
-            ambas claves respetando exactamente las mayúsculas.
-          </li>
-          <li>
-            Guarda esa salida como <code>respuestaEvento</code>, obtén su clave
-            <code>error</code> y añade <strong>Si tiene algún valor</strong>. Dentro, obtén
-            <code>spoken</code> de <code>respuestaEvento</code> y usa
-            <strong> Mostrar alerta</strong>. Si no hay error, no hace falta
-            añadir ninguna acción: el éxito queda silencioso.
-          </li>
+          <li>{t.rich("eventOptions", richText)}</li>
+          <li>{t.rich("eventOptionsCheck", richText)}</li>
+          <li>{t.rich("eventPick", richText)}</li>
+          <li>{t.rich("eventVariable", richText)}</li>
+          <li>{t.rich("playerPick", richText)}</li>
+          <li>{t.rich("playerVariable", richText)}</li>
+          <li>{t.rich("eventRequest", richText)}</li>
+          <li>{t.rich("eventResult", richText)}</li>
         </ol>
-        <UrlBlock url={optionsUrl} label="URL de opciones → paso 1" />
-        <UrlBlock url={eventsUrl} label="URL de eventos → petición final" />
+        <UrlBlock url={optionsUrl} label={t("optionsUrl")} />
+        <UrlBlock url={eventsUrl} label={t("eventsUrl")} />
       </section>
 
       <section className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-wider text-foreground/80">
-          5 · En el Apple Watch
-        </p>
+        <p className={heading}>{t("watchTitle")}</p>
         <ol className="list-decimal list-outside pl-5 space-y-1.5 text-foreground/80 marker:text-foreground/60">
-          <li>
-            En los ajustes del atajo (icono de la cabecera), activa{" "}
-            <strong>Mostrar en Apple Watch</strong>.
-          </li>
-          <li>
-            En el Watch: añade la complicación de <strong>Atajos</strong> a tu
-            esfera y elige <em>Padelaso</em>, o lánzalo desde la app Atajos del
-            reloj. Un toque abre el menú directamente.
-          </li>
-          <li>
-            Cuando termine el partido, vuelve al scorekeeper y pulsa{" "}
-            <strong>Finalizar partido en directo</strong>. El token permanente se
-            conserva, pero queda inactivo hasta que empieces otro partido.
-          </li>
+          <li>{t.rich("watchShow", richText)}</li>
+          <li>{t.rich("watchComplication", richText)}</li>
+          <li>{t.rich("watchFinish", richText)}</li>
         </ol>
       </section>
 
       <p className="text-xs text-foreground/80 border-t border-border pt-3">
-        <strong>Extras opcionales</strong>: en el cuerpo JSON del marcador,{" "}
-        <code>delta = -1</code> deshace un punto y <code>newSet = true</code>{" "}
-        abre un set nuevo (puedes añadirlos como opciones extra del menú). La URL
-        de eventos también acepta voz con un campo <code>query</code> (p.ej.{" "}
-        <em>&ldquo;víbora Marcio&rdquo;</em>) si prefieres un atajo por dictado.
+        {t.rich("extras", richText)}
       </p>
     </>
   );
