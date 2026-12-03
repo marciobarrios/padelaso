@@ -143,8 +143,10 @@ for groups of friends, not a professional ranking system.
   message prints a bare number ("{count} partidos" → `{count, plural, one {#
   match} other {# matches}}`). The catalog check only compares argument names,
   so this is allowed.
-- Names: "{first} and {second}"; three or more: "Ana, Luis and Marta" (no
-  Oxford comma, to match the Spanish lists built in code).
+- Names: "{first} and {second}". For three or more, a catalog message like
+  "{names} y {last}" becomes "{names}, and {last}": the app's `Intl` list
+  formatting already writes English lists with that comma ("Ana, Luis, and
+  Marta").
 - Dates come formatted from code (`3 Dec`, `December 3`); don't add "the" or
   "on" around a date unless the sentence needs it.
 - Keep every `{argument}` and `<tag>` from the Spanish message; rename none.

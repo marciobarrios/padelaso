@@ -96,8 +96,8 @@ for (const locale of args.locale ? [args.locale as Locale] : targets) {
   const { pending, removed } = planTranslation(source, translation, snapshot);
 
   if (args.accept) {
-    const accepted = Object.fromEntries(Object.keys(translation).filter((key) => key in source).map((key) => [key, source[key]]));
-    writeJson(snapshotPath(locale), sortLike(accepted));
+    const accepted = Object.fromEntries(Object.keys(source).filter((key) => key in translation).map((key) => [key, source[key]]));
+    writeJson(snapshotPath(locale), accepted);
     console.log(`${locale}: recorded the Spanish source of ${Object.keys(accepted).length} message(s).`);
     continue;
   }
@@ -113,6 +113,7 @@ for (const locale of args.locale ? [args.locale as Locale] : targets) {
   const drafted: FlatMessages = {};
   const failures: string[] = [];
   const client = createClient();
+  const system = instructions(locale);
   for (let start = 0; start < pending.length; start += BATCH_SIZE) {
     const batch = pending.slice(start, start + BATCH_SIZE);
     let todo: (PendingMessage & { problem?: string })[] = batch;
@@ -120,7 +121,7 @@ for (const locale of args.locale ? [args.locale as Locale] : targets) {
     for (let attempt = 1; attempt <= 2 && todo.length; attempt++) {
       let drafts: FlatMessages;
       try {
-        drafts = await draft(client, locale, todo);
+        drafts = await draft(client, system, todo);
       } catch (error) {
         if (!(error instanceof Anthropic.AnthropicError)) throw error;
         console.error(`${locale}: the request to Claude failed: ${error.message}`);
@@ -163,10 +164,6 @@ function pick(drafts: FlatMessages, items: readonly PendingMessage[]): FlatMessa
   return Object.fromEntries(items.filter(({ key }) => key in drafts).map(({ key }) => [key, drafts[key]]));
 }
 
-function sortLike(messages: FlatMessages): FlatMessages {
-  return Object.fromEntries(Object.keys(source).filter((key) => key in messages).map((key) => [key, messages[key]]));
-}
-
 interface Client {
   anthropic: Anthropic;
   model: string;
@@ -202,7 +199,7 @@ Rules:
 ${glossary}`;
 }
 
-async function draft(client: Client, locale: Locale, items: readonly (PendingMessage & { problem?: string })[]): Promise<FlatMessages> {
+async function draft(client: Client, system: string, items: readonly (PendingMessage & { problem?: string })[]): Promise<FlatMessages> {
   const request = items.map(({ key, source: spanish, previous, problem }) => ({
     key,
     spanish,
@@ -214,7 +211,7 @@ async function draft(client: Client, locale: Locale, items: readonly (PendingMes
     max_tokens: 64000,
     thinking: { type: "adaptive" },
     output_config: { effort: "high", format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
-    system: [{ type: "text", text: instructions(locale), cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: JSON.stringify(request, null, 2) }],
   });
   const response = await stream.finalMessage();
