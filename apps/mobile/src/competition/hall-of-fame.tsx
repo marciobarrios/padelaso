@@ -130,7 +130,7 @@ function HallOfFame({
               key={entry.playerId}
               accessible
               accessibilityLabel={`${name}. ${totals}. ${types
-                .map((type) => `${AWARD_LABEL[type].name} ${entry.counts[type]}`)
+                .map((type) => `${AWARD_LABEL[type].name}: ${plural(entry.counts[type] ?? 0, "vez", "veces")}`)
                 .join(", ")}`}
               style={[ui.card, styles.entry]}
             >

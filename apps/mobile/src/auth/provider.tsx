@@ -5,13 +5,14 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import * as Apple from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { AuthController, type AuthState } from "./controller";
 import { supabase, sessionStorage, storageKey, scheme } from "./client";
+import { webOrigin } from "../config/settings";
 
 const controller = supabase
   ? new AuthController(supabase, sessionStorage, storageKey, scheme, {
@@ -31,7 +32,7 @@ const controller = supabase
           throw new Error("Missing Apple identity token");
         return { token: credential.identityToken, nonce };
       },
-    })
+    }, webOrigin)
   : null;
 const unconfigured: AuthState = {
   status: "signedOut",
@@ -57,7 +58,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!controller) return;
     let active = true;
     // Buffer warm links until restoration finishes. Both paths use one coordinator.
-    const started = Linking.getInitialURL()
+    // On iOS the router reads the launch URL from Expo's registry, which also
+    // holds a Universal Link that opened the app; read the same one.
+    const launch =
+      Platform.OS === "ios"
+        ? Promise.resolve()
+            .then(() => Linking.getLinkingURL())
+            .then((url) => url ?? Linking.getInitialURL())
+        : Linking.getInitialURL();
+    const started = launch
       .catch(() => null)
       .then((url) => {
         if (active) return controller.start(url);

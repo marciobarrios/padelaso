@@ -68,10 +68,13 @@ export function Action({
   label,
   onPress,
   disabled = false,
+  outline = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** A secondary action inside a card, like the web's outline button. */
+  outline?: boolean;
 }) {
   return (
     <Pressable
@@ -81,12 +84,14 @@ export function Action({
       onPress={onPress}
       style={({ pressed }) => [
         styles.action,
+        outline && styles.outline,
         (pressed || disabled) && styles.pressed,
       ]}
     >
       <Text
         style={[
           styles.actionText,
+          outline && styles.outlineText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
         ]}
       >
@@ -140,5 +145,7 @@ export const styles = StyleSheet.create({
     fontSize: 17,
     textAlign: "center",
   },
+  outline: { backgroundColor: "transparent", borderColor: theme.color.border, borderWidth: 1 },
+  outlineText: { color: theme.color.text },
   pressed: { opacity: 0.75 },
 });

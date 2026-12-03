@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
 import { useEffect } from "react";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
@@ -8,6 +8,7 @@ import { Body, styles } from "../components/ui";
 import { theme } from "../theme";
 import { es } from "../strings";
 import { AuthProvider, useAuth } from "../auth/provider";
+import { reachedGroupDestination } from "../auth/links";
 import { settings } from "../config/settings";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
@@ -31,7 +32,14 @@ export default function RootLayout() {
 }
 
 function Navigation() {
-  const { state } = useAuth();
+  const { controller, state } = useAuth();
+  // A group link is done once its screen shows, so the account screen stops opening it.
+  const pathname = usePathname();
+  const { temporada } = useGlobalSearchParams<{ temporada?: string }>();
+  const reached = reachedGroupDestination(state.pending, pathname, temporada) ? state.pending : null;
+  useEffect(() => {
+    if (reached) void controller?.dismissPending(reached);
+  }, [reached, controller]);
   const [loaded, error] = useFonts({
     Geist: require("../../assets/fonts/Geist-Regular.ttf"),
     GeistMono: require("../../assets/fonts/GeistMono-Regular.ttf"),
