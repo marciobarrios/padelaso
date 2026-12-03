@@ -549,6 +549,9 @@ importers:
         specifier: 3.5.23
         version: 3.5.23
     devDependencies:
+      '@padelaso/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@padelaso/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config

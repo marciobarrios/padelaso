@@ -3,12 +3,120 @@
     "signInWithGoogle": "Iniciar sesión con Google",
     "signOut": "Cerrar sesión"
   },
+  "awards": {
+    "names": {
+      "champion": "Campeón de la temporada",
+      "podium": "Podio",
+      "mostImproved": "Mayor subida",
+      "bestWinRate": "Mejor porcentaje de victorias",
+      "onFire": "En racha",
+      "giantKiller": "Matagigantes",
+      "dreamTeam": "Pareja de oro",
+      "unbeatenWeek": "Semana invicta",
+      "mostMatches": "Incombustible"
+    },
+    "podium": {
+      "final": "Podio final",
+      "provisional": "Podio provisional"
+    },
+    "vacantPlace": {
+      "final": "Desierto",
+      "provisional": "Sin ocupar"
+    },
+    "title": {
+      "final": "Trofeos",
+      "live": "Logros de la temporada"
+    },
+    "liveChip": "en juego",
+    "liveExplainer": "Pueden cambiar de manos hasta que se cierre la temporada. Al cerrarla se convierten en trofeos.",
+    "holderNow": "Ahora mismo:",
+    "weekState": {
+      "final": "Conseguido",
+      "live": "En juego"
+    },
+    "notFinalYet": "El resumen final de esta temporada aún no está listo. Vuelve a cargar en un momento.",
+    "share": "Compartir resumen",
+    "shareCopied": "Enlace copiado. Solo lo abren los miembros del grupo.",
+    "historyLink": "Campeones y salón de la fama",
+    "hallOfFame": "Salón de la fama",
+    "championsBySeason": "Campeones por temporada",
+    "noTrophiesYet": "Nadie ha ganado trofeos todavía.",
+    "recapLine": "{matches, plural, one {# partido} other {# partidos}} · {players, plural, one {# jugador} other {# jugadores}}",
+    "championLine": {
+      "nobodyYet": "Nadie llega aún a {matches} partidos para el título",
+      "leader": "Va primero: {names}",
+      "leaders": "Van primeros: {names}",
+      "none": "Sin campeón esta temporada",
+      "champion": "Campeón: {names}",
+      "champions": "Campeones (empate): {names}"
+    },
+    "evidence": {
+      "points": "{points} pts · {matches, plural, one {# partido} other {# partidos}}",
+      "matches": "{matches, plural, one {# partido} other {# partidos}}",
+      "winRate": "{percent} % de victorias · {wins} de {matches}",
+      "improved": "+{gain} de nivel Elo · de {from} a {to}",
+      "streak": "{streak} victorias seguidas",
+      "upset": "Ganó con un {percent} % de opciones",
+      "together": "{wins, plural, one {# victoria} other {# victorias}} en {matches, plural, one {# partido} other {# partidos}} juntos",
+      "withPartner": "Con {name}: {record}",
+      "partners": "{first} · {second}",
+      "unbeatenWeek": "Semana del {week} · {matches} de {matches} ganados"
+    },
+    "vacant": {
+      "final": "Desierto: {reason}",
+      "live": "Aún nadie: {reason}"
+    },
+    "vacantReason": {
+      "champion": {
+        "final": "nadie llegó a {matches} partidos",
+        "live": "hacen falta {matches} partidos"
+      },
+      "podium": {
+        "final": "nadie llegó a {matches} partidos",
+        "live": "hacen falta {matches} partidos"
+      },
+      "mostImproved": {
+        "final": "nadie subió de nivel con {matches} partidos o más",
+        "live": "hacen falta {matches} partidos y subir de nivel"
+      },
+      "bestWinRate": {
+        "final": "nadie llegó a {matches} partidos",
+        "live": "hacen falta {matches} partidos"
+      },
+      "onFire": {
+        "final": "nadie encadenó {streak} victorias",
+        "live": "hacen falta {streak} victorias seguidas"
+      },
+      "giantKiller": {
+        "final": "ninguna victoria contra pronóstico",
+        "live": "hace falta ganar contra pronóstico, sin jugadores en calibración"
+      },
+      "dreamTeam": {
+        "final": "ninguna pareja ganó en {matches} partidos juntos",
+        "live": "hacen falta {matches} partidos juntos con alguna victoria"
+      },
+      "unbeatenWeek": {
+        "final": "nadie ganó sus {matches} o más partidos de una semana",
+        "live": "hay que ganar todos los partidos de una semana, con {matches} como mínimo"
+      },
+      "mostMatches": {
+        "final": "sin partidos",
+        "live": "sin partidos"
+      }
+    },
+    "vacantPlaceNote": {
+      "final": "Desierto: quien ocupa ese puesto no llegó a {matches} partidos, y nadie sube en su lugar.",
+      "live": "Sin ocupar: quien ocupa ese puesto aún no llega a {matches} partidos."
+    },
+    "progress": "{award}: llevas {matches} de {required} partidos"
+  },
   "common": {
     "appName": "Padelaso",
     "cancel": "Cancelar",
     "close": "Cerrar",
     "retry": "Reintentar",
-    "tagline": "Gamifica tus partidos de pádel con amigos"
+    "tagline": "Gamifica tus partidos de pádel con amigos",
+    "deletedPlayer": "[Jugador eliminado]"
   },
   "elo": {
     "title": "Nivel Elo",
@@ -27,7 +135,143 @@
       "calibrating": "Nivel en calibración",
       "fromTo": "De {before} a {after}"
     },
-    "trendPeriod": "Periodo de la tendencia"
+    "trendPeriod": "Periodo de la tendencia",
+    "explainer": "El nivel Elo estima cómo juegas. Sube si ganas y baja si pierdes, y se mueve más cuando el resultado sorprende: ganar a una pareja más fuerte suma más que ganar a una más débil. No se reinicia entre temporadas.",
+    "calibration": "Durante tus primeros diez partidos, tu nivel Elo se ajusta más rápidamente para encontrar tu nivel de juego.",
+    "factorHelp": "El factor de ajuste decide cuánto se mueve tu nivel en cada partido. Es mayor durante la calibración y luego se estabiliza.",
+    "pointsExplainer": "Cada partido terminado de dos contra dos suma: 3 puntos por victoria, 2 por empate y 1 por derrota. Los partidos sin terminar, anulados o con jugadores incompletos no cuentan. No hay límite: cuantos más partidos juegas, más puntos sumas. Cada temporada empieza de cero.",
+    "compare": "Los puntos de temporada premian jugar y ganar este trimestre. El nivel Elo estima tu nivel de juego a largo plazo. El índice resume tu rendimiento histórico.",
+    "expected": "El resultado esperado cuenta el empate como medio partido ganado, así que no es exactamente la probabilidad de ganar.",
+    "noForecast": "Hay jugadores en calibración: todavía no hay datos suficientes para un pronóstico fiable.",
+    "notCounted": "Este partido no cuenta para la temporada ni para el nivel Elo.",
+    "noRatedMatches": "Aún no hay partidos terminados que cuenten para el nivel Elo.",
+    "rankingIntro": "Estima cómo juegas. No se reinicia. Cuenta todo el historial; la cifra pequeña es la variación del último partido.",
+    "noPlayerRating": "Aún no tiene partidos terminados que cuenten para el nivel Elo.",
+    "noSeasonMatches": "Sin partidos esta temporada.",
+    "highest": "Máximo alcanzado",
+    "helpTitle": "¿Cómo funciona?",
+    "noPointsForMoments": "Los momentos destacados y los votos MVP no suman puntos.",
+    "changeLabel": {
+      "none": "Variación de Elo: sin cambios",
+      "up": "Variación de Elo: más {points}",
+      "down": "Variación de Elo: menos {points}"
+    },
+    "calibrationBadge": "Nivel en calibración · {matches}/{total}",
+    "provisionalChangeNote": "Variación mayor: {name} está en calibración.",
+    "reasons": {
+      "upsetWin": "Ganaron a una pareja con más nivel Elo, así que suben más.",
+      "expectedWin": "Eran favoritos, así que ganar suma menos.",
+      "upsetLoss": "Eran favoritos, así que perder resta más.",
+      "expectedLoss": "Perdieron contra una pareja con más nivel Elo, así que restan menos.",
+      "drawGain": "Empataron contra una pareja con más nivel Elo, así que suben.",
+      "drawLoss": "Eran favoritos y empataron, así que bajan.",
+      "even": "Las parejas tenían el mismo nivel Elo."
+    },
+    "trendSummary": "Nivel Elo de {name}: de {from} a {to} {period} (mínimo {min}, máximo {max})",
+    "trendRange": {
+      "season": "en la temporada {season}",
+      "last": "en los últimos {count} partidos",
+      "matches": "en {count, plural, one {# partido} other {# partidos}}"
+    },
+    "periods": {
+      "recent": "Últimos {count}",
+      "all": "Todo"
+    },
+    "matchTitle": {
+      "seasons": "Puntos y nivel Elo",
+      "elo": "Nivel Elo"
+    },
+    "countsFor": {
+      "seasonAndElo": "la temporada y el nivel Elo",
+      "elo": "el nivel Elo"
+    },
+    "liveNote": {
+      "scored": "Cuenta para {target} cuando lo finalices.",
+      "noScore": "Aún no tiene resultado: si lo finalizas así, no contará para {target}."
+    },
+    "expectedResult": "Resultado esperado antes del partido: {teams}. {note}",
+    "expectedTeam": "{team} {percent} %",
+    "expectedTeams": "{first} · {second}",
+    "footer": {
+      "seasons": "Los puntos de temporada premian jugar: siempre suman. El nivel Elo estima cómo juegas: sube o baja según el resultado.",
+      "elo": "El nivel Elo estima cómo juegas: sube o baja según el resultado."
+    }
+  },
+  "events": {
+    "types": {
+      "bolaFuera": "Bola fuera",
+      "bolaPerdida": "Bola perdida",
+      "vibora": "Víbora letal",
+      "bajadaMuro": "Bajada de muro",
+      "caidaEpica": "Caída épica",
+      "raquetazoCristal": "Raquetazo al cristal",
+      "chiquita": "Chiquita letal",
+      "remontada": "Remontada épica",
+      "raquetazoCompanero": "Raquetazo al compañero",
+      "globo": "Globo perfecto",
+      "magic": "Punto mágico",
+      "cano": "Caño",
+      "setPerfecto": "Set perfecto",
+      "remateRed": "Remate a la red",
+      "ace": "Ace",
+      "dobleFalta": "Doble falta",
+      "remate": "Remate imparable",
+      "dejadaImposible": "Dejada imposible",
+      "tomahawk": "Misil al cristal",
+      "salvadaTop": "Salvada top",
+      "por4Metros": "Por 4 metros",
+      "por3Metros": "Por 3 metros",
+      "gritoGuerra": "Grito de guerra",
+      "cinta": "Bendita red",
+      "pelotazo": "Pelotazo al rival",
+      "porDebajoPiernas": "Entre las piernas",
+      "tocasteTecho": "Al techo",
+      "porLaPuerta": "Por la puerta"
+    },
+    "votes": {
+      "mvp": "MVP",
+      "jugadaDelPartido": "Jugada del partido"
+    },
+    "funAwards": {
+      "muro": "Muro",
+      "showman": "Showman",
+      "manosDeMantequilla": "Manos de Mantequilla",
+      "sniper": "Sniper",
+      "tapia": "Tapia",
+      "vikingo": "Vikingo",
+      "suertudo": "Suertudo",
+      "ronaldinho": "Ronaldinho",
+      "killer": "Killer",
+      "francotirador": "Francotirador",
+      "falton": "Faltón",
+      "tripleCastigo": "Triple Castigo",
+      "acrobata": "Acróbata",
+      "destructivo": "Destructivo",
+      "mago": "Mago",
+      "suicida": "Suicida",
+      "laParedHumana": "La Pared Humana",
+      "laVibora": "La Víbora",
+      "reyDelAire": "Rey del aire",
+      "despegueVertical": "Despegue vertical",
+      "artilleriaPesada": "Artillería pesada",
+      "canonero": "Cañonero",
+      "laRuleta": "La Ruleta",
+      "desastre": "Desastre",
+      "techo": "Techo",
+      "griton": "Gritón",
+      "cirujano": "Cirujano",
+      "bombardero": "Bombardero",
+      "impecable": "Impecable",
+      "incombustible": "Incombustible",
+      "controladorAereo": "Controlador Aéreo",
+      "sigiloso": "Sigiloso",
+      "ilusionista": "Ilusionista",
+      "imanDelCristal": "Imán del Cristal",
+      "agujeroNegro": "Agujero Negro",
+      "coleccionistaDeRed": "Coleccionista de Red",
+      "cerrajero": "Cerrajero",
+      "fuegoAmigo": "Fuego Amigo"
+    }
   },
   "groups": {
     "admin": "Admin",
@@ -70,6 +314,10 @@
     "unknownMember": "Usuario",
     "you": "(tú)",
     "yourGroups": "Tus grupos"
+  },
+  "invites": {
+    "shareText": "¡Únete a {name} {emoji} en Padelaso para apuntar nuestros partidos!",
+    "memberCount": "{count, plural, one {# miembro} other {# miembros}}"
   },
   "join": {
     "alreadyMember": "Ya formas parte de",
@@ -589,7 +837,64 @@
     "tiebreakHelp": "Por qué decide el desempate",
     "viewMatch": "Ver partido",
     "viewSeason": "Ver {season}",
-    "you": "Tú"
+    "you": "Tú",
+    "pointsShort": "Victoria 3 · Empate 2 · Derrota 1",
+    "tiebreakExplainer": "Empate a puntos: decide quién tiene más victorias y, después, mejor diferencia de juegos. Si siguen empatados, comparten puesto.",
+    "highlightsDontCount": "Los momentos destacados y los votos MVP no suman puntos.",
+    "lowData": "Aún no hay partidos esta temporada. ¡El primero suma puntos para los cuatro!",
+    "disabledNotice": "Las temporadas están desactivadas en este grupo. El nivel Elo y las estadísticas siguen funcionando.",
+    "settingDescription": "Clasificación por trimestres con puntos de temporada y trofeos. El nivel Elo funciona siempre.",
+    "disableTitle": "¿Desactivar las temporadas?",
+    "disableDescription": "Se ocultarán la clasificación y los trofeos. No se borra nada y puedes volver a activarlas cuando quieras.",
+    "oneWinGap": "Una victoria suma 3 pts",
+    "pointsName": "puntos de temporada",
+    "picker": {
+      "older": "Temporada anterior",
+      "newer": "Temporada siguiente",
+      "history": "Historial de temporadas",
+      "noMatches": "Sin partidos",
+      "retroactive": "Retroactiva"
+    },
+    "pickerLabel": "{season}, {status}. Cambiar temporada",
+    "status": {
+      "active": "En curso",
+      "closing": "En cierre",
+      "closed": "Cerrada"
+    },
+    "standingsHeading": {
+      "current": "Clasificación de la temporada",
+      "provisional": "Podio provisional y clasificación",
+      "final": "Clasificación final"
+    },
+    "shortName": "T{quarter} {year}",
+    "name": "Temporada {season}",
+    "ordinal": "{rank}.º",
+    "graceBanner": "La temporada {season} está en cierre hasta el {lastDay}. Los partidos de esas fechas que se registren ahora todavía cuentan.",
+    "correctedOn": "Corregido el {date}",
+    "retroactiveOn": "Otorgado con carácter retroactivo el {date}",
+    "namePair": "{first} y {second}",
+    "nameList": "{names} y {last}",
+    "next": {
+      "leader": "Vas primero",
+      "players": "{count} jugadores",
+      "tied": "Empatado con {others}",
+      "tiedAtTop": "Empatado con {others} en cabeza",
+      "tiebreak": "Mismos puntos que {names}: decide el desempate",
+      "gap": "A {points} pts del {rank} puesto"
+    },
+    "regions": {
+      "europe": "Europa",
+      "america": "América",
+      "africa": "África",
+      "atlantic": "Atlántico",
+      "pacific": "Pacífico",
+      "indian": "Índico"
+    },
+    "timeZone": "{region}/{place}",
+    "rankUp": "Sube {places, plural, one {# puesto} other {# puestos}} en la última jornada",
+    "rankDown": "Baja {places, plural, one {# puesto} other {# puestos}} en la última jornada",
+    "recordLine": "{wins}V {draws}E {losses}D · {matches, plural, one {# partido} other {# partidos}} · {games} juegos",
+    "recordLineWithElo": "{record} · Nivel Elo {rating}"
   },
   "settings": {
     "integrations": {
