@@ -35,9 +35,16 @@ fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
 
 Locales are language-only tags (`es`, `en`) for now.
 
-Catalogs load as JSON: `import messages from "@padelaso/i18n/messages/es.json"`,
-or `` (await import(`@padelaso/i18n/messages/${locale}.json`)).default `` to load one
-locale on demand.
+Catalogs load as JSON: `import messages from "@padelaso/i18n/messages/es.json"`.
+To load one locale on demand, map each locale to an import with a literal path
+(Metro can't bundle an `import()` with an interpolated path):
+
+```ts
+const loaders = {
+  es: () => import("@padelaso/i18n/messages/es.json"),
+  en: () => import("@padelaso/i18n/messages/en.json"),
+} satisfies Record<Locale, () => Promise<{ default: object }>>;
+```
 
 ## Typed keys
 

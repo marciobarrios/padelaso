@@ -42,7 +42,16 @@ describe("checkCatalogs", () => {
   it("reports keys Spanish doesn't have", () => {
     expect(check({ common: { retyr: "Retry" }, extra: { a: "A" } }).problems).toEqual([
       { locale: "en", key: "common.retyr", problem: "not in es" },
+      { locale: "en", key: "extra", problem: "not in es" },
       { locale: "en", key: "extra.a", problem: "not in es" },
+    ]);
+  });
+
+  it("reports namespaces and messages swapped or added, even when empty", () => {
+    expect(check({ typo: {}, common: { retry: {} }, matches: "Partidos" }).problems).toEqual([
+      { locale: "en", key: "typo", problem: "not in es" },
+      { locale: "en", key: "common.retry", problem: "must be a message, as in es" },
+      { locale: "en", key: "matches", problem: "must be a namespace, as in es" },
     ]);
   });
 

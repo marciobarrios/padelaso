@@ -41,7 +41,7 @@ export function checkCatalogs(
   const report = (locale: string, key: string, problem: string) =>
     problems.push({ locale, key, problem });
 
-  const flat: Record<string, Map<string, string>> = {};
+  const flat: Record<string, Map<string, Entry>> = {};
   for (const [locale, catalog] of Object.entries(catalogs)) {
     flat[locale] = flatten(catalog, (key, problem) => report(locale, key, problem));
   }
@@ -54,32 +54,37 @@ export function checkCatalogs(
 
   const sourcePlaceholders = new Map<string, string[]>();
   for (const [key, message] of source) {
+    if (message === NAMESPACE) continue;
     const placeholders = placeholdersOf(message, (problem) =>
       report(sourceLocale, key, problem),
     );
     if (placeholders) sourcePlaceholders.set(key, placeholders);
   }
 
-  for (const [locale, messages] of Object.entries(flat)) {
+  for (const [locale, entries] of Object.entries(flat)) {
     if (locale === sourceLocale) continue;
-    for (const [key, message] of messages) {
-      if (!source.has(key)) {
+    for (const [key, entry] of entries) {
+      const sourceEntry = source.get(key);
+      if (sourceEntry === undefined) {
         report(locale, key, `not in ${sourceLocale}`);
-        continue;
-      }
-      const placeholders = placeholdersOf(message, (problem) =>
-        report(locale, key, problem),
-      );
-      const expected = sourcePlaceholders.get(key);
-      if (placeholders && expected && !sameList(placeholders, expected)) {
-        report(
-          locale,
-          key,
-          `uses ${describe(placeholders)}; ${sourceLocale} uses ${describe(expected)}`,
-        );
+      } else if ((entry === NAMESPACE) !== (sourceEntry === NAMESPACE)) {
+        const kind = sourceEntry === NAMESPACE ? "a namespace" : "a message";
+        report(locale, key, `must be ${kind}, as in ${sourceLocale}`);
+      } else if (entry !== NAMESPACE) {
+        const placeholders = placeholdersOf(entry, (problem) => report(locale, key, problem));
+        const expected = sourcePlaceholders.get(key);
+        if (placeholders && expected && !sameList(placeholders, expected)) {
+          report(
+            locale,
+            key,
+            `uses ${describe(placeholders)}; ${sourceLocale} uses ${describe(expected)}`,
+          );
+        }
       }
     }
-    const absent = [...source.keys()].filter((key) => !messages.has(key));
+    const absent = [...source]
+      .filter(([key, entry]) => entry !== NAMESPACE && typeof entries.get(key) !== "string")
+      .map(([key]) => key);
     missing[locale] = absent;
     if (requireComplete) {
       for (const key of absent) report(locale, key, "missing translation");
@@ -89,15 +94,22 @@ export function checkCatalogs(
   return { problems, missing };
 }
 
-/** Flattens nested namespaces into dotted keys, reporting malformed entries. */
+/** Marks a namespace (an object of messages) among the flattened entries. */
+const NAMESPACE = null;
+type Entry = string | typeof NAMESPACE;
+
+/**
+ * Flattens nested namespaces into dotted keys: a message maps to its text, a
+ * namespace to NAMESPACE. Reports malformed entries.
+ */
 function flatten(
   catalog: unknown,
   report: (key: string, problem: string) => void,
-): Map<string, string> {
-  const messages = new Map<string, string>();
+): Map<string, Entry> {
+  const entries = new Map<string, Entry>();
   if (!isPlainObject(catalog)) {
     report("", "the catalog must be a JSON object");
-    return messages;
+    return entries;
   }
   const walk = (node: Record<string, unknown>, prefix: string) => {
     for (const [name, value] of Object.entries(node)) {
@@ -106,8 +118,9 @@ function flatten(
         // next-intl reads dots as namespace separators.
         report(key, "keys must be non-empty and contain no dots");
       } else if (typeof value === "string") {
-        messages.set(key, value);
+        entries.set(key, value);
       } else if (isPlainObject(value)) {
+        entries.set(key, NAMESPACE);
         walk(value, key);
       } else {
         report(key, "must be a message string or a namespace object");
@@ -115,7 +128,7 @@ function flatten(
     }
   };
   walk(catalog, "");
-  return messages;
+  return entries;
 }
 
 /**
