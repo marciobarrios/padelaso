@@ -80,21 +80,40 @@ pnpm build
 
 ## Vercel Preview
 
-- Depth: `read-only`. Previews talk to a hosted Supabase project, so never
-  sign in with a real account, submit forms, create matches, or trigger any
-  write. Load the touched pages (web app and marketing) and check rendering,
-  console and network errors only.
-- Interactions and data flows are verified locally against the local
-  Supabase stack (see Verification), not on the Preview.
-- The mobile app has no Preview; this step covers `apps/app` and
-  `apps/marketing` only.
+- Previews: `on-demand`. Vercel builds `main` only (`git.deploymentEnabled`
+  in `apps/app/vercel.json` and `apps/marketing/vercel.json`), so PRs get
+  no Git Preview and no Vercel checks. The free plan allows 100
+  deployments a day across the team, and Previews for every push used
+  them up. Daily deployment budget: 80.
+- `vercel-watch` deploys a Preview only when the PR changes what people
+  see, and only for the affected projects: `padelaso` from `apps/app`,
+  `padelaso-marketing` from `apps/marketing`. A change to a shared package
+  deploys only the app whose pages it changes. The mobile app has no
+  Preview.
+- Depth: `read-only`. Previews talk to the hosted Supabase project, so
+  never sign in with a real account, submit forms, create matches, or
+  trigger any write. Load the touched pages and check rendering, console
+  and network errors only.
+- Interactions and data flows are checked locally, after CI is green, in
+  the worktree, for every PR that touches `apps/app` or `apps/marketing`
+  (even when the Preview is skipped): start the local Supabase stack and
+  the dev server for each app the PR touches (`pnpm dev`,
+  `pnpm dev:marketing`; see Commands). Load the touched pages at a
+  phone-sized viewport, then desktop, and check rendering, console and
+  network errors. The local stack holds seed data only, so signing in
+  with a seeded user and exercising writes is fine.
+- `pnpm check` already runs each app's production build; the dev server
+  covers how the pages behave.
+- Say in the PR which URLs you loaded locally, and give the Preview URL,
+  or why there is none.
 
 ## Production monitoring
 
 - Vercel projects: `padelaso` (web app) and `padelaso-marketing`
   (https://padelaso.com). Get the app's production domain from the Vercel
   project (`list_project_domains`) rather than guessing it.
-- After a merge: deployment Ready for each project the PR touched, smoke
+- After a merge: deployment Ready for each project the PR touched (the
+  merge to `main` is the first Vercel deployment of the change), smoke
   the touched pages, Vercel runtime errors for 15 minutes, plus Supabase
   MCP `query_logs` (API, auth, Postgres) and `get_advisors` (security) for
   the production project.
@@ -158,8 +177,8 @@ A migration is safe only when all of these hold:
 - Production has applied every earlier migration on `main`. If one from
   another PR is pending, stop and ask; don't apply it.
 
-Apply it at the very end, when CI, the Preview check and sol-loop are green
-and nothing else blocks the merge:
+Apply it at the very end, when CI, the local Preview check and sol-loop are
+green and nothing else blocks the merge:
 
 1. Confirm the file on the PR head is the one CI tested.
 2. Apply the file's SQL unchanged with the Supabase MCP `apply_migration`
@@ -185,10 +204,12 @@ leave the PR open and ask the user, as before.
 
 ## Merge rules
 
-Auto-merge allowed at **low** risk when all checks are green. Never auto-merge
-when the PR touches the items below. A safe migration that you applied as
-described under **Migrations** is the exception: the RLS, policies, grants
-and `security invoker` functions it adds don't block the merge either.
+Auto-merge allowed at **low** risk when all checks are green. PRs have no
+Git-built Vercel checks (see Vercel Preview); their absence is expected, not
+a missing check. Never auto-merge when the PR touches the items below. A safe migration
+that you applied as described under **Migrations** is the exception: the RLS,
+policies, grants and `security invoker` functions it adds don't block the
+merge either.
 
 - `supabase/migrations/` (production data, hard to roll back),
 - RLS policies, `security definer` functions, grants, or public RPCs,
