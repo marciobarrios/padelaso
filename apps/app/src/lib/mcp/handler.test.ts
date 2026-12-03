@@ -1806,7 +1806,7 @@ describe("the caller's language (MAR-323)", () => {
 
   it("writes labels in the user's saved language, whatever the client asks for", async () => {
     preferenceRows = [{ locale: "en" }];
-    expect(await seasonLabels()).toEqual({ name: "Season Q4 2026", statusLabel: "Ongoing" });
+    expect(await seasonLabels()).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
     preferenceRows = [{ locale: "es" }];
     expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Temporada T4 2026", statusLabel: "En curso" });
   });
@@ -1822,7 +1822,7 @@ describe("the caller's language (MAR-323)", () => {
   it("falls back to the client's language when the setting can't be read", async () => {
     stubSupabase((url) => url.pathname === "/rest/v1/user_preferences"
       ? Response.json({ message: "unavailable" }, { status: 503 }) : undefined);
-    expect(await seasonLabels("en")).toEqual({ name: "Season Q4 2026", statusLabel: "Ongoing" });
+    expect(await seasonLabels("en")).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
     expect(captureException).toHaveBeenCalledWith(expect.anything(), { tags: { operation: "mcp-locale" } });
   });
 
