@@ -27,12 +27,12 @@
       "final": "Trophies",
       "live": "Season achievements"
     },
-    "liveChip": "up for grabs",
+    "liveChip": "in play",
     "liveExplainer": "They can change hands until the season closes. Then they become trophies.",
     "holderNow": "Right now:",
     "weekState": {
       "final": "Won",
-      "live": "Up for grabs"
+      "live": "In play"
     },
     "notFinalYet": "This season's final recap isn't ready yet. Reload in a moment.",
     "share": "Share recap",
@@ -56,7 +56,7 @@
       "winRate": "{percent}% win rate · {wins} of {matches}",
       "improved": "+{gain} Elo · from {from} to {to}",
       "streak": "{streak, plural, one {# win} other {# wins}} in a row",
-      "upset": "Won with a {percent}% chance",
+      "upset": "Won with {percent}% odds",
       "together": "{wins, plural, one {# win} other {# wins}} in {matches, plural, one {# match} other {# matches}} together",
       "withPartner": "With {name}: {record}",
       "partners": "{first} · {second}",
@@ -96,7 +96,7 @@
         "live": "it takes {matches, plural, one {# match} other {# matches}} together with at least one win"
       },
       "unbeatenWeek": {
-        "final": "nobody won all of their matches in a week with {matches} or more",
+        "final": "nobody won every match in a week of {matches} or more",
         "live": "it takes winning every match in a week, with at least {matches}"
       },
       "mostMatches": {
@@ -139,7 +139,7 @@
     "explainer": "The Elo rating estimates how you play. It goes up when you win and down when you lose, and it moves more when the result is a surprise: beating a stronger pair earns more than beating a weaker one. It doesn't reset between seasons.",
     "calibration": "During your first ten matches, your Elo rating adjusts faster to find your level.",
     "factorHelp": "The adjustment factor sets how much your rating moves each match. It's higher while calibrating, then settles.",
-    "pointsExplainer": "Every finished two-on-two match adds points: 3 for a win, 2 for a draw and 1 for a loss. Unfinished or voided matches, or ones missing players, don't count. There's no cap: the more you play, the more points you get. Each season starts from zero.",
+    "pointsExplainer": "Every finished two-on-two match adds points: 3 for a win, 2 for a draw, and 1 for a loss. Unfinished or voided matches, or ones missing players, don't count. There's no cap: the more you play, the more points you get. Each season starts from zero.",
     "compare": "Season points reward playing and winning this quarter. The Elo rating estimates your long-term level. The index sums up your all-time performance.",
     "expected": "The expected result counts a draw as half a win, so it isn't exactly the chance of winning.",
     "noForecast": "Some players are still calibrating: there isn't enough data for a reliable forecast yet.",
@@ -857,7 +857,7 @@
     },
     "pickerLabel": "{season}, {status}. Change season",
     "status": {
-      "active": "In progress",
+      "active": "Active",
       "closing": "Closing",
       "closed": "Closed"
     },
@@ -869,7 +869,7 @@
     "shortName": "Q{quarter} {year}",
     "name": "{season} season",
     "ordinal": "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
-    "graceBanner": "The {season} season is closing until {lastDay}. Matches from its dates logged now still count.",
+    "graceBanner": "The {season} season is closing until {lastDay}. Matches from those dates still count if you log them now.",
     "correctedOn": "Corrected on {date}",
     "retroactiveOn": "Awarded retroactively on {date}",
     "namePair": "{first} and {second}",
@@ -880,7 +880,7 @@
       "tied": "Tied with {others}",
       "tiedAtTop": "Tied for first with {others}",
       "tiebreak": "Same points as {names}: the tiebreak decides",
-      "gap": "{points} pts behind {rank} place"
+      "gap": "{points, plural, one {# pt} other {# pts}} behind {rank} place"
     },
     "regions": {
       "europe": "Europe",

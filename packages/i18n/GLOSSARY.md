@@ -62,7 +62,7 @@ for groups of friends, not a professional ranking system.
 | % de victorias | win rate | | "Win rate" is already used in Spanish too. |
 | índice | index | | The win rate adjusted to the group average. |
 | ranking, clasificación | ranking, standings | | "Ranking" for performance and Elo; "standings" for a season table. |
-| nivel Elo | Elo rating | | Never "Elo level". "Nivel en calibración" → "Rating still calibrating". |
+| nivel Elo | Elo rating | | Never "Elo level". "Nivel en calibración" → "Rating still calibrating"; in a badge, "Calibrating · 3/10". |
 | temporada | season | | Quarterly. |
 | T4 2026 | Q4 2026 | | Season short name (quarter). Built in code, not in the messages. |
 | puntos de temporada | season points | | Different from the Elo rating; say which one. Unit: "pts". |
