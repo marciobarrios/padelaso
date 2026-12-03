@@ -31,14 +31,15 @@ const dbUrl = () => process.env.SUPABASE_DB_URL!;
 /** Every transaction in this session is read-only: an INSERT, UPDATE or DELETE fails. */
 const readOnlyUrl = () => `${dbUrl()}?options=-c%20default_transaction_read_only%3Don`;
 
+// --agent no: the same plain JSON array everywhere (detected agents get a wrapped object).
 const cli = (url: string, args: string[]) =>
-  execFileSync(SUPABASE, ["db", "query", "--db-url", url, ...args], {
+  execFileSync(SUPABASE, ["db", "query", "--agent", "no", "--db-url", url, ...args], {
     cwd: ROOT,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   });
 
-const query = <T>(url: string, args: string[]) => (JSON.parse(cli(url, ["-o", "json", ...args])) as { rows: T[] }).rows;
+const query = <T>(url: string, args: string[]) => JSON.parse(cli(url, ["-o", "json", ...args])) as T[];
 
 /** Test-only tampering with stored rows, as the database owner. */
 const write = (sql: string) => cli(dbUrl(), [sql]);
