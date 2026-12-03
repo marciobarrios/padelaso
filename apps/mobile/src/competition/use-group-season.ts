@@ -10,32 +10,18 @@ import {
   isUuid,
   listAllGroupMatches,
   listGroupPlayers,
-  type GroupSummary,
-  type PlayerSummary,
-  type SeasonSnapshot,
-  type StoredSeasonAward,
 } from "@padelaso/data/queries";
-import type { PlayerRating } from "@padelaso/domain/elo";
-import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
-import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
-import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
-import { readGroupElo, settleGroupLoad, type GroupEloData, type GroupLoadState } from "./group-load";
+import {
+  readGroupElo,
+  readGroupSeason,
+  settleGroupLoad,
+  type GroupEloData,
+  type GroupLoadState,
+  type GroupSeasonData,
+} from "./group-load";
 
-export type { GroupEloData, GroupLoadState };
-
-export interface GroupSeasonData {
-  group: GroupSummary;
-  seasons: GroupSeasons;
-  tables: SeasonStandingsTable[];
-  /** Every version of every closed season's snapshot, oldest first (MAR-240). */
-  snapshots: SeasonSnapshot[];
-  /** Each quarter's stored awards: live until the quarter closes (MAR-239). */
-  awards: { season: string; awards: StoredSeasonAward[] }[];
-  players: PlayerSummary[];
-  ratings: PlayerRating[];
-  matches: Match[];
-}
+export type { GroupEloData, GroupLoadState, GroupSeasonData };
 
 /** The Hall of Fame's reads: closed seasons' snapshots and the players' names, nothing live. */
 export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapshots" | "players">;
@@ -46,31 +32,16 @@ export type GroupSeasonState = GroupLoadState<GroupSeasonData>;
 async function load(groupId: string): Promise<GroupSeasonData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
-  // Reading the seasons brings them up to date, so a rollover shows on the next load.
-  const seasonsRead = getGroupSeasons(client, groupId);
-  // Reading the seasons snapshots any season that just closed, so the snapshots are read after it.
-  const snapshotsRead = seasonsRead.then((seasons) =>
-    seasons.seasonsEnabled ? getGroupSeasonSnapshots(client, groupId) : [],
-  );
-  const tableReads = Promise.all([
-    getGroupSeasonStandings(client, groupId),
-    getGroupSeasonAwards(client, groupId),
-    listGroupPlayers(client, groupId),
-    getGroupElo(client, groupId),
-    listAllGroupMatches(client, groupId),
-  ]);
-  // A non-member's reads fail too: membership decides "missing" before their errors count.
-  seasonsRead.catch(() => {});
-  snapshotsRead.catch(() => {});
-  tableReads.catch(() => {});
-  const group = await getMemberGroup(client, groupId);
-  if (!group) return null;
-  const seasons = await seasonsRead;
-  // Disabled seasons show only a notice: the table reads don't matter.
-  if (!seasons.seasonsEnabled)
-    return { group, seasons, tables: [], snapshots: [], awards: [], players: [], ratings: [], matches: [] };
-  const [[tables, awards, players, elo, matches], snapshots] = await Promise.all([tableReads, snapshotsRead]);
-  return { group, seasons, tables, snapshots, awards, players, ratings: elo.ratings, matches };
+  return readGroupSeason({
+    member: () => getMemberGroup(client, groupId),
+    seasons: () => getGroupSeasons(client, groupId),
+    snapshots: () => getGroupSeasonSnapshots(client, groupId),
+    standings: () => getGroupSeasonStandings(client, groupId),
+    awards: () => getGroupSeasonAwards(client, groupId),
+    players: () => listGroupPlayers(client, groupId),
+    elo: () => getGroupElo(client, groupId),
+    matches: () => listAllGroupMatches(client, groupId),
+  });
 }
 
 async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {
