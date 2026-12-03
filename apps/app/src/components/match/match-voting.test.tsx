@@ -39,7 +39,7 @@ const match: Match = {
   createdAt: "2026-01-01",
 };
 
-const config = { type: "mvp" as const, emoji: "T", label: "MVP" };
+const config = { type: "mvp" as const, emoji: "T", label: { key: "events.votes.mvp" } };
 
 function vote(
   id: string,

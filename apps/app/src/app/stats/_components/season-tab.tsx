@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   getLocalDate,
   getNextPosition,
@@ -13,7 +13,7 @@ import {
 } from "@padelaso/domain/seasons";
 import { seasonResult, type GroupSeason, type SeasonOption } from "@padelaso/domain/season-lifecycle";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
-import { PODIUM_MEDALS, RECAP_COPY, seasonAwardNotes, seasonRecapLine } from "@padelaso/domain/season-recap";
+import { PODIUM_MEDALS, seasonAwardNotes, seasonRecapLine } from "@padelaso/domain/season-recap";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +21,6 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import {
-  SEASON_COPY,
   correctedLabel,
   daysLeft,
   formatLocalDay,
@@ -34,19 +33,20 @@ import {
   standingRecordLine,
   standingsHeading,
 } from "@padelaso/domain/season-copy";
-import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
+import { useMessage } from "@/i18n/message";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 
 function Movement({ delta }: { delta: number | null | undefined }) {
+  const m = useMessage();
   const moved = rankMovementCopy(delta);
   if (!moved) return null;
   return (
     <span
       className={cn("text-xs font-medium tabular-nums", moved.up ? "text-primary" : "text-muted-foreground")}
-      aria-label={moved.spoken}
+      aria-label={m(moved.spoken)}
     >
       <span aria-hidden="true">{moved.text}</span>
     </span>
@@ -73,6 +73,8 @@ function StandingRow({
   highlighted: boolean;
 }) {
   const t = useTranslations("seasons");
+  const common = useTranslations("common");
+  const m = useMessage();
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const content = (
     <>
@@ -86,12 +88,12 @@ function StandingRow({
       {player ? <PlayerAvatar emoji={player.emoji} size="sm" /> : <DeletedPlayerAvatar />}
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{player?.name ?? DELETED_PLAYER_LABEL}</span>
+          <span className="truncate text-sm font-medium">{player?.name ?? common("deletedPlayer")}</span>
           {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
           <Movement delta={movement} />
         </span>
         <span className="block text-xs text-muted-foreground tabular-nums">
-          {standingRecordLine(standing, rating?.rating)}
+          {m(standingRecordLine(standing, rating?.rating))}
         </span>
       </span>
       <span className="ml-0.5 shrink-0 text-right text-base font-semibold tabular-nums">
@@ -165,6 +167,10 @@ export function SeasonTab({
   highlightedPlayerId: PlayerId | null;
 }) {
   const t = useTranslations("seasons");
+  const awardsCopy = useTranslations("awards");
+  const common = useTranslations("common");
+  const m = useMessage();
+  const locale = useLocale();
   const key = seasonKeyOf(season);
   const closed = season.status === "closed";
   // A closed season shows its finalized result: the latest snapshot version.
@@ -175,6 +181,7 @@ export function SeasonTab({
     snapshots,
     Boolean(final),
     season.timezone,
+    locale,
   );
   const ratingMap = new Map(ratings.map((rating) => [rating.playerId, rating]));
   const movement = getStandingsMovement(seasonMatches, standings, {
@@ -182,7 +189,8 @@ export function SeasonTab({
     season: key,
     startsAt: season.startsAt,
   });
-  const nameOf = (playerId: string) => playerMap.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (playerId: string) => playerMap.get(playerId)?.name ?? common("deletedPlayer");
+  const corrected = correctedLabel(season, locale);
   const closing = options.find((option) => option.season.status === "closing")?.season;
   const remaining = season.status === "active" ? daysLeft(season) : null;
   const mine = myPlayerId ? standings.find((standing) => standing.playerId === myPlayerId) : undefined;
@@ -194,14 +202,14 @@ export function SeasonTab({
 
       {closing && (season.status === "active" || season.id === closing.id) && (
         <div role="note" className="rounded-2xl border border-border bg-muted/40 p-3 text-sm">
-          <p>{graceBanner(closing)}</p>
+          <p>{m(graceBanner(closing, locale))}</p>
           {season.id !== closing.id && options.some((option) => option.selectable && option.season.id === closing.id) && (
             <button
               type="button"
               className="mt-1 min-h-11 font-medium text-primary underline-offset-4 hover:underline"
               onClick={() => onSelectSeason(closing.id)}
             >
-              {t("viewSeason", { season: seasonShortName(closing) })}
+              {t("viewSeason", { season: m(seasonShortName(closing)) })}
             </button>
           )}
         </div>
@@ -210,16 +218,16 @@ export function SeasonTab({
       <Card>
         <CardContent className="space-y-1 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-heading text-lg font-bold">{seasonName(season)}</h2>
+            <h2 className="font-heading text-lg font-bold">{m(seasonName(season))}</h2>
             <SeasonStatusChip season={season} />
           </div>
           <p className="text-xs text-muted-foreground">
-            {t("dates", { start: formatLocalDay(season.startsOn), end: formatLocalDay(season.endsOn) })}
+            {t("dates", { start: formatLocalDay(season.startsOn, locale), end: formatLocalDay(season.endsOn, locale) })}
             {remaining != null && <> · {t("daysLeft", { count: remaining })}</>}
           </p>
-          {correctedLabel(season) && <p className="text-xs text-muted-foreground">{correctedLabel(season)}</p>}
+          {corrected && <p className="text-xs text-muted-foreground">{m(corrected)}</p>}
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm">{SEASON_COPY.pointsShort}</p>
+            <p className="text-sm">{t("pointsShort")}</p>
             <HowItWorksSheet section="points" label={t("pointsHelp")} />
           </div>
         </CardContent>
@@ -227,7 +235,7 @@ export function SeasonTab({
 
       {closed && !final && standings.length > 0 && (
         <p role="note" className="rounded-2xl bg-muted/40 p-3 text-sm">
-          {RECAP_COPY.notFinalYet}
+          {awardsCopy("notFinalYet")}
         </p>
       )}
       {(final || (season.status === "closing" && standings.length > 0)) && (
@@ -236,7 +244,7 @@ export function SeasonTab({
           standings={standings}
           awards={seasonAwards}
           nameOf={nameOf}
-          recap={final ? seasonRecapLine(seasonMatches.length, standings.length) : undefined}
+          recap={final ? m(seasonRecapLine(seasonMatches.length, standings.length)) : undefined}
           notes={podiumNotes}
           share={final ? <ShareSeasonButton groupId={groupId} season={season} /> : undefined}
         />
@@ -247,11 +255,11 @@ export function SeasonTab({
           <CardContent className="p-4">
             <p className="text-sm font-medium tabular-nums">
               <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>
-              {ordinal(mine.rank)} · {mine.points} {t("pointsUnit")}
-              {myHint && <> · {nextPositionText(myHint, nameOf)}</>}
+              {m(ordinal(mine.rank))} · {mine.points} {t("pointsUnit")}
+              {myHint && <> · {m(nextPositionText(myHint, nameOf))}</>}
             </p>
             {myHint?.kind === "gap" && myHint.points <= 3 && (
-              <p className="mt-1 text-xs text-muted-foreground">{SEASON_COPY.oneWinGap}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("oneWinGap")}</p>
             )}
             {!closed && <MyAwardProgress standing={mine} />}
           </CardContent>
@@ -266,7 +274,7 @@ export function SeasonTab({
             id="season-standings-title"
             className="mb-3 text-sm font-medium uppercase tracking-wider text-muted-foreground"
           >
-            {standingsHeading(season.status, Boolean(final))}
+            {m(standingsHeading(season.status, Boolean(final)))}
           </h3>
           <ol className="space-y-2">
             {seasonStandingRows(standings).map(({ standing, shared, tiebreak }) => (
@@ -309,7 +317,7 @@ function EmptySeason({ players }: { players: Player[] }) {
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "es"));
   return (
     <div className="space-y-3">
-      <p className="rounded-2xl bg-muted/40 p-4 text-center text-sm">{SEASON_COPY.lowData}</p>
+      <p className="rounded-2xl bg-muted/40 p-4 text-center text-sm">{t("lowData")}</p>
       <ul className="space-y-2">
         {sorted.map((player) => (
           <li key={player.id}>

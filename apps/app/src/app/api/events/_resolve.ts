@@ -1,5 +1,6 @@
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
+import { writeSpanish } from "@/i18n/translator";
 import type { RosterPlayer } from "../_match";
 
 export type ResolveResult =
@@ -47,9 +48,12 @@ interface EventMatch {
   exact: boolean;
 }
 
+// The Shortcut speaks Spanish: it matches what people say to the Spanish names.
+
 const EVENT_CANDIDATES: EventCandidate[] = EVENT_CONFIGS.map((cfg) => {
+  const label = writeSpanish(cfg.label);
   const typeWords = normalize(cfg.type.replace(/_/g, " ")).split(" ");
-  const labelWords = normalize(cfg.label).split(" ");
+  const labelWords = normalize(label).split(" ");
   const seen = new Set<string>();
   const forms: string[][] = [];
   for (const f of [typeWords, labelWords]) {
@@ -59,7 +63,7 @@ const EVENT_CANDIDATES: EventCandidate[] = EVENT_CONFIGS.map((cfg) => {
       forms.push(f);
     }
   }
-  return { type: cfg.type, label: cfg.label, forms };
+  return { type: cfg.type, label, forms };
 });
 
 function tryMatchAt(

@@ -2,11 +2,10 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import { router } from "expo-router";
 import type { SeasonSnapshot } from "@padelaso/data/queries";
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
-import { DELETED_PLAYER_LABEL, SEASON_COPY, ordinal, seasonShortName } from "@padelaso/domain/season-copy";
+import { ordinal, seasonShortName } from "@padelaso/domain/season-copy";
 import { seasonLabel } from "@padelaso/domain/elo-display";
 import {
   AWARD_LABEL,
-  RECAP_COPY,
   buildHallOfFame,
   championLine,
   joinNamesSorted,
@@ -15,7 +14,8 @@ import {
 } from "@padelaso/domain/season-recap";
 import { Action, Body, Screen, styles as ui } from "../components/ui";
 import { theme } from "../theme";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { useMessage } from "../i18n/message";
 import { styles as awardStyles } from "./season-awards";
 import { useHallOfFame } from "./use-group-season";
 
@@ -30,6 +30,8 @@ export function HallOfFameScreen({ id }: { id: string }) {
   const { state, refreshing, refresh, retry } = useHallOfFame(id);
   const t = useTranslations("native.season");
   const common = useTranslations("common");
+  const seasonsCopy = useTranslations("seasons");
+  const m = useMessage();
   if (state.status === "loading")
     return (
       <Screen>
@@ -51,7 +53,7 @@ export function HallOfFameScreen({ id }: { id: string }) {
     );
   const { data } = state;
   const players = new Map(data.players.map((player) => [player.id, player]));
-  const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   // A quarter nobody played has nothing to show, and the season screen can't open it.
   const seasons = latestVersions(data.snapshots).filter((snapshot) => snapshot.standings.standings.length > 0);
   const current = data.seasons.seasons.find((season) => season.status === "active");
@@ -74,13 +76,13 @@ export function HallOfFameScreen({ id }: { id: string }) {
       )}
       {!data.seasons.seasonsEnabled ? (
         <View style={styles.note}>
-          <Body>{SEASON_COPY.disabledNotice}</Body>
+          <Body>{seasonsCopy("disabledNotice")}</Body>
         </View>
       ) : seasons.length === 0 ? (
         <View style={styles.note}>
           <Body>
             {t("noneClosed")}
-            {current && ` ${t("firstChampion", { season: seasonShortName(current) })}`}
+            {current && ` ${t("firstChampion", { season: m(seasonShortName(current)) })}`}
           </Body>
         </View>
       ) : (
@@ -102,13 +104,16 @@ function HallOfFame({
   nameOf: NameOf;
   emojiOf: (playerId: string) => string | undefined;
 }) {
-  const entries = buildHallOfFame(seasons, nameOf);
+  const locale = useLocale();
+  const entries = buildHallOfFame(seasons, nameOf, locale);
   const t = useTranslations("native.season");
+  const awards = useTranslations("awards");
+  const m = useMessage();
   return (
     <View style={styles.section}>
       <View>
         <Text accessibilityRole="header" style={styles.sectionTitle}>
-          {RECAP_COPY.hallOfFame}
+          {awards("hallOfFame")}
         </Text>
         <Text style={[awardStyles.small, awardStyles.muted]}>
           {t("closedCount", { count: seasons.length })}
@@ -116,7 +121,7 @@ function HallOfFame({
       </View>
       {entries.length === 0 ? (
         <View style={styles.note}>
-          <Body>{RECAP_COPY.noTrophiesYet}</Body>
+          <Body>{awards("noTrophiesYet")}</Body>
         </View>
       ) : (
         entries.map((entry) => {
@@ -133,7 +138,7 @@ function HallOfFame({
               key={entry.playerId}
               accessible
               accessibilityLabel={`${name}. ${totals}. ${types
-                .map((type) => t("awardTimes", { award: AWARD_LABEL[type].name, count: entry.counts[type] ?? 0 }))
+                .map((type) => t("awardTimes", { award: m(AWARD_LABEL[type].name), count: entry.counts[type] ?? 0 }))
                 .join(", ")}`}
               style={[ui.card, styles.entry]}
             >
@@ -148,7 +153,7 @@ function HallOfFame({
                 <View style={styles.chips}>
                   {types.map((type) => (
                     <Text key={type} style={[awardStyles.chip, awardStyles.chipFilled, awardStyles.tabular]}>
-                      {AWARD_LABEL[type].icon} {AWARD_LABEL[type].name} ×{entry.counts[type]}
+                      {AWARD_LABEL[type].icon} {m(AWARD_LABEL[type].name)} ×{entry.counts[type]}
                     </Text>
                   ))}
                 </View>
@@ -163,11 +168,14 @@ function HallOfFame({
 
 function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seasons: SeasonSnapshot[]; nameOf: NameOf }) {
   const t = useTranslations("native.season");
+  const awards = useTranslations("awards");
+  const locale = useLocale();
+  const m = useMessage();
   const years = [...new Set(seasons.map((snapshot) => snapshot.season.slice(0, 4)))];
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>
-        {RECAP_COPY.championsBySeason}
+        {awards("championsBySeason")}
       </Text>
       {years.map((year) => (
         <View key={year} style={styles.section}>
@@ -177,11 +185,11 @@ function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seas
           {seasons
             .filter((snapshot) => snapshot.season.startsWith(year))
             .map((snapshot) => {
-              const name = seasonLabel(snapshot.season);
-              const line = championLine(snapshot.champions, "closed", nameOf);
-              const others = seasonPodium(snapshot.standings.standings, snapshot.awards, nameOf)
+              const name = m(seasonLabel(snapshot.season));
+              const line = m(championLine(snapshot.champions, "closed", nameOf, locale));
+              const others = seasonPodium(snapshot.standings.standings, snapshot.awards, nameOf, locale)
                 .filter((place) => place.rank > 1 && place.points !== null)
-                .map((place) => `${ordinal(place.rank)} ${joinNamesSorted(place.playerIds, nameOf)}`)
+                .map((place) => `${m(ordinal(place.rank))} ${m(joinNamesSorted(place.playerIds, nameOf, locale))}`)
                 .join(" · ");
               const corrected = snapshot.version > 1;
               return (

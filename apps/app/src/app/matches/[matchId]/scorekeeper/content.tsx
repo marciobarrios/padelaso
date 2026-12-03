@@ -32,6 +32,7 @@ import { MatchSet, MatchEventType, ScoreToken } from "@padelaso/domain/types";
 import { ShortcutSetupInstructions } from "./shortcut-instructions";
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
 import { richText } from "@/i18n/rich-text";
+import { useMessage } from "@/i18n/message";
 
 export function ScorekeeperContent({
   matchId,
@@ -615,6 +616,7 @@ function TeamPanel({
 // ============================================================
 
 function QuickEventRow({ matchId }: { matchId: string }) {
+  const m = useMessage();
   const { user } = useAuth();
   const t = useTranslations("matches");
   const { match } = useMatch(matchId);
@@ -699,7 +701,7 @@ function QuickEventRow({ matchId }: { matchId: string }) {
               className="shrink-0"
             >
               <span className="mr-1">{e.emoji}</span>
-              <span className="text-xs whitespace-nowrap">{e.label}</span>
+              <span className="text-xs whitespace-nowrap">{m(e.label)}</span>
             </Button>
           ))}
         </div>

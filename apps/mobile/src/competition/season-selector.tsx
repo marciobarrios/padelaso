@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import {
-  SEASON_PICKER_COPY,
-  SEASON_STATUS_LABEL,
-  seasonName,
-  seasonPickerLabel,
-} from "@padelaso/domain/season-copy";
+import { seasonName, seasonPickerLabel, seasonStatusLabel } from "@padelaso/domain/season-copy";
 import {
   seasonPickerSteps,
   type GroupSeason,
@@ -15,17 +10,20 @@ import {
 import { Heading } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
+import { useMessage } from "../i18n/message";
 
 const ios = Platform.OS === "ios";
 
 export function SeasonStatusChip({ season }: { season: GroupSeason }) {
+  const t = useTranslations("seasons.picker");
+  const m = useMessage();
   return (
     <View style={styles.chips}>
       <Text style={[styles.chip, season.status === "active" ? styles.chipActive : styles.chipMuted]}>
-        {SEASON_STATUS_LABEL[season.status]}
+        {m(seasonStatusLabel(season.status))}
       </Text>
       {season.backfilledAt && (
-        <Text style={[styles.chip, styles.chipOutline]}>{SEASON_PICKER_COPY.retroactive}</Text>
+        <Text style={[styles.chip, styles.chipOutline]}>{t("retroactive")}</Text>
       )}
     </View>
   );
@@ -46,6 +44,8 @@ export function SeasonSelector({
 }) {
   const [open, setOpen] = useState(false);
   const common = useTranslations("common");
+  const t = useTranslations("seasons.picker");
+  const m = useMessage();
   const { selected, older, newer } = seasonPickerSteps(options, selectedId);
   if (!selected) return null;
   const choose = (seasonId: string) => {
@@ -55,18 +55,18 @@ export function SeasonSelector({
 
   return (
     <View style={styles.bar}>
-      <Arrow label={SEASON_PICKER_COPY.older} glyph="‹" target={older} onSelect={onSelect} />
+      <Arrow label={t("older")} glyph="‹" target={older} onSelect={onSelect} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={seasonPickerLabel(selected)}
+        accessibilityLabel={m(seasonPickerLabel(selected))}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.current, pressed && styles.pressed]}
       >
         <Text style={styles.currentText}>
-          {seasonName(selected)} · {SEASON_STATUS_LABEL[selected.status]} ▾
+          {m(seasonName(selected))} · {m(seasonStatusLabel(selected.status))} ▾
         </Text>
       </Pressable>
-      <Arrow label={SEASON_PICKER_COPY.newer} glyph="›" target={newer} onSelect={onSelect} />
+      <Arrow label={t("newer")} glyph="›" target={newer} onSelect={onSelect} />
 
       {/* iOS presents a native page sheet; Android ignores presentationStyle, so it gets a bottom sheet over a dimmed backdrop. */}
       <Modal
@@ -91,7 +91,7 @@ export function SeasonSelector({
             >
               <View style={styles.sheetHeader}>
                 <View style={styles.sheetTitle}>
-                  <Heading>{SEASON_PICKER_COPY.history}</Heading>
+                  <Heading>{t("history")}</Heading>
                 </View>
                 <Pressable
                   accessibilityRole="button"
@@ -117,7 +117,7 @@ export function SeasonSelector({
                       ]}
                     >
                       <Text style={[styles.optionText, season.id === selectedId && styles.selectedText]}>
-                        {seasonName(season)}
+                        {m(seasonName(season))}
                       </Text>
                       <SeasonStatusChip season={season} />
                     </Pressable>
@@ -125,11 +125,11 @@ export function SeasonSelector({
                     <View
                       key={season.id}
                       accessible
-                      accessibilityLabel={`${seasonName(season)}. ${SEASON_PICKER_COPY.noMatches}`}
+                      accessibilityLabel={`${m(seasonName(season))}. ${t("noMatches")}`}
                       style={styles.option}
                     >
-                      <Text style={[styles.optionText, styles.muted]}>{seasonName(season)}</Text>
-                      <Text style={[styles.small, styles.muted]}>{SEASON_PICKER_COPY.noMatches}</Text>
+                      <Text style={[styles.optionText, styles.muted]}>{m(seasonName(season))}</Text>
+                      <Text style={[styles.small, styles.muted]}>{t("noMatches")}</Text>
                     </View>
                   ),
                 )}

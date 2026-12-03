@@ -3,18 +3,17 @@ import { StyleSheet, Text, View } from "react-native";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { RatingEvent } from "@padelaso/domain/elo";
 import {
-  ELO_COPY,
   eloChangeLabel,
   formatEloChange,
   getMatchRatingSummary,
   matchRatingTitle,
   matchRatingView,
 } from "@padelaso/domain/elo-display";
-import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
+import { useMessage } from "../i18n/message";
 import { EloHelp } from "./elo";
 
 /**
@@ -35,18 +34,21 @@ export function MatchRatingCard({
   seasonsEnabled: boolean;
 }) {
   const t = useTranslations("native.elo");
+  const common = useTranslations("common");
+  const elo = useTranslations("elo");
+  const m = useMessage();
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
-  const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   const view = summary ? matchRatingView(summary, match, nameOf, seasonsEnabled) : null;
 
   return (
     <View style={[ui.card, styles.card]}>
       {/* Sentence case: the copy says «Elo», never «ELO». */}
       <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
-        {matchRatingTitle(seasonsEnabled)}
+        {m(matchRatingTitle(seasonsEnabled))}
       </Text>
       {!view ? (
-        <Text style={[styles.body, styles.muted]}>{ELO_COPY.notCounted}</Text>
+        <Text style={[styles.body, styles.muted]}>{elo("notCounted")}</Text>
       ) : (
         <>
           <View style={styles.rows}>
@@ -61,7 +63,7 @@ export function MatchRatingCard({
                 change.provisional ? t("spokenCalibrating", { name }) : name,
                 seasonsEnabled ? t("spokenSeasonPoints", { count: change.points }) : null,
                 t("spokenMove", { before: change.before, after: change.after }),
-                eloChangeLabel(change.change),
+                m(eloChangeLabel(change.change)),
               ]
                 .filter(Boolean)
                 .join(". ");
@@ -90,10 +92,10 @@ export function MatchRatingCard({
           {view.explanation.kind === "provisional" ? (
             // No reliable forecast while someone calibrates: the larger moves are explained instead.
             <View style={styles.notes}>
-              <Text style={[styles.small, styles.muted]}>{view.explanation.intro}</Text>
+              <Text style={[styles.small, styles.muted]}>{m(view.explanation.intro)}</Text>
               {view.explanation.notes.map((note) => (
                 <Text key={note.playerId} style={[styles.small, styles.muted]}>
-                  {note.text}
+                  {m(note.text)}
                 </Text>
               ))}
             </View>
@@ -101,14 +103,14 @@ export function MatchRatingCard({
             <View style={styles.notes}>
               {view.explanation.teams.map((team) => (
                 <Text key={team.team} style={[styles.small, styles.muted]}>
-                  <Text style={styles.strong}>{team.name}:</Text> {team.reason}
+                  <Text style={styles.strong}>{m(team.name)}:</Text> {m(team.reason)}
                 </Text>
               ))}
-              <Text style={[styles.small, styles.muted]}>{view.explanation.expected}</Text>
+              <Text style={[styles.small, styles.muted]}>{m(view.explanation.expected)}</Text>
             </View>
           )}
 
-          <Text style={[styles.small, styles.muted, styles.footer]}>{view.footer}</Text>
+          <Text style={[styles.small, styles.muted, styles.footer]}>{m(view.footer)}</Text>
         </>
       )}
       <EloHelp seasonsEnabled={seasonsEnabled} />

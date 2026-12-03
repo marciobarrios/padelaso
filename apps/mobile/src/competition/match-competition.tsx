@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { finishMatch, getMemberGroupSettings, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
-import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Action, Body, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
 import { useTeamName } from "../i18n/team";
+import { useMessage } from "../i18n/message";
 import { MatchRatingCard } from "./match-elo";
 import { useGroupElo } from "./use-group-season";
 
@@ -30,6 +30,7 @@ export function MatchCompetition({
 }) {
   const t = useTranslations("native.match");
   const teamName = useTeamName();
+  const common = useTranslations("common");
   // The teams need only the players: a failed rating history must not hide them.
   const [roster, setRoster] = useState<PlayerSummary[] | null>(null);
   useEffect(() => {
@@ -43,7 +44,7 @@ export function MatchCompetition({
       current = false;
     };
   }, [match.groupId]);
-  const nameOf = (playerId: string) => roster?.find((player) => player.id === playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (playerId: string) => roster?.find((player) => player.id === playerId)?.name ?? common("deletedPlayer");
 
   return (
     <>
@@ -87,6 +88,7 @@ function LiveMatch({
     };
   }, [match.groupId]);
   const t = useTranslations("native.match");
+  const m = useMessage();
   const [finishing, setFinishing] = useState(false);
   const [finishFailed, setFinishFailed] = useState(false);
 
@@ -106,7 +108,7 @@ function LiveMatch({
     <View style={[ui.card, styles.live]}>
       <Text style={styles.text}>
         <Text style={styles.strong}>{t("live")} </Text>
-        <Text style={styles.muted}>{liveMatchNote(seasonsEnabled, match.sets)}</Text>
+        <Text style={styles.muted}>{m(liveMatchNote(seasonsEnabled, match.sets))}</Text>
       </Text>
       <Action label={finishing ? t("finishing") : t("finish")} onPress={() => void finish()} disabled={finishing} />
       {finishFailed && (

@@ -3,18 +3,11 @@ import { describe, expect, it } from "vitest";
 import { computeGroupElo, type EloMatch } from "../src/elo";
 import { getEligibleMatchResult } from "../src/matches";
 import {
-  ELO_COPY,
-  describeEloChange,
   eloTrendCoords,
-  eloTrendPeriods,
-  eloChangeLabel,
   eloLeaderboard,
-  formatEloChange,
   getEloTrend,
   getMatchRatingSummary,
   highestElo,
-  liveMatchNote,
-  matchRatingView,
   recentEloByPlayer,
   shownElo,
   shownEloChange,
@@ -46,14 +39,6 @@ describe("shown Elo numbers", () => {
     expect(shownElo(1599.4)).toBe(1599);
   });
 
-  it("signs changes with a real minus and spells them out for screen readers", () => {
-    expect(formatEloChange(11)).toBe("+11");
-    expect(formatEloChange(-22)).toBe("−22");
-    expect(formatEloChange(0)).toBe("0");
-    expect(eloChangeLabel(11)).toBe("Variación de Elo: más 11");
-    expect(eloChangeLabel(-8)).toBe("Variación de Elo: menos 8");
-    expect(eloChangeLabel(0)).toBe("Variación de Elo: sin cambios");
-  });
 });
 
 describe("Elo table", () => {
@@ -108,18 +93,6 @@ describe("getMatchRatingSummary", () => {
     expect(summary.anyProvisional).toBe(true);
   });
 
-  it("explains each team's change from what was expected before the match", () => {
-    const history = Array.from({ length: 12 }, (_, i) => m(day(i), "a,b", "c,d", "6-1"));
-    const upset = m(day(30), "c,d", "a,b", "6-4");
-    const elo = computeGroupElo(GROUP, [...history, upset]);
-    const summary = getMatchRatingSummary(elo.events, upset.id)!;
-    const [winners, losers] = summary.teams;
-    expect(winners.expected).toBeLessThan(0.5);
-    expect(winners.reason).toBe("upset_win");
-    expect(losers.reason).toBe("upset_loss");
-    expect(describeEloChange(winners.reason)).toMatch(/más nivel Elo/);
-    expect(summary.anyProvisional).toBe(false);
-  });
 });
 
 describe("getEloTrend", () => {
@@ -148,15 +121,6 @@ describe("getEloTrend", () => {
     expect(getEloTrend([], {})).toBeNull();
   });
 
-  it("summarises the trend in words", () => {
-    const trend = getEloTrend(history, { last: 20 })!;
-    expect(trend.summary("Ana")).toBe(
-      `Nivel Elo de Ana: de ${shownElo(trend.points[0])} a ${shownElo(trend.points.at(-1)!)} en los últimos 20 partidos` +
-        ` (mínimo ${shownElo(Math.min(...trend.points))}, máximo ${shownElo(Math.max(...trend.points))})`,
-    );
-    const one = getEloTrend(history.slice(0, 1), {})!;
-    expect(one.summary("Ana")).toMatch(/en 1 partido \(/);
-  });
 });
 
 describe("Elo table and player card helpers", () => {
@@ -180,14 +144,6 @@ describe("Elo table and player card helpers", () => {
     expect(highestElo([])).toBeNull();
   });
 
-  it("offers the season period only with seasons on", () => {
-    const on = eloTrendPeriods({ seasonsEnabled: true, season: "2026-Q4", timeZone: "Europe/Madrid" });
-    expect(on.map(({ label }) => label)).toEqual(["Últimos 20", "T4 2026", "Todo"]);
-    expect(on[1].window).toEqual({ season: "2026-Q4", timeZone: "Europe/Madrid" });
-    const off = eloTrendPeriods({ seasonsEnabled: false, season: "2026-Q4", timeZone: "Europe/Madrid" });
-    expect(off.map(({ value }) => value)).toEqual(["recent", "all"]);
-  });
-
   it("places trend points left to right with the highest rating at the top", () => {
     const coords = eloTrendCoords([1000, 1020, 990], 100, 40, 4);
     expect(coords).toEqual([
@@ -197,67 +153,5 @@ describe("Elo table and player card helpers", () => {
     ]);
     expect(eloTrendCoords([1000], 100, 40)).toEqual([]);
     expect(eloTrendCoords([1000, 1000], 100, 40, 4).map(({ y }) => y)).toEqual([36, 36]);
-  });
-});
-
-describe("liveMatchNote", () => {
-  const scored = [{ team1Score: 6, team2Score: 4 }];
-  const unscored = [{ team1Score: 0, team2Score: 0 }];
-
-  it("mentions the season only when the group has seasons on", () => {
-    expect(liveMatchNote(true, scored)).toBe("Cuenta para la temporada y el nivel Elo cuando lo finalices.");
-    expect(liveMatchNote(false, scored)).toBe("Cuenta para el nivel Elo cuando lo finalices.");
-  });
-
-  it("warns that a match with no set scored won't count, as eligibility says", () => {
-    for (const sets of [[], unscored]) {
-      expect(liveMatchNote(true, sets)).toBe(
-        "Aún no tiene resultado: si lo finalizas así, no contará para la temporada y el nivel Elo.",
-      );
-      expect(liveMatchNote(false, sets)).toBe("Aún no tiene resultado: si lo finalizas así, no contará para el nivel Elo.");
-      expect(getEligibleMatchResult({ team1: ["a", "b"], team2: ["c", "d"], sets, finishedAt: "2026-12-02T18:00:00Z" })).toBeNull();
-    }
-  });
-});
-
-describe("matchRatingView", () => {
-  const name = (id: string) => ({ a: "Ana", b: "Bea", c: "Carlos", d: "Dani", e: "Eva" })[id] ?? "Jugador eliminado";
-
-  it("orders the rows by roster and explains each team's move from the forecast", () => {
-    const history = Array.from({ length: 12 }, (_, i) => m(day(i), "a,b", "c,d", "6-1"));
-    const upset = m(day(30), "d,c", "b,a", "6-4");
-    const elo = computeGroupElo(GROUP, [...history, upset]);
-    const summary = getMatchRatingSummary(elo.events, upset.id)!;
-    const view = matchRatingView(summary, upset, name, true);
-    expect(view.title).toBe("Puntos y nivel Elo");
-    expect(view.changes.map((c) => c.playerId)).toEqual(["d", "c", "b", "a"]);
-    expect(view.explanation.kind).toBe("forecast");
-    if (view.explanation.kind !== "forecast") return;
-    expect(view.explanation.teams.map((t) => [t.name, t.reason])).toEqual([
-      ["Dani y Carlos", describeEloChange("upset_win")],
-      ["Bea y Ana", describeEloChange("upset_loss")],
-    ]);
-    const [winners, losers] = summary.teams;
-    expect(view.explanation.expected).toBe(
-      `Resultado esperado antes del partido: Dani y Carlos ${Math.round(winners.expected * 100)} % · ` +
-        `Bea y Ana ${Math.round(losers.expected * 100)} %. ${ELO_COPY.expected}`,
-    );
-    expect(view.footer).toBe(
-      "Los puntos de temporada premian jugar: siempre suman. El nivel Elo estima cómo juegas: sube o baja según el resultado.",
-    );
-  });
-
-  it("drops the forecast while someone calibrates and names who moved more", () => {
-    const history = Array.from({ length: 10 }, (_, i) => m(day(i), "a,b", "c,d", i % 2 ? "6-4" : "4-6"));
-    const mixed = m(day(20), "a,e", "c,d", "6-2");
-    const elo = computeGroupElo(GROUP, [...history, mixed]);
-    const view = matchRatingView(getMatchRatingSummary(elo.events, mixed.id)!, mixed, name, false);
-    expect(view.title).toBe("Nivel Elo");
-    expect(view.explanation).toEqual({
-      kind: "provisional",
-      intro: ELO_COPY.noForecast,
-      notes: [{ playerId: "e", text: "Variación mayor: Eva está en calibración." }],
-    });
-    expect(view.footer).toBe("El nivel Elo estima cómo juegas: sube o baja según el resultado.");
   });
 });

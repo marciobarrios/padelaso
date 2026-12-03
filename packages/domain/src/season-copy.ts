@@ -1,93 +1,48 @@
-// User-facing season copy (MAR-236 §2), shared by web, native (MAR-244) and
-// MCP (MAR-245) so the wording stays identical. Keep it equal to the spec.
-// Elo wording lives in ELO_COPY (elo-display).
+// How seasons read on screen (MAR-236 §2), shared by web, native (MAR-244)
+// and MCP (MAR-245). The domain returns messages (keys and values, MAR-318);
+// the wording lives in the shared catalog, in the `seasons` namespace. Elo
+// wording is in the `elo` namespace (elo-display).
 import type { GroupSeason, SeasonStatus } from "./season-lifecycle";
-import type { SeasonAwardType } from "./season-awards";
-import { ELO_COPY } from "./elo-display";
+import { message, type Message, type MessageValue } from "./message";
 import { getLocalDate, type NextPosition, type SeasonStanding } from "./seasons";
 
-export const SEASON_COPY = {
-  pointsExplainer: ELO_COPY.pointsExplainer,
-  pointsShort: "Victoria 3 · Empate 2 · Derrota 1",
-  tiebreakExplainer:
-    "Empate a puntos: decide quién tiene más victorias y, después, mejor diferencia de juegos. Si siguen empatados, comparten puesto.",
-  highlightsDontCount: "Los momentos destacados y los votos MVP no suman puntos.",
-  lowData: "Aún no hay partidos esta temporada. ¡El primero suma puntos para los cuatro!",
-  disabledNotice:
-    "Las temporadas están desactivadas en este grupo. El nivel Elo y las estadísticas siguen funcionando.",
-  settingDescription:
-    "Clasificación por trimestres con puntos de temporada y trofeos. El nivel Elo funciona siempre.",
-  disableTitle: "¿Desactivar las temporadas?",
-  disableDescription:
-    "Se ocultarán la clasificación y los trofeos. No se borra nada y puedes volver a activarlas cuando quieras.",
-  oneWinGap: "Una victoria suma 3 pts",
-  /** Spoken unit for a points total (screen readers). */
-  pointsName: "puntos de temporada",
-} as const;
-
-/** Shown in place of a deleted player's name (MAR-257). */
-export const DELETED_PLAYER_LABEL = "[Jugador eliminado]";
-
-export const SEASON_STATUS_LABEL: Record<SeasonStatus, string> = {
-  active: "En curso",
-  closing: "En cierre",
-  closed: "Cerrada",
-};
-
-/** Award names (MAR-236 §2). */
-export const SEASON_AWARD_NAMES: Record<SeasonAwardType, string> = {
-  champion: "Campeón de la temporada",
-  podium: "Podio",
-  most_improved: "Mayor subida",
-  best_win_rate: "Mejor porcentaje de victorias",
-  on_fire: "En racha",
-  giant_killer: "Matagigantes",
-  dream_team: "Pareja de oro",
-  unbeaten_week: "Semana invicta",
-  most_matches: "Incombustible",
-};
-
-/** The season picker (MAR-236 §4.1). */
-export const SEASON_PICKER_COPY = {
-  older: "Temporada anterior",
-  newer: "Temporada siguiente",
-  history: "Historial de temporadas",
-  noMatches: "Sin partidos",
-  retroactive: "Retroactiva",
-} as const;
+/** «En curso», «En cierre», «Cerrada». */
+export const seasonStatusLabel = (status: SeasonStatus): Message => message(`seasons.status.${status}`);
 
 /** The picker button's spoken label: «Temporada T4 2026, En curso. Cambiar temporada». */
 export const seasonPickerLabel = (season: Pick<GroupSeason, "year" | "quarter" | "status">) =>
-  `${seasonName(season)}, ${SEASON_STATUS_LABEL[season.status]}. Cambiar temporada`;
+  message("seasons.pickerLabel", { season: seasonName(season), status: seasonStatusLabel(season.status) });
 
 /** The standings heading: provisional while the season is closing, final once snapshotted. */
-export function standingsHeading(status: SeasonStatus, final: boolean): string {
-  if (status === "closing") return "Podio provisional y clasificación";
-  return final ? "Clasificación final" : "Clasificación de la temporada";
+export function standingsHeading(status: SeasonStatus, final: boolean): Message {
+  if (status === "closing") return message("seasons.standingsHeading.provisional");
+  return message(final ? "seasons.standingsHeading.final" : "seasons.standingsHeading.current");
 }
 
 /** «T4 2026». */
-export const seasonShortName = (season: Pick<GroupSeason, "year" | "quarter">) => `T${season.quarter} ${season.year}`;
+export const seasonShortName = (season: Pick<GroupSeason, "year" | "quarter">) =>
+  message("seasons.shortName", { quarter: season.quarter, year: season.year });
 
 /** «Temporada T4 2026». */
-export const seasonName = (season: Pick<GroupSeason, "year" | "quarter">) => `Temporada ${seasonShortName(season)}`;
+export const seasonName = (season: Pick<GroupSeason, "year" | "quarter">) =>
+  message("seasons.name", { season: seasonShortName(season) });
 
 /** «3.º». */
-export const ordinal = (rank: number) => `${rank}.º`;
+export const ordinal = (rank: number) => message("seasons.ordinal", { rank });
 
 /** «+12», «−8» (a real minus sign), «0». */
 export function formatSigned(value: number): string {
   return value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "0";
 }
 
-/** «7 de enero», in the group's timezone. */
-function formatSeasonDate(instant: string | Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone }).format(new Date(instant));
+/** «7 de enero» in `locale`, in the group's timezone. */
+function formatSeasonDate(instant: string | Date, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone }).format(new Date(instant));
 }
 
-/** «7 de enero» for a local calendar day (YYYY-MM-DD), whatever the viewer's zone. */
-export function formatLocalDay(day: string): string {
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "UTC" }).format(
+/** «7 de enero» in `locale` for a local calendar day (YYYY-MM-DD), whatever the viewer's zone. */
+export function formatLocalDay(day: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(
     new Date(`${day}T12:00:00Z`),
   );
 }
@@ -96,28 +51,25 @@ export function formatLocalDay(day: string): string {
  * «La temporada T<n> está en cierre hasta el <fecha>…», where the date is the
  * last day matches still count: the day before the season closes.
  */
-export function graceBanner(season: GroupSeason): string {
-  const lastDay = formatSeasonDate(new Date(new Date(season.closesAt).getTime() - 1), season.timezone);
-  return `La temporada ${seasonShortName(season)} está en cierre hasta el ${lastDay}. Los partidos de esas fechas que se registren ahora todavía cuentan.`;
+export function graceBanner(season: GroupSeason, locale: string): Message {
+  const lastDay = formatSeasonDate(new Date(new Date(season.closesAt).getTime() - 1), season.timezone, locale);
+  return message("seasons.graceBanner", { season: seasonShortName(season), lastDay });
 }
 
 /** «Corregido el <fecha>» for a season whose standings changed after it ended (MAR-255); null if never. */
-export function correctedLabel(season: Pick<GroupSeason, "correctedAt" | "timezone">): string | null {
-  return season.correctedAt ? correctedOnLabel(season.correctedAt, season.timezone) : null;
+export function correctedLabel(season: Pick<GroupSeason, "correctedAt" | "timezone">, locale: string): Message | null {
+  return season.correctedAt ? correctedOnLabel(season.correctedAt, season.timezone, locale) : null;
 }
 
 /** `corrected.label`: «Corregido el <fecha>», in the group's timezone. */
-export function correctedOnLabel(instant: string, timeZone: string): string {
-  return `Corregido el ${formatSeasonDate(instant, timeZone)}`;
+export function correctedOnLabel(instant: string, timeZone: string, locale: string): Message {
+  return message("seasons.correctedOn", { date: formatSeasonDate(instant, timeZone, locale) });
 }
 
 /** `retroactive.label`: «Otorgado con carácter retroactivo el <fecha>», in the group's timezone. */
-export function retroactiveLabel(instant: string, timeZone: string): string {
-  return `Otorgado con carácter retroactivo el ${formatSeasonDate(instant, timeZone)}`;
+export function retroactiveLabel(instant: string, timeZone: string, locale: string): Message {
+  return message("seasons.retroactiveOn", { date: formatSeasonDate(instant, timeZone, locale) });
 }
-
-/** «1 partido», «2 partidos». */
-export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Calendar days left in a season, today included, in its timezone; null once it has ended. */
 export function daysLeft(season: Pick<GroupSeason, "endsOn" | "timezone">, now: Date = new Date()): number | null {
@@ -126,52 +78,49 @@ export function daysLeft(season: Pick<GroupSeason, "endsOn" | "timezone">, now: 
   return Math.round((Date.parse(season.endsOn) - Date.parse(today)) / 86_400_000) + 1;
 }
 
-/** Names joined in Spanish: «Ana», «Ana y Luis», «Ana, Luis y Marta». */
-export function joinNames(names: readonly string[]): string {
+/** A list of names: «Ana», «Ana y Luis», «Ana, Luis y Marta». */
+export function joinNames(names: readonly string[]): MessageValue {
   if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
+  if (names.length === 2) return message("seasons.namePair", { first: names[0], second: names[1] });
+  return message("seasons.nameList", { names: names.slice(0, -1).join(", "), last: names[names.length - 1] });
 }
 
 /** The `next.position*` copy for a hint; `nameOf` resolves player names. */
-export function nextPositionText(hint: NextPosition, nameOf: (playerId: string) => string): string {
+export function nextPositionText(hint: NextPosition, nameOf: (playerId: string) => string): Message {
   switch (hint.kind) {
     case "leader":
-      return "Vas primero";
+      return message("seasons.next.leader");
     case "tied": {
       const others = hint.playerIds.length === 1
         ? nameOf(hint.playerIds[0])
-        : `${hint.playerIds.length} jugadores`;
-      return `Empatado con ${others}${hint.rank === 1 ? " en cabeza" : ""}`;
+        : message("seasons.next.players", { count: hint.playerIds.length });
+      return message(hint.rank === 1 ? "seasons.next.tiedAtTop" : "seasons.next.tied", { others });
     }
     case "tiebreak":
-      return `Mismos puntos que ${joinNames(hint.playerIds.map(nameOf))}: decide el desempate`;
+      return message("seasons.next.tiebreak", { names: joinNames(hint.playerIds.map(nameOf)) });
     case "gap":
-      return `A ${hint.points} pts del ${ordinal(hint.rank)} puesto`;
+      return message("seasons.next.gap", { points: hint.points, rank: ordinal(hint.rank) });
   }
 }
 
-const REGIONS: Record<string, string> = {
-  Europe: "Europa",
-  America: "América",
-  Africa: "África",
-  Atlantic: "Atlántico",
-  Pacific: "Pacífico",
-  Indian: "Índico",
-};
+/** Regions of the time zone database with a name of their own in the catalog. */
+const REGIONS = new Set(["Europe", "America", "Africa", "Atlantic", "Pacific", "Indian"]);
 
 /** «Europa/Madrid» for "Europe/Madrid". */
-export function timeZoneLabel(timeZone: string): string {
+export function timeZoneLabel(timeZone: string): MessageValue {
   const [region, ...rest] = timeZone.split("/");
-  return [REGIONS[region] ?? region, ...rest].join("/").replaceAll("_", " ");
+  const regionName = REGIONS.has(region) ? message(`seasons.regions.${region.toLowerCase()}`) : region.replaceAll("_", " ");
+  if (rest.length === 0) return regionName;
+  return message("seasons.timeZone", { region: regionName, place: rest.join("/").replaceAll("_", " ") });
 }
 
 /** A standings row's movement on the last match day: «▲2» and its spoken form; null when unmoved or new. */
-export function rankMovementCopy(delta: number | null | undefined): { text: string; spoken: string; up: boolean } | null {
+export function rankMovementCopy(delta: number | null | undefined): { text: string; spoken: Message; up: boolean } | null {
   if (delta == null || delta === 0) return null;
-  const places = Math.abs(delta) === 1 ? "puesto" : "puestos";
+  const places = Math.abs(delta);
   return {
-    text: `${delta > 0 ? "▲" : "▼"}${Math.abs(delta)}`,
-    spoken: `${delta > 0 ? "Sube" : "Baja"} ${Math.abs(delta)} ${places} en la última jornada`,
+    text: `${delta > 0 ? "▲" : "▼"}${places}`,
+    spoken: message(delta > 0 ? "seasons.rankUp" : "seasons.rankDown", { places }),
     up: delta > 0,
   };
 }
@@ -180,7 +129,13 @@ export function rankMovementCopy(delta: number | null | undefined): { text: stri
 export function standingRecordLine(
   standing: Pick<SeasonStanding, "wins" | "draws" | "losses" | "matches" | "gameDifference">,
   rating?: number,
-): string {
-  const record = `${standing.wins}V ${standing.draws}E ${standing.losses}D · ${plural(standing.matches, "partido", "partidos")} · ${formatSigned(standing.gameDifference)} juegos`;
-  return rating === undefined ? record : `${record} · Nivel Elo ${Math.round(rating)}`;
+): Message {
+  const record = message("seasons.recordLine", {
+    wins: standing.wins,
+    draws: standing.draws,
+    losses: standing.losses,
+    matches: standing.matches,
+    games: formatSigned(standing.gameDifference),
+  });
+  return rating === undefined ? record : message("seasons.recordLineWithElo", { record, rating: Math.round(rating) });
 }

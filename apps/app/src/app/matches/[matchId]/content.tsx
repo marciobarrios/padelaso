@@ -29,6 +29,7 @@ import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { matchDay } from "@/i18n/config";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
+import { useMessage } from "@/i18n/message";
 import { MatchDetailSkeleton } from "@/components/match/match-detail-skeleton";
 
 const EditMatchDialog = dynamic(() =>
@@ -49,6 +50,8 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const format = useFormatter();
   const t = useTranslations("matches");
   const tScorekeeper = useTranslations("scorekeeper");
+  const common = useTranslations("common");
+  const m = useMessage();
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
@@ -230,7 +233,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               <p className="text-sm">
                 <span className="font-medium">{t("detail.live")}</span>{" "}
                 <span className="text-muted-foreground">
-                  {liveMatchNote(activeGroup?.seasonsEnabled !== false, match.sets)}
+                  {m(liveMatchNote(activeGroup?.seasonsEnabled !== false, match.sets))}
                 </span>
               </p>
               <Button onClick={handleFinish} disabled={finishing} className="min-h-11 w-full">
@@ -265,7 +268,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
                   )}
                 </div>
                 <div className="text-sm">
-                  {getMatchTeamLabel(team1Slots)}
+                  {getMatchTeamLabel(team1Slots, common("deletedPlayer"))}
                 </div>
               </div>
 
@@ -319,7 +322,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
                   )}
                 </div>
                 <div className="text-sm">
-                  {getMatchTeamLabel(team2Slots)}
+                  {getMatchTeamLabel(team2Slots, common("deletedPlayer"))}
                 </div>
               </div>
             </div>

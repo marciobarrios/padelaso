@@ -4,8 +4,6 @@ import { Stack, router, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
-  DELETED_PLAYER_LABEL,
-  SEASON_COPY,
   correctedLabel,
   daysLeft,
   formatLocalDay,
@@ -24,7 +22,7 @@ import {
   selectedSeasonId,
   type SeasonOption,
 } from "@padelaso/domain/season-lifecycle";
-import { PODIUM_MEDALS, RECAP_COPY, seasonAwardNotes, seasonRecapLine } from "@padelaso/domain/season-recap";
+import { PODIUM_MEDALS, seasonAwardNotes, seasonRecapLine } from "@padelaso/domain/season-recap";
 import {
   getLocalDate,
   getNextPosition,
@@ -37,7 +35,8 @@ import {
 import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { useMessage } from "../i18n/message";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
@@ -106,7 +105,13 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
 }
 
 /** What the selected season's card and table show, from one load. Null without that season. */
-function seasonView(data: GroupSeasonData, options: SeasonOption[], seasonId: string | undefined, userId: string | undefined) {
+function seasonView(
+  data: GroupSeasonData,
+  options: SeasonOption[],
+  seasonId: string | undefined,
+  userId: string | undefined,
+  locale: string,
+) {
   const season = options.find((option) => option.season.id === seasonId)?.season;
   if (!season) return null;
   const key = seasonKeyOf(season);
@@ -122,7 +127,7 @@ function seasonView(data: GroupSeasonData, options: SeasonOption[], seasonId: st
     closing: options.find((option) => option.season.status === "closing")?.season,
     standings,
     awards,
-    notes: seasonAwardNotes(versions, Boolean(final), season.timezone),
+    notes: seasonAwardNotes(versions, Boolean(final), season.timezone, locale),
     // Only a final result has a recap line, so the season's matches are counted only then.
     recap: final
       ? seasonRecapLine(getSeasonMatches(data.matches, { timeZone: season.timezone, season: key }).length, standings.length)
@@ -157,6 +162,11 @@ function SeasonView({
 }) {
   const userId = useAuth().state.session?.user.id;
   const t = useTranslations("native.season");
+  const copy = useTranslations("seasons");
+  const awardsCopy = useTranslations("awards");
+  const common = useTranslations("common");
+  const locale = useLocale();
+  const m = useMessage();
   const options = useMemo(() => buildSeasonOptions(data.seasons, data.tables), [data]);
   const chosenId = seasonKey
     ? options.find((option) => option.selectable && seasonKeyOf(option.season) === seasonKey)?.season.id
@@ -180,11 +190,14 @@ function SeasonView({
     if (option) onSelectSeason(seasonKeyOf(option.season));
   };
   // Derived once per load and season: movement replays the season's matches.
-  const view = useMemo(() => seasonView(data, options, seasonId, userId), [data, options, seasonId, userId]);
+  const view = useMemo(
+    () => seasonView(data, options, seasonId, userId, locale),
+    [data, options, seasonId, userId, locale],
+  );
   if (!data.seasons.seasonsEnabled)
     return (
       <Card>
-        <Body>{SEASON_COPY.disabledNotice}</Body>
+        <Body>{copy("disabledNotice")}</Body>
       </Card>
     );
   if (!view)
@@ -194,9 +207,9 @@ function SeasonView({
       </Card>
     );
   const { season, final, closing, standings, awards, notes, recap, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
-  const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   const remaining = season.status === "active" ? daysLeft(season) : null;
-  const corrected = correctedLabel(season);
+  const corrected = correctedLabel(season, locale);
   const canOpenClosing =
     closing && season.id !== closing.id && options.some((option) => option.selectable && option.season.id === closing.id);
 
@@ -206,34 +219,34 @@ function SeasonView({
 
       {closing && (season.status === "active" || season.id === closing.id) && (
         <View accessibilityRole="summary" style={styles.note}>
-          <Body>{graceBanner(closing)}</Body>
+          <Body>{m(graceBanner(closing, locale))}</Body>
           {canOpenClosing && (
             <Pressable
               accessibilityRole="button"
               onPress={() => select(closing.id)}
               style={({ pressed }) => [styles.link, pressed && styles.pressed]}
             >
-              <Text style={styles.linkText}>{t("view", { season: seasonShortName(closing) })}</Text>
+              <Text style={styles.linkText}>{t("view", { season: m(seasonShortName(closing)) })}</Text>
             </Pressable>
           )}
         </View>
       )}
       <Card>
         <View style={styles.titleRow}>
-          <Heading>{seasonName(season)}</Heading>
+          <Heading>{m(seasonName(season))}</Heading>
           <SeasonStatusChip season={season} />
         </View>
         <Text style={[styles.small, styles.muted]}>
-          {t("dates", { start: formatLocalDay(season.startsOn), end: formatLocalDay(season.endsOn) })}
+          {t("dates", { start: formatLocalDay(season.startsOn, locale), end: formatLocalDay(season.endsOn, locale) })}
           {remaining != null && ` · ${t("daysLeft", { count: remaining })}`}
         </Text>
-        {corrected && <Text style={[styles.small, styles.muted]}>{corrected}</Text>}
-        <Body>{SEASON_COPY.pointsShort}</Body>
+        {corrected && <Text style={[styles.small, styles.muted]}>{m(corrected)}</Text>}
+        <Body>{copy("pointsShort")}</Body>
       </Card>
 
       {season.status === "closed" && !final && standings.length > 0 && (
         <View accessibilityRole="alert" style={styles.note}>
-          <Body>{RECAP_COPY.notFinalYet}</Body>
+          <Body>{awardsCopy("notFinalYet")}</Body>
         </View>
       )}
 
@@ -253,11 +266,11 @@ function SeasonView({
         <View style={[ui.card, styles.mine]}>
           <Text style={ui.body}>
             <Text style={styles.you}>{t("you")} </Text>
-            {ordinal(mine.rank)} · {t("points", { points: mine.points })}
-            {myHint && ` · ${nextPositionText(myHint, nameOf)}`}
+            {m(ordinal(mine.rank))} · {t("points", { points: mine.points })}
+            {myHint && ` · ${m(nextPositionText(myHint, nameOf))}`}
           </Text>
           {myHint?.kind === "gap" && myHint.points <= 3 && (
-            <Text style={[styles.small, styles.muted]}>{SEASON_COPY.oneWinGap}</Text>
+            <Text style={[styles.small, styles.muted]}>{copy("oneWinGap")}</Text>
           )}
           {season.status !== "closed" && <MyAwardProgress standing={mine} />}
         </View>
@@ -268,7 +281,7 @@ function SeasonView({
       ) : (
         <View style={styles.list}>
           <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.section]}>
-            {standingsHeading(season.status, Boolean(final))}
+            {m(standingsHeading(season.status, Boolean(final)))}
           </Text>
           {rows.map((row) => (
             <StandingRow
@@ -290,7 +303,7 @@ function SeasonView({
             />
           ))}
           {rows.some((row) => row.tiebreak) && (
-            <Text style={[styles.small, styles.muted]}>{SEASON_COPY.tiebreakExplainer}</Text>
+            <Text style={[styles.small, styles.muted]}>{copy("tiebreakExplainer")}</Text>
           )}
         </View>
       )}
@@ -330,13 +343,16 @@ function StandingRow({
 }) {
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const moved = rankMovementCopy(movement);
-  const name = player?.name ?? DELETED_PLAYER_LABEL;
   const t = useTranslations("native");
+  const copy = useTranslations("seasons");
+  const common = useTranslations("common");
+  const m = useMessage();
+  const name = player?.name ?? common("deletedPlayer");
   const difference = standing.gameDifference;
   const spoken = [
     t(shared ? "season.spokenRankShared" : "season.spokenRank", { rank: standing.rank }),
     isMe ? t("season.spokenMe", { name }) : name,
-    moved?.spoken,
+    moved && m(moved.spoken),
     t("season.spokenRecord", { wins: standing.wins, draws: standing.draws, losses: standing.losses }),
     t("elo.matches", { count: standing.matches }),
     // Spoken signs: a bare «-4» can be read as «guion 4».
@@ -346,7 +362,7 @@ function StandingRow({
         ? t("season.spokenGamesDown", { value: -difference })
         : t("season.spokenGamesEven"),
     rating ? t("elo.rating", { rating: Math.round(rating.rating) }) : null,
-    `${standing.points} ${SEASON_COPY.pointsName}`,
+    `${standing.points} ${copy("pointsName")}`,
     tiebreak ? t("season.spokenTiebreak") : null,
   ]
     .filter(Boolean)
@@ -375,7 +391,7 @@ function StandingRow({
           {moved && <Text style={[styles.small, moved.up ? styles.up : styles.muted]}>{moved.text}</Text>}
         </View>
         <Text style={[styles.small, styles.muted]}>
-          {standingRecordLine(standing, rating?.rating)}
+          {m(standingRecordLine(standing, rating?.rating))}
         </Text>
         {tiebreak && <Text style={[styles.small, styles.muted]}>{t("season.tiebreakTag")}</Text>}
       </View>
@@ -389,17 +405,18 @@ function StandingRow({
 /** `low.data`: everyone at 0 pts, alphabetical, rank «—». */
 function EmptySeason({ players }: { players: PlayerSummary[] }) {
   const t = useTranslations("native.season");
+  const copy = useTranslations("seasons");
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "es"));
   return (
     <View style={styles.list}>
       <View style={styles.note}>
-        <Body>{SEASON_COPY.lowData}</Body>
+        <Body>{copy("lowData")}</Body>
       </View>
       {sorted.map((player) => (
         <View
           key={player.id}
           accessible
-          accessibilityLabel={t("spokenUnranked", { name: player.name, pointsName: SEASON_COPY.pointsName })}
+          accessibilityLabel={t("spokenUnranked", { name: player.name, pointsName: copy("pointsName") })}
           style={[ui.card, styles.row]}
         >
           <View style={styles.rank}>

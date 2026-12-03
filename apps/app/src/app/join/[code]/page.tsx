@@ -7,6 +7,7 @@ import {
   memberCountLabel,
   normalizeInviteCode,
 } from "@padelaso/domain/invites";
+import { messageWriter } from "@padelaso/i18n/message";
 import { getServerAuth } from "@/lib/server-auth";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { readInvitePreview } from "./_lib/invite-preview";
@@ -41,11 +42,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!invite) return { title: t("invalidTitle"), robots };
 
   const { code, preview } = invite;
+  const write = messageWriter(await getTranslations());
   const title = t("title", { name: preview.name });
   const description = t("description", {
     emoji: preview.emoji,
     name: preview.name,
-    members: memberCountLabel(preview.memberCount),
+    members: write(memberCountLabel(preview.memberCount)),
   });
   return {
     title,

@@ -17,16 +17,17 @@ import {
 } from "@padelaso/domain/stats";
 import type { Player, PlayerId, Match, MatchEventType } from "@padelaso/domain/types";
 import type { GroupElo } from "@padelaso/domain/elo";
+import { useMessage, type WriteMessage } from "@/i18n/message";
 import { EloRanking } from "./elo-ranking";
 
-function getAwardDescription(events: MatchEventType[]): string {
+function getAwardDescription(events: MatchEventType[], m: WriteMessage): string {
   const counts = new Map<MatchEventType, number>();
   for (const e of events) {
     counts.set(e, (counts.get(e) ?? 0) + 1);
   }
   return [...counts.entries()]
     .map(([type, n]) => {
-      const label = getEventConfig(type).label;
+      const label = m(getEventConfig(type).label);
       return n > 1 ? `${n}× ${label}` : label;
     })
     .join(" + ");
@@ -62,6 +63,7 @@ export function GeneralTab({
   seasonsEnabled,
 }: GeneralTabProps) {
   const t = useTranslations("stats.general");
+  const m = useMessage();
   const selectedPlayerObj = selectedPlayer
     ? playerMap.get(selectedPlayer)
     : null;
@@ -285,12 +287,12 @@ export function GeneralTab({
           <div className="grid grid-cols-2 gap-3 pt-1">
             {visibleAwards.map((award) => {
               return (
-                <Card key={award.title}>
+                <Card key={award.id}>
                   <CardContent className="p-3 text-center space-y-1.5">
                     <p className="text-2xl">{award.emoji}</p>
-                    <p className="text-xs font-medium">{award.title}</p>
+                    <p className="text-xs font-medium">{m(award.title)}</p>
                     <p className="text-xs text-muted-foreground mb-2">
-                      {getAwardDescription(award.events)}
+                      {getAwardDescription(award.events, m)}
                     </p>
                     <div className="space-y-1">
                       {award.leaders.map((leader) => {

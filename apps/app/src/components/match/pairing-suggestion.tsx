@@ -5,19 +5,20 @@ import type { Player, PlayerId } from "@padelaso/domain/types";
 import { calibrationBadge, shownElo } from "@padelaso/domain/elo-display";
 import { pairWinProbability, type PairingPlayer, type PairingSuggestion } from "@padelaso/domain/pairings";
 import { Button } from "@/components/ui/button";
-import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
+import { useMessage } from "@/i18n/message";
 import { buildPlayerMap } from "@/lib/utils";
 import { Check, Scale } from "lucide-react";
 
 /** Short Elo label for a player in the team picker, in the visitor's language. */
 export function useEloLabel(): (player: PairingPlayer) => string {
   const t = useTranslations("matches.pairing");
+  const m = useMessage();
   return (player) => {
     if (player.unrated) return t("newPlayer");
     // A rating reads as a code-like number: no digit grouping in any language.
     const rating = String(shownElo(player.rating));
     return player.provisional
-      ? t("eloCalibrating", { rating, calibration: calibrationBadge(player.matches) })
+      ? t("eloCalibrating", { rating, calibration: m(calibrationBadge(player.matches)) })
       : t("elo", { rating });
   };
 }
@@ -44,9 +45,10 @@ interface PairingSuggestionCardProps {
 export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse }: PairingSuggestionCardProps) {
   const format = useFormatter();
   const t = useTranslations("matches.pairing");
+  const common = useTranslations("common");
   const list = (items: string[]) => format.list(items, { type: "conjunction" });
   const playerMap = buildPlayerMap(players);
-  const nameOf = (id: PlayerId) => playerMap.get(id)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (id: PlayerId) => playerMap.get(id)?.name ?? common("deletedPlayer");
   const names = (ids: PlayerId[]) => list(ids.map(nameOf));
   const { suggested } = suggestion;
   const inUse =

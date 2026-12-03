@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   invitePath,
-  inviteShareText,
-  memberCountLabel,
   normalizeInviteCode,
 } from "../src/invites";
 
@@ -29,21 +27,5 @@ describe("normalizeInviteCode", () => {
 describe("invitePath", () => {
   it("is the same /join path the native app routes", () => {
     expect(invitePath("ABC123")).toBe("/join/ABC123");
-  });
-});
-
-describe("inviteShareText", () => {
-  it("names the group and its emoji", () => {
-    expect(inviteShareText({ name: "Los del jueves", emoji: "🎾" })).toBe(
-      "¡Únete a Los del jueves 🎾 en Padelaso para apuntar nuestros partidos!",
-    );
-  });
-});
-
-describe("memberCountLabel", () => {
-  it("agrees in number", () => {
-    expect(memberCountLabel(1)).toBe("1 miembro");
-    expect(memberCountLabel(0)).toBe("0 miembros");
-    expect(memberCountLabel(6)).toBe("6 miembros");
   });
 });

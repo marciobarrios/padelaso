@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./types": "./src/types.ts",
+    "./message": "./src/message.ts",
     "./events": "./src/events.ts",
     "./matches": "./src/matches.ts",
     "./stats": "./src/stats.ts",

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/locales.ts",
+    "./message": "./src/message.ts",
     "./types": "./src/types.ts",
     "./messages/*.json": "./messages/*.json"
   },
@@ -19,6 +20,7 @@
     "@formatjs/icu-messageformat-parser": "3.5.23"
   },
   "devDependencies": {
+    "@padelaso/domain": "workspace:*",
     "@padelaso/typescript-config": "workspace:*",
     "@types/node": "^20",
     "typescript": "^5",

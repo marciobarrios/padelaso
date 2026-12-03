@@ -1,3 +1,5 @@
+import { message, type Message } from "./message";
+
 /**
  * Group invite links. Web and native share one path, `/join/CODE`, so a link
  * opens the same invite wherever it is tapped.
@@ -21,10 +23,9 @@ export function invitePath(code: string): string {
 }
 
 /** The message sent with an invite link (WhatsApp shows it above the preview). */
-export function inviteShareText(group: { name: string; emoji: string }): string {
-  return `¡Únete a ${group.name} ${group.emoji} en Padelaso para apuntar nuestros partidos!`;
+export function inviteShareText(group: { name: string; emoji: string }): Message {
+  return message("invites.shareText", { name: group.name, emoji: group.emoji });
 }
 
-export function memberCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "miembro" : "miembros"}`;
-}
+/** «1 miembro», «5 miembros». */
+export const memberCountLabel = (count: number): Message => message("invites.memberCount", { count });
