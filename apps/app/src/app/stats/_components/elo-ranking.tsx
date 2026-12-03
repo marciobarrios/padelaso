@@ -32,8 +32,8 @@ export function EloRanking({
 }) {
   const t = useTranslations("stats.elo");
   const eloCopy = useTranslations("elo");
-  // Per player: the last-10 sparkline and the last match's change.
   const m = useMessage();
+  // Per player: the last-10 sparkline and the last match's change.
   const recent = useMemo(() => recentEloByPlayer(elo.events), [elo.events]);
 
   const table = eloLeaderboard(elo.ratings, (playerId) => playerMap.has(playerId));

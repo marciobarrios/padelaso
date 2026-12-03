@@ -132,9 +132,9 @@ export function SeasonAwardsSection({
   const t = useTranslations("seasons");
   const awardsCopy = useTranslations("awards");
   const final = season.status === "closed";
-  // Champion and podium are on the podium card.
   const m = useMessage();
   const locale = useLocale();
+  // Champion and podium are on the podium card.
   const groups = awardGroups(awards, nameOf, locale).filter((group) => group.award !== "champion" && group.award !== "podium");
   const titleId = `season-awards-${season.id}`;
   return (
@@ -268,7 +268,7 @@ export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "
 
 /** «Campeones y salón de la fama». Spreads its props, so a drawer can close on it (asChild). */
 export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProps<typeof Link>, "href">) {
-  const t = useTranslations();
+  const t = useTranslations("awards");
   return (
     <Link
       {...props}
@@ -278,7 +278,7 @@ export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProp
         className,
       )}
     >
-      {t("awards.historyLink")}
+      {t("historyLink")}
     </Link>
   );
 }
