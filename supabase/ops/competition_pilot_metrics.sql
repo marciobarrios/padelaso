@@ -12,9 +12,11 @@
 --
 --   pnpm exec supabase db query --linked -o table -f supabase/ops/competition_pilot_metrics.sql
 --
--- Windows are whole weeks of local days in each group's timezone:
---   before  the `weeks` weeks that end the day before pilot_start
---   after   from pilot_start, the weeks that have fully ended, up to `weeks`
+-- Windows are whole weeks of local days in each group's timezone, the same
+-- length on both sides: the weeks since pilot_start that have fully ended, up
+-- to `weeks`.
+--   before  the weeks that end the day before pilot_start
+--   after   the weeks from pilot_start
 -- Only matches that count for competition: finished, four different players
 -- and at least one played set. A match belongs to the day it was played.
 --
@@ -26,6 +28,7 @@
 --   weekly_active_players      players per week, averaged over every week of
 --                              the window (a week without matches counts as 0)
 --   repeat_players_pct         active players who played in 2+ different weeks
+--                              (empty for a 1-week window)
 --   elo_sd, elo_range          spread of the active players' Elo at the end of
 --                              the window: standard deviation and max - min
 --   partnerships               different teammate pairs that played
@@ -33,13 +36,15 @@
 --                              players could have formed
 --   new_partnerships           pairs that had never played together before
 --                              the window
---   votes_per_match            match votes cast per match
---   highlights_per_match       highlights (match events) recorded per match
+--   votes_per_match            match votes per match, cast before the window
+--                              ended (later votes on old matches don't count)
+--   highlights_per_match       highlights (match events) per match, recorded
+--                              before the window ended
 -- ------------------------------------------------------------
 with params as (
   select
     date '2026-12-01' as pilot_start,  -- first day of the pilot (local)
-    8 as weeks,                         -- weeks to compare on each side
+    8 as weeks,                         -- at most this many weeks on each side
     null::uuid[] as group_ids           -- null: every group with matches; or '{<group id>,<group id>}'::uuid[]
 ),
 windows as (
@@ -49,11 +54,12 @@ windows as (
     (w.first_day + 7 * w.weeks)::timestamp at time zone g.timezone as ends_at
   from public.groups as g
   cross join params as p
+  -- Complete weeks since pilot_start, so both windows have the same length.
   cross join lateral (
-    values
-      ('before', p.pilot_start - 7 * p.weeks, p.weeks),
-      ('after', p.pilot_start,
-        least(p.weeks, greatest(0, ((now() at time zone g.timezone)::date - p.pilot_start) / 7)))
+    select least(p.weeks, greatest(0, ((now() at time zone g.timezone)::date - p.pilot_start) / 7)) as weeks
+  ) as n
+  cross join lateral (
+    values ('before', p.pilot_start - 7 * n.weeks, n.weeks), ('after', p.pilot_start, n.weeks)
   ) as w (period, first_day, weeks)
   where p.group_ids is null or g.id = any (p.group_ids)
 ),
@@ -112,9 +118,9 @@ summary as (
             and (m.team1 @> array[pr.a, pr.b] or m.team2 @> array[pr.a, pr.b])
         )) as new_partnerships,
     (select count(*) from eligible as e join public.match_votes as v on v.match_id = e.id
-      where (e.group_id, e.period) = (w.group_id, w.period)) as votes,
+      where (e.group_id, e.period) = (w.group_id, w.period) and v.created_at < w.ends_at) as votes,
     (select count(*) from eligible as e join public.match_events as h on h.match_id = e.id
-      where (e.group_id, e.period) = (w.group_id, w.period)) as highlights
+      where (e.group_id, e.period) = (w.group_id, w.period) and h.created_at < w.ends_at) as highlights
   from windows as w
 )
 select w.group_id, w.group_name, w.seasons_enabled, w.period,
@@ -124,7 +130,9 @@ select w.group_id, w.group_name, w.seasons_enabled, w.period,
   round(s.matches::numeric / nullif(w.weeks, 0), 1) as matches_per_week,
   s.active_players,
   round(s.player_weeks::numeric / nullif(w.weeks, 0), 1) as weekly_active_players,
-  round(100.0 * s.repeat_players / nullif(s.active_players, 0), 1) as repeat_players_pct,
+  -- In a 1-week window nobody can play in two weeks.
+  case when w.weeks >= 2 then round(100.0 * s.repeat_players / nullif(s.active_players, 0), 1) end
+    as repeat_players_pct,
   round(s.elo_sd::numeric) as elo_sd,
   round(s.elo_range::numeric) as elo_range,
   s.partnerships,

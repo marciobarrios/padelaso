@@ -166,12 +166,16 @@ beforeAll(async () => {
     sets: [{ team1Score: 6, team2Score: 3 }], finished_at: at(1),
   }));
   must(await admin.from("match_events").insert([p0, p1, p2].map((player_id) => (
-    { match_id: byDay(-14), player_id, type: "ace", created_by: userId }
+    { match_id: byDay(-14), player_id, type: "ace", created_by: userId, created_at: at(-14) }
   ))));
   must(await admin.from("match_votes").insert([
-    { match_id: byDay(0), voter_player_id: p1, voted_for_player_id: p0, vote_type: "mvp" },
-    { match_id: byDay(0), voter_player_id: p2, voted_for_player_id: p0, vote_type: "mvp" },
+    { match_id: byDay(0), voter_player_id: p1, voted_for_player_id: p0, vote_type: "mvp", created_at: at(0) },
+    { match_id: byDay(0), voter_player_id: p2, voted_for_player_id: p0, vote_type: "mvp", created_at: at(0) },
+    // Cast during the pilot on a "before" match: not part of the before window.
+    { match_id: byDay(-14), voter_player_id: p3, voted_for_player_id: p0, vote_type: "mvp", created_at: at(1) },
   ]));
+  // Recorded during the pilot on a "before" match: not counted either.
+  must(await admin.from("match_events").insert({ match_id: byDay(-13), player_id: p3, type: "ace", created_by: userId, created_at: at(1) }));
   for (const id of [groupId, otherGroupId]) must(await admin.rpc("refresh_group_projections", { p_group_id: id }));
 }, 60_000);
 
@@ -252,11 +256,18 @@ describe("competition pilot metrics (read-only)", () => {
     expect([after.elo_sd, after.elo_range]).toEqual([afterElo.sd, afterElo.range]);
   });
 
-  it("counts only complete weeks of an ongoing pilot", () => {
-    // Four weeks asked, two have ended: the after window stops at the last complete week.
+  it("compares windows of equal length: the complete weeks of an ongoing pilot", () => {
+    // Four weeks asked, two have ended: both windows are two weeks.
     const [before, after] = report({ weeks: 4 });
-    expect(before).toMatchObject({ weeks: 4, matches: 3 });
+    expect(before).toMatchObject({ weeks: 2, matches: 2 });
     expect(after).toMatchObject({ weeks: 2, matches: 3, matches_per_week: 1.5 });
+  });
+
+  it("leaves repeat participation empty in a 1-week window", () => {
+    const [before, after] = report({ weeks: 1 });
+    // Days -7 to -1: no match.
+    expect(before).toMatchObject({ weeks: 1, matches: 0, repeat_players_pct: null });
+    expect(after).toMatchObject({ weeks: 1, matches: 1, repeat_players_pct: null });
   });
 
   it("covers every group with matches when no group is named, and keeps groups apart", () => {
