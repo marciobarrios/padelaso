@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(19);
 
 -- MAR-330 (release gate of MAR-246): two gaps the other suites leave open.
 --   1. Retried writes through create_match and update_match (the RPCs MCP
@@ -52,6 +52,10 @@ CREATE FUNCTION pg_temp.digest() RETURNS text LANGUAGE sql SECURITY DEFINER AS $
      FROM public.group_season_awards AS a WHERE a.group_id = '20000000-0000-0000-0000-000000003301'),
     (SELECT p::text FROM public.group_projections AS p WHERE p.group_id = '20000000-0000-0000-0000-000000003301')
   ));
+$function$;
+
+CREATE FUNCTION pg_temp.seasons_enabled() RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $function$
+  SELECT seasons_enabled FROM public.groups WHERE id = '20000000-0000-0000-0000-000000003301';
 $function$;
 
 CREATE FUNCTION pg_temp.rating_events(p_match uuid) RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $function$
@@ -124,6 +128,7 @@ SELECT ok(pg_temp.in_sync(), 'after the retried update, the projection equals a 
 -- ------------------------------------------------------------
 INSERT INTO saved VALUES ('before opt-out', pg_temp.digest());
 UPDATE public.groups SET seasons_enabled = false WHERE id = '20000000-0000-0000-0000-000000003301';
+SELECT is(pg_temp.seasons_enabled(), false, 'the admin switches seasons off');
 
 SELECT is(pg_temp.digest(), (SELECT value FROM saved WHERE name = 'before opt-out'),
   'switching seasons off deletes or rewrites no rating event, standing or award');
@@ -153,6 +158,7 @@ SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000003301';
 INSERT INTO saved VALUES ('before re-enable', pg_temp.digest());
 UPDATE public.groups SET seasons_enabled = true WHERE id = '20000000-0000-0000-0000-000000003301';
+SELECT is(pg_temp.seasons_enabled(), true, 'the admin switches seasons back on');
 
 SELECT is(pg_temp.digest(), (SELECT value FROM saved WHERE name = 'before re-enable'),
   'switching seasons back on grants nothing twice and rewrites nothing');

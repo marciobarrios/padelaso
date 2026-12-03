@@ -162,6 +162,18 @@ describe("computeSeasonStandings", () => {
     expect(table.matches.map((match) => match.players[0].points)).toEqual([3, 3, 3, 3, 3, 3, 3]);
   });
 
+  it("adds up every match of a full quarter: 39 matches over 13 weeks, no cap on points", () => {
+    const day = 86_400_000;
+    const results = ["6-3", "3-6", "6-6"];
+    const quarter = Array.from({ length: 39 }, (_, index) => {
+      const date = new Date(Date.UTC(2026, 9, 1, 19) + Math.floor(index / 3) * 7 * day + (index % 3) * day);
+      return m(date.toISOString(), "a,b", "c,d", results[index % 3]);
+    });
+    const table = q4(quarter);
+    expect(row(table, "a")).toMatchObject({ matches: 39, wins: 13, draws: 13, losses: 13, points: 13 * 3 + 13 * 2 + 13 });
+    expect(row(table, "c")).toMatchObject({ matches: 39, points: 78 });
+  });
+
   it("repeats the same pairing without diminishing points", () => {
     const repeats = Array.from({ length: 5 }, (_, index) => m(`2026-11-0${index + 1}T20:00:00Z`, "a,b", "c,d", "6-2"));
     const table = q4(repeats);
