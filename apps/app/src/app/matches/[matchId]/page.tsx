@@ -1,13 +1,8 @@
 import { MatchDetailContent } from "./content";
 
-// The page has no server data: the match loads client-side through SWR. An
-// empty list makes the route static (rendered on first visit, then cached),
-// so links prefetch it in full and the client router reuses it for 5 minutes
-// instead of waiting on a server roundtrip behind the loading skeleton.
-export function generateStaticParams() {
-  return [];
-}
-
+// The page has no server data: the match loads client-side through SWR, behind
+// loading.tsx's skeleton. It renders per request like every page, because the
+// root layout reads the visitor's language (MAR-319).
 export default async function MatchDetailPage({
   params,
 }: {
