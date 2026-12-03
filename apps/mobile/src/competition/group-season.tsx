@@ -40,7 +40,7 @@ import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
 import { es } from "../strings";
 import { EloLink } from "./elo";
-import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard } from "./season-awards";
+import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
 
@@ -243,6 +243,7 @@ function SeasonView({
           nameOf={nameOf}
           recap={recap}
           notes={notes.podiumNotes}
+          share={final ? <ShareSeasonButton groupId={data.group.id} season={season} /> : undefined}
         />
       )}
 
@@ -334,7 +335,8 @@ function StandingRow({
     moved?.spoken,
     `${plural(standing.wins, "victoria", "victorias")}, ${plural(standing.draws, "empate", "empates")}, ${plural(standing.losses, "derrota", "derrotas")}`,
     plural(standing.matches, "partido", "partidos"),
-    `diferencia de juegos ${standing.gameDifference}`,
+    // Spoken signs: a bare «-4» can be read as «guion 4».
+    `Diferencia de juegos: ${spokenSigned(standing.gameDifference)}`,
     rating ? `Nivel Elo ${Math.round(rating.rating)}` : null,
     `${standing.points} ${SEASON_COPY.pointsName}`,
     tiebreak ? "Decide el desempate" : null,
@@ -470,3 +472,8 @@ const styles = StyleSheet.create({
   small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: theme.color.muted },
 });
+
+/** «más 4», «menos 4» or «0», for a screen reader. */
+function spokenSigned(value: number): string {
+  return value > 0 ? `más ${value}` : value < 0 ? `menos ${-value}` : "0";
+}

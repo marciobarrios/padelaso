@@ -16,7 +16,7 @@ import {
   awardProgressLines,
   championLine,
   joinNamesSorted,
-  seasonLinkPath,
+  seasonSharePath,
   seasonPodium,
   vacantAwardText,
   vacantPlaceNote,
@@ -277,7 +277,7 @@ export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProp
 export function ShareSeasonButton({ groupId, season }: { groupId: string; season: GroupSeason }) {
   const [status, setStatus] = useState<string | null>(null);
   async function share() {
-    const url = `${window.location.origin}${seasonLinkPath(groupId, seasonKeyOf(season))}`;
+    const url = `${window.location.origin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
     const title = `Resumen de la ${seasonName(season)}`;
     if (typeof navigator.share === "function") {
       try {

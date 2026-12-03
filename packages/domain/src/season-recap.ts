@@ -397,6 +397,16 @@ export function seasonLinkPath(groupId: string, season: string): string {
   return `/stats?${new URLSearchParams({ grupo: groupId, temporada: season })}`;
 }
 
+/**
+ * The link «Compartir resumen» shares. On a phone with the app installed it
+ * opens the season there (Universal Links and App Links claim only this path,
+ * so other web links stay in the browser); on the web it redirects to
+ * seasonLinkPath.
+ */
+export function seasonSharePath(groupId: string, season: string): string {
+  return `/temporada?${new URLSearchParams({ grupo: groupId, temporada: season })}`;
+}
+
 /** A season key from a link («2026-Q3»), or null when it is not one. */
 export function parseSeasonParam(value: string | null | undefined): string | null {
   return value && /^\d{4}-Q[1-4]$/.test(value) ? value : null;
