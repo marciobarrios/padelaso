@@ -10,10 +10,11 @@ import {
   matchRatingTitle,
   matchRatingView,
 } from "@padelaso/domain/elo-display";
-import { DELETED_PLAYER_LABEL, plural } from "@padelaso/domain/season-copy";
+import { DELETED_PLAYER_LABEL } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { styles as ui } from "../components/ui";
 import { theme } from "../theme";
+import { useTranslations } from "use-intl";
 import { EloHelp } from "./elo";
 
 /**
@@ -33,6 +34,7 @@ export function MatchRatingCard({
   players: Map<string, PlayerSummary>;
   seasonsEnabled: boolean;
 }) {
+  const t = useTranslations("native.elo");
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
   const view = summary ? matchRatingView(summary, match, nameOf, seasonsEnabled) : null;
@@ -50,16 +52,15 @@ export function MatchRatingCard({
           <View style={styles.rows}>
             {/* Column captions, as the web's table header; hidden from screen readers, whose row labels say it all. */}
             <View style={styles.header} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={[styles.small, styles.muted]}>Jugador</Text>
-              <Text style={[styles.small, styles.muted]}>Variación de Elo</Text>
+              <Text style={[styles.small, styles.muted]}>{t("columnPlayer")}</Text>
+              <Text style={[styles.small, styles.muted]}>{t("columnChange")}</Text>
             </View>
             {view.changes.map((change) => {
               const name = nameOf(change.playerId);
-              const points = plural(change.points, "punto de temporada", "puntos de temporada");
               const spoken = [
-                `${name}${change.provisional ? ", nivel en calibración" : ""}`,
-                seasonsEnabled ? points : null,
-                `Nivel Elo de ${change.before} a ${change.after}`,
+                change.provisional ? t("spokenCalibrating", { name }) : name,
+                seasonsEnabled ? t("spokenSeasonPoints", { count: change.points }) : null,
+                t("spokenMove", { before: change.before, after: change.after }),
                 eloChangeLabel(change.change),
               ]
                 .filter(Boolean)
@@ -70,12 +71,12 @@ export function MatchRatingCard({
                   <View style={styles.middle}>
                     <Text style={styles.name}>
                       {name}
-                      {change.provisional && <Text style={[styles.small, styles.muted]}> · Nivel en calibración</Text>}
+                      {change.provisional && <Text style={[styles.small, styles.muted]}> · {t("calibrating")}</Text>}
                     </Text>
                     <Text style={[styles.small, styles.muted, styles.tabular]}>
-                      {seasonsEnabled ? `+${points} · ` : ""}
-                      {/* Non-breaking: the rating move wraps as one piece. */}
-                      {`Nivel\u00a0Elo\u00a0${change.before}\u00a0→\u00a0${change.after}`}
+                      {seasonsEnabled ? `${t("pointsGained", { count: change.points })} · ` : ""}
+                      {/* Non-breaking spaces in the message: the rating move wraps as one piece. */}
+                      {t("move", { before: change.before, after: change.after })}
                     </Text>
                   </View>
                   <Text style={[styles.change, styles.tabular, change.change > 0 ? styles.up : styles.muted]}>

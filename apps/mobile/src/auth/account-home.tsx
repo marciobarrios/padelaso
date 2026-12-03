@@ -3,8 +3,7 @@ import { Redirect, router, useFocusEffect, type Href } from "expo-router";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
-import { authMessages } from "./messages";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 import { isGroupDestination } from "./links";
 
 type Group = { id: string; name: string; emoji: string };
@@ -12,6 +11,8 @@ type Player = { id: string; name: string; group_id: string };
 
 export function AccountHome() {
   const { state } = useAuth();
+  const t = useTranslations("native");
+  const common = useTranslations("common");
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [failed, setFailed] = useState(false);
@@ -53,13 +54,13 @@ export function AccountHome() {
   if (state.pending && !groupLink) return <Redirect href={state.pending as Href} />;
   return (
     <Screen>
-      <Heading>Tu cuenta de Padelaso</Heading>
-      <Body>{state.session?.user.email ?? "Sesión iniciada"}</Body>
+      <Heading>{t("account.title")}</Heading>
+      <Body>{state.session?.user.email ?? t("account.signedIn")}</Body>
       {failed ? (
         <>
-          <Body>No pudimos cargar tus grupos. Revisa la conexión.</Body>
+          <Body>{t("account.groupsFailed")}</Body>
           <Action
-            label="Reintentar"
+            label={common("retry")}
             onPress={() => {
               setFailed(false);
               setGroups(null);
@@ -69,14 +70,11 @@ export function AccountHome() {
           />
         </>
       ) : groups === null ? (
-        <Body>Cargando tus grupos…</Body>
+        <Body>{t("account.loadingGroups")}</Body>
       ) : groups.length === 0 ? (
         <>
-          <Body>
-            Aún no hay grupos en esta cuenta. Si eres nuevo, abre una invitación
-            de tu grupo.
-          </Body>
-          <Body muted>{authMessages.recovery}</Body>
+          <Body>{t("account.noGroups")}</Body>
+          <Body muted>{t("auth.recovery")}</Body>
         </>
       ) : (
         groups.map((group) => (
@@ -86,17 +84,17 @@ export function AccountHome() {
             </Heading>
             <Body>
               {players.find((player) => player.group_id === group.id)?.name ??
-                "Todavía no tienes un jugador asociado en este grupo."}
+                t("account.noPlayer")}
             </Body>
             <Action
-              label={es.openGroup}
+              label={t("account.openGroup")}
               onPress={() => router.push(`/groups/${group.id}`)}
             />
           </Card>
         ))
       )}
       <Action
-        label="Configuración de la cuenta"
+        label={t("account.settings")}
         onPress={() => router.push("/settings")}
       />
     </Screen>

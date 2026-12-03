@@ -6,10 +6,11 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { Body, styles } from "../components/ui";
 import { theme } from "../theme";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 import { AuthProvider, useAuth } from "../auth/provider";
 import { reachedGroupDestination } from "../auth/links";
 import { settings } from "../config/settings";
+import { LocaleProvider } from "../i18n/provider";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
 
@@ -26,13 +27,17 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <Navigation />
+      <LocaleProvider>
+        <Navigation />
+      </LocaleProvider>
     </AuthProvider>
   );
 }
 
 function Navigation() {
   const { controller, state } = useAuth();
+  const t = useTranslations("native");
+  const common = useTranslations("common");
   // A group link is done once its screen shows, so the account screen stops opening it.
   const pathname = usePathname();
   const { temporada } = useGlobalSearchParams<{ temporada?: string }>();
@@ -57,10 +62,10 @@ function Navigation() {
             },
           ]}
           accessibilityRole="progressbar"
-          accessibilityLabel={es.loading}
+          accessibilityLabel={t("app.loading")}
         >
           <ActivityIndicator color={theme.color.accent} />
-          <Body>{es.loading}</Body>
+          <Body>{t("app.loading")}</Body>
         </View>
       </SafeAreaProvider>
     );
@@ -75,7 +80,7 @@ function Navigation() {
           headerStyle: { backgroundColor: theme.color.background },
           headerTintColor: theme.color.text,
           contentStyle: { backgroundColor: theme.color.background },
-          headerBackTitle: es.home,
+          headerBackTitle: t("titles.matches"),
           headerTitleStyle: {
             fontFamily: loaded ? theme.font.heading : undefined,
           },
@@ -84,27 +89,27 @@ function Navigation() {
         <Stack.Protected
           guard={state.status === "ready" || settings.status === "sample"}
         >
-          <Stack.Screen name="index" options={{ title: es.app }} />
-          <Stack.Screen name="matches/[id]" options={{ title: "Partido" }} />
+          <Stack.Screen name="index" options={{ title: common("appName") }} />
+          <Stack.Screen name="matches/[id]" options={{ title: t("titles.match") }} />
           {/* One screen per group: the Hall of Fame's dismissTo returns only to the same group. */}
           <Stack.Screen
             name="groups/[id]/index"
             dangerouslySingular={(_name, params) => (typeof params.id === "string" ? params.id : undefined)}
-            options={{ title: es.group }}
+            options={{ title: t("titles.group") }}
           />
-          <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: es.champions }} />
-          <Stack.Screen name="groups/[id]/elo" options={{ title: es.elo }} />
-          <Stack.Screen name="groups/[id]/players/[playerId]" options={{ title: es.player }} />
-          <Stack.Screen name="join/[code]" options={{ title: "Invitación" }} />
-          <Stack.Screen name="settings" options={{ title: es.settings }} />
+          <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: t("titles.champions") }} />
+          <Stack.Screen name="groups/[id]/elo" options={{ title: t("titles.elo") }} />
+          <Stack.Screen name="groups/[id]/players/[playerId]" options={{ title: t("titles.player") }} />
+          <Stack.Screen name="join/[code]" options={{ title: t("titles.invite") }} />
+          <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
         </Stack.Protected>
         <Stack.Protected guard={state.status !== "ready"}>
           <Stack.Screen
             name="sign-in"
-            options={{ title: "Entrar en Padelaso" }}
+            options={{ title: t("titles.signIn") }}
           />
         </Stack.Protected>
-        <Stack.Screen name="auth/callback" options={{ title: "Acceso" }} />
+        <Stack.Screen name="auth/callback" options={{ title: t("titles.authCallback") }} />
       </Stack>
     </SafeAreaProvider>
   );

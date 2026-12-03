@@ -12,7 +12,6 @@ import {
   graceBanner,
   nextPositionText,
   ordinal,
-  plural,
   rankMovementCopy,
   seasonName,
   seasonShortName,
@@ -38,7 +37,7 @@ import {
 import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { theme } from "../theme";
-import { es } from "../strings";
+import { useLocale, useTranslations } from "use-intl";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
@@ -52,24 +51,26 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   // This screen's own route: a late update must not change another screen's params.
   const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
   const { state, refreshing, refresh, retry } = useGroupSeason(id);
+  const t = useTranslations("native");
+  const common = useTranslations("common");
   if (state.status === "loading")
     return (
       <Screen>
-        <Body>{es.loadingSeason}</Body>
+        <Body>{t("season.loading")}</Body>
       </Screen>
     );
   if (state.status === "missing")
     return (
       <Screen>
-        <Stack.Screen options={{ title: es.group }} />
-        <Body>{es.missingGroup}</Body>
+        <Stack.Screen options={{ title: t("titles.group") }} />
+        <Body>{t("season.missingGroup")}</Body>
       </Screen>
     );
   if (state.status === "failed")
     return (
       <Screen>
-        <Body>{es.seasonFailed}</Body>
-        <Action label={es.retry} onPress={retry} />
+        <Body>{t("season.failed")}</Body>
+        <Action label={common("retry")} onPress={retry} />
         {/* The Elo screen loads on its own and checks membership itself. */}
         <EloLink groupId={id} />
       </Screen>
@@ -89,7 +90,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
       <Stack.Screen options={{ title: `${group.emoji} ${group.name}` }} />
       {state.stale && (
         <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{es.seasonStale}</Body>
+          <Body muted>{t("season.stale")}</Body>
         </View>
       )}
       <SeasonView
@@ -155,6 +156,7 @@ function SeasonView({
   onRefresh: () => void;
 }) {
   const userId = useAuth().state.session?.user.id;
+  const t = useTranslations("native.season");
   const options = useMemo(() => buildSeasonOptions(data.seasons, data.tables), [data]);
   const chosenId = seasonKey
     ? options.find((option) => option.selectable && seasonKeyOf(option.season) === seasonKey)?.season.id
@@ -188,7 +190,7 @@ function SeasonView({
   if (!view)
     return (
       <Card>
-        <Body>{es.seasonFailed}</Body>
+        <Body>{t("failed")}</Body>
       </Card>
     );
   const { season, final, closing, standings, awards, notes, recap, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
@@ -211,7 +213,7 @@ function SeasonView({
               onPress={() => select(closing.id)}
               style={({ pressed }) => [styles.link, pressed && styles.pressed]}
             >
-              <Text style={styles.linkText}>Ver {seasonShortName(closing)}</Text>
+              <Text style={styles.linkText}>{t("view", { season: seasonShortName(closing) })}</Text>
             </Pressable>
           )}
         </View>
@@ -222,8 +224,8 @@ function SeasonView({
           <SeasonStatusChip season={season} />
         </View>
         <Text style={[styles.small, styles.muted]}>
-          Del {formatLocalDay(season.startsOn)} al {formatLocalDay(season.endsOn)}
-          {remaining != null && ` · Quedan ${plural(remaining, "día", "días")}`}
+          {t("dates", { start: formatLocalDay(season.startsOn), end: formatLocalDay(season.endsOn) })}
+          {remaining != null && ` · ${t("daysLeft", { count: remaining })}`}
         </Text>
         {corrected && <Text style={[styles.small, styles.muted]}>{corrected}</Text>}
         <Body>{SEASON_COPY.pointsShort}</Body>
@@ -250,8 +252,8 @@ function SeasonView({
       {mine && (
         <View style={[ui.card, styles.mine]}>
           <Text style={ui.body}>
-            <Text style={styles.you}>{es.you} </Text>
-            {ordinal(mine.rank)} · {mine.points} pts
+            <Text style={styles.you}>{t("you")} </Text>
+            {ordinal(mine.rank)} · {t("points", { points: mine.points })}
             {myHint && ` · ${nextPositionText(myHint, nameOf)}`}
           </Text>
           {myHint?.kind === "gap" && myHint.points <= 3 && (
@@ -329,17 +331,23 @@ function StandingRow({
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const moved = rankMovementCopy(movement);
   const name = player?.name ?? DELETED_PLAYER_LABEL;
+  const t = useTranslations("native");
+  const difference = standing.gameDifference;
   const spoken = [
-    `Puesto ${standing.rank}${shared ? ", empatado" : ""}`,
-    `${name}${isMe ? ", tú" : ""}`,
+    t(shared ? "season.spokenRankShared" : "season.spokenRank", { rank: standing.rank }),
+    isMe ? t("season.spokenMe", { name }) : name,
     moved?.spoken,
-    `${plural(standing.wins, "victoria", "victorias")}, ${plural(standing.draws, "empate", "empates")}, ${plural(standing.losses, "derrota", "derrotas")}`,
-    plural(standing.matches, "partido", "partidos"),
+    t("season.spokenRecord", { wins: standing.wins, draws: standing.draws, losses: standing.losses }),
+    t("elo.matches", { count: standing.matches }),
     // Spoken signs: a bare «-4» can be read as «guion 4».
-    `Diferencia de juegos: ${spokenSigned(standing.gameDifference)}`,
-    rating ? `Nivel Elo ${Math.round(rating.rating)}` : null,
+    difference > 0
+      ? t("season.spokenGamesUp", { value: difference })
+      : difference < 0
+        ? t("season.spokenGamesDown", { value: -difference })
+        : t("season.spokenGamesEven"),
+    rating ? t("elo.rating", { rating: Math.round(rating.rating) }) : null,
     `${standing.points} ${SEASON_COPY.pointsName}`,
-    tiebreak ? "Decide el desempate" : null,
+    tiebreak ? t("season.spokenTiebreak") : null,
   ]
     .filter(Boolean)
     .join(". ");
@@ -348,7 +356,7 @@ function StandingRow({
       accessible
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={spoken}
-      accessibilityHint={onPress ? "Abre su nivel Elo" : undefined}
+      accessibilityHint={onPress ? t("elo.playerHint") : undefined}
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [ui.card, styles.row, medal && styles.podium, isMe && styles.mine, pressed && styles.pressed]}
@@ -363,16 +371,16 @@ function StandingRow({
           <Text style={styles.name} numberOfLines={2}>
             {name}
           </Text>
-          {isMe && <Text style={styles.you}>{es.you}</Text>}
+          {isMe && <Text style={styles.you}>{t("season.you")}</Text>}
           {moved && <Text style={[styles.small, moved.up ? styles.up : styles.muted]}>{moved.text}</Text>}
         </View>
         <Text style={[styles.small, styles.muted]}>
           {standingRecordLine(standing, rating?.rating)}
         </Text>
-        {tiebreak && <Text style={[styles.small, styles.muted]}>desempate</Text>}
+        {tiebreak && <Text style={[styles.small, styles.muted]}>{t("season.tiebreakTag")}</Text>}
       </View>
       <Text style={styles.points}>
-        {standing.points} <Text style={[styles.small, styles.muted]}>pts</Text>
+        {standing.points} <Text style={[styles.small, styles.muted]}>{t("season.pointsUnit")}</Text>
       </Text>
     </Pressable>
   );
@@ -380,7 +388,9 @@ function StandingRow({
 
 /** `low.data`: everyone at 0 pts, alphabetical, rank «—». */
 function EmptySeason({ players }: { players: PlayerSummary[] }) {
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const t = useTranslations("native.season");
+  const locale = useLocale();
+  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, locale));
   return (
     <View style={styles.list}>
       <View style={styles.note}>
@@ -390,7 +400,7 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
         <View
           key={player.id}
           accessible
-          accessibilityLabel={`Sin puesto. ${player.name}. 0 ${SEASON_COPY.pointsName}`}
+          accessibilityLabel={t("spokenUnranked", { name: player.name, pointsName: SEASON_COPY.pointsName })}
           style={[ui.card, styles.row]}
         >
           <View style={styles.rank}>
@@ -403,7 +413,7 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
             </Text>
           </View>
           <Text style={styles.points}>
-            0 <Text style={[styles.small, styles.muted]}>pts</Text>
+            0 <Text style={[styles.small, styles.muted]}>{t("pointsUnit")}</Text>
           </Text>
         </View>
       ))}
@@ -472,8 +482,3 @@ const styles = StyleSheet.create({
   small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: theme.color.muted },
 });
-
-/** «más 4», «menos 4» or «0», for a screen reader. */
-function spokenSigned(value: number): string {
-  return value > 0 ? `más ${value}` : value < 0 ? `menos ${-value}` : "0";
-}

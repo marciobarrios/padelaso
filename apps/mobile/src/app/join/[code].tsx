@@ -4,12 +4,16 @@ import { Action, Body, Heading, Screen } from "../../components/ui";
 import { supabase } from "../../auth/client";
 import { useAuth } from "../../auth/provider";
 import { pendingPath } from "../../auth/links";
+import { useTranslations } from "use-intl";
+
+type Outcome = { kind: "joined"; group: string } | { kind: "acceptFailed" } | { kind: "confirmFailed" };
 
 export default function InviteScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { state, controller } = useAuth();
+  const t = useTranslations("native");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -29,42 +33,41 @@ export default function InviteScreen() {
       });
       if (!alive.current) return;
       if (error || !data) {
-        setMessage(
-          "No pudimos aceptar la invitación. Comprueba el enlace y la conexión antes de volver a intentarlo.",
-        );
+        setOutcome({ kind: "acceptFailed" });
         return;
       }
       await controller?.dismissPending();
-      if (alive.current) setMessage(`Ya formas parte de ${data.name}.`);
+      if (alive.current) setOutcome({ kind: "joined", group: data.name });
     } catch {
-      if (alive.current)
-        setMessage(
-          "No pudimos confirmar la invitación. Revisa tus grupos antes de reintentar.",
-        );
+      if (alive.current) setOutcome({ kind: "confirmFailed" });
     } finally {
       if (alive.current) setBusy(false);
     }
   }
   return (
     <Screen>
-      <Heading>Invitación a un grupo</Heading>
+      <Heading>{t("invite.title")}</Heading>
       <Body>
         {valid
-          ? `Aceptarás la invitación con ${state.session?.user.email ?? "tu cuenta actual"}.`
-          : "Esta invitación no es válida. Inicia sesión y abre de nuevo el enlace."}
+          ? t("invite.acceptAs", { account: state.session?.user.email ?? t("invite.currentAccount") })
+          : t("invite.invalid")}
       </Body>
       {valid && (
         <Action
-          label="Aceptar invitación"
-          disabled={busy || !!message?.startsWith("Ya formas")}
+          label={t("invite.accept")}
+          disabled={busy || outcome?.kind === "joined"}
           onPress={() => {
             void accept();
           }}
         />
       )}
-      {message && <Body>{message}</Body>}
+      {outcome && (
+        <Body>
+          {outcome.kind === "joined" ? t("invite.joined", { group: outcome.group }) : t(`invite.${outcome.kind}`)}
+        </Body>
+      )}
       <Action
-        label="Volver a mi cuenta"
+        label={t("app.backToAccount")}
         disabled={busy}
         onPress={() => {
           void controller?.dismissPending().then(() => router.replace("/"));

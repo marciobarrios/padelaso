@@ -23,7 +23,7 @@ import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
 import { Action, styles as ui } from "../components/ui";
 import { webOrigin } from "../config/settings";
 import { theme } from "../theme";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 
 type NameOf = (playerId: string) => string;
 
@@ -52,6 +52,7 @@ export function SeasonPodiumCard({
   /** «Compartir resumen», for a closed season. */
   share?: ReactNode;
 }) {
+  const t = useTranslations("native.season");
   const final = season.status === "closed";
   const champions = awards.filter((award) => award.award === "champion").map((award) => award.playerId);
   const places = seasonPodium(standings, awards, nameOf);
@@ -81,7 +82,11 @@ export function SeasonPodiumCard({
               <View
                 key={place.rank}
                 accessible
-                accessibilityLabel={`${ordinal(place.rank)}: ${who}${vacant ? "" : `, ${place.points} puntos`}`}
+                accessibilityLabel={
+                  vacant
+                    ? t("spokenPlace", { place: ordinal(place.rank), who })
+                    : t("spokenPlacePoints", { place: ordinal(place.rank), who, points: place.points ?? 0 })
+                }
                 style={styles.place}
               >
                 <Text style={styles.medal}>{PODIUM_MEDALS[place.rank - 1]}</Text>
@@ -89,7 +94,7 @@ export function SeasonPodiumCard({
                 <Text style={[styles.placeName, vacant && styles.muted]} numberOfLines={2}>
                   {who}
                 </Text>
-                {!vacant && <Text style={[styles.small, styles.muted, styles.tabular]}>{place.points} pts</Text>}
+                {!vacant && <Text style={[styles.small, styles.muted, styles.tabular]}>{t("points", { points: place.points ?? 0 })}</Text>}
               </View>
             );
           })}
@@ -113,10 +118,11 @@ export function SeasonPodiumCard({
  * the app when installed and otherwise on the web, for the group's members only. Null when this build has no web app to link to.
  */
 export function ShareSeasonButton({ groupId, season }: { groupId: string; season: GroupSeason }) {
+  const t = useTranslations("native.season");
   if (!webOrigin) return null;
   const url = `${webOrigin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
-  const title = `Resumen de la ${seasonName(season)}`;
-  const text = `${title} en Padelaso (${SEASON_STATUS_LABEL[season.status].toLowerCase()})`;
+  const title = t("shareTitle", { season: seasonName(season) });
+  const text = t("shareText", { title, status: SEASON_STATUS_LABEL[season.status].toLowerCase() });
   // iOS shares the link as its own item; Android shares one message.
   const content = Platform.OS === "ios" ? { title, message: text, url } : { title, message: `${text}\n${url}` };
   return <Action outline label={RECAP_COPY.share} onPress={() => void Share.share(content).catch(() => {})} />;
@@ -145,6 +151,7 @@ export function SeasonAwardsSection({
   correctedWeekNotes: ReadonlyMap<string, string>;
   retroactiveNote: string | null;
 }) {
+  const t = useTranslations("native.match");
   const final = season.status === "closed";
   // Champion and podium are on the podium card.
   const groups = awardGroups(awards, nameOf).filter((group) => group.award !== "champion" && group.award !== "podium");
@@ -218,7 +225,7 @@ export function SeasonAwardsSection({
                           hitSlop={4}
                           style={({ pressed }) => [styles.link, pressed && ui.pressed]}
                         >
-                          <Text style={styles.linkText}>{es.openMatch}</Text>
+                          <Text style={styles.linkText}>{t("open")}</Text>
                         </Pressable>
                       )}
                       {weekNote && <Text style={[styles.small, styles.muted]}>{weekNote}</Text>}
@@ -240,10 +247,11 @@ export function SeasonAwardsSection({
 
 /** The viewer's way to the trophies with a match minimum («Tú», spec §4.2). */
 export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "matches"> }) {
+  const t = useTranslations("native.season");
   const lines = awardProgressLines(standing);
   if (lines.length === 0) return null;
   return (
-    <View accessible accessibilityLabel={`${es.awardProgress}. ${lines.map((line) => line.text).join(". ")}`}>
+    <View accessible accessibilityLabel={`${t("awardProgress")}. ${lines.map((line) => line.text).join(". ")}`}>
       {lines.map((line) => (
         <Text key={line.award} style={[styles.small, styles.muted]}>
           {AWARD_LABEL[line.award].icon} {line.text}

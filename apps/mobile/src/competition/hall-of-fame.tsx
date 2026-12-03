@@ -2,7 +2,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import { router } from "expo-router";
 import type { SeasonSnapshot } from "@padelaso/data/queries";
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
-import { DELETED_PLAYER_LABEL, SEASON_COPY, ordinal, plural, seasonShortName } from "@padelaso/domain/season-copy";
+import { DELETED_PLAYER_LABEL, SEASON_COPY, ordinal, seasonShortName } from "@padelaso/domain/season-copy";
 import { seasonLabel } from "@padelaso/domain/elo-display";
 import {
   AWARD_LABEL,
@@ -15,7 +15,7 @@ import {
 } from "@padelaso/domain/season-recap";
 import { Action, Body, Screen, styles as ui } from "../components/ui";
 import { theme } from "../theme";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 import { styles as awardStyles } from "./season-awards";
 import { useHallOfFame } from "./use-group-season";
 
@@ -28,23 +28,25 @@ type NameOf = (playerId: string) => string;
  */
 export function HallOfFameScreen({ id }: { id: string }) {
   const { state, refreshing, refresh, retry } = useHallOfFame(id);
+  const t = useTranslations("native.season");
+  const common = useTranslations("common");
   if (state.status === "loading")
     return (
       <Screen>
-        <Body>{es.loadingSeason}</Body>
+        <Body>{t("loading")}</Body>
       </Screen>
     );
   if (state.status === "missing")
     return (
       <Screen>
-        <Body>{es.missingGroup}</Body>
+        <Body>{t("missingGroup")}</Body>
       </Screen>
     );
   if (state.status === "failed")
     return (
       <Screen>
-        <Body>{es.historyFailed}</Body>
-        <Action label={es.retry} onPress={retry} />
+        <Body>{t("historyFailed")}</Body>
+        <Action label={common("retry")} onPress={retry} />
       </Screen>
     );
   const { data } = state;
@@ -67,7 +69,7 @@ export function HallOfFameScreen({ id }: { id: string }) {
     >
       {state.stale && (
         <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{es.seasonStale}</Body>
+          <Body muted>{t("stale")}</Body>
         </View>
       )}
       {!data.seasons.seasonsEnabled ? (
@@ -77,8 +79,8 @@ export function HallOfFameScreen({ id }: { id: string }) {
       ) : seasons.length === 0 ? (
         <View style={styles.note}>
           <Body>
-            Aún no se ha cerrado ninguna temporada.
-            {current && ` El primer campeón saldrá al cerrar la ${seasonShortName(current)}.`}
+            {t("noneClosed")}
+            {current && ` ${t("firstChampion", { season: seasonShortName(current) })}`}
           </Body>
         </View>
       ) : (
@@ -101,6 +103,7 @@ function HallOfFame({
   emojiOf: (playerId: string) => string | undefined;
 }) {
   const entries = buildHallOfFame(seasons, nameOf);
+  const t = useTranslations("native.season");
   return (
     <View style={styles.section}>
       <View>
@@ -108,7 +111,7 @@ function HallOfFame({
           {RECAP_COPY.hallOfFame}
         </Text>
         <Text style={[awardStyles.small, awardStyles.muted]}>
-          Títulos y trofeos de {plural(seasons.length, "temporada cerrada", "temporadas cerradas")}.
+          {t("closedCount", { count: seasons.length })}
         </Text>
       </View>
       {entries.length === 0 ? (
@@ -119,8 +122,8 @@ function HallOfFame({
         entries.map((entry) => {
           const name = nameOf(entry.playerId);
           const totals = [
-            entry.titles > 0 ? plural(entry.titles, "título", "títulos") : null,
-            plural(entry.trophies, "trofeo", "trofeos"),
+            entry.titles > 0 ? t("titles", { count: entry.titles }) : null,
+            t("trophies", { count: entry.trophies }),
           ]
             .filter(Boolean)
             .join(" · ");
@@ -130,7 +133,7 @@ function HallOfFame({
               key={entry.playerId}
               accessible
               accessibilityLabel={`${name}. ${totals}. ${types
-                .map((type) => `${AWARD_LABEL[type].name}: ${plural(entry.counts[type] ?? 0, "vez", "veces")}`)
+                .map((type) => t("awardTimes", { award: AWARD_LABEL[type].name, count: entry.counts[type] ?? 0 }))
                 .join(", ")}`}
               style={[ui.card, styles.entry]}
             >
@@ -159,6 +162,7 @@ function HallOfFame({
 }
 
 function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seasons: SeasonSnapshot[]; nameOf: NameOf }) {
+  const t = useTranslations("native.season");
   const years = [...new Set(seasons.map((snapshot) => snapshot.season.slice(0, 4)))];
   return (
     <View style={styles.section}>
@@ -184,7 +188,7 @@ function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seas
                 <Pressable
                   key={snapshot.season}
                   accessibilityRole="button"
-                  accessibilityLabel={[name, corrected ? "Corregida" : null, line, others, "Ver la temporada"]
+                  accessibilityLabel={[name, corrected ? t("corrected") : null, line, others, t("openSeason")]
                     .filter(Boolean)
                     .join(". ")}
                   // Back to the group's season screen, on that season.
@@ -196,7 +200,7 @@ function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seas
                   <View style={styles.seasonHeader}>
                     <Text style={styles.seasonName}>{name}</Text>
                     <View style={styles.chips}>
-                      {corrected && <Text style={[awardStyles.chip, awardStyles.chipDashed]}>Corregida</Text>}
+                      {corrected && <Text style={[awardStyles.chip, awardStyles.chipDashed]}>{t("corrected")}</Text>}
                       <Text style={awardStyles.muted}>›</Text>
                     </View>
                   </View>

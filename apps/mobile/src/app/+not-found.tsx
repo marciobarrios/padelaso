@@ -1,12 +1,13 @@
 import { router } from "expo-router";
 import { Action, Heading, Screen } from "../components/ui";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 
 export default function NotFound() {
+  const t = useTranslations("native.app");
   return (
     <Screen>
-      <Heading>{es.missing}</Heading>
-      <Action label={es.back} onPress={() => router.replace("/")} />
+      <Heading>{t("missingMatch")}</Heading>
+      <Action label={t("backToMatches")} onPress={() => router.replace("/")} />
     </Screen>
   );
 }
