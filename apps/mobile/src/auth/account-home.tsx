@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import { Redirect, router, type Href } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Redirect, router, useFocusEffect, type Href } from "expo-router";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 import { authMessages } from "./messages";
 import { es } from "../strings";
+import { isGroupDestination } from "./links";
 
 type Group = { id: string; name: string; emoji: string };
 type Player = { id: string; name: string; group_id: string };
@@ -42,7 +43,14 @@ export function AccountHome() {
       });
     return () => abort.abort();
   }, [userId, attempt]);
-  if (state.pending) return <Redirect href={state.pending as Href} />;
+  // A group link opens over this screen, so back returns here; the layout clears it once reached.
+  const groupLink = state.pending && isGroupDestination(state.pending) ? state.pending : null;
+  useFocusEffect(
+    useCallback(() => {
+      if (groupLink) router.push(groupLink as Href);
+    }, [groupLink]),
+  );
+  if (state.pending && !groupLink) return <Redirect href={state.pending as Href} />;
   return (
     <Screen>
       <Heading>Tu cuenta de Padelaso</Heading>

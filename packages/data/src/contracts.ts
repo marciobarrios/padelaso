@@ -91,3 +91,19 @@ export const groupSeasonsSchema = z.object({
   seasonsEnabled: z.boolean(),
   seasons: z.array(groupSeasonSchema),
 });
+
+// ---------- Language preference (MAR-317): public.user_preferences ----------
+
+/**
+ * Language codes an account can save. Mirrors the database check
+ * `user_preferences_locale_supported`: add a language to both together.
+ */
+export const SUPPORTED_LOCALES = ['es', 'en'] as const;
+export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+
+/**
+ * A user's saved language, or `null` for Automático: use the device or browser
+ * language when Padelaso supports it, otherwise Spanish.
+ */
+export const localePreferenceSchema = z.enum(SUPPORTED_LOCALES).nullable();
+export type LocalePreference = z.infer<typeof localePreferenceSchema>;

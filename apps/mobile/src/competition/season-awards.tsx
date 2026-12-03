@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import type { StoredSeasonAward } from "@padelaso/data/queries";
 import { getSeasonAwardState, type SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
-import { ordinal, seasonShortName } from "@padelaso/domain/season-copy";
+import { ordinal, seasonName, seasonShortName, SEASON_STATUS_LABEL } from "@padelaso/domain/season-copy";
 import {
   AWARD_LABEL,
   PODIUM_MEDALS,
@@ -15,10 +16,12 @@ import {
   joinNamesSorted,
   seasonPodium,
   vacantAwardText,
+  seasonSharePath,
   vacantPlaceNote,
 } from "@padelaso/domain/season-recap";
 import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
-import { styles as ui } from "../components/ui";
+import { Action, styles as ui } from "../components/ui";
+import { webOrigin } from "../config/settings";
 import { theme } from "../theme";
 import { es } from "../strings";
 
@@ -36,6 +39,7 @@ export function SeasonPodiumCard({
   nameOf,
   recap,
   notes,
+  share,
 }: {
   season: GroupSeason;
   standings: readonly SeasonStanding[];
@@ -45,6 +49,8 @@ export function SeasonPodiumCard({
   recap?: string;
   /** Retroactive and corrected labels. */
   notes?: string[];
+  /** «Compartir resumen», for a closed season. */
+  share?: ReactNode;
 }) {
   const final = season.status === "closed";
   const champions = awards.filter((award) => award.award === "champion").map((award) => award.playerId);
@@ -97,8 +103,23 @@ export function SeasonPodiumCard({
           {note}
         </Text>
       ))}
+      {share}
     </View>
   );
+}
+
+/**
+ * «Compartir resumen», as on the web: the season's share link, which opens in
+ * the app when installed and otherwise on the web, for the group's members only. Null when this build has no web app to link to.
+ */
+export function ShareSeasonButton({ groupId, season }: { groupId: string; season: GroupSeason }) {
+  if (!webOrigin) return null;
+  const url = `${webOrigin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
+  const title = `Resumen de la ${seasonName(season)}`;
+  const text = `${title} en Padelaso (${SEASON_STATUS_LABEL[season.status].toLowerCase()})`;
+  // iOS shares the link as its own item; Android shares one message.
+  const content = Platform.OS === "ios" ? { title, message: text, url } : { title, message: `${text}\n${url}` };
+  return <Action outline label={RECAP_COPY.share} onPress={() => void Share.share(content).catch(() => {})} />;
 }
 
 /**

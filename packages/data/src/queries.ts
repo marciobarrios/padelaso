@@ -4,7 +4,7 @@ import { ratingTable, roundRating, type GroupElo, type PlayerRatingState, type R
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
 import { mapMatch } from './mappers';
-import { groupSeasonsSchema, scoreSchema } from './contracts';
+import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode } from '@padelaso/domain/invites';
 
@@ -723,4 +723,31 @@ export async function getGroupInvitePreview(client: SupabaseClient, rawCode: str
   if (error) throw error;
   const [row] = invitePreviewRows.parse(data);
   return row ? { name: row.name, emoji: row.emoji, memberCount: row.member_count } : null;
+}
+
+/**
+ * The signed-in user's language (MAR-317): a supported code, or null for
+ * Automático. Accounts that never chose one have no row and read as null, and
+ * so does a code this build doesn't know yet (a language added later), so
+ * an older app falls back to Automático instead of failing.
+ *
+ * One request, and RLS returns only the caller's own row: pass the user's
+ * client, never a service-role one (it would see every row and throw).
+ */
+export async function getMyLocalePreference(client: SupabaseClient): Promise<LocalePreference> {
+  const { data, error } = await client.from('user_preferences').select('locale').maybeSingle();
+  if (error) throw error;
+  const locale = localePreferenceSchema.safeParse(data?.locale ?? null);
+  return locale.success ? locale.data : null;
+}
+
+/**
+ * Saves the signed-in user's language; `null` sets it back to Automático.
+ * Idempotent, so safe to retry. Unsupported codes throw before any request.
+ */
+export async function setMyLocalePreference(client: SupabaseClient, locale: LocalePreference): Promise<void> {
+  // user_id defaults to auth.uid() in the database, so this lands on the caller's own row.
+  const { error } = await client.from('user_preferences')
+    .upsert({ locale: localePreferenceSchema.parse(locale) }, { onConflict: 'user_id' });
+  if (error) throw error;
 }

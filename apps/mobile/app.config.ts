@@ -3,11 +3,14 @@ import packageJson from "./package.json" with { type: "json" };
 
 // Expo evaluates this on the build host. Never spread process.env into extra.
 // Each environment installs side by side with its own name, link scheme and
-// bundle/package ID. Keep schemes in sync with src/config/public-settings.ts.
+// bundle/package ID. Keep schemes and web hosts in sync with
+// src/config/public-settings.ts. Only production opens the web app's shared
+// links (Universal Links and App Links); apps/app serves the matching
+// .well-known files for com.padelaso.mobile.
 const environments = {
-  development: { name: "Padelaso Dev", scheme: "padelaso-dev", id: "com.padelaso.mobile.dev" },
-  test: { name: "Padelaso Test", scheme: "padelaso-test", id: "com.padelaso.mobile.test" },
-  production: { name: "Padelaso", scheme: "padelaso", id: "com.padelaso.mobile" },
+  development: { name: "Padelaso Dev", scheme: "padelaso-dev", id: "com.padelaso.mobile.dev", webHost: null },
+  test: { name: "Padelaso Test", scheme: "padelaso-test", id: "com.padelaso.mobile.test", webHost: null },
+  production: { name: "Padelaso", scheme: "padelaso", id: "com.padelaso.mobile", webHost: "app.padelaso.com" },
 } as const;
 const environment = process.env.EXPO_PUBLIC_APP_ENV ?? "development";
 if (!Object.hasOwn(environments, environment)) {
@@ -67,6 +70,7 @@ const config: ExpoConfig = {
       : {}),
     buildNumber,
     bundleIdentifier: variant.id,
+    ...(variant.webHost ? { associatedDomains: [`applinks:${variant.webHost}`] } : {}),
     supportsTablet: true,
     usesAppleSignIn: true,
     infoPlist: {
@@ -79,6 +83,20 @@ const config: ExpoConfig = {
     package: variant.id,
     versionCode: Number(buildNumber),
     permissions: [],
+    // The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath).
+    // Only that path, so other web links stay in the browser.
+    ...(variant.webHost
+      ? {
+          intentFilters: [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: [{ scheme: "https", host: variant.webHost, path: "/temporada" }],
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
+        }
+      : {}),
   },
   plugins: [
     "expo-router",

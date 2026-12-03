@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Buffer } from "node:buffer";
 import { AuthController } from "../src/auth/controller.ts";
-import { parseIncomingLink, pendingPath } from "../src/auth/links.ts";
+import {
+  appPathForWebLink,
+  isGroupDestination,
+  opensFromAccount,
+  parseIncomingLink,
+  pendingPath,
+  reachedGroupDestination,
+} from "../src/auth/links.ts";
 import { createSessionStorage } from "../src/auth/storage.ts";
 
 const callback = "padelaso-dev://auth/callback?code=one-use-code";
@@ -346,6 +353,204 @@ test("duplicate warm callbacks exchange only once", async () => {
   };
   await f.controller.signIn("google");
   assert.equal(f.calls.filter(([name]) => name === "exchange").length, 1);
+});
+
+test("group competition links open their screen, with only a valid season as query", () => {
+  const group = "/groups/12345678-1234-1234-1234-123456789abc";
+  const player = `${group}/players/87654321-4321-4321-4321-cba987654321`;
+  for (const path of [group, `${group}/elo`, `${group}/hall-of-fame`, player, `${group}?temporada=2026-Q1`]) {
+    assert.deepEqual(parseIncomingLink(`padelaso-dev:/${path}`, "padelaso-dev"), { kind: "destination", path });
+    assert.equal(isGroupDestination(path), true, path);
+  }
+  for (const raw of [
+    `padelaso-dev:/${group}?temporada=2026-Q5`,
+    `padelaso-dev:/${group}?temporada=2026-Q1&next=//evil.com`,
+    `padelaso-dev:/${group}?next=//evil.com`,
+    `padelaso-dev:/${group}/elo?temporada=2026-Q1`,
+    `padelaso-dev:/${group}/players/example`,
+    `padelaso-dev:/${group}/settings`,
+    `padelaso-dev:/${group}#elo`,
+    "padelaso-dev://groups/example",
+    `padelaso-test:/${group}`,
+  ])
+    assert.equal(parseIncomingLink(raw, "padelaso-dev").kind, "ignore", raw);
+  assert.equal(isGroupDestination(matchPath), false);
+  assert.equal(isGroupDestination("/join/ABCD1234"), false);
+  assert.equal(reachedGroupDestination(`${group}?temporada=2026-Q1`, group, "2026-Q1"), true);
+  // The group screen on another season hasn't reached a link to this one yet.
+  assert.equal(reachedGroupDestination(`${group}?temporada=2026-Q2`, group, "2026-Q1"), false);
+  assert.equal(reachedGroupDestination(`${group}?temporada=2026-Q2`, group, undefined), false);
+  assert.equal(reachedGroupDestination(group, group, "2026-Q1"), false);
+  assert.equal(reachedGroupDestination(group, group, undefined), true);
+  assert.equal(reachedGroupDestination(`${group}/elo`, `${group}/elo`, undefined), true);
+  assert.equal(reachedGroupDestination(`${group}/elo`, group, undefined), false);
+  assert.equal(reachedGroupDestination(matchPath, matchPath, undefined), false);
+  assert.equal(reachedGroupDestination(null, group, undefined), false);
+});
+
+test("shared web season links open the season screen, only on the build's own origin", () => {
+  const origin = "https://app.padelaso.com";
+  const group = "12345678-1234-1234-1234-123456789abc";
+  const link = `${origin}/temporada?grupo=${group}&temporada=2026-Q3`;
+  const path = `/groups/${group}?temporada=2026-Q3`;
+  assert.equal(appPathForWebLink(link, origin), path);
+  assert.equal(appPathForWebLink(`${origin}/temporada?temporada=2026-Q3&grupo=${group}`, origin), path);
+  assert.deepEqual(parseIncomingLink(link, "padelaso", origin), { kind: "destination", path });
+  for (const raw of [
+    `${origin}/temporada?grupo=${group}`,
+    `${origin}/temporada?grupo=${group}&temporada=2026-Q9`,
+    `${origin}/temporada?grupo=example&temporada=2026-Q3`,
+    `${origin}/temporada?grupo=${group}&temporada=2026-Q3&grupo=${group}`,
+    `${origin}/temporada?grupo=${group}&temporada=2026-Q3&next=//evil.com`,
+    `${origin}/temporada?grupo=${group}&temporada=2026-Q3#x`,
+    `${origin}/stats?grupo=${group}&temporada=2026-Q3`,
+    `${origin}/players/${group}`,
+    `https://evil.com/temporada?grupo=${group}&temporada=2026-Q3`,
+    `https://user@app.padelaso.com/temporada?grupo=${group}&temporada=2026-Q3`,
+    `http://app.padelaso.com/temporada?grupo=${group}&temporada=2026-Q3`,
+    "not a url",
+  ])
+    assert.equal(appPathForWebLink(raw, origin), null, raw);
+  // Builds with no web app (development and test) never take web links.
+  assert.equal(appPathForWebLink(link, null), null);
+  assert.equal(parseIncomingLink(link, "padelaso-dev").kind, "ignore");
+});
+
+test("a shared web link saved while signed out resumes after sign-in", async () => {
+  const f = fixture();
+  const controller = new f.controller.constructor({ auth: f.auth }, f.storage, "auth", "padelaso", f.native, "https://app.padelaso.com");
+  const path = "/groups/12345678-1234-1234-1234-123456789abc?temporada=2026-Q3";
+  await controller.start("https://app.padelaso.com/temporada?grupo=12345678-1234-1234-1234-123456789abc&temporada=2026-Q3");
+  assert.equal(controller.getSnapshot().status, "signedOut");
+  assert.equal(controller.getSnapshot().pending, path);
+  f.native.openBrowser = async () => ({ type: "success", url: "padelaso://auth/callback?code=one-use-code" });
+  await controller.signIn("google");
+  assert.equal(controller.getSnapshot().status, "ready");
+  // The account screen opens it once, then the season screen consumes it.
+  assert.equal(controller.getSnapshot().pending, path);
+  await controller.dismissPending(path);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(f.storage.values.has("auth.pending"), false);
+});
+
+test("group and shared web links route through the account screen; match and invite links don't", () => {
+  const origin = "https://app.padelaso.com";
+  const group = "12345678-1234-1234-1234-123456789abc";
+  for (const raw of [
+    `padelaso://groups/${group}`,
+    `padelaso://groups/${group}/elo?extra=1`,
+    "padelaso://groups/not-a-uuid",
+    // Hostless and odd forms the router still resolves to /groups.
+    `padelaso:/groups/${group}?extra=1`,
+    `padelaso:///groups/${group}/elo?extra=1`,
+    `padelaso:groups/${group}`,
+    `padelaso://GROUPS/${group}`,
+    `padelaso:///%67roups/${group}`,
+    `${origin}/temporada?grupo=${group}&temporada=2026-Q3`,
+    `${origin}/temporada`,
+  ])
+    assert.equal(opensFromAccount(raw, "padelaso", origin), true, raw);
+  for (const raw of [
+    `padelaso:/${matchPath}`,
+    "padelaso://join/ABCD1234",
+    "padelaso://auth/callback?code=x",
+    `padelaso-dev://groups/${group}`,
+    `https://evil.com/temporada?grupo=${group}&temporada=2026-Q3`,
+    "/groups/x",
+  ])
+    assert.equal(opensFromAccount(raw, "padelaso", origin), false, raw);
+  assert.equal(opensFromAccount(`${origin}/temporada`, "padelaso-dev", null), false);
+});
+
+test("dismissing a reached link keeps a newer one", async () => {
+  const f = fixture();
+  const first = "/groups/12345678-1234-1234-1234-123456789abc";
+  const second = "/groups/12345678-1234-1234-1234-123456789abc?temporada=2026-Q2";
+  await f.controller.start(`padelaso-dev:/${first}`);
+  await f.controller.handleUrl(`padelaso-dev:/${second}`);
+  await f.controller.dismissPending(first);
+  assert.equal(f.controller.getSnapshot().pending, second);
+  assert.equal(f.storage.values.get("auth.pending").split(" ")[0], second);
+  let release;
+  const removeItem = f.storage.removeItem;
+  f.storage.removeItem = async (key) => {
+    if (key === "auth.pending") await new Promise((resolve) => (release = resolve));
+    return removeItem(key);
+  };
+  const dismissing = f.controller.dismissPending(second);
+  await f.controller.handleUrl(`padelaso-dev:/${first}`);
+  release();
+  await dismissing;
+  assert.equal(f.controller.getSnapshot().pending, first);
+  assert.equal(f.storage.values.get("auth.pending").split(" ")[0], first);
+});
+
+test("a failed delete still consumes the reached link, now and after a relaunch", async () => {
+  // The real adapter: its setItem deletes before writing, so overwriting the link fails too.
+  const raw = memory();
+  const deleteFails = { on: false };
+  const removeRaw = raw.removeItem;
+  raw.removeItem = async (key) => {
+    if (deleteFails.on && (key === "auth.pending" || key.startsWith("auth.pending.")))
+      throw new Error("keychain");
+    return removeRaw(key);
+  };
+  const storage = createSessionStorage(raw);
+  const f = fixture(null, storage);
+  const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  await f.controller.start(`padelaso-dev:/${path}`);
+  deleteFails.on = true;
+  await f.controller.dismissPending(path);
+  assert.equal(f.controller.getSnapshot().pending, null);
+  assert.equal((await storage.getItem("auth.pending")).split(" ")[0], path);
+  const relaunched = fixture(null, storage);
+  await relaunched.controller.start(null);
+  assert.equal(relaunched.controller.getSnapshot().pending, null);
+  // The same link opened again later still opens while the first opening's
+  // mark is still stored.
+  deleteFails.on = false;
+  assert.ok(await storage.getItem("auth.consumed"));
+  await relaunched.controller.handleUrl(`padelaso-dev:/${path}`);
+  assert.ok(await storage.getItem("auth.consumed"));
+  const again = fixture(null, storage);
+  await again.controller.start(null);
+  assert.equal(again.controller.getSnapshot().pending, path);
+});
+
+test("a link saved by an earlier version, without an opening id, still opens", async () => {
+  const storage = memory();
+  const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  await storage.setItem("auth.pending", path);
+  const f = fixture(null, storage);
+  await f.controller.start(null);
+  assert.equal(f.controller.getSnapshot().pending, path);
+});
+
+test("when the store refuses every write, a reached link still closes for the session and says why", async () => {
+  const f = fixture();
+  const path = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  await f.controller.start(`padelaso-dev:/${path}`);
+  f.storage.removeItem = async () => {
+    throw new Error("keychain");
+  };
+  f.storage.setItem = async () => {
+    throw new Error("keychain");
+  };
+  await f.controller.dismissPending(path);
+  assert.equal(f.controller.getSnapshot().pending, null);
+  assert.ok(f.controller.getSnapshot().message);
+});
+
+test("a saved group link survives a cold start and clears with dismissPending", async () => {
+  const storage = memory();
+  const path = "/groups/12345678-1234-1234-1234-123456789abc?temporada=2026-Q1";
+  await storage.setItem("auth.pending", path);
+  const f = fixture(null, storage);
+  await f.controller.start(null);
+  assert.equal(f.controller.getSnapshot().pending, path);
+  await f.controller.dismissPending();
+  assert.equal(f.controller.getSnapshot().pending, null);
+  assert.equal(storage.values.has("auth.pending"), false);
 });
 
 test("cold-start callback uses the saved transaction and resumes the saved destination", async () => {

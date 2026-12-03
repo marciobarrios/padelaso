@@ -12,6 +12,7 @@ import {
   latestVersions,
   parseSeasonParam,
   seasonLinkPath,
+  seasonSharePath,
   seasonPodium,
   seasonAwardNotes,
   seasonRecapLine,
@@ -190,6 +191,7 @@ describe("season recap", () => {
 
   it("builds a share link that names only the group id and the season, and reads it back", () => {
     expect(seasonLinkPath("g-1", "2026-Q3")).toBe("/stats?grupo=g-1&temporada=2026-Q3");
+    expect(seasonSharePath("g-1", "2026-Q3")).toBe("/temporada?grupo=g-1&temporada=2026-Q3");
     expect(parseSeasonParam("2026-Q3")).toBe("2026-Q3");
     expect(parseSeasonParam("2026-Q5")).toBeNull();
     expect(parseSeasonParam("<script>")).toBeNull();
