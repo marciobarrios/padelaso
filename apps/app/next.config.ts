@@ -1,12 +1,13 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import createNextIntlPlugin from "next-intl/plugin";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 const sourcemapIgnore: string[] = [];
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@padelaso/domain", "@padelaso/data"],
+  transpilePackages: ["@padelaso/domain", "@padelaso/data", "@padelaso/i18n"],
   htmlLimitedBots: /.*/,
   reactCompiler: true,
   compiler: {
@@ -44,7 +45,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
+// Reads src/i18n/request.ts: the language for each request, without locale URLs.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withSentryConfig(withNextIntl(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,

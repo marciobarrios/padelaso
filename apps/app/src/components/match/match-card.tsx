@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useFormatter } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
-import { getSetWins, dateFormatter } from "@/lib/utils";
+import { getSetWins } from "@/lib/utils";
+import { matchDay } from "@/i18n/config";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
 
 interface MatchCardProps {
@@ -15,6 +17,7 @@ interface MatchCardProps {
 }
 
 export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProps) {
+  const format = useFormatter();
   const team1Slots = getMatchTeamSlots(match.team1, playerMap);
   const team2Slots = getMatchTeamSlots(match.team2, playerMap);
 
@@ -56,7 +59,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
         <CardContent className="p-3 sm:p-4">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs text-muted-foreground">
-              {dateFormatter.format(new Date(match.date))}
+              {format.dateTime(new Date(match.date), matchDay)}
               {creatorName && `. Creado por ${creatorName}`}
             </span>
             {match.courtNumber && (

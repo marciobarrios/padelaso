@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useFormatter } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -26,7 +27,7 @@ import { buildPlayerMap, getSetWins } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
-import { dateFormatter } from "@/lib/utils";
+import { matchDay } from "@/i18n/config";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
 import { MatchDetailSkeleton } from "@/components/match/match-detail-skeleton";
 
@@ -45,6 +46,7 @@ const PlayerEventPicker = dynamic(() =>
 
 export function MatchDetailContent({ matchId }: { matchId: string }) {
   const router = useRouter();
+  const format = useFormatter();
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
@@ -188,7 +190,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   return (
     <MobileShell>
       <PageHeader
-        title={dateFormatter.format(new Date(match.date))}
+        title={format.dateTime(new Date(match.date), matchDay)}
         back
         action={
           <div className="flex gap-1">
