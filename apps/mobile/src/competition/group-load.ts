@@ -1,8 +1,10 @@
 // Pure parts of the group screens' loading, kept free of React Native and
 // Supabase imports so node tests can run them (tests/group-load.test.mjs).
-import type { GroupSummary, PlayerSummary } from "@padelaso/data/queries";
-import type { GroupElo } from "@padelaso/domain/elo";
+import type { GroupSummary, PlayerSummary, SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
+import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
+import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
+import type { Match } from "@padelaso/domain/types";
 
 export type GroupLoadState<T> =
   | { status: "loading" }
@@ -51,4 +53,49 @@ export async function readGroupElo(reads: {
   const { seasonsEnabled, timezone, ...group } = member;
   const [players, elo] = await rest;
   return { group, seasons: { seasonsEnabled, timezone }, players, elo };
+}
+
+export interface GroupSeasonData {
+  group: GroupSummary;
+  seasons: GroupSeasons;
+  tables: SeasonStandingsTable[];
+  /** Every version of every closed season's snapshot, oldest first (MAR-240). */
+  snapshots: SeasonSnapshot[];
+  /** Each quarter's stored awards: live until the quarter closes (MAR-239). */
+  awards: { season: string; awards: StoredSeasonAward[] }[];
+  players: PlayerSummary[];
+  ratings: PlayerRating[];
+  matches: Match[];
+}
+
+/**
+ * The season screen's reads, started together. Reading the seasons brings them
+ * up to date (a rollover shows on the next load) and snapshots any season that
+ * just closed, so the snapshots are read after it. Membership decides first: a
+ * non-member's other reads fail too, and that must show «missing», not «failed».
+ */
+export async function readGroupSeason(reads: {
+  member: () => Promise<GroupSummary | null>;
+  seasons: () => Promise<GroupSeasons>;
+  snapshots: () => Promise<SeasonSnapshot[]>;
+  standings: () => Promise<SeasonStandingsTable[]>;
+  awards: () => Promise<GroupSeasonData["awards"]>;
+  players: () => Promise<PlayerSummary[]>;
+  elo: () => Promise<GroupElo>;
+  matches: () => Promise<Match[]>;
+}): Promise<GroupSeasonData | null> {
+  const seasonsRead = reads.seasons();
+  const snapshotsRead = seasonsRead.then((seasons) => (seasons.seasonsEnabled ? reads.snapshots() : []));
+  const tableReads = Promise.all([reads.standings(), reads.awards(), reads.players(), reads.elo(), reads.matches()]);
+  seasonsRead.catch(() => {});
+  snapshotsRead.catch(() => {});
+  tableReads.catch(() => {});
+  const group = await reads.member();
+  if (!group) return null;
+  const seasons = await seasonsRead;
+  // Disabled seasons show only a notice: the table reads don't matter.
+  if (!seasons.seasonsEnabled)
+    return { group, seasons, tables: [], snapshots: [], awards: [], players: [], ratings: [], matches: [] };
+  const [[tables, awards, players, elo, matches], snapshots] = await Promise.all([tableReads, snapshotsRead]);
+  return { group, seasons, tables, snapshots, awards, players, ratings: elo.ratings, matches };
 }

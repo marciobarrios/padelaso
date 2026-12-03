@@ -1,0 +1,29 @@
+{
+  "name": "@padelaso/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/locales.ts",
+    "./types": "./src/types.ts",
+    "./messages/*.json": "./messages/*.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check:messages": "node scripts/check-messages.ts",
+    "lint": "tsc --noEmit && pnpm check:messages",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23"
+  },
+  "devDependencies": {
+    "@padelaso/typescript-config": "workspace:*",
+    "@types/node": "^20",
+    "typescript": "^5",
+    "use-intl": "4.15.1",
+    "vite": "^6.4.3",
+    "vitest": "^4.1.11"
+  }
+}
