@@ -114,6 +114,8 @@
     "appName": "Padelaso",
     "cancel": "Cancel",
     "close": "Close",
+    "delete": "Delete",
+    "loading": "Loading...",
     "retry": "Try again",
     "tagline": "Gamify your padel matches with friends",
     "deletedPlayer": "[Deleted player]"
@@ -606,6 +608,13 @@
       "spokenMove": "Elo rating from {before} to {after}",
       "move": "Elo\u00a0{before}\u00a0→\u00a0{after}"
     }
+  },
+  "nav": {
+    "home": "Home",
+    "players": "Players",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "stats": "Stats"
   },
   "oauth": {
     "alsoReceives": "It will also receive: {scopes}.",

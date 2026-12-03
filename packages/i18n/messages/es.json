@@ -114,6 +114,8 @@
     "appName": "Padelaso",
     "cancel": "Cancelar",
     "close": "Cerrar",
+    "delete": "Eliminar",
+    "loading": "Cargando...",
     "retry": "Reintentar",
     "tagline": "Gamifica tus partidos de pádel con amigos",
     "deletedPlayer": "[Jugador eliminado]"
@@ -623,6 +625,13 @@
       "spokenMove": "Nivel Elo de {before} a {after}",
       "move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
     }
+  },
+  "nav": {
+    "home": "Inicio",
+    "players": "Jugadores",
+    "settings": "Ajustes",
+    "signOut": "Salir",
+    "stats": "Stats"
   },
   "oauth": {
     "alsoReceives": "También recibirá: {scopes}.",
