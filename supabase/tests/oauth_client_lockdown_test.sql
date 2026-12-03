@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(48);
+SELECT plan(52);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member of one group and an outsider.
@@ -235,6 +235,15 @@ SELECT pg_temp.request('POST', '/rpc/get_group_seasons');
 SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard still blocks get_group_seasons for OAuth tokens');
 SELECT pg_temp.request('GET', '/rpc/get_group_event_stats');
 SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard allows get_group_event_stats only as POST');
+
+SELECT pg_temp.request('GET', '/user_preferences');
+SELECT lives_ok('SELECT mcp_private.check_request()', 'guard allows GET /user_preferences for OAuth tokens (MAR-323)');
+SELECT pg_temp.request('POST', '/user_preferences');
+SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard blocks preference inserts for OAuth tokens');
+SELECT pg_temp.request('PATCH', '/user_preferences');
+SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard blocks preference updates for OAuth tokens');
+SELECT pg_temp.request('DELETE', '/user_preferences');
+SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard blocks preference deletes for OAuth tokens');
 
 SELECT pg_temp.request('POST', '/rpc/join_group_by_code');
 SELECT throws_ok('SELECT mcp_private.check_request()', 'PGRST', NULL, 'guard blocks other RPCs for OAuth tokens');
