@@ -329,6 +329,11 @@
     },
     "goToApp": "Ir a Padelaso",
     "googleAccount": "Entrarás con tu cuenta de Google.",
+    "image": {
+      "invalid": "Invitación no válida",
+      "requestNewLink": "Pide un enlace nuevo",
+      "tagline": "· Partidos, estadísticas y rankings con tus amigos"
+    },
     "invalid": {
       "body": "Puede que el enlace esté incompleto o que el grupo haya cambiado su código. Pide un enlace nuevo a quien te invitó.",
       "title": "Esta invitación no es válida"
@@ -933,6 +938,31 @@
       "title": "Tema"
     },
     "title": "Ajustes"
+  },
+  "shortcut": {
+    "spoken": {
+      "ambiguousEvent": "Hay varios eventos posibles, sé más específico.",
+      "ambiguousPlayer": "Hay varios jugadores posibles, dilo con apellido.",
+      "eventSaved": "{event} para {player}",
+      "invalidBody": "Cuerpo de la petición no válido.",
+      "invalidDelta": "El cambio de puntuación no es válido.",
+      "invalidTeam": "El equipo no es válido. Revisa el cuerpo del atajo.",
+      "invalidToken": "Token inválido.",
+      "matchNotFound": "Partido no encontrado.",
+      "missingEvent": "Faltan datos del evento.",
+      "noActiveMatch": "No hay ningún partido activo.",
+      "noEvent": "No reconocí ningún evento. Repite la frase.",
+      "noPlayer": "No encontré al jugador en este partido.",
+      "playerNotInMatch": "El jugador no está en este partido.",
+      "rateLimited": "Demasiadas peticiones. Espera un minuto.",
+      "saveEventFailed": "Error al guardar el evento.",
+      "scoreFailed": "No pude actualizar el marcador.",
+      "scoreMatchNotFound": "No encuentro el partido activo.",
+      "somePlayer": "el jugador",
+      "unavailable": "El servicio no está disponible. Inténtalo de nuevo.",
+      "unknownEvent": "Tipo de evento desconocido.",
+      "unreadableBody": "No pude leer los datos enviados por el atajo."
+    }
   },
   "stats": {
     "askAssistant": {

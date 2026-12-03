@@ -742,6 +742,18 @@ export async function getMyLocalePreference(client: SupabaseClient): Promise<Loc
 }
 
 /**
+ * Another user's saved language, `null` for Automático, for server code that
+ * answers on their behalf (the Shortcut API). Needs a service-role client:
+ * users can only read their own setting.
+ */
+export async function getUserLocalePreference(client: SupabaseClient, userId: string): Promise<LocalePreference> {
+  const { data, error } = await client.from('user_preferences').select('locale').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  const locale = localePreferenceSchema.safeParse(data?.locale ?? null);
+  return locale.success ? locale.data : null;
+}
+
+/**
  * Saves the signed-in user's language; `null` sets it back to Automático.
  * Idempotent, so safe to retry. Unsupported codes throw before any request.
  */

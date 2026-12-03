@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { MatchSet } from "@padelaso/domain/types";
+import { shortcutFailure } from "../_language";
 import { requireActiveMatch } from "../_token";
 
 interface ScoreRequestBody {
@@ -12,43 +13,22 @@ interface ScoreRequestBody {
 export async function POST(request: NextRequest) {
   const auth = await requireActiveMatch(request);
   if (auth instanceof Response) return auth;
-  const { matchId } = auth;
+  const { matchId, language } = auth;
 
   let body: ScoreRequestBody;
   try {
     body = (await request.json()) as ScoreRequestBody;
   } catch {
-    return Response.json(
-      {
-        ok: false,
-        error: "Body must be JSON",
-        spoken: "No pude leer los datos enviados por el atajo.",
-      },
-      { status: 400 }
-    );
+    return shortcutFailure(language, 400, "Body must be JSON", "unreadableBody");
   }
 
   const team = body.team;
   const delta = body.delta ?? 1;
   if (team !== 1 && team !== 2) {
-    return Response.json(
-      {
-        ok: false,
-        error: "team must be 1 or 2",
-        spoken: "El equipo no es válido. Revisa el cuerpo del atajo.",
-      },
-      { status: 400 }
-    );
+    return shortcutFailure(language, 400, "team must be 1 or 2", "invalidTeam");
   }
   if (!Number.isFinite(delta) || delta < -10 || delta > 10) {
-    return Response.json(
-      {
-        ok: false,
-        error: "delta must be between -10 and 10",
-        spoken: "El cambio de puntuación no es válido.",
-      },
-      { status: 400 }
-    );
+    return shortcutFailure(language, 400, "delta must be between -10 and 10", "invalidDelta");
   }
 
   const admin = createAdminSupabaseClient();
@@ -60,16 +40,11 @@ export async function POST(request: NextRequest) {
   });
   if (error) {
     const status = error.code === "P0002" ? 404 : 500;
-    return Response.json(
-      {
-        ok: false,
-        error: error.message,
-        spoken:
-          status === 404
-            ? "No encuentro el partido activo."
-            : "No pude actualizar el marcador.",
-      },
-      { status }
+    return shortcutFailure(
+      language,
+      status,
+      error.message,
+      status === 404 ? "scoreMatchNotFound" : "scoreFailed"
     );
   }
 

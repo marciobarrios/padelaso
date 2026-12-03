@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
+import type { Locale } from "@padelaso/i18n";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
+import { shortcutFailure, shortcutLanguage } from "./_language";
 
 export interface VerifiedToken {
   token: string;
@@ -51,6 +53,8 @@ export function extractToken(request: Request): string | null {
 export interface ActiveMatchAuth {
   verified: VerifiedToken;
   matchId: string;
+  /** The language of this request's `spoken` replies, read on first use. */
+  language: () => Promise<Locale>;
 }
 
 export async function requireActiveMatch(
@@ -63,44 +67,19 @@ export async function requireActiveMatch(
   } catch (error) {
     console.error("[shortcut token authorization]", error);
     Sentry.captureException(error, { tags: { operation: "shortcut-token-authorization" } });
-    return Response.json(
-      {
-        ok: false,
-        error: "Token authorization unavailable",
-        spoken: "El servicio no está disponible. Inténtalo de nuevo.",
-      },
-      { status: 503 }
-    );
+    return shortcutFailure(shortcutLanguage(request, null), 503, "Token authorization unavailable", "unavailable");
   }
   if (!verified) {
-    return Response.json(
-      {
-        ok: false,
-        error: "Invalid token",
-        spoken: "Token inválido.",
-      },
-      { status: 401 }
-    );
+    return shortcutFailure(shortcutLanguage(request, null), 401, "Invalid token", "invalidToken");
   }
+  const language = shortcutLanguage(request, verified.createdBy);
   if (verified.rateLimited) {
-    return Response.json(
-      {
-        ok: false,
-        error: "Rate limit exceeded",
-        spoken: "Demasiadas peticiones. Espera un minuto.",
-      },
-      { status: 429, headers: { "Retry-After": "60" } }
-    );
+    return shortcutFailure(language, 429, "Rate limit exceeded", "rateLimited", {
+      headers: { "Retry-After": "60" },
+    });
   }
   if (!verified.currentMatchId) {
-    return Response.json(
-      {
-        ok: false,
-        error: "No hay partido activo",
-        spoken: "No hay ningún partido activo.",
-      },
-      { status: 409 }
-    );
+    return shortcutFailure(language, 409, "No hay partido activo", "noActiveMatch");
   }
-  return { verified, matchId: verified.currentMatchId };
+  return { verified, matchId: verified.currentMatchId, language };
 }

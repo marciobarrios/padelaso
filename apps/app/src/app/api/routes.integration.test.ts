@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { executeNativeCommand } from "@padelaso/data/native";
 import type { NativeSnapshot } from "@padelaso/data/contracts";
 import { POST as postEvent } from "./events/route";
@@ -10,6 +10,18 @@ import { POST as replaceSession } from "./native/v1/matches/[matchId]/session/ro
 import { GET as getSnapshot } from "./native/v1/matches/[matchId]/snapshot/route";
 import { POST as postScore } from "./score/route";
 import { GET as getOptions } from "./shortcut/options/route";
+
+// A stand-in English catalog (the real one fills in with MAR-325), so tests
+// can tell which language the Shortcut answered in.
+vi.mock("@padelaso/i18n/messages/en.json", () => ({ default: {
+  events: { types: { remate: "Unstoppable smash" } },
+  shortcut: { spoken: {
+    eventSaved: "{event} for {player}",
+    invalidTeam: "That team isn't valid.",
+    invalidToken: "Invalid token.",
+    noActiveMatch: "There's no active match.",
+  } },
+} }));
 
 const ORIGIN = "https://padelaso.test";
 const PASSWORD = "integration-test-password";
@@ -133,11 +145,17 @@ function command(state: NativeSnapshot, sequence: number, fields: Record<string,
 const tap = (state: NativeSnapshot, sequence: number, team: 1 | 2 = 1) =>
   command(state, sequence, { kind: "score.delta", setId: state.activeSetId, team, delta: 1 });
 
-function shortcut(path: string, body?: unknown, token: string | null = scoreToken, raw?: string) {
+function shortcut(
+  path: string,
+  body?: unknown,
+  token: string | null = scoreToken,
+  raw?: string,
+  headers: Record<string, string> = {}
+) {
   return new NextRequest(`${ORIGIN}${path}`, {
     method: body === undefined && raw === undefined ? "GET" : "POST",
     body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
-    headers: token ? { authorization: `Bearer ${token}` } : {},
+    headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) },
   });
 }
 
@@ -577,5 +595,90 @@ describe("existing Shortcut routes keep their contract", () => {
       expect(await response.json()).toMatchObject({ ok: false, spoken });
     }
     expect(await eventCount(matchId)).toBe(0);
+  });
+});
+
+describe("Shortcut replies in its owner's language (MAR-323)", () => {
+  const english = { "accept-language": "en-GB,en;q=0.9" };
+
+  async function saveLanguage(locale: "es" | "en" | null) {
+    must(await admin.from("user_preferences").upsert({ user_id: member.id, locale }, { onConflict: "user_id" }));
+  }
+
+  async function spokenFor(request: NextRequest, route: (request: NextRequest) => Promise<Response> = postScore) {
+    return (await (await route(request)).json()).spoken as string;
+  }
+
+  afterEach(async () => {
+    must(await admin.from("user_preferences").delete().eq("user_id", member.id));
+  });
+
+  it("follows the saved setting, then the phone's languages, then Spanish", async () => {
+    await pointToken(await newMatch());
+    const badTeam = (headers?: Record<string, string>) =>
+      shortcut("/api/score", { team: 3 }, scoreToken, undefined, headers);
+
+    // Automático (no row): the phone's languages decide.
+    expect(await spokenFor(badTeam(english))).toBe("That team isn't valid.");
+    expect(await spokenFor(badTeam())).toBe("El equipo no es válido. Revisa el cuerpo del atajo.");
+    expect(await spokenFor(badTeam({ "accept-language": "fr-FR" }))).toBe(
+      "El equipo no es válido. Revisa el cuerpo del atajo."
+    );
+
+    await saveLanguage("en");
+    expect(await spokenFor(badTeam())).toBe("That team isn't valid.");
+
+    await saveLanguage("es");
+    expect(await spokenFor(badTeam(english))).toBe("El equipo no es válido. Revisa el cuerpo del atajo.");
+
+    await saveLanguage(null);
+    expect(await spokenFor(badTeam(english))).toBe("That team isn't valid.");
+  });
+
+  it("uses the phone's languages before the token is verified", async () => {
+    await saveLanguage("es");
+    const response = await postScore(shortcut("/api/score", { team: 1 }, "wrong-token", undefined, english));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ ok: false, error: "Invalid token", spoken: "Invalid token." });
+  });
+
+  it("reports no active match in the owner's language, with the same error", async () => {
+    await saveLanguage("en");
+    await pointToken(null);
+    const response = await postScore(shortcut("/api/score", { team: 1 }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: "No hay partido activo",
+      spoken: "There's no active match.",
+    });
+  });
+
+  it("names a saved event in the owner's language and keeps its type and IDs", async () => {
+    await saveLanguage("en");
+    const matchId = await newMatch();
+    await pointToken(matchId);
+    const response = await postEvent(shortcut("/api/events", { playerId: ana, type: "remate" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      ok: true,
+      match: { id: matchId },
+      id: expect.any(String),
+      type: "remate",
+      playerId: ana,
+      playerName: "Ana",
+      eventLabel: "Unstoppable smash",
+      spoken: "Unstoppable smash for Ana",
+    });
+  });
+
+  it("keeps the Spanish reply, word for word, without a language", async () => {
+    const matchId = await newMatch();
+    await pointToken(matchId);
+    const response = await postEvent(shortcut("/api/events", { playerId: ana, type: "remate" }));
+    expect(await response.json()).toMatchObject({
+      eventLabel: "Remate imparable",
+      spoken: "Remate imparable para Ana",
+    });
   });
 });
