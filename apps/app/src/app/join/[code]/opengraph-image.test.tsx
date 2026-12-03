@@ -15,20 +15,12 @@ vi.mock("next/og", () => ({
     constructor(readonly element: ReactElement) {}
   },
 }));
-// A stand-in English catalog (the real one fills in with MAR-325).
-vi.mock("@padelaso/i18n/messages/en.json", () => ({ default: {
-  invites: { memberCount: "{count, plural, one {# member} other {# members}}" },
-  join: {
-    invited: "You are invited to",
-    image: { invalid: "Invalid invite", requestNewLink: "Ask for a new link", tagline: "· Matches, stats and rankings with your friends" },
-  },
-} }));
 
 import Image from "./opengraph-image";
 
 async function imageText(code: string) {
   const image = (await Image({ params: Promise.resolve({ code }) })) as unknown as { element: ReactElement };
-  return renderToStaticMarkup(image.element).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return renderToStaticMarkup(image.element).replace(/<[^>]+>/g, " ").replaceAll("&#x27;", "'").replace(/\s+/g, " ").trim();
 }
 
 describe("invite preview image", () => {
@@ -50,7 +42,7 @@ describe("invite preview image", () => {
   it("follows the request's language", async () => {
     getRequestLocale.mockResolvedValue("en");
     expect(await imageText("ABC123")).toBe(
-      "🎾 You are invited to Los del jueves 4 members 🏸 Padelaso · Matches, stats and rankings with your friends",
+      "🎾 You've been invited to Los del jueves 4 members 🏸 Padelaso · Matches, stats and rankings with your friends",
     );
     expect(await imageText("ZZZ999")).toBe(
       "🎾 Invalid invite Ask for a new link 🏸 Padelaso · Matches, stats and rankings with your friends",

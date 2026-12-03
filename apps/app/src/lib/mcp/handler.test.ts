@@ -8,11 +8,6 @@ import { OPTIONS, POST } from "@/app/api/mcp/route";
 const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({ captureException, withScope: (fn: (scope: unknown) => void) =>
   fn({ clear() {}, addEventProcessor() {} }) }));
-// A stand-in English catalog (the real one fills in with MAR-325), so tests
-// can tell which language the tools wrote in.
-vi.mock("@padelaso/i18n/messages/en.json", () => ({ default: {
-  seasons: { name: "Season {season}", shortName: "Q{quarter} {year}", status: { active: "Ongoing", closing: "Closing", closed: "Closed" } },
-} }));
 
 const SUPABASE = "https://project.supabase.co";
 const ISSUER = `${SUPABASE}/auth/v1`;
@@ -1800,7 +1795,7 @@ describe("the caller's language (MAR-323)", () => {
   }
 
   it("writes labels in the assistant client's language", async () => {
-    expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Season Q4 2026", statusLabel: "Ongoing" });
+    expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
   });
 
   it("writes Spanish without a supported language, as before", async () => {
