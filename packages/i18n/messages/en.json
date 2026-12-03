@@ -331,6 +331,11 @@
     },
     "goToApp": "Go to Padelaso",
     "googleAccount": "You'll sign in with your Google account.",
+    "image": {
+      "invalid": "Invalid invite",
+      "requestNewLink": "Ask for a new link",
+      "tagline": "· Matches, stats and rankings with your friends"
+    },
     "invalid": {
       "body": "The link may be incomplete, or the group may have changed its code. Ask whoever invited you for a new link.",
       "title": "This invite isn't valid"
@@ -526,7 +531,19 @@
       "continueWithGoogle": "Continue with Google",
       "linkGoogle": "Link Google",
       "linkApple": "Link Apple to this account",
-      "recovery": "Already used Padelaso? Sign in with your original provider (Google if you used it on the web). You can link Apple in Settings afterwards. Hiding your email with Apple doesn't recover a Google account on its own. If your groups don't show up, sign out and sign in again with your original account; don't create another group to get them back."
+      "recovery": "Already used Padelaso? Sign in with your original provider (Google if you used it on the web). You can link Apple in Settings afterwards. Hiding your email with Apple doesn't recover a Google account on its own. If your groups don't show up, sign out and sign in again with your original account; don't create another group to get them back.",
+      "messages": {
+        "cancelled": "You canceled sign-in. You can try again.",
+        "callback": "This sign-in link has expired or isn't valid. Sign in again.",
+        "unavailable": "We couldn't check your session. Check your connection and try again.",
+        "expired": "Your session has expired. Sign in again to continue.",
+        "failed": "We couldn't finish signing you in. Check your connection and try again.",
+        "storage": "We couldn't save or clear your session securely. Unlock your device and try again.",
+        "linking": "We couldn't link the provider. If it already belongs to another account, sign in again with your original provider to get your groups back. No history was merged.",
+        "signedOutLocally": "Signed out on this device. We couldn't confirm the session was revoked on the server.",
+        "providerLinked": "Provider linked to your account.",
+        "appleLinked": "Apple linked to your account."
+      }
     },
     "account": {
       "title": "Your Padelaso account",
@@ -953,6 +970,31 @@
       "title": "Theme"
     },
     "title": "Settings"
+  },
+  "shortcut": {
+    "spoken": {
+      "ambiguousEvent": "That could be more than one event. Be more specific.",
+      "ambiguousPlayer": "That could be more than one player. Say their last name too.",
+      "eventSaved": "{event} for {player}",
+      "invalidBody": "The request body isn't valid.",
+      "invalidDelta": "That score change isn't valid.",
+      "invalidTeam": "That team isn't valid. Check the shortcut's request body.",
+      "invalidToken": "Invalid token.",
+      "matchNotFound": "Match not found.",
+      "missingEvent": "The event details are missing.",
+      "noActiveMatch": "There's no match in progress.",
+      "noEvent": "I didn't catch an event. Say it again.",
+      "noPlayer": "I couldn't find that player in this match.",
+      "playerNotInMatch": "That player isn't in this match.",
+      "rateLimited": "Too many requests. Wait a minute.",
+      "saveEventFailed": "Couldn't save the event.",
+      "scoreFailed": "I couldn't update the score.",
+      "scoreMatchNotFound": "I can't find the match in progress.",
+      "somePlayer": "the player",
+      "unavailable": "The service isn't available. Try again.",
+      "unknownEvent": "Unknown event type.",
+      "unreadableBody": "I couldn't read what the shortcut sent."
+    }
   },
   "stats": {
     "askAssistant": {
