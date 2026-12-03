@@ -55,10 +55,10 @@ export function MatchRatingChanges({
                 <tr className="text-xs text-muted-foreground">
                   <th scope="col" className="pb-1 text-left font-normal">{t("player")}</th>
                   {seasonsEnabled && (
-                    <th scope="col" className="pb-1 text-right font-normal">{t("points")}</th>
+                    <th scope="col" className="pb-1 pl-3 text-right font-normal">{t("points")}</th>
                   )}
-                  <th scope="col" className="pb-1 text-right font-normal">{t("rating")}</th>
-                  <th scope="col" className="pb-1 text-right font-normal">{t("change")}</th>
+                  <th scope="col" className="pb-1 pl-3 text-right font-normal">{t("rating")}</th>
+                  <th scope="col" className="pb-1 pl-3 text-right font-normal">{t("change")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -82,13 +82,13 @@ export function MatchRatingChanges({
                         </span>
                       </th>
                       {seasonsEnabled && (
-                        <td className="py-2 text-right tabular-nums">+{change.points}</td>
+                        <td className="py-2 pl-3 text-right tabular-nums">+{change.points}</td>
                       )}
-                      <td className="py-2 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                      <td className="py-2 pl-3 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                         <span className="sr-only">{t("fromTo", { before: String(change.before), after: String(change.after) })}</span>
                         <span aria-hidden="true">{change.before} → {change.after}</span>
                       </td>
-                      <td className="py-2 text-right font-medium">
+                      <td className="py-2 pl-3 text-right font-medium">
                         <EloChange change={change.change} />
                       </td>
                     </tr>
