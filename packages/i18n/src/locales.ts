@@ -1,5 +1,5 @@
 /** Languages the apps can show, as language-only BCP 47 tags. Spanish first. */
-export const locales = ["es", "en"] as const;
+export const locales = ["es", "en", "ca"] as const;
 
 export type Locale = (typeof locales)[number];
 

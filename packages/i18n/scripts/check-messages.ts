@@ -1,12 +1,13 @@
 // Checks messages/*.json against the Spanish source. Runs in `pnpm lint`
 // (and so in `pnpm check` and CI).
 //
-//   node packages/i18n/scripts/check-messages.ts [--require-complete] [messages dir]
+//   node packages/i18n/scripts/check-messages.ts [--require-complete[=en,ca]] [messages dir]
 //
 // Fails when a catalog isn't valid JSON, a message doesn't parse as ICU
 // MessageFormat, a translation has keys Spanish doesn't, or a translation uses
 // different arguments or tags than the Spanish message. Missing translations
-// are listed but only fail with --require-complete.
+// are listed but only fail with --require-complete (every translation) or
+// --require-complete=en,ca (only those locales).
 
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -16,12 +17,25 @@ import { checkCatalogs, type CatalogProblem } from "../src/catalog-check.ts";
 import { defaultLocale, isLocale, locales } from "../src/locales.ts";
 
 const args = process.argv.slice(2);
-const requireComplete = args.includes("--require-complete");
+const completeFlag = args.find(
+  (arg) => arg === "--require-complete" || arg.startsWith("--require-complete="),
+);
+const requireComplete: boolean | string[] =
+  completeFlag === undefined
+    ? false
+    : completeFlag.includes("=")
+      ? completeFlag.slice(completeFlag.indexOf("=") + 1).split(",").filter(Boolean)
+      : true;
 const dir =
   args.find((arg) => !arg.startsWith("--")) ??
   fileURLToPath(new URL("../messages", import.meta.url));
 
 const problems: CatalogProblem[] = [];
+if (Array.isArray(requireComplete)) {
+  for (const locale of requireComplete.filter((tag) => !isLocale(tag))) {
+    problems.push({ locale, key: "", problem: "--require-complete names an unsupported locale" });
+  }
+}
 const catalogs: Record<string, unknown> = {};
 
 for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
@@ -46,7 +60,8 @@ const result = checkCatalogs(catalogs, { sourceLocale: defaultLocale, requireCom
 problems.push(...result.problems);
 
 for (const [locale, keys] of Object.entries(result.missing)) {
-  if (keys.length && !requireComplete) {
+  const required = requireComplete === true || (requireComplete && requireComplete.includes(locale));
+  if (keys.length && !required) {
     console.log(`${locale}.json: ${keys.length} message(s) not translated yet`);
   }
 }

@@ -10,6 +10,7 @@ Nothing uses it yet; the apps move their copy here in later issues.
 | --- | --- |
 | `messages/es.json` | Spanish, the source. Every key starts here. |
 | `messages/en.json` | English. Starts empty. |
+| `messages/ca.json` | Catalan. Starts empty. |
 | `src/locales.ts` | `locales`, `defaultLocale`, `isLocale`, `matchLocale` (the package root, `@padelaso/i18n`) |
 | `src/types.ts` | `Locale` and `Messages` types (`@padelaso/i18n/types`) |
 | `scripts/check-messages.ts` | The catalog check |
@@ -19,10 +20,11 @@ Nothing uses it yet; the apps move their copy here in later issues.
 ```ts
 import { defaultLocale, isLocale, locales, matchLocale } from "@padelaso/i18n";
 
-locales; // ["es", "en"]
+locales; // ["es", "en", "ca"]
 defaultLocale; // "es"
 isLocale("en"); // true; use it to validate a stored setting or cookie
 matchLocale(["en-GB", "es"]); // "en"
+matchLocale(["ca-ES", "es"]); // "ca"
 matchLocale(["fr-FR"]); // "es"
 matchLocale([]); // "es"
 ```
@@ -33,7 +35,9 @@ the first one whose language is supported. Only the language counts: `en-GB`,
 account setting, then the browser's or phone's languages; Spanish is the
 fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
 
-Locales are language-only tags (`es`, `en`) for now.
+Locales are language-only tags (`es`, `en`, `ca`) for now. To add a language,
+add its tag to `locales` and an empty `messages/<tag>.json`, and add it to the
+loader map below.
 
 Catalogs load as JSON: `import messages from "@padelaso/i18n/messages/es.json"`.
 To load one locale on demand, map each locale to an import with a literal path
@@ -43,6 +47,7 @@ To load one locale on demand, map each locale to an import with a literal path
 const loaders = {
   es: () => import("@padelaso/i18n/messages/es.json"),
   en: () => import("@padelaso/i18n/messages/en.json"),
+  ca: () => import("@padelaso/i18n/messages/ca.json"),
 } satisfies Record<Locale, () => Promise<{ default: object }>>;
 ```
 
@@ -91,9 +96,11 @@ and pnpm can give this package a different copy of use-intl than the app's.
 - a translation uses different arguments or rich-text tags than the Spanish
   message.
 
-Missing translations are listed but don't fail yet. Pass `--require-complete`
-to make them fail (the English issue turns this on):
+Missing translations are listed but don't fail yet. Pass
+`--require-complete=<locales>` to make them fail for those languages, so each
+one turns strict when its translation is done (the English issue adds `en`).
+`--require-complete` alone makes every translation strict.
 
 ```bash
-node packages/i18n/scripts/check-messages.ts --require-complete
+node packages/i18n/scripts/check-messages.ts --require-complete=en
 ```

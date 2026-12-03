@@ -22,8 +22,11 @@ export interface CheckResult {
 
 export interface CheckOptions {
   sourceLocale: string;
-  /** Report missing translations as problems instead of only listing them. */
-  requireComplete?: boolean;
+  /**
+   * Report missing translations as problems instead of only listing them: for
+   * every translation (true) or only for the listed locales.
+   */
+  requireComplete?: boolean | readonly string[];
 }
 
 /**
@@ -86,7 +89,7 @@ export function checkCatalogs(
       .filter(([key, entry]) => entry !== NAMESPACE && typeof entries.get(key) !== "string")
       .map(([key]) => key);
     missing[locale] = absent;
-    if (requireComplete) {
+    if (requireComplete === true || (requireComplete && requireComplete.includes(locale))) {
       for (const key of absent) report(locale, key, "missing translation");
     }
   }
