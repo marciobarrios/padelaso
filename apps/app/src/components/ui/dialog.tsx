@@ -71,6 +71,7 @@ function DialogContent({
             }
           >
             <X className="size-4" />
+            {/* eslint-disable-next-line padelaso/no-literal-copy -- English on Spanish screens too; MAR-351 moves it to common.close */}
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
@@ -109,6 +110,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close render={<Button variant="outline" />}>
+          {/* eslint-disable-next-line padelaso/no-literal-copy -- English on Spanish screens too; MAR-351 moves it to common.close */}
           Close
         </DialogPrimitive.Close>
       )}

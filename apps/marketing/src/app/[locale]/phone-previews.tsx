@@ -148,6 +148,7 @@ export function StatsPreview() {
             <span className="text-[8px] font-extrabold tracking-[0.08em] text-[#79dc0c] uppercase">
               {t("hotStreak")}
             </span>
+            {/* eslint-disable-next-line padelaso/no-literal-copy -- a sample player's name, the same in every language */}
             <strong className="mt-1 text-[15px]">🦊 Marc</strong>
           </div>
           <span className="rounded-full bg-[#72db00] px-2 pt-[5px] pb-1 text-[10px] text-[#32451e]">
