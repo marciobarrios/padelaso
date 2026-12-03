@@ -286,7 +286,7 @@
   "native.elo.spokenSeasonPoints": "{count, plural, one {# punto de temporada} other {# puntos de temporada}}",
   "native.elo.spokenCalibrating": "{name}, nivel en calibración",
   "native.elo.spokenMove": "Nivel Elo de {before} a {after}",
-  "native.elo.move": "Nivel Elo {before} → {after}",
+  "native.elo.move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}",
   "oauth.alsoReceives": "También recibirá: {scopes}.",
   "oauth.back": "Volver",
   "oauth.can.groups": "Ver los grupos a los que perteneces",

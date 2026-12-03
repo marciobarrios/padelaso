@@ -79,7 +79,7 @@ for groups of friends, not a professional ranking system.
 | cromo | player card | | The collectible card on a player's profile. |
 | Aciertos / Fallos / Espectáculo | Hits / Misses / Showtime | | Player card attributes (positive, negative, fun events). |
 | sello personal | signature move | | The player's most repeated event. |
-| atajo, Atajos (app) | shortcut, Shortcuts | | Apple's app is "Shortcuts"; its actions keep Apple's English names (Get Contents of URL, Choose from Menu, Show Result…). |
+| atajo, Atajos (app) | shortcut, Shortcuts | | Apple's app is "Shortcuts"; its actions keep Apple's English names (Get Contents of URL, Choose from Menu, Show Content…). |
 | token | token | yes | |
 | Ajustes, Configuración | Settings | | The assistant guides on padelaso.com point to **Padelaso settings → Integrations**. |
 | Integraciones | Integrations | | |

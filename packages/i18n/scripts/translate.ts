@@ -14,8 +14,8 @@
 //   --accept   record the current Spanish as the source of every existing
 //              translation, after you edited translations by hand
 //
-// Credentials, in this order: ANTHROPIC_API_KEY (or an `ant auth login`
-// profile), else AI_GATEWAY_API_KEY for the Vercel AI Gateway. TRANSLATE_MODEL
+// Credentials, in this order: ANTHROPIC_API_KEY, else AI_GATEWAY_API_KEY for
+// the Vercel AI Gateway, else an `ant auth login` profile. TRANSLATE_MODEL
 // overrides the model. Only catalog messages and the glossary are sent: never
 // user data.
 
@@ -123,9 +123,12 @@ for (const locale of args.locale ? [args.locale as Locale] : targets) {
       try {
         drafts = await draft(client, system, todo);
       } catch (error) {
-        if (!(error instanceof Anthropic.AnthropicError)) throw error;
-        console.error(`${locale}: the request to Claude failed: ${error.message}`);
-        console.error("Set ANTHROPIC_API_KEY (or run `ant auth login`), or AI_GATEWAY_API_KEY. Nothing was written.");
+        console.error(`${locale}: the request to Claude failed: ${(error as Error).message}`);
+        const auth = !(error instanceof Anthropic.APIError) || error.status === 401;
+        if (error instanceof Anthropic.AnthropicError && auth) {
+          console.error("Set ANTHROPIC_API_KEY or AI_GATEWAY_API_KEY, or run `ant auth login`.");
+        }
+        console.error("Nothing was written.");
         process.exit(1);
       }
       const { valid, problems } = validateDrafts(source, pick(drafts, todo), { locale, sourceLocale: defaultLocale });
@@ -174,7 +177,7 @@ function createClient(): Client {
   if (!process.env.ANTHROPIC_API_KEY && process.env.AI_GATEWAY_API_KEY) {
     return {
       anthropic: new Anthropic({ apiKey: process.env.AI_GATEWAY_API_KEY, baseURL: "https://ai-gateway.vercel.sh" }),
-      model: model ?? "anthropic/claude-opus-5-5",
+      model: model ?? "anthropic/claude-opus-5.5",
     };
   }
   // Reads ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile.

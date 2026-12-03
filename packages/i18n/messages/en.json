@@ -290,13 +290,13 @@
     },
     "invite": {
       "title": "Group invite",
-      "acceptAs": "You'll accept the invite as {account}.",
+      "acceptAs": "You'll accept the invite with {account}.",
       "currentAccount": "your current account",
       "invalid": "This invite isn't valid. Sign in and open the link again.",
       "accept": "Accept invite",
       "acceptFailed": "We couldn't accept the invite. Check the link and your connection before trying again.",
       "confirmFailed": "We couldn't confirm the invite. Check your groups before trying again.",
-      "joined": "You're already in {group}."
+      "joined": "You're in {group} now."
     },
     "season": {
       "loading": "Loading the season…",
@@ -526,7 +526,7 @@
         "blueHeaders": "<code>Headers</code> → <code>Content-Type</code> = <code>application/json</code>.",
         "blueBody": "<code>Request Body</code> of type <em>JSON</em>, with one field: <code>Key</code> = <code>team</code>; <code>Value</code> = <code>1</code> (Number).",
         "blueValue": "<strong>Get Dictionary Value</strong> with key <code>spoken</code> and dictionary = the <strong>Contents of URL</strong> output of that request.",
-        "blueShow": "Use <strong>Show Result</strong> with that value. It holds the updated score or the error message; you don't need a condition.",
+        "blueShow": "Use <strong>Show Content</strong> with that value. It holds the updated score or the error message; you don't need a condition.",
         "scoreUrl": "Score URL (blue and red branches)",
         "redTitle": "3 · Under the 🔴 Red point label",
         "redHint": "Duplicate the blue branch's actions. Only change <code>team</code> to <code>2</code>.",
@@ -670,7 +670,7 @@
     "events": {
       "empty": "No events logged",
       "leaderboard": "{event} leaderboard",
-      "perMatch": "{value}/match",
+      "perMatch": "{value}/m",
       "record": "Record: <player>{name}</player> · {count} in one match ({date})",
       "total": "{count} total"
     },
