@@ -1,1 +1,15 @@
-{}
+{
+  "settings": {
+    "language": {
+      "automatic": "Automatic ({language})",
+      "browserHint": "Automatic uses your browser's language. Your choice is saved in your account and applies on the web and in the app.",
+      "deviceHint": "Automatic uses your phone's language. Your choice is saved in your account and takes priority over the language in your phone's settings.",
+      "save": "Save language",
+      "saveFailed": "Couldn't save the language. Please try again.",
+      "saved": "Language saved.",
+      "saving": "Saving…",
+      "systemSettings": "Open phone settings",
+      "title": "Language"
+    }
+  }
+}

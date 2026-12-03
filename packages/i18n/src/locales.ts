@@ -24,3 +24,32 @@ export function matchLocale(preferred: readonly string[]): Locale {
   }
   return defaultLocale;
 }
+
+/**
+ * Each language's name, written in that language, as the language picker
+ * lists it. It doesn't change with the app's language.
+ */
+export const localeNames: Readonly<Record<Locale, string>> = {
+  es: "Español",
+  en: "English",
+};
+
+/**
+ * The languages whose catalog has every Spanish message, Spanish first: the
+ * ones settings offer. A language still being translated stays out, so the
+ * picker appears once a second language is complete. Pass the catalogs as
+ * stored, before any Spanish fallback is merged in.
+ */
+export function completeLocales(catalogs: Readonly<Record<Locale, object>>): Locale[] {
+  return locales.filter((locale) => hasEveryMessage(catalogs[defaultLocale], catalogs[locale]));
+}
+
+function hasEveryMessage(source: object, translation: unknown): boolean {
+  if (typeof translation !== "object" || translation === null) return false;
+  const translated = translation as Record<string, unknown>;
+  return Object.entries(source).every(([key, message]) =>
+    typeof message === "string"
+      ? typeof translated[key] === "string"
+      : hasEveryMessage(message as object, translated[key]),
+  );
+}
