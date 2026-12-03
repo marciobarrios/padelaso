@@ -481,9 +481,6 @@ importers:
         specifier: 4.15.1
         version: 4.15.1(@types/react@19.3.0)(react@19.3.0)
     devDependencies:
-      '@padelaso/eslint-config':
-        specifier: workspace:*
-        version: link:../../packages/eslint-config
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0

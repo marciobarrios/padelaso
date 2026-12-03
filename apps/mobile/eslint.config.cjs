@@ -1,6 +1,8 @@
 const { defineConfig } = require("eslint/config");
 const expo = require("eslint-config-expo/flat");
-const { default: copy } = require("@padelaso/eslint-config/copy");
+// Loaded by path, not as a dependency: a new dependency in package.json would
+// change the native fingerprint and call for a store build (RELEASE.md).
+const { default: copy } = require("../../packages/eslint-config/copy.js");
 
 module.exports = defineConfig([
   expo,
