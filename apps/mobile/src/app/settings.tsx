@@ -6,6 +6,8 @@ import { settings } from "../config/settings";
 import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
 import { AccountActions } from "../auth/account-actions";
+import { languageChoices } from "../i18n/catalogs";
+import { LanguagePicker } from "../i18n/language-picker";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
 
@@ -38,6 +40,7 @@ export default function SettingsScreen() {
           />
         </Card>
       )}
+      {state.session && languageChoices.length > 1 && <LanguagePicker />}
       <Card>
         {settings.status === "invalid" ? (
           <Body>{t("settings.backendInvalid")}</Body>

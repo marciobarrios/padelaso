@@ -10,7 +10,7 @@ Nothing uses it yet; the apps move their copy here in later issues.
 | --- | --- |
 | `messages/es.json` | Spanish, the source. Every key starts here. |
 | `messages/en.json` | English. Starts empty. |
-| `src/locales.ts` | `locales`, `defaultLocale`, `isLocale`, `matchLocale` (the package root, `@padelaso/i18n`) |
+| `src/locales.ts` | `locales`, `defaultLocale`, `isLocale`, `matchLocale`, `localeNames`, `completeLocales` (the package root, `@padelaso/i18n`) |
 | `src/types.ts` | `Locale` and `Messages` types (`@padelaso/i18n/types`) |
 | `scripts/check-messages.ts` | The catalog check |
 
@@ -34,6 +34,15 @@ account setting, then the browser's or phone's languages; Spanish is the
 fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
 
 Locales are language-only tags (`es`, `en`) for now.
+
+The language picker in settings (MAR-324) lists `localeNames` (each language
+written in its own language) for the languages `completeLocales` returns:
+those whose catalog has every Spanish message. Until a second language is
+complete, the list is only Spanish and the apps hide the picker.
+
+```ts
+completeLocales({ es: spanish, en: english }); // ["es"] while English is partial
+```
 
 Catalogs load as JSON: `import messages from "@padelaso/i18n/messages/es.json"`.
 To load one locale on demand, map each locale to an import with a literal path

@@ -915,6 +915,17 @@
       "unknownAppLower": "aplicación",
       "whatToAsk": "Qué puedes pedirle a un asistente"
     },
+    "language": {
+      "automatic": "Automático ({language})",
+      "browserHint": "Automático usa el idioma de tu navegador. Tu elección se guarda en tu cuenta y se aplica en la web y en la app.",
+      "deviceHint": "Automático usa el idioma del teléfono. Tu elección se guarda en tu cuenta y tiene prioridad sobre el idioma de los ajustes del teléfono.",
+      "save": "Guardar idioma",
+      "saveFailed": "No se pudo guardar el idioma. Inténtalo de nuevo.",
+      "saved": "Idioma guardado.",
+      "saving": "Guardando…",
+      "systemSettings": "Abrir ajustes del teléfono",
+      "title": "Idioma"
+    },
     "theme": {
       "change": "Cambiar tema",
       "families": {

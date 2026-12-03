@@ -9,6 +9,9 @@ import { isLocale, matchLocale, type Locale } from "@padelaso/i18n";
  */
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 
+/** How long the `NEXT_LOCALE` cookie lasts, in seconds: a year. */
+export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
 /** The `NEXT_LOCALE` cookie's value, read in the browser. */
 export function readLocaleCookie(): string | undefined {
   return document.cookie

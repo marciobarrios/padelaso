@@ -1,30 +1,67 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AppState } from "react-native";
 import { getLocales, useCalendars, useLocales } from "expo-localization";
 import { IntlProvider } from "use-intl";
+import type { Locale } from "@padelaso/i18n";
 import type { LocalePreference } from "@padelaso/data/contracts";
-import { getMyLocalePreference } from "@padelaso/data/queries";
+import { getMyLocalePreference, setMyLocalePreference } from "@padelaso/data/queries";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { catalogs } from "./catalogs";
 import { resolveLocale } from "./locale";
 
+/** The language setting, for the picker in settings (MAR-324). */
+export interface LanguageSetting {
+  /**
+   * The language saved in the account, `null` for Automático, or `undefined`
+   * while it loads or when nobody is signed in.
+   */
+  saved: LocalePreference | undefined;
+  /** The language Automático resolves to: the phone's. */
+  automatic: Locale;
+  /** Saves a language in the account and switches to it. Rejects when the save fails. */
+  choose: (locale: LocalePreference) => Promise<void>;
+}
+
+const LanguageSettingContext = createContext<LanguageSetting | null>(null);
+
+/** The language setting. Only inside LocaleProvider. */
+export function useLanguageSetting(): LanguageSetting {
+  const setting = useContext(LanguageSettingContext);
+  if (!setting) throw new Error("useLanguageSetting needs LocaleProvider");
+  return setting;
+}
+
 /**
  * Picks the language (account, then the phone, then Spanish) and provides it
  * with use-intl. A language change in the phone's settings or in the account
- * applies on the next return to the app, without a reinstall. Inside
- * AuthProvider: it reads the signed-in user's saved language.
+ * applies on the next return to the app, without a reinstall; one made in
+ * settings applies at once. Inside AuthProvider: it reads the signed-in
+ * user's saved language.
  */
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const foreground = useForegroundCount();
   const device = useDeviceLanguages(foreground);
-  const account = useAccountLocale(foreground);
-  const locale = resolveLocale(account, device);
+  const { saved, choose } = useAccountLocale(foreground);
+  const locale = resolveLocale(saved ?? null, device);
+  const automatic = resolveLocale(null, device);
+  const setting = useMemo(() => ({ saved, automatic, choose }), [saved, automatic, choose]);
   const [{ timeZone }] = useCalendars();
   return (
-    <IntlProvider locale={locale} messages={catalogs[locale]} timeZone={timeZone ?? undefined}>
-      {children}
-    </IntlProvider>
+    <LanguageSettingContext.Provider value={setting}>
+      <IntlProvider locale={locale} messages={catalogs[locale]} timeZone={timeZone ?? undefined}>
+        {children}
+      </IntlProvider>
+    </LanguageSettingContext.Provider>
   );
 }
 
@@ -52,22 +89,42 @@ function useDeviceLanguages(foreground: number) {
 }
 
 /**
- * The language saved in the signed-in account, or null (Automático, signed
- * out, sample mode, not loaded yet). A failed read keeps the last one known.
+ * The language saved in the signed-in account (`null` for Automático;
+ * `undefined` signed out, in sample mode or before it loads), and a way to
+ * save another. A failed read keeps the last one known.
  */
-function useAccountLocale(foreground: number): LocalePreference {
+function useAccountLocale(foreground: number) {
   const userId = useAuth().state.session?.user.id;
   const [saved, setSaved] = useState<{ userId: string; locale: LocalePreference } | null>(null);
+  // Only the latest read may set the language, and a save makes earlier
+  // reads stale: a read in flight must not bring the old language back.
+  const latest = useRef(0);
+  const saves = useRef(0);
+  const currentUser = useRef(userId);
+  useEffect(() => {
+    currentUser.current = userId;
+  }, [userId]);
   useEffect(() => {
     if (!supabase || !userId) return;
-    let current = true;
+    const request = ++latest.current;
     getMyLocalePreference(supabase).then(
-      (locale) => current && setSaved({ userId, locale }),
+      (locale) => request === latest.current && setSaved({ userId, locale }),
       () => {},
     );
-    return () => {
-      current = false;
-    };
   }, [userId, foreground]);
-  return saved && saved.userId === userId ? saved.locale : null;
+  const choose = useCallback(
+    async (locale: LocalePreference) => {
+      if (!supabase || !userId) throw new Error("Saving a language needs a signed-in account");
+      const save = ++saves.current;
+      await setMyLocalePreference(supabase, locale);
+      // A save that ends after a newer one, or after a switch to another
+      // account, doesn't count here.
+      if (save !== saves.current || currentUser.current !== userId) return;
+      // A saved choice wins over any read still in flight.
+      latest.current++;
+      setSaved({ userId, locale });
+    },
+    [userId],
+  );
+  return { saved: saved && saved.userId === userId ? saved.locale : undefined, choose };
 }

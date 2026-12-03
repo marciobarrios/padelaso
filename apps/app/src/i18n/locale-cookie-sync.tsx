@@ -2,9 +2,7 @@
 
 import { useEffect } from "react";
 import type { Locale } from "@padelaso/i18n";
-import { LOCALE_COOKIE, readLocaleCookie } from "./locale";
-
-const ONE_YEAR = 60 * 60 * 24 * 365;
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, readLocaleCookie } from "./locale";
 
 /**
  * Copies a signed-in user's saved language into the `NEXT_LOCALE` cookie, so
@@ -16,7 +14,7 @@ export function LocaleCookieSync({ account }: { account: Locale | null }) {
     if (readLocaleCookie() === (account ?? undefined)) return;
     const secure = location.protocol === "https:" ? "; secure" : "";
     document.cookie = account
-      ? `${LOCALE_COOKIE}=${account}; path=/; max-age=${ONE_YEAR}; samesite=lax${secure}`
+      ? `${LOCALE_COOKIE}=${account}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax${secure}`
       : `${LOCALE_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`;
   }, [account]);
   return null;
