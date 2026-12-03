@@ -137,6 +137,36 @@ for groups of friends, not a professional ranking system.
 | Bendita red | Lucky net cord |
 | Al techo | Off the roof |
 
+## Player nicknames
+
+The fun titles a player earns from a combination of events. They read like
+nicknames, so they're in title case. Names of people (Ronaldinho, Tapia) stay.
+
+| Spanish | English | Spanish | English |
+| --- | --- | --- | --- |
+| Muro | The Wall | La Pared Humana | The Human Wall |
+| Showman | Showman | La Víbora | The Víbora |
+| Manos de Mantequilla | Butterfingers | Rey del aire | King of the Air |
+| Sniper | Sniper | Despegue vertical | Vertical Takeoff |
+| Tapia | Tapia | Artillería pesada | Heavy Artillery |
+| Vikingo | Viking | Cañonero | Cannoneer |
+| Suertudo | Lucky Charm | La Ruleta | Roulette |
+| Ronaldinho | Ronaldinho | Desastre | Disaster |
+| Killer | Killer | Techo | Roof Raiser |
+| Francotirador | Sharpshooter | Gritón | Loudmouth |
+| Faltón | Fault Machine | Cirujano | Surgeon |
+| Triple Castigo | Triple Whammy | Bombardero | Bomber |
+| Acróbata | Acrobat | Impecable | Flawless |
+| Destructivo | Wrecking Ball | Incombustible | Never Say Die |
+| Mago | Wizard | Controlador Aéreo | Air Traffic Control |
+| Suicida | Kamikaze | Sigiloso | Ninja |
+| Ilusionista | Illusionist | Imán del Cristal | Glass Magnet |
+| Agujero Negro | Black Hole | Coleccionista de Red | Net Collector |
+| Cerrajero | Locksmith | Fuego Amigo | Friendly Fire |
+
+The nickname "Incombustible" (a comeback plus a top save) is "Never Say Die";
+the season award "Incombustible" (most matches) is "Iron player".
+
 ## Grammar
 
 - Plurals: use ICU plural for every count in English, even where the Spanish
@@ -147,6 +177,8 @@ for groups of friends, not a professional ranking system.
   "{names} y {last}" becomes "{names}, and {last}": the app's `Intl` list
   formatting already writes English lists with that comma ("Ana, Luis, and
   Marta").
+- Places: Spanish writes "{rank}.º"; English uses `selectordinal` ("1st",
+  "2nd", "3rd", "4th"). A season is "{season} season" ("Q4 2026 season").
 - Dates come formatted from code (`3 Dec`, `December 3`); don't add "the" or
   "on" around a date unless the sentence needs it.
 - Keep every `{argument}` and `<tag>` from the Spanish message; rename none.
