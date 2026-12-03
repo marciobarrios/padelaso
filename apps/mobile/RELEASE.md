@@ -118,7 +118,9 @@ xcodebuild build -workspace ios/Padelaso.xcworkspace -scheme Padelaso \
 
 The App Store and Google Play text lives here, so it's reviewed like code
 (MAR-327). Each store shows the listing in the browser's or phone's language
-and falls back to Spanish.
+and falls back to the app's primary language. Set that to Spanish (Spain) when
+creating the app in App Store Connect (primary language) and the Play Console
+(default language); neither push below sets it.
 
 | Store | Languages | Files |
 | --- | --- | --- |
@@ -138,13 +140,15 @@ step, run from `apps/mobile` by someone signed in to the store accounts:
 
 1. **App Store.** The app must exist in App Store Connect (MAR-170). EAS
    Metadata reads the bundle ID from the app config, so always set the
-   production environment.
+   production environment, and it needs the Expo project ID, which the app
+   config only reads from `EAS_PROJECT_ID`.
 
    ```bash
    # Bring down what App Store Connect has now (it can overwrite edits made there).
-   EXPO_PUBLIC_APP_ENV=production pnpm dlx eas-cli@27.11.0 metadata:pull
+   export EXPO_PUBLIC_APP_ENV=production EAS_PROJECT_ID=<Expo project UUID>
+   pnpm dlx eas-cli@27.11.0 metadata:pull
    git diff store.config.json   # keep the reviewed text, merge anything new from ASC
-   EXPO_PUBLIC_APP_ENV=production pnpm dlx eas-cli@27.11.0 metadata:push
+   pnpm dlx eas-cli@27.11.0 metadata:push
    ```
 
    `metadata:pull` rewrites `store.config.json` with every field App Store
@@ -153,12 +157,14 @@ step, run from `apps/mobile` by someone signed in to the store accounts:
    Connect doesn't accept it for the first version.
 2. **Google Play.** The app must exist in the Play Console with at least one
    uploaded build (MAR-171). Use a Play service account key with access to the
-   app; never commit it. Install fastlane (`brew install fastlane`), check, then
-   upload only the text:
+   app; never commit it. Supply reads a release from `--track` (default
+   `production`), so name the track that holds the uploaded build, and add
+   `--version_code <n>` if that track has more than one release. Install
+   fastlane (`brew install fastlane`), check, then upload only the text:
 
    ```bash
    fastlane supply --package_name com.padelaso.mobile \
-     --json_key "$PLAY_SERVICE_ACCOUNT_JSON" \
+     --json_key "$PLAY_SERVICE_ACCOUNT_JSON" --track internal \
      --metadata_path fastlane/metadata/android \
      --skip_upload_apk true --skip_upload_aab true \
      --skip_upload_changelogs true --skip_upload_images true \
@@ -192,7 +198,7 @@ not a publishable key.
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public backend settings, shipped in the app | `apps/mobile/.env.local`, or the EAS environment |
 | `APP_BUILD_NUMBER` | Build number above | Shell or EAS environment, per build |
 | `APPLE_TEAM_ID` | Apple Developer team ID (not a secret) | Shell, `.env.local` or EAS environment |
-| `EAS_PROJECT_ID` | Expo project UUID, only for EAS builds | Shell or EAS environment |
+| `EAS_PROJECT_ID` | Expo project UUID, for EAS builds and `eas metadata` | Shell or EAS environment |
 | Apple distribution certificate and provisioning profiles | iPhone and Watch signing | Xcode automatic signing or EAS credentials (MAR-170) |
 | Android upload keystore | Google Play upload signing | EAS credentials or a password manager (MAR-171) |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Path to a Google Play service account key, only to push the Play listing | A password manager; never the repository |

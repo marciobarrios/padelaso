@@ -11,7 +11,7 @@ Cada trimestre empieza una temporada nueva, con su clasificación, sus puntos de
 UN NIVEL ELO CON MEMORIA
 Cada jugador tiene su nivel Elo, que se mueve partido a partido. Mira cuánto valió esa remontada y en qué puesto acaba cada uno la temporada.
 
-ENTRA CON UN ENLACE
-¿Te han invitado? Abre el enlace del grupo, entra con Google y ya estás dentro.
+TU GRUPO, AL MOMENTO
+Entra con Google y verás los grupos en los que ya juegas.
 
 Hecho para grupos que se toman el pádel lo justo.

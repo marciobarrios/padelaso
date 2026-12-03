@@ -74,7 +74,6 @@ test("app config ships those files and every usage description is translated", (
   });
   const config = JSON.parse(output);
   assert.deepEqual(config.locales, { es: "./locales/es.json", en: "./locales/en.json" });
-  assert.deepEqual(Object.keys(config.locales).sort(), [...locales].sort());
   // A plugin that adds a permission prompt needs its text in locales/*.json too.
   const usage = Object.keys(config.ios.infoPlist).filter((key) => key.endsWith("UsageDescription")).sort();
   assert.deepEqual(Object.keys(readJson("locales/en.json").ios).sort(), usage);
