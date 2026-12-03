@@ -130,10 +130,65 @@ pnpm build
   delete the temporary file, quit Chrome, and delete the
   `padelaso-chrome` folder (it holds the Google login).
 
+## Migrations
+
+Migrations live in `supabase/migrations/`. Nothing applies them on merge.
+Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso"), and
+the Supabase MCP `list_migrations` shows what it has applied (read-only).
+
+**Safe migrations: apply them yourself, then keep going to the merge.** This
+overrides the "never apply a migration yourself" rule in `autopilot`,
+`safe-merge` and `check-migrations` for this repo. Don't ask the user.
+
+A migration is safe only when all of these hold:
+
+- `check-migrations` says **run before merge**: the code on `main` keeps
+  working against the new schema.
+- It only adds: new tables, new nullable columns or columns with a default,
+  new indexes, comments, and new `security invoker` functions or views. It
+  doesn't drop, rename or change the type of anything, and it doesn't
+  backfill or rewrite existing rows.
+- It doesn't widen access to existing data. Each new table has RLS enabled,
+  policies scoped to the owner or group members, nothing granted to `anon`
+  unless the issue asks for it, and the MAR-144 "OAuth clients have no
+  access" policy. Grants and policies on existing tables stay the same.
+- It adds no `security definer` function and changes no existing function.
+- A pgTAP test covers it, including a test that a non-member **cannot** read
+  or write, and `pnpm test:db` passes after `supabase db reset`.
+- Production has applied every earlier migration on `main`. If one from
+  another PR is pending, stop and ask; don't apply it.
+
+Apply it at the very end, when CI, the Preview check and sol-loop are green
+and nothing else blocks the merge:
+
+1. Confirm the file on the PR head is the one CI tested.
+2. Apply the file's SQL unchanged with the Supabase MCP `apply_migration`
+   (`name` = the file name without the timestamp or `.sql`).
+3. The MCP records the apply time as the version. Change it to the file's
+   timestamp so `supabase migration list` stays in sync:
+   `update supabase_migrations.schema_migrations set version = '<file timestamp>' where version = '<recorded>' and name = '<name>'`.
+4. Check it read-only: `list_migrations`, the new objects, RLS and policies,
+   the privileges for `anon` and `authenticated`, and `get_advisors`
+   (security) for new findings.
+5. Set the PR's **Migrations** section to "Applied to production on
+   <date>" with what you checked, and set the marker to
+   `migrations=applied`. Then run `safe-merge` with the verdict "run before
+   merge, applied".
+
+If the merge doesn't happen afterwards, the PR stays open; say in the report
+that the migration is already in production. If the apply fails, stop, leave
+the PR open and tell the user. Don't retry with edited SQL.
+
+Anything that isn't safe by this list (drops, renames, backfills, changes to
+existing RLS, grants or `security definer` functions, "run after merge"):
+leave the PR open and ask the user, as before.
+
 ## Merge rules
 
 Auto-merge allowed at **low** risk when all checks are green. Never auto-merge
-when the PR touches:
+when the PR touches the items below. A safe migration that you applied as
+described under **Migrations** is the exception: the RLS, policies, grants
+and `security invoker` functions it adds don't block the merge either.
 
 - `supabase/migrations/` (production data, hard to roll back),
 - RLS policies, `security definer` functions, grants, or public RPCs,
