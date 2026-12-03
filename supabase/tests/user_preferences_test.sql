@@ -25,7 +25,7 @@ GRANT ALL ON affected TO authenticated;
 -- ------------------------------------------------------------
 SELECT columns_are(
   'public', 'user_preferences', ARRAY['user_id', 'locale'],
-  'user_preferences holds only the owner and the locale'
+  'user_preferences holds only the owner and the locale (OAuth clients read every column)'
 );
 
 SELECT col_is_null('public', 'user_preferences', 'locale', 'locale is nullable (null = Automático)');

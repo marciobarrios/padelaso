@@ -82,7 +82,11 @@ SELECT is(
       -- Each write is covered by a restrictive policy, or not granted at all.
       AND EXISTS (
         SELECT 1 FROM unnest(ARRAY['INSERT', 'UPDATE', 'DELETE']) AS w(cmd)
-        WHERE has_table_privilege('authenticated', format('public.%I', t.tablename), w.cmd)
+        -- Column-level grants count too (user_preferences grants insert and update per column).
+        WHERE CASE WHEN w.cmd = 'DELETE'
+          THEN has_table_privilege('authenticated', format('public.%I', t.tablename), w.cmd)
+          ELSE has_any_column_privilege('authenticated', format('public.%I', t.tablename), w.cmd)
+        END
           AND NOT EXISTS (
             SELECT 1 FROM pg_policies AS p
             WHERE p.schemaname = 'public' AND p.tablename = t.tablename

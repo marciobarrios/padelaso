@@ -5,7 +5,8 @@
 -- caller's own setting, so OAuth tokens may read it: GET /user_preferences
 -- joins the Data API guard's allowlist, and the restrictive policy now covers
 -- writes only. RLS still returns only the caller's own row, and OAuth tokens
--- still can't create or change a setting.
+-- still can't create or change a setting. OAuth tokens read every column of
+-- this table: a new column here is visible to assistant clients.
 
 create or replace function mcp_private.check_request()
 returns void
@@ -54,6 +55,8 @@ create policy "OAuth clients cannot change preferences"
   using ((select auth.jwt() ->> 'client_id') is null)
   with check ((select auth.jwt() ->> 'client_id') is null);
 
+-- Signed-in callers have no delete grant; this keeps OAuth tokens out if one
+-- is ever added.
 create policy "OAuth clients cannot delete preferences"
   on public.user_preferences as restrictive for delete
   to authenticated
