@@ -14,12 +14,14 @@
     "check:messages": "node scripts/check-messages.ts",
     "lint": "tsc --noEmit && pnpm check:messages",
     "test": "vitest run",
+    "translate": "node scripts/translate.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
     "@padelaso/domain": "workspace:*",
     "@padelaso/typescript-config": "workspace:*",
     "@types/node": "^20",

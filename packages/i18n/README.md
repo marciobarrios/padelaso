@@ -2,17 +2,19 @@
 
 One message catalog for the web app, the marketing site and the native app
 (MAR-316). The web apps read it with next-intl, the native app with use-intl.
-Nothing uses it yet; the apps move their copy here in later issues.
 
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
 | `messages/es.json` | Spanish, the source. Every key starts here. |
-| `messages/en.json` | English. Starts empty. |
+| `messages/en.json` | English, drafted by `scripts/translate.ts` and reviewed. |
+| `translated-from/en.json` | The Spanish each English message was drafted from, so the script knows what changed |
+| `GLOSSARY.md` | How padel and Padelaso terms read in each language, and the tone |
 | `src/locales.ts` | `locales`, `defaultLocale`, `isLocale`, `matchLocale`, `localeNames`, `completeLocales` (the package root, `@padelaso/i18n`) |
 | `src/types.ts` | `Locale` and `Messages` types (`@padelaso/i18n/types`) |
 | `scripts/check-messages.ts` | The catalog check |
+| `scripts/translate.ts` | Drafts translations for new or changed Spanish messages |
 
 ## API
 
@@ -88,6 +90,38 @@ and pnpm can give this package a different copy of use-intl than the app's.
 - When moving copy here, keep the Spanish word-for-word.
 - `@padelaso/domain` stays free of i18n: it returns codes and values, and the
   apps turn them into messages.
+
+## Translating
+
+Write new copy in Spanish (`es.json`) first. Then draft the other languages:
+
+```bash
+pnpm --filter @padelaso/i18n translate --check   # what's new or changed, no network
+pnpm --filter @padelaso/i18n translate           # draft it with Claude
+```
+
+The script sends only the Spanish messages that are new or changed since the
+last draft (it compares `es.json` with `translated-from/<locale>.json`),
+together with [`GLOSSARY.md`](GLOSSARY.md). It never sends user data. Each draft
+must pass the catalog check (valid ICU, same arguments and tags as the Spanish)
+before it's written; the ones that fail are retried once, then listed. Have a
+fluent speaker review the drafts in the PR.
+
+It needs one of these, read from the environment:
+
+| Variable | Use |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Claude API key. |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway key, used when `ANTHROPIC_API_KEY` isn't set. |
+| `TRANSLATE_MODEL` | Optional. Overrides the model (`claude-opus-5-5`, or `anthropic/claude-opus-5.5` on the gateway). |
+
+With neither key set, the script uses an `ant auth login` profile.
+
+After editing a translation by hand, or changing Spanish wording that doesn't
+change the meaning, run `translate --accept` to record the current Spanish as
+the source of every existing translation.
+
+Change a term in `GLOSSARY.md` before redrafting the messages that use it.
 
 ## Catalog check
 
