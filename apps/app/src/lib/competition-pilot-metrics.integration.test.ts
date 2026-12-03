@@ -62,8 +62,8 @@ interface MetricsRow {
   group_name: string;
   seasons_enabled: boolean;
   period: "before" | "after";
-  first_day: string;
-  last_day: string;
+  first_day: string | null;
+  last_day: string | null;
   weeks: number;
   matches: number;
   matches_per_week: number | null;
@@ -265,9 +265,9 @@ describe("competition pilot metrics (read-only)", () => {
 
   it("has nothing to compare before the pilot's first week has ended", () => {
     const today = new Date(Date.parse(`${pilotStart}T00:00:00Z`) + 14 * DAY).toISOString().slice(0, 10);
-    for (const row of report({ start: today })) {
-      expect(row).toMatchObject({ weeks: 0, first_day: null, last_day: null, matches: 0 });
-    }
+    const rows = report({ start: today });
+    expect(rows.map((r) => r.period)).toEqual(["before", "after"]);
+    for (const row of rows) expect(row).toMatchObject({ weeks: 0, first_day: null, last_day: null, matches: 0 });
   });
 
   it("leaves repeat participation empty in a 1-week window", () => {
