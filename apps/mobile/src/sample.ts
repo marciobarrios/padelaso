@@ -4,6 +4,7 @@ import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import type { Match, Player } from "@padelaso/domain/types";
 
 const date = "2026-11-04T18:00:00.000Z";
+export const sampleCourt = 3;
 export const players: Player[] = [
   { id: "ana", name: "Ana", emoji: "🎾", groupId: "demo", createdAt: date },
   {
@@ -21,7 +22,7 @@ export const sampleMatch: Match = mapMatch({
   date,
   created_at: date,
   group_id: "demo",
-  court_number: 3,
+  court_number: sampleCourt,
   team1: ["ana", "marcio"],
   team2: ["lucia", "pablo"],
   sets: [
@@ -31,8 +32,9 @@ export const sampleMatch: Match = mapMatch({
   ],
 });
 const playerMap = buildPlayerMap(players);
+/** Each team's player names; screens join them in the app's language. */
 export const teamNames = [sampleMatch.team1, sampleMatch.team2].map((team) =>
-  team.map((id) => playerMap.get(id)?.name).join(" y "),
+  team.map((id) => playerMap.get(id)?.name ?? ""),
 );
 export const setWins = getSetWins(sampleMatch.sets);
 export const sampleEvents = EVENT_CONFIGS.filter((event) =>

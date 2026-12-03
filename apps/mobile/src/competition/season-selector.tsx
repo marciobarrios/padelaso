@@ -14,7 +14,7 @@ import {
 } from "@padelaso/domain/season-lifecycle";
 import { Heading } from "../components/ui";
 import { theme } from "../theme";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 
 const ios = Platform.OS === "ios";
 
@@ -45,6 +45,7 @@ export function SeasonSelector({
   onSelect: (seasonId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const common = useTranslations("common");
   const { selected, older, newer } = seasonPickerSteps(options, selectedId);
   if (!selected) return null;
   const choose = (seasonId: string) => {
@@ -98,7 +99,7 @@ export function SeasonSelector({
                   hitSlop={8}
                   style={({ pressed }) => [styles.close, pressed && styles.pressed]}
                 >
-                  <Text style={styles.closeText}>{es.close}</Text>
+                  <Text style={styles.closeText}>{common("close")}</Text>
                 </Pressable>
               </View>
               <ScrollView contentContainerStyle={styles.list}>

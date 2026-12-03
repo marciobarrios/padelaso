@@ -3,48 +3,47 @@ import { Action, Body, Heading, Screen } from "../components/ui";
 import { AccountActions } from "../auth/account-actions";
 import { useAuth } from "../auth/provider";
 import { settings } from "../config/settings";
+import { useTranslations } from "use-intl";
 
 export default function SignInScreen() {
   const { state, controller } = useAuth();
+  const t = useTranslations("native");
   return (
     <Screen>
-      <Heading>Tu cuenta, tus partidos.</Heading>
+      <Heading>{t("auth.title")}</Heading>
       {settings.status !== "configured" ? (
         <>
           <Body>
             {settings.status === "invalid"
-              ? "Revisa la configuración pública del entorno."
-              : "Estás en el modo de ejemplo. Configura un backend para iniciar sesión."}
+              ? t("settings.backendInvalid")
+              : t("auth.sampleOnly")}
           </Body>
           {settings.status === "sample" && (
             <Action
-              label="Explorar ejemplo"
+              label={t("auth.exploreSample")}
               onPress={() => router.replace("/")}
             />
           )}
         </>
       ) : state.status === "loading" ? (
-        <Body>Recuperando tu sesión…</Body>
+        <Body>{t("auth.restoring")}</Body>
       ) : (
         <>
           {state.pending && (
-            <Body>
-              Guardamos tu enlace. Podrás continuar después de entrar con tu
-              cuenta.
-            </Body>
+            <Body>{t("auth.linkSaved")}</Body>
           )}
           {state.status === "error" ? (
             <>
               <Body>{state.message}</Body>
               <Action
-                label="Comprobar sesión"
+                label={t("auth.checkSession")}
                 disabled={state.busy}
                 onPress={() => {
                   void controller?.validate();
                 }}
               />
               <Action
-                label="Cerrar sesión en este dispositivo"
+                label={t("auth.signOutDevice")}
                 disabled={state.busy}
                 onPress={() => {
                   void controller?.signOut();

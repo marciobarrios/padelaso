@@ -17,3 +17,13 @@ allowBuilds:
   msw: true
   sharp: true
   unrs-resolver: true
+
+# next's type definitions import React. Link each app's own @types/react to it
+# instead of whichever copy pnpm hoists: the mobile app uses a newer one.
+packageExtensions:
+  next:
+    peerDependencies:
+      "@types/react": "*"
+    peerDependenciesMeta:
+      "@types/react":
+        optional: true

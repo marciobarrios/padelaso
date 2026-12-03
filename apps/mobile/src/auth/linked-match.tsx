@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { mapMatch } from "@padelaso/data/mappers";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
-import { es } from "../strings";
+import { useTranslations } from "use-intl";
 import { useAuth } from "./provider";
 import { supabase } from "./client";
 import { pendingPath } from "./links";
@@ -22,6 +22,8 @@ async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null
 
 export function LinkedMatch({ id }: { id: string }) {
   const { controller, state } = useAuth();
+  const t = useTranslations("native");
+  const common = useTranslations("common");
   const [match, setMatch] = useState<Match | null>(null);
   const [status, setStatus] = useState<
     "loading" | "missing" | "failed" | "ready"
@@ -53,18 +55,18 @@ export function LinkedMatch({ id }: { id: string }) {
   };
   return (
     <Screen>
-      <Heading>Partido</Heading>
+      <Heading>{t("titles.match")}</Heading>
       {valid && status === "loading" && (
-        <Body>Comprobando acceso al partido…</Body>
+        <Body>{t("match.checking")}</Body>
       )}
       {(!valid || status === "missing") && (
-        <Body>El partido no existe o tu cuenta no tiene acceso.</Body>
+        <Body>{t("match.missing")}</Body>
       )}
       {status === "failed" && (
         <>
-          <Body>No pudimos comprobar el partido.</Body>
+          <Body>{t("match.checkFailed")}</Body>
           <Action
-            label="Reintentar"
+            label={common("retry")}
             onPress={() => {
               setMatch(null);
               setStatus("loading");
@@ -77,21 +79,21 @@ export function LinkedMatch({ id }: { id: string }) {
         <Card>
           <Body>
             {String(match.date)}
-            {match.courtNumber ? ` · Pista ${match.courtNumber}` : ""}
+            {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
           </Body>
           {match.sets.map((set, index) => (
             <Body key={index}>
-              Set {index + 1}: {set.team1Score} – {set.team2Score}
+              {t("match.set", { number: index + 1, team1: set.team1Score, team2: set.team2Score })}
             </Body>
           ))}
           {match.sets.length === 0 && (
-            <Body>El partido aún no tiene resultado.</Body>
+            <Body>{t("match.noScore")}</Body>
           )}
           {scoreStale && (
             <>
-              <Body muted>{es.scoreStale}</Body>
+              <Body muted>{t("match.scoreStale")}</Body>
               <Action
-                label={es.retry}
+                label={common("retry")}
                 disabled={rereading}
                 onPress={() => {
                   setRereading(true);
@@ -124,7 +126,7 @@ export function LinkedMatch({ id }: { id: string }) {
         />
       )}
       <Action
-        label="Volver a mi cuenta"
+        label={t("app.backToAccount")}
         onPress={() => {
           void back();
         }}

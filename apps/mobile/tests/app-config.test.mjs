@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { appSchemes, webOrigins } from "../src/config/public-settings.ts";
+import { locales } from "@padelaso/i18n";
 
 const require = createRequire(import.meta.url);
 const appRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -170,7 +171,7 @@ test("JS-only changes keep the native runtime; Watch Swift changes replace it", 
   };
   await withEnvironment({ EXPO_PUBLIC_APP_ENV: "test" }, async () => {
     const base = await hashWithEdit();
-    assert.equal(await hashWithEdit("src/strings.ts"), base);
+    assert.equal(await hashWithEdit("src/i18n/locale.ts"), base);
     assert.notEqual(
       await hashWithEdit("targets/watch/PadelasoWatchApp.swift"),
       base,
@@ -180,4 +181,16 @@ test("JS-only changes keep the native runtime; Watch Swift changes replace it", 
       base,
     );
   });
+});
+
+test("iOS and Android list Padelaso's languages as per-app languages", async () => {
+  for (const environment of environments) {
+    const config = await loadConfig({ EXPO_PUBLIC_APP_ENV: environment });
+    const plugin = config.plugins.find((entry) => Array.isArray(entry) && entry[0] === "expo-localization");
+    assert.ok(plugin, "expo-localization plugin");
+    assert.deepEqual(plugin[1].supportedLocales, [...locales]);
+    assert.equal(config.ios.infoPlist.CFBundleDevelopmentRegion, "es");
+    // The plugin writes CFBundleLocalizations; a hard-coded list would hide English from iOS Settings.
+    assert.equal(config.ios.infoPlist.CFBundleLocalizations, undefined);
+  }
 });

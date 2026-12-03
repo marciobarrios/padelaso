@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Action, Body, Card, Heading, Screen } from "../../components/ui";
-import { sampleEvents, sampleMatch, teamNames } from "../../sample";
-import { es } from "../../strings";
+import { sampleCourt, sampleEvents, sampleMatch, teamNames } from "../../sample";
+import { useTranslations } from "use-intl";
+import { useTeamName } from "../../i18n/team";
 import { useAuth } from "../../auth/provider";
 import { LinkedMatch } from "../../auth/linked-match";
 
@@ -10,31 +11,33 @@ export { RouteError as ErrorBoundary } from "../../components/route-error";
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state } = useAuth();
+  const t = useTranslations("native");
+  const teamName = useTeamName();
   if (state.session) return <LinkedMatch key={id} id={id} />;
   if (id !== sampleMatch.id)
     return (
       <Screen>
-        <Heading>{es.missing}</Heading>
-        <Action label={es.back} onPress={() => router.replace("/")} />
+        <Heading>{t("app.missingMatch")}</Heading>
+        <Action label={t("app.backToMatches")} onPress={() => router.replace("/")} />
       </Screen>
     );
   return (
     <Screen>
       <Body muted>
-        {es.sample} · {es.court}
+        {t("sample.label")} · {t("match.court", { number: sampleCourt })}
       </Body>
-      <Heading>{teamNames[0]}</Heading>
-      <Body>contra {teamNames[1]}</Body>
+      <Heading>{teamName(teamNames[0])}</Heading>
+      <Body>{t("sample.versus", { team: teamName(teamNames[1]) })}</Body>
       <Card>
-        <Heading>{es.result}</Heading>
+        <Heading>{t("sample.result")}</Heading>
         {sampleMatch.sets.map((set, index) => (
           <Body key={index}>
-            Set {index + 1}: {set.team1Score} – {set.team2Score}
+            {t("match.set", { number: index + 1, team1: set.team1Score, team2: set.team2Score })}
           </Body>
         ))}
       </Card>
       <Card>
-        <Heading>{es.events}</Heading>
+        <Heading>{t("sample.events")}</Heading>
         {sampleEvents.map((event) => (
           <Body key={event.type}>
             {event.emoji} {event.label}
