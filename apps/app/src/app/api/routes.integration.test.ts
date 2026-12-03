@@ -656,7 +656,7 @@ describe("Shortcut replies in its owner's language (MAR-323)", () => {
       playerId: ana,
       playerName: "Ana",
       eventLabel: "Unstoppable smash",
-      spoken: "Unstoppable smash for Ana",
+      spoken: "Ana: Unstoppable smash",
     });
   });
 
