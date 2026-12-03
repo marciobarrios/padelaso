@@ -113,9 +113,9 @@ It needs one of these, read from the environment:
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Claude API key. |
 | `AI_GATEWAY_API_KEY` | Vercel AI Gateway key, used when `ANTHROPIC_API_KEY` isn't set. |
-
-With neither set, the script uses an `ant auth login` profile.
 | `TRANSLATE_MODEL` | Optional. Overrides the model (`claude-opus-5-5`, or `anthropic/claude-opus-5.5` on the gateway). |
+
+With neither key set, the script uses an `ant auth login` profile.
 
 After editing a translation by hand, or changing Spanish wording that doesn't
 change the meaning, run `translate --accept` to record the current Spanish as
