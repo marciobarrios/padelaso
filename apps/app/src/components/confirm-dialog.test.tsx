@@ -9,7 +9,10 @@ const props = { open: true, onOpenChange() {}, title: "Title", description: "Des
 
 // The footer's buttons, without the dialog's own close button.
 function footerButtons() {
-  return screen.getAllByRole("button").map((button) => button.textContent).filter((text) => text && text !== "Close");
+  return screen
+    .getAllByRole("button")
+    .filter((button) => button.closest("[data-slot=dialog-footer]"))
+    .map((button) => button.textContent);
 }
 
 describe("ConfirmDialog", () => {
@@ -33,5 +36,18 @@ describe("ConfirmDialog", () => {
     );
 
     expect(footerButtons()).toEqual(["Cancel", "Delete"]);
+  });
+
+  it("names the dialog's close button in the reader's language", () => {
+    const { unmount } = renderWithIntl(<ConfirmDialog {...props} />);
+    expect(screen.getByRole("button", { name: "Cerrar" })).toBeTruthy();
+    unmount();
+
+    render(
+      <IntlClientProvider locale="en" messages={english}>
+        <ConfirmDialog {...props} />
+      </IntlClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 });
