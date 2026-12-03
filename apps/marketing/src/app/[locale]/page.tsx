@@ -1,4 +1,11 @@
 import { ArrowUpRight, BarChart3, PartyPopper, UsersRound } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { Locale } from "@padelaso/i18n";
+import { LanguageSuggestion } from "@/components/language-suggestion";
+import { LanguageSwitch } from "@/components/language-switch";
+import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
+import { Link } from "@/i18n/navigation";
 import { DashboardPreview, StatsPreview } from "./phone-previews";
 import { ThemeSwitcher } from "./theme-switcher";
 
@@ -13,38 +20,21 @@ const phone =
   "relative z-10 w-[min(100%,360px)] overflow-hidden rounded-[35px] border-[3px] border-[#101b16] bg-[#101b16] shadow-[14px_16px_0_var(--phone-shadow)] max-[560px]:w-[min(78vw,330px)]";
 
 const features = [
-  {
-    icon: UsersRound,
-    eyebrow: "Tu grupo, tus reglas",
-    title: "Todos los partidos en un mismo sitio",
-    copy: "Crea vuestro grupo, añade jugadores y deja de buscar resultados perdidos en el chat.",
-  },
-  {
-    icon: PartyPopper,
-    eyebrow: "Mucho más que el marcador",
-    title: "Que no se pierda ningún momentazo",
-    copy: "Añade puntos y eventos en tiempo real desde el Apple Watch: aces, caídas épicas, remontadas y golpes imposibles.",
-  },
-  {
-    icon: BarChart3,
-    eyebrow: "Pique sano",
-    title: "Estadísticas con memoria",
-    copy: "Rachas, parejas, rivales y logros, algunos bastante graciosos, que aparecen al combinar varios eventos.",
-  },
-];
+  { icon: UsersRound, key: "group" },
+  { icon: PartyPopper, key: "moments" },
+  { icon: BarChart3, key: "stats" },
+] as const;
 
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "Padelaso",
-  applicationCategory: "SportsApplication",
-  operatingSystem: "Web",
-  inLanguage: "es",
-  url: appUrl,
-  description:
-    "Aplicación para registrar partidos de pádel, momentazos y estadísticas entre amigos.",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
-};
+const tickerKeys = [
+  "matches",
+  "shots",
+  "rivalries",
+  "comebacks",
+  "stats",
+  "achievements",
+  "standings",
+  "streaks",
+] as const;
 
 function AppLink({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -59,11 +49,12 @@ function AppLink({ children, className = "" }: { children: React.ReactNode; clas
 }
 
 function Brand() {
+  const t = useTranslations("home");
   return (
     <a
       className="inline-flex items-center gap-2 font-pixel text-2xl font-semibold tracking-[-0.05em] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus max-[560px]:text-[21px]"
       href="#inicio"
-      aria-label="Padelaso, inicio"
+      aria-label={t("brandLabel")}
     >
       <span
         className="text-[31px] leading-none text-orange [text-shadow:7px_0_0_var(--color-acid)] [transform:translateY(-1px)]"
@@ -76,9 +67,26 @@ function Brand() {
   );
 }
 
-export default function Home() {
+export default async function Home({ params }: LocaleParams) {
+  const locale = await resolveLocale(params);
+  setRequestLocale(locale);
+  const t = await getTranslations("home");
+  const site = await getTranslations("site");
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Padelaso",
+    applicationCategory: "SportsApplication",
+    operatingSystem: "Web",
+    inLanguage: locale,
+    url: appUrl,
+    description: site("appDescription"),
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  };
+
   return (
     <main className="bg-paper text-ink">
+      <SuggestedLanguage locale={locale} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
@@ -86,12 +94,12 @@ export default function Home() {
 
       <nav
         className={`${shell} flex min-h-[84px] items-center justify-between gap-4 border-b border-line max-[560px]:min-h-[72px]`}
-        aria-label="Navegación principal"
+        aria-label={t("navLabel")}
       >
         <Brand />
         <div className="flex items-center gap-3">
           <ThemeSwitcher />
-          <AppLink className="min-h-[42px] px-4 text-sm max-sm:hidden">Abrir la app</AppLink>
+          <AppLink className="min-h-[42px] px-4 text-sm max-sm:hidden">{t("openApp")}</AppLink>
         </div>
       </nav>
 
@@ -101,30 +109,29 @@ export default function Home() {
       >
         <div className="max-[850px]:text-center">
           <p className="mb-6 text-[13px] font-semibold tracking-[0.08em] uppercase">
-            La app para tu grupo de pádel
+            {t("hero.eyebrow")}
           </p>
           <h1
             className={`${displayHeading} max-w-[700px] text-[clamp(66px,7.5vw,112px)] max-[560px]:text-[clamp(58px,19vw,82px)]`}
           >
-            El tercer set
+            {t("hero.titleLine1")}
             <br />
-            empieza aquí.
+            {t("hero.titleLine2")}
           </h1>
           <p className="my-8 max-w-[590px] text-[clamp(18px,2vw,22px)] leading-normal text-ink-soft max-[850px]:mx-auto max-[560px]:text-lg">
-            Guarda los partidos, sigue las estadísticas y revive los momentazos de tu grupo
-            de pádel.
+            {t("hero.lead")}
           </p>
           <div className="flex items-center gap-6 max-[850px]:justify-center max-[560px]:flex-col max-[560px]:gap-3">
-            <AppLink className="max-[560px]:w-[min(100%,330px)]">Empezar a jugar</AppLink>
+            <AppLink className="max-[560px]:w-[min(100%,330px)]">{t("hero.start")}</AppLink>
             <a
               className="border-b-2 border-ink py-3 font-[750] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
               href="#como-funciona"
             >
-              Ver cómo funciona
+              {t("hero.howItWorks")}
             </a>
           </div>
           <p className="mt-5 text-[13px] text-ink-soft">
-            Gratis · Sin hojas de cálculo · Hecho para el móvil
+            {t("hero.perks")}
           </p>
         </div>
 
@@ -134,17 +141,17 @@ export default function Home() {
             aria-hidden="true"
           />
           <span className="absolute top-[45px] right-[14px] z-20 border-2 border-acid-ink bg-orange px-3.5 pt-2.5 pb-2 font-pixel font-semibold text-acid-ink shadow-[5px_5px_0_var(--color-ink)] [transform:rotate(7deg)]">
-            ¡Puntazo!
+            {t("hero.stickerShot")}
           </span>
           <div
             className={`${phone} [transform:rotate(2.5deg)]`}
             role="img"
-            aria-label="Pantalla principal de Padelaso con los últimos partidos del grupo"
+            aria-label={t("hero.dashboardLabel")}
           >
             <DashboardPreview />
           </div>
           <span className="absolute bottom-10 left-2 z-20 border-2 border-ink bg-acid px-3.5 pt-2.5 pb-2 font-pixel font-semibold text-acid-ink shadow-[5px_5px_0_var(--color-ink)] [transform:rotate(-5deg)]">
-            🔥 4 seguidos
+            {t("hero.stickerStreak")}
           </span>
         </div>
       </section>
@@ -159,16 +166,7 @@ export default function Home() {
               className="flex min-w-screen flex-none items-center justify-around gap-4"
               key={group}
             >
-              {Array.from({ length: 2 }, () => [
-                "PARTIDOS",
-                "PUNTAZOS",
-                "PIQUES",
-                "REMONTADAS",
-                "ESTADÍSTICAS",
-                "LOGROS",
-                "CLASIFICACIÓN",
-                "RACHAS",
-              ])
+              {Array.from({ length: 2 }, () => tickerKeys.map((key) => t(`ticker.${key}`)))
                 .flat()
                 .flatMap((item, index) => [
                   <span key={`${item}-${index}`}>{item}</span>,
@@ -185,14 +183,14 @@ export default function Home() {
         className={`${shell} py-28 max-[560px]:py-20`}
         id="como-funciona"
       >
-        <p className={sectionLabel}>EL JUEGO SIGUE</p>
+        <p className={sectionLabel}>{t("features.eyebrow")}</p>
         <h2 className={`${sectionHeading} mt-6 mb-16`}>
-          Todo lo que pasa
+          {t("features.titleLine1")}
           <br />
-          fuera de la pista.
+          {t("features.titleLine2")}
         </h2>
         <div className="grid grid-cols-3 border-2 border-ink max-[850px]:grid-cols-1">
-          {features.map(({ icon: Icon, eyebrow, title, copy }, index) => {
+          {features.map(({ icon: Icon, key }, index) => {
             const isHighlighted = index === 1;
 
             return (
@@ -200,7 +198,7 @@ export default function Home() {
                 className={`min-h-[380px] border-r-2 border-ink p-8 last:border-r-0 max-[850px]:min-h-[300px] max-[850px]:border-r-0 max-[850px]:border-b-2 max-[850px]:last:border-b-0 ${
                   isHighlighted ? "bg-acid text-acid-ink" : "bg-card"
                 }`}
-                key={title}
+                key={key}
               >
                 <Icon
                   className="mt-10 mb-12 max-[850px]:mb-8"
@@ -213,17 +211,17 @@ export default function Home() {
                     isHighlighted ? "text-acid-ink/75" : "text-ink-soft"
                   }`}
                 >
-                  {eyebrow}
+                  {t(`features.${key}.eyebrow`)}
                 </p>
                 <h3 className="mb-4 font-pixel text-[27px] leading-[1.05] tracking-[-0.04em]">
-                  {title}
+                  {t(`features.${key}.title`)}
                 </h3>
                 <span
                   className={`leading-[1.55] ${
                     isHighlighted ? "text-acid-ink/75" : "text-ink-soft"
                   }`}
                 >
-                  {copy}
+                  {t(`features.${key}.copy`)}
                 </span>
               </article>
             );
@@ -236,26 +234,25 @@ export default function Home() {
           className={`${shell} grid min-h-[740px] grid-cols-[1.05fr_0.95fr] items-center gap-20 py-28 max-[850px]:grid-cols-1 max-[850px]:gap-14 max-[560px]:py-20`}
         >
           <div className="max-[850px]:text-center">
-            <p className={`${sectionLabel} text-acid`}>LOS DATOS HABLAN</p>
+            <p className={`${sectionLabel} text-acid`}>{t("showcase.eyebrow")}</p>
             <h2 className={`${sectionHeading} mt-6 mb-8`}>
-              La memoria del grupo,
+              {t("showcase.titleLine1")}
               <br />
-              <em className="font-normal text-acid not-italic">partido a partido.</em>
+              <em className="font-normal text-acid not-italic">{t("showcase.titleLine2")}</em>
             </h2>
             <p className="max-w-[600px] text-lg leading-[1.6] text-showcase-soft max-[850px]:mx-auto">
-              Padelaso convierte cada resultado en historias que dan para semanas: la pareja
-              invencible, la remontada del año o esa racha que nadie quiere mencionar.
+              {t("showcase.copy")}
             </p>
             <ul className="mt-8 grid list-none gap-3 p-0 font-bold max-[850px]:mx-auto max-[850px]:w-fit max-[850px]:text-left">
-              <li>Clasificación ajustada por experiencia</li>
-              <li>Historial de parejas y rivales</li>
-              <li>Logros y momentazos del grupo</li>
+              <li>{t("showcase.ranking")}</li>
+              <li>{t("showcase.history")}</li>
+              <li>{t("showcase.moments")}</li>
             </ul>
           </div>
           <div
             className={`${phone} justify-self-center shadow-[16px_16px_0_var(--color-orange)] [transform:rotate(-2deg)]`}
             role="img"
-            aria-label="Estadísticas de jugadores y clasificación dentro de Padelaso"
+            aria-label={t("showcase.statsLabel")}
           >
             <StatsPreview />
           </div>
@@ -266,18 +263,18 @@ export default function Home() {
         className={`${shell} grid grid-cols-[1.3fr_0.7fr] items-end gap-20 py-28 max-[850px]:grid-cols-1 max-[850px]:gap-8 max-[560px]:py-20`}
       >
         <div>
-          <p className={sectionLabel}>A JUGAR</p>
+          <p className={sectionLabel}>{t("cta.eyebrow")}</p>
           <h2 className={`${sectionHeading} mt-6`}>
-            Tu próximo partido
+            {t("cta.titleLine1")}
             <br />
-            merece un postpartido.
+            {t("cta.titleLine2")}
           </h2>
         </div>
         <div>
           <p className="mb-8 text-lg leading-[1.55] text-ink-soft">
-            Crea el grupo, apunta el resultado y deja que Padelaso recuerde el resto.
+            {t("cta.copy")}
           </p>
-          <AppLink>Entrar en Padelaso</AppLink>
+          <AppLink>{t("cta.button")}</AppLink>
         </div>
       </section>
 
@@ -285,11 +282,38 @@ export default function Home() {
         className={`${shell} grid min-h-[100px] grid-cols-3 items-center border-t border-line py-6 text-[13px] text-ink-soft max-[560px]:grid-cols-1 max-[560px]:gap-4 max-[560px]:text-center`}
       >
         <Brand />
-        <p className="text-center max-[560px]:m-0">Hecho para grupos que se toman el pádel lo justo.{" "}<a href="/privacidad" className="underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus">Privacidad</a></p>
-        <p className="text-right max-[560px]:m-0 max-[560px]:text-center">
-          © {new Date().getFullYear()} Padelaso
+        <p className="text-center max-[560px]:m-0">
+          {t.rich("footer", {
+            privacy: (chunks) => (
+              <Link href="/privacidad" className="underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
+        <div className="flex items-center justify-end gap-4 max-[560px]:flex-col max-[560px]:gap-3">
+          <LanguageSwitch />
+          <p className="m-0">© {new Date().getFullYear()} Padelaso</p>
+        </div>
       </footer>
     </main>
+  );
+}
+
+/**
+ * Offers the visitor's browser language when it isn't this page's, in that
+ * language. A suggestion only: the page never redirects (see routing.ts).
+ */
+async function SuggestedLanguage({ locale }: { locale: Locale }) {
+  const target: Locale = locale === "es" ? "en" : "es";
+  const t = await getTranslations({ locale: target, namespace: "common.languageSuggestion" });
+  return (
+    <LanguageSuggestion
+      pageLocale={locale}
+      target={target}
+      text={t("text")}
+      action={t("action")}
+      dismiss={t("dismiss")}
+    />
   );
 }

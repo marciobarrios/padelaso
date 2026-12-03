@@ -1,6 +1,7 @@
 "use client";
 
 import { Monitor, Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 
 type ThemePreference = "system" | "light" | "dark";
@@ -9,9 +10,9 @@ const storageKey = "padelaso-theme";
 const listeners = new Set<() => void>();
 
 const themes = [
-  { value: "system", label: "Usar tema del sistema", icon: Monitor },
-  { value: "light", label: "Usar tema claro", icon: Sun },
-  { value: "dark", label: "Usar tema oscuro", icon: Moon },
+  { value: "system", icon: Monitor },
+  { value: "light", icon: Sun },
+  { value: "dark", icon: Moon },
 ] as const;
 
 function getStoredPreference(): ThemePreference {
@@ -82,16 +83,18 @@ function selectTheme(preference: ThemePreference) {
 }
 
 export function ThemeSwitcher() {
+  const t = useTranslations("common.theme");
   const preference = useSyncExternalStore(subscribe, getStoredPreference, () => "system");
 
   return (
     <div
       className="flex h-12 items-center rounded-full border border-line bg-card p-0.5 shadow-[0_1px_0_rgb(255_255_255_/_0.08)]"
       role="group"
-      aria-label="Tema de color"
+      aria-label={t("label")}
     >
-      {themes.map(({ value, label, icon: Icon }) => {
+      {themes.map(({ value, icon: Icon }) => {
         const isActive = preference === value;
+        const label = t(value);
 
         return (
           <button
