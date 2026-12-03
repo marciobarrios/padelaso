@@ -25,7 +25,7 @@ import {
   finishMatch,
 } from "@/lib/supabase-mutations";
 import { buildPlayerMap } from "@/lib/utils";
-import { matchDay, shortDateTime } from "@/i18n/config";
+import { matchDay } from "@/i18n/config";
 import { getBrowserClient } from "@/lib/supabase";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { MatchSet, MatchEventType, ScoreToken } from "@padelaso/domain/types";
@@ -282,7 +282,7 @@ function SetupView({ matchId }: { matchId: string }) {
                     <p className="text-xs text-foreground/80">
                       No caduca. No hace falta regenerarlo entre partidos.
                       {token.lastUsedAt
-                        ? ` Último uso: ${format.dateTime(new Date(token.lastUsedAt), shortDateTime)}.`
+                        ? ` Último uso: ${format.dateTime(new Date(token.lastUsedAt), { dateStyle: "short", timeStyle: "short" })}.`
                         : " Sin uso todavía."}
                     </p>
                     <p className="text-xs text-foreground/80">

@@ -9,6 +9,14 @@ import { isLocale, matchLocale, type Locale } from "@padelaso/i18n";
  */
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 
+/** The `NEXT_LOCALE` cookie's value, read in the browser. */
+export function readLocaleCookie(): string | undefined {
+  return document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith(`${LOCALE_COOKIE}=`))
+    ?.slice(LOCALE_COOKIE.length + 1);
+}
+
 export interface LocaleSources {
   /**
    * The signed-in user's saved language, `null` for Automático, or

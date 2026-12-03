@@ -7,7 +7,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import { getEventConfig } from "@padelaso/domain/events";
-import { shortDay } from "@/i18n/config";
 import type {
   EventLeaderboard,
   EventLeaderboardEntry,
@@ -136,7 +135,7 @@ export function EventosTab({
                           {recordPlayer.name}
                         </PlayerCardTrigger>{" "}
                         · {record.count} en un partido (
-                        {format.dateTime(new Date(record.date), shortDay)})
+                        {format.dateTime(new Date(record.date), { day: "numeric", month: "short" })})
                       </span>
                     </div>
                   )}

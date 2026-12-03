@@ -3,7 +3,7 @@
 
 import { getRequestConfig } from "next-intl/server";
 import { isLocale } from "@padelaso/i18n";
-import { onIntlError, TIME_ZONE } from "./config";
+import { intlDefaults } from "./config";
 import { loadMessages } from "./messages";
 import { getRequestLocale } from "./request-locale";
 
@@ -14,7 +14,6 @@ export default getRequestConfig(async ({ locale: explicit }) => {
   return {
     locale,
     messages: await loadMessages(locale),
-    timeZone: TIME_ZONE,
-    onError: onIntlError,
+    ...intlDefaults,
   };
 });

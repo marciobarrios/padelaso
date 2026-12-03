@@ -5,7 +5,7 @@
 
 import { createFormatter, createTranslator } from "next-intl";
 import type { Locale } from "@padelaso/i18n";
-import { onIntlError, TIME_ZONE } from "./config";
+import { intlDefaults } from "./config";
 import { loadMessages } from "./messages";
 
 /**
@@ -17,12 +17,11 @@ export async function getTranslator(locale: Locale) {
   return createTranslator({
     locale,
     messages: await loadMessages(locale),
-    timeZone: TIME_ZONE,
-    onError: onIntlError,
+    ...intlDefaults,
   });
 }
 
 /** Dates, numbers and lists in `locale`, in the app's time zone. */
 export function getFormatterFor(locale: Locale) {
-  return createFormatter({ locale, timeZone: TIME_ZONE, onError: onIntlError });
+  return createFormatter({ locale, ...intlDefaults });
 }

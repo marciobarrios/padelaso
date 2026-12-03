@@ -11,11 +11,15 @@ const catalogs = {
  * A locale's messages, with Spanish filling every message it doesn't have
  * yet, so a missing translation shows the Spanish text instead of its key.
  */
-export async function loadMessages(locale: Locale): Promise<Messages> {
-  const spanish = (await catalogs.es()).default;
-  if (locale === "es") return spanish;
-  return mergeMessages(spanish, (await catalogs[locale]()).default);
+export function loadMessages(locale: Locale): Promise<Messages> {
+  // The catalogs never change while the server runs: merge each locale once.
+  loaded[locale] ??= Promise.all([catalogs.es(), catalogs[locale]()]).then(([spanish, catalog]) =>
+    locale === "es" ? spanish.default : mergeMessages(spanish.default, catalog.default),
+  );
+  return loaded[locale];
 }
+
+const loaded: Partial<Record<Locale, Promise<Messages>>> = {};
 
 type Catalog = { [key: string]: string | Catalog };
 

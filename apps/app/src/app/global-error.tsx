@@ -3,7 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { useEffect, useSyncExternalStore } from "react";
 import { matchLocale, type Locale } from "@padelaso/i18n";
-import { readLocaleCookie } from "@/i18n/locale-cookie-sync";
+import { readLocaleCookie } from "@/i18n/locale";
 
 // This page replaces the root layout, so it renders outside next-intl's
 // provider and can't rely on the catalog loading. It carries its own copy.

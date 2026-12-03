@@ -10,18 +10,11 @@ import type { DateTimeFormatOptions } from "next-intl";
  */
 export const TIME_ZONE = "Europe/Madrid";
 
-/** Date formats the app reuses, for `format.dateTime(date, matchDay)`. */
+/** A match's day, as in "jueves, 3 de diciembre": `format.dateTime(date, matchDay)`. */
 export const matchDay = {
   weekday: "long",
   day: "numeric",
   month: "long",
-} as const satisfies DateTimeFormatOptions;
-
-export const shortDay = { day: "numeric", month: "short" } as const satisfies DateTimeFormatOptions;
-
-export const shortDateTime = {
-  dateStyle: "short",
-  timeStyle: "short",
 } as const satisfies DateTimeFormatOptions;
 
 /**
@@ -35,3 +28,6 @@ export function onIntlError(error: IntlError) {
   }
   console.error(error);
 }
+
+/** The time zone and error handling every translator and formatter shares. */
+export const intlDefaults = { timeZone: TIME_ZONE, onError: onIntlError };
