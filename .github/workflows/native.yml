@@ -56,6 +56,8 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -118,8 +120,14 @@ jobs:
             gh pr edit "$PR" --remove-label "$LABEL" 2>/dev/null || true
           fi
 
+  # On a PR, the Release builds run only when the native fingerprint changed.
+  # Otherwise nothing native changed, and the Check workflow's `expo export`
+  # already bundles the JavaScript for both platforms. Pushes to main and manual
+  # runs always build. If the fingerprint job fails, the builds still run.
   ios:
     name: iPhone + Watch (Release, unsigned)
+    needs: fingerprint
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -161,6 +169,8 @@ jobs:
 
   android:
     name: Android (Release)
+    needs: fingerprint
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:

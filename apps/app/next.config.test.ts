@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { readFile } from "node:fs/promises";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { expect, it, vi } from "vitest";

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Sentry from "@sentry/nextjs";
 import type { AuthInfo } from "@modelcontextprotocol/server";

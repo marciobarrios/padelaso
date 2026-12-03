@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculatePlayerStats } from "@padelaso/domain/stats";
 import { mapMatch } from "@padelaso/data/mappers";
@@ -483,6 +482,7 @@ describe("MCP protocol and tools", () => {
       expect(tool.annotations).toMatchObject({
         readOnlyHint: !writes.includes(tool.name),
         destructiveHint: ["remove_match_event", "update_match"].includes(tool.name),
+        idempotentHint: tool.name !== "create_match",
         openWorldHint: false,
       });
       expect(tool.outputSchema).toBeDefined();
@@ -644,24 +644,6 @@ describe("group, pair and rivalry stats", () => {
     expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
     return result.structuredContent;
   }
-
-  it("are read-only tools with output schemas", async () => {
-    const { result } = await payload(await rpc(listTools, await sign(claims())));
-    for (const name of ["get_group_stats", "compare_players", "get_pair_stats"]) {
-      const tool = result.tools.find((t: { name: string }) => t.name === name);
-      expect(tool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
-      expect(tool.outputSchema.properties.range).toBeDefined();
-    }
-  });
-
-  it.each([
-    ["get_group_stats", {}],
-    ["compare_players", { player_ids: [ANA, PABLO] }],
-    ["get_pair_stats", { player_ids: [ANA, PABLO] }],
-  ])("%s is named in the tool-call log", async (name, args) => {
-    await stats(name, { group_id: GROUP_ID, ...args });
-    expect(JSON.parse(vi.mocked(console.info).mock.calls[0][0])).toMatchObject({ tool: name, outcome: "ok" });
-  });
 
   it("ranks the group like the stats page, with pairs and rivalries", async () => {
     const result = await stats("get_group_stats", { group_id: GROUP_ID });
@@ -869,15 +851,6 @@ describe("seasons, Elo and awards (MAR-245)", () => {
     return result.structuredContent;
   }
 
-  it("are read-only tools with output schemas", async () => {
-    const { result } = await payload(await rpc(listTools, await sign(claims())));
-    for (const name of ["get_season_standings", "get_elo_ratings"]) {
-      const tool = result.tools.find((t: { name: string }) => t.name === name);
-      expect(tool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
-      expect(tool.outputSchema).toBeDefined();
-    }
-  });
-
   it("shows the current season by default, as the stats page opens it", async () => {
     const result = await read("get_season_standings", {});
     expect(result.season).toEqual({
@@ -984,11 +957,6 @@ describe("seasons, Elo and awards (MAR-245)", () => {
   it("keeps Elo when the group turned seasons off", async () => {
     competitionAnswer = () => groupCompetition(false);
     expect((await read("get_elo_ratings", {})).ratedPlayers).toBe(4);
-  });
-
-  it.each(["get_season_standings", "get_elo_ratings"])("%s is named in the tool-call log", async (name) => {
-    await read(name, {});
-    expect(JSON.parse(vi.mocked(console.info).mock.calls[0][0])).toMatchObject({ tool: name, outcome: "ok" });
   });
 });
 

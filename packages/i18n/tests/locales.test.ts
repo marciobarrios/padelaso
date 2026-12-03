@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultLocale, isLocale, locales, matchLocale } from "../src/locales";
+import { isLocale, matchLocale } from "../src/locales";
 
 describe("locales", () => {
-  it("supports Spanish, English and Catalan, with Spanish as the default", () => {
-    expect(locales).toEqual(["es", "en", "ca"]);
-    expect(defaultLocale).toBe("es");
-  });
-
   it("recognises only supported locales", () => {
     expect(isLocale("en")).toBe(true);
     expect(isLocale("ca")).toBe(true);

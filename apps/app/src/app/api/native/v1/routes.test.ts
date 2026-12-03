@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import command from "@padelaso/data/fixtures/command.json";
 import acknowledgement from "@padelaso/data/fixtures/acknowledgement.json";

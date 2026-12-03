@@ -1,8 +1,11 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "transit"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"],
       "env": [
         "NEXT_PUBLIC_SUPABASE_URL",
@@ -11,11 +14,13 @@
       ]
     },
     "lint": {
-      "dependsOn": ["^lint"]
+      "dependsOn": ["^lint", "transit"]
     },
-    "test": {},
+    "test": {
+      "dependsOn": ["transit"]
+    },
     "typecheck": {
-      "dependsOn": ["^typecheck"]
+      "dependsOn": ["^typecheck", "transit"]
     },
     "dev": {
       "cache": false,
@@ -23,7 +28,7 @@
       "passThroughEnv": ["PORTLESS", "PORTLESS_*"]
     },
     "@padelaso/app#build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "transit"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"],
       "env": [
         "NEXT_PUBLIC_SUPABASE_URL",
@@ -40,7 +45,7 @@
       ]
     },
     "@padelaso/mobile#build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "transit"],
       "outputs": ["dist/**"],
       "env": [
         "EXPO_PUBLIC_APP_ENV",
