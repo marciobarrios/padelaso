@@ -120,27 +120,45 @@ What a rebuild can write besides the projection:
 - An award that comes back is granted again with the rebuild's time.
 - Quarters that closed since the last read are closed and snapshotted first.
 
-**`snapshot_drift` that survives a rebuild.** A rebuild writes a correction
-(and the next snapshot version) only when it changes the stored result. When
-the projection was already right and only a closed quarter's latest snapshot
-disagrees, the rebuild changes nothing and the drift stays: a correction was
-missed. Snapshots can't be edited (a trigger refuses it), and members see
-the stored table, so nothing is wrong for them today, but the quarter's
-history is. Find the quarter and its versions, then open an issue with the
-output; don't insert a version by hand:
-
-```bash
-pnpm exec supabase db query --linked -o table \
-  "select year, quarter, version, kind, correction_id, taken_at
-   from public.group_season_snapshots where group_id = '<group id>' order by 1, 2, 3"
-```
-
 Every group (after a fix to the replay, or a projection version bump):
 
 ```bash
 pnpm exec supabase db query --linked \
   "select g.id, public.refresh_group_projections(g.id) from public.groups g order by g.id"
 ```
+
+**`snapshot_drift` that survives a rebuild.** A rebuild writes a correction
+(and the next snapshot version) only when it changes the stored result. When
+the projection was already right and only a closed quarter's latest snapshot
+disagrees, the rebuild changes nothing and the drift stays: a correction was
+missed. Members see it: closed seasons in Stats and Campeones show the latest
+snapshot, so they show the stale table or award holders. Snapshots can't be
+edited (a trigger refuses it). Find the quarters, then open an issue with the
+output; don't insert a version by hand. In the SQL editor, with the group id
+in both places:
+
+```sql
+with latest as (
+  select distinct on (year, quarter) year, quarter, version, standings, awards
+  from public.group_season_snapshots where group_id = '<group id>'
+  order by year, quarter, version desc
+), compared as (
+  select l.year, l.quarter, l.version as latest_version,
+    l.standings is distinct from c.standings as table_differs,
+    (select jsonb_agg(a - 'evidence' - 'grantedAt' order by a ->> 'award', a ->> 'playerId', a ->> 'weekStart')
+       from jsonb_array_elements(l.awards) as a)
+      is distinct from
+    (select jsonb_agg(a - 'evidence' - 'grantedAt' order by a ->> 'award', a ->> 'playerId', a ->> 'weekStart')
+       from jsonb_array_elements(c.awards) as a) as holders_differ
+  from latest as l
+  cross join lateral private.season_snapshot_content('<group id>', l.year, l.quarter) as c
+)
+select * from compared where table_differs or holders_differ order by year, quarter
+```
+
+`table_differs`: the snapshot's table is not the stored one. `holders_differ`:
+someone holds an award the snapshot doesn't show, or the other way round
+(evidence alone is ignored: it changes without a correction by design).
 
 ## 4. Roll back without losing match data
 
@@ -208,8 +226,12 @@ From least to most drastic:
    Export first (above), then the matching section of "Rollback" in
    competition-projections.md, newest slice first. Revert the app first when
    it reads what you drop. Removing everything (MAR-253) drops
-   `refresh_group_projections`, which `delete_player_atomic` calls: restore
-   `delete_player_atomic` first ("Player deletion", Rollback, in the same
-   file), or deleting a player fails.
+   `refresh_group_projections`, which `delete_player_atomic` calls, so
+   deleting a player would fail. Before dropping it, re-run the
+   `create or replace function public.delete_player_atomic` statement from
+   `20261201100000_keep_results_on_player_deletion.sql` without its
+   `perform public.refresh_group_projections(target_group_id);` line. Don't
+   restore the older version from `20260915224756`: it removes the player
+   from their past matches' teams, which loses match data.
 
 No step here deletes or rewrites matches, players or groups.
