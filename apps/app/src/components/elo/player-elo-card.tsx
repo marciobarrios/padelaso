@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GroupElo } from "@padelaso/domain/elo";
 import {
-  ELO_COPY,
   calibrationBadge,
   eloTrendPeriods,
   getEloTrend,
@@ -19,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EloHelp } from "./elo-help";
 import { EloTrendLine } from "./elo-trend";
+import { useMessage } from "@/i18n/message";
 
 /** Player page: current Nivel Elo, calibration and rating trend (§4.11). */
 export function PlayerEloCard({
@@ -35,6 +35,7 @@ export function PlayerEloCard({
   seasonsEnabled: boolean;
 }) {
   const t = useTranslations("elo");
+  const m = useMessage();
   const [period, setPeriod] = useState<EloTrendPeriod>("recent");
   const rating = elo.ratings.find((r) => r.playerId === playerId);
   const history = useMemo(() => playerRatingHistory(elo.events, playerId), [elo.events, playerId]);
@@ -56,7 +57,7 @@ export function PlayerEloCard({
         </div>
 
         {!rating ? (
-          <p className="text-sm text-muted-foreground">{ELO_COPY.noPlayerRating}</p>
+          <p className="text-sm text-muted-foreground">{t("noPlayerRating")}</p>
         ) : (
           <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -64,18 +65,18 @@ export function PlayerEloCard({
                 {shownElo(rating.rating)}
               </span>
               {rating.provisional && (
-                <Badge variant="secondary">{calibrationBadge(rating.matches)}</Badge>
+                <Badge variant="secondary">{m(calibrationBadge(rating.matches))}</Badge>
               )}
             </div>
             {rating.provisional && (
-              <p className="text-xs leading-relaxed text-muted-foreground">{ELO_COPY.calibration}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("calibration")}</p>
             )}
 
             <Tabs value={selected.value} onValueChange={(next) => setPeriod(next as EloTrendPeriod)} className="gap-3">
               <TabsList className="w-full" aria-label={t("trendPeriod")}>
                 {periods.map(({ value, label }) => (
                   <TabsTrigger key={value} value={value}>
-                    {label}
+                    {m(label)}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -84,17 +85,17 @@ export function PlayerEloCard({
                   {value !== selected.value ? null : trend ? (
                     <figure className="space-y-2">
                       <EloTrendLine points={trend.points} height={64} />
-                      <figcaption className="text-xs text-muted-foreground">{trend.summary(name)}</figcaption>
+                      <figcaption className="text-xs text-muted-foreground">{m(trend.summary(name))}</figcaption>
                     </figure>
                   ) : (
-                    <p className="text-xs text-muted-foreground">{ELO_COPY.noSeasonMatches}</p>
+                    <p className="text-xs text-muted-foreground">{t("noSeasonMatches")}</p>
                   )}
                 </TabsContent>
               ))}
             </Tabs>
 
             <p className="flex justify-between text-sm">
-              <span className="text-muted-foreground">{ELO_COPY.highest}</span>
+              <span className="text-muted-foreground">{t("highest")}</span>
               <span className="font-medium tabular-nums">{highest !== null && shownElo(highest)}</span>
             </p>
           </>

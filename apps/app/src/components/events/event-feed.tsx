@@ -5,6 +5,7 @@ import { MatchEvent, Player, MatchEventId } from "@padelaso/domain/types";
 import { getEventConfig } from "@padelaso/domain/events";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { X } from "lucide-react";
+import { useMessage } from "@/i18n/message";
 
 interface EventFeedProps {
   events: MatchEvent[];
@@ -20,6 +21,7 @@ export function EventFeed({
   onRemove,
 }: EventFeedProps) {
   const t = useTranslations("matches");
+  const m = useMessage();
   if (!loaded) return null;
 
   if (events.length === 0) {
@@ -46,7 +48,7 @@ export function EventFeed({
           >
             <span className="text-xl">{config.emoji}</span>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{config.label}</p>
+              <p className="text-sm font-medium truncate">{m(config.label)}</p>
             </div>
             {player && (
               <div className="flex items-center gap-1.5">

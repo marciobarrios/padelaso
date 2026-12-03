@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import type { Message } from "@padelaso/domain/message";
 import type { StoredSeasonAward } from "@padelaso/data/queries";
 import { getSeasonAwardState, type SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
-import { ordinal, seasonName, seasonShortName, SEASON_STATUS_LABEL } from "@padelaso/domain/season-copy";
+import { ordinal, seasonName, seasonShortName, seasonStatusLabel } from "@padelaso/domain/season-copy";
 import {
   AWARD_LABEL,
   PODIUM_MEDALS,
-  RECAP_COPY,
   awardEvidenceText,
   awardGroups,
   awardProgressLines,
@@ -25,6 +25,7 @@ import {
 import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useMessage } from "@/i18n/message";
 import { cn } from "@/lib/utils";
 
 type NameOf = (playerId: string) => string;
@@ -50,14 +51,17 @@ export function SeasonPodiumCard({
   /** «52 partidos · 9 jugadores», for a closed season. */
   recap?: string;
   /** Retroactive and corrected labels. */
-  notes?: string[];
+  notes?: Message[];
   share?: React.ReactNode;
 }) {
   const t = useTranslations("seasons");
+  const awardsCopy = useTranslations("awards");
   const final = season.status === "closed";
   const champions = awards.filter((award) => award.award === "champion").map((award) => award.playerId);
-  const places = seasonPodium(standings, awards, nameOf);
-  const title = final ? RECAP_COPY.podium.final : RECAP_COPY.podium.provisional;
+  const m = useMessage();
+  const locale = useLocale();
+  const places = seasonPodium(standings, awards, nameOf, locale);
+  const title = final ? awardsCopy("podium.final") : awardsCopy("podium.provisional");
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
@@ -67,18 +71,18 @@ export function SeasonPodiumCard({
         </div>
         <p className={cn("text-center font-heading text-lg font-bold", !final && "text-base font-medium")}>
           {final && champions.length > 0 && <span aria-hidden="true">🏆 </span>}
-          {championLine(champions, season.status, nameOf)}
+          {m(championLine(champions, season.status, nameOf, locale))}
         </p>
         {places.length > 0 && (
           <ol className="grid gap-2" aria-label={final ? t("podium") : title}>
             {places.map((place) => (
               <li key={place.rank} className="flex items-center gap-2 rounded-2xl bg-muted/40 px-3 py-2 text-sm">
                 <span aria-hidden="true">{PODIUM_MEDALS[place.rank - 1]}</span>
-                <span className="w-8 font-heading font-bold tabular-nums">{ordinal(place.rank)}</span>
+                <span className="w-8 font-heading font-bold tabular-nums">{m(ordinal(place.rank))}</span>
                 <span className={cn("min-w-0 flex-1 truncate", place.points === null && "text-muted-foreground")}>
                   {place.points === null
-                    ? final ? RECAP_COPY.vacantPlace.final : RECAP_COPY.vacantPlace.provisional
-                    : joinNamesSorted(place.playerIds, nameOf)}
+                    ? final ? awardsCopy("vacantPlace.final") : awardsCopy("vacantPlace.provisional")
+                    : m(joinNamesSorted(place.playerIds, nameOf, locale))}
                 </span>
                 {place.points !== null && (
                   <span className="text-xs text-muted-foreground tabular-nums">{place.points} {t("pointsUnit")}</span>
@@ -88,10 +92,10 @@ export function SeasonPodiumCard({
           </ol>
         )}
         {places.some((place) => place.points === null) && (
-          <p className="text-xs text-muted-foreground">{vacantPlaceNote(final)}</p>
+          <p className="text-xs text-muted-foreground">{m(vacantPlaceNote(final))}</p>
         )}
         {notes?.map((note) => (
-          <p key={note} className="text-xs text-muted-foreground">{note}</p>
+          <p key={m(note)} className="text-xs text-muted-foreground">{m(note)}</p>
         ))}
         {share}
       </CardContent>
@@ -119,30 +123,33 @@ export function SeasonAwardsSection({
   /** The group's local date (YYYY-MM-DD), for unbeaten weeks. */
   today: string;
   /** «Corregido el …» for each award type a correction changed. */
-  correctedNotes?: ReadonlyMap<SeasonAwardType, string>;
+  correctedNotes?: ReadonlyMap<SeasonAwardType, Message>;
   /** «Corregido el …» for each corrected unbeaten week, by its Monday. */
-  correctedWeekNotes?: ReadonlyMap<string, string>;
+  correctedWeekNotes?: ReadonlyMap<string, Message>;
   /** A backfilled season's trophies say so, each (spec §4.5). */
-  retroactiveNote?: string | null;
+  retroactiveNote?: Message | null;
 }) {
   const t = useTranslations("seasons");
+  const awardsCopy = useTranslations("awards");
   const final = season.status === "closed";
   // Champion and podium are on the podium card.
-  const groups = awardGroups(awards, nameOf).filter((group) => group.award !== "champion" && group.award !== "podium");
+  const m = useMessage();
+  const locale = useLocale();
+  const groups = awardGroups(awards, nameOf, locale).filter((group) => group.award !== "champion" && group.award !== "podium");
   const titleId = `season-awards-${season.id}`;
   return (
     <section aria-labelledby={titleId} className="space-y-2">
       <div className="flex items-center gap-2">
         <h3 id={titleId} className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-          {final ? RECAP_COPY.awards.final : RECAP_COPY.awards.live}
+          {final ? awardsCopy("title.final") : awardsCopy("title.live")}
         </h3>
         {!final && (
           <span className="rounded-full border border-dashed border-border px-2 py-0.5 text-xs text-muted-foreground">
-            {RECAP_COPY.liveChip}
+            {awardsCopy("liveChip")}
           </span>
         )}
       </div>
-      {!final && <p className="text-xs text-muted-foreground">{RECAP_COPY.liveExplainer}</p>}
+      {!final && <p className="text-xs text-muted-foreground">{awardsCopy("liveExplainer")}</p>}
       <ul className="space-y-2">
         {groups.map(({ award, holders }) => {
           const label = AWARD_LABEL[award];
@@ -169,15 +176,15 @@ export function SeasonAwardsSection({
                   </span>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <h4 className="text-sm font-semibold">{label.name}</h4>
+                      <h4 className="text-sm font-semibold">{m(label.name)}</h4>
                       {final && (
                         <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold text-primary">
-                          {seasonShortName(season)}
+                          {m(seasonShortName(season))}
                         </span>
                       )}
                     </div>
                     {holders.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">{vacantAwardText(award, final)}</p>
+                      <p className="text-xs text-muted-foreground">{m(vacantAwardText(award, final))}</p>
                     ) : (
                       <ul className="space-y-1">
                         {holders.map((holder) => {
@@ -188,9 +195,9 @@ export function SeasonAwardsSection({
                             <li key={`${holder.playerIds.join(":")}:${holder.award.weekStart ?? ""}`} className="text-sm">
                               <span className="font-medium">
                                 {!final && award !== "unbeaten_week" && (
-                                  <span className="text-muted-foreground">{RECAP_COPY.holderNow} </span>
+                                  <span className="text-muted-foreground">{awardsCopy("holderNow")} </span>
                                 )}
-                                {joinNamesSorted(holder.playerIds, nameOf)}
+                                {m(joinNamesSorted(holder.playerIds, nameOf, locale))}
                               </span>
                               {!final && award === "unbeaten_week" && (
                                 <span
@@ -201,11 +208,11 @@ export function SeasonAwardsSection({
                                       : "border border-dashed border-border text-muted-foreground",
                                   )}
                                 >
-                                  {weekDone ? RECAP_COPY.weekState.final : RECAP_COPY.weekState.live}
+                                  {weekDone ? awardsCopy("weekState.final") : awardsCopy("weekState.live")}
                                 </span>
                               )}
                               <span className="block text-xs text-muted-foreground tabular-nums">
-                                {awardEvidenceText(holder.award, nameOf)}
+                                {m(awardEvidenceText(holder.award, nameOf, locale))}
                                 {matchId && (
                                   <>
                                     {" · "}
@@ -219,7 +226,7 @@ export function SeasonAwardsSection({
                                 )}
                               </span>
                               {weekNote(holder.award.weekStart) && (
-                                <span className="block text-xs text-muted-foreground">{weekNote(holder.award.weekStart)}</span>
+                                <span className="block text-xs text-muted-foreground">{m(weekNote(holder.award.weekStart)!)}</span>
                               )}
                             </li>
                           );
@@ -227,9 +234,9 @@ export function SeasonAwardsSection({
                       </ul>
                     )}
                     {retroactiveNote && holders.length > 0 && (
-                      <p className="text-xs text-muted-foreground">{retroactiveNote}</p>
+                      <p className="text-xs text-muted-foreground">{m(retroactiveNote)}</p>
                     )}
-                    {cardNote && <p className="text-xs text-muted-foreground">{cardNote}</p>}
+                    {cardNote && <p className="text-xs text-muted-foreground">{m(cardNote)}</p>}
                   </div>
                 </CardContent>
               </Card>
@@ -244,6 +251,7 @@ export function SeasonAwardsSection({
 /** The viewer's way to the trophies with a match minimum («Tú», spec §4.2). */
 export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "matches"> }) {
   const t = useTranslations("seasons");
+  const m = useMessage();
   const lines = awardProgressLines(standing);
   if (lines.length === 0) return null;
   return (
@@ -251,7 +259,7 @@ export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "
       {lines.map((line) => (
         <li key={line.award}>
           <span aria-hidden="true">{AWARD_LABEL[line.award].icon} </span>
-          {line.text}
+          {m(line.text)}
         </li>
       ))}
     </ul>
@@ -260,6 +268,7 @@ export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "
 
 /** «Campeones y salón de la fama». Spreads its props, so a drawer can close on it (asChild). */
 export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProps<typeof Link>, "href">) {
+  const t = useTranslations();
   return (
     <Link
       {...props}
@@ -269,7 +278,7 @@ export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProp
         className,
       )}
     >
-      {RECAP_COPY.historyLink}
+      {t("awards.historyLink")}
     </Link>
   );
 }
@@ -280,13 +289,15 @@ export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProp
  */
 export function ShareSeasonButton({ groupId, season }: { groupId: string; season: GroupSeason }) {
   const t = useTranslations("seasons.share");
+  const awardsCopy = useTranslations("awards");
+  const m = useMessage();
   const [status, setStatus] = useState<string | null>(null);
   async function share() {
     const url = `${window.location.origin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
-    const title = t("title", { season: seasonName(season) });
+    const title = t("title", { season: m(seasonName(season)) });
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title, text: t("text", { title, status: SEASON_STATUS_LABEL[season.status].toLowerCase() }), url });
+        await navigator.share({ title, text: t("text", { title, status: m(seasonStatusLabel(season.status)).toLowerCase() }), url });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -294,7 +305,7 @@ export function ShareSeasonButton({ groupId, season }: { groupId: string; season
     }
     try {
       await navigator.clipboard.writeText(url);
-      setStatus(RECAP_COPY.shareCopied);
+      setStatus(awardsCopy("shareCopied"));
     } catch {
       setStatus(t("copyLink", { url }));
     }
@@ -303,7 +314,7 @@ export function ShareSeasonButton({ groupId, season }: { groupId: string; season
     <div className="space-y-1">
       <Button variant="outline" className="min-h-11 w-full" onClick={share}>
         <Share2 className="size-4" aria-hidden="true" />
-        {RECAP_COPY.share}
+        {awardsCopy("share")}
       </Button>
       <p role="status" className="text-center text-xs text-muted-foreground">{status}</p>
     </div>

@@ -32,6 +32,7 @@ import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
 import { buildPlayerMap } from "@/lib/utils";
 import { PlayerEloCard } from "@/components/elo/player-elo-card";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
+import { useMessage } from "@/i18n/message";
 
 const EditPlayerDialog = dynamic(() =>
   import("@/components/players/edit-player-dialog").then((m) => ({ default: m.EditPlayerDialog }))
@@ -41,6 +42,7 @@ const ConfirmDialog = dynamic(() =>
 );
 
 export function PlayerProfileContent({ playerId }: { playerId: string }) {
+  const m = useMessage();
   const router = useRouter();
   const t = useTranslations("players");
   const { user } = useAuth();
@@ -320,7 +322,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
                     <CardContent className="p-3 flex items-center gap-2">
                       <span className="text-xl">{config.emoji}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm truncate">{config.label}</p>
+                        <p className="text-sm truncate">{m(config.label)}</p>
                       </div>
                       <Badge variant="secondary">{count}</Badge>
                     </CardContent>

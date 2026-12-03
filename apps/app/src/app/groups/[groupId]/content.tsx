@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { invitePath, inviteShareText } from "@padelaso/domain/invites";
 import { SeasonsSetting } from "@/components/group/seasons-setting";
+import { useMessage } from "@/i18n/message";
 
 const ConfirmDialog = dynamic(() =>
   import("@/components/confirm-dialog").then((m) => ({ default: m.ConfirmDialog }))
@@ -37,6 +38,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   const t = useTranslations("groups");
   const tCommon = useTranslations("common");
   const router = useRouter();
+  const m = useMessage();
   const { user } = useAuth();
   const { groups, setActiveGroupId } = useGroup();
 
@@ -86,7 +88,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   async function shareInvite() {
     if (!group) return;
     const url = new URL(invitePath(group.inviteCode), window.location.origin).toString();
-    const text = inviteShareText(group);
+    const text = m(inviteShareText(group));
     if (navigator.share) {
       try {
         await navigator.share({ title: t("shareTitle", { name: group.name }), text, url });

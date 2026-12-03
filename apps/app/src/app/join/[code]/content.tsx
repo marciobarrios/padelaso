@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { invitePath, memberCountLabel } from "@padelaso/domain/invites";
 import type { GroupInvitePreview } from "@padelaso/data/queries";
+import { useMessage } from "@/i18n/message";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
@@ -50,6 +51,7 @@ interface InviteContentProps {
 
 export function InviteContent({ code, preview, signedIn, memberGroupId }: InviteContentProps) {
   const t = useTranslations("join");
+  const m = useMessage();
   const router = useRouter();
   const { signInWithGoogle } = useAuth();
   const { setActiveGroup, setActiveGroupId } = useGroup();
@@ -124,7 +126,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
             {preview.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {t("membersOnPadelaso", { members: memberCountLabel(preview.memberCount) })}
+            {t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}
           </p>
         </div>
 

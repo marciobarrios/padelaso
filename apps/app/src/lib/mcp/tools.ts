@@ -62,7 +62,11 @@ import { eloLeaderboard, shownElo, shownEloChange } from "@padelaso/domain/elo-d
 import { getLocalDate, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStanding, type SeasonStandingsTable } from "@padelaso/domain/seasons";
 import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import { getSeasonAwardState, SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
-import { SEASON_AWARD_NAMES, SEASON_STATUS_LABEL, seasonName } from "@padelaso/domain/season-copy";
+import { seasonName, seasonStatusLabel } from "@padelaso/domain/season-copy";
+import { awardName } from "@padelaso/domain/season-recap";
+import type { Locale } from "@padelaso/i18n";
+import type { WriteMessage } from "@/i18n/message";
+import { getTranslator, messageWriter, spanishTranslator } from "@/i18n/translator";
 import { createUserSupabaseClient } from "@/lib/supabase-user";
 import { mcpUserFrom } from "./auth";
 
@@ -138,7 +142,12 @@ interface Caller {
   userId: string;
   /** Origin of the product app, for links. */
   appOrigin: string;
+  /** Writes the domain's messages in the caller's language. */
+  write: WriteMessage;
 }
+
+// The tools answer in Spanish until MAR-323 passes each user's language.
+const LOCALE: Locale = "es";
 
 // ---------- Schemas ----------
 
@@ -169,7 +178,9 @@ const match = z.object({
 });
 
 const score = z.number().int().min(0).max(MAX_SET_SCORE);
-const recordableEvents = EVENT_CONFIGS.map((e) => `${e.type} (${e.label})`).join(", ");
+// Tool descriptions are built as the module loads, before any caller is known.
+const writeSpanish = messageWriter(spanishTranslator);
+const recordableEvents = EVENT_CONFIGS.map((e) => `${e.type} (${writeSpanish(e.label)})`).join(", ");
 const savedEvent = z.object({
   player: teamMember,
   type: z.string(),
@@ -606,7 +617,7 @@ async function createMatch(caller: Caller, args: {
     events: result.events.map((e) => ({
       player: { id: e.playerId, name: names.get(e.playerId) ?? null },
       type: e.type,
-      label: getEventConfig(e.type as MatchEventType).label,
+      label: caller.write(getEventConfig(e.type as MatchEventType).label),
     })),
     url: `${caller.appOrigin}/matches/${saved.id}`,
   };
@@ -631,7 +642,7 @@ async function getMatch(caller: Caller, args: { group_id: string; match_id: stri
       id: e.id,
       player: { id: e.playerId, name: names.get(e.playerId) ?? null },
       type: e.type,
-      label: getEventConfig(e.type as MatchEventType).label,
+      label: caller.write(getEventConfig(e.type as MatchEventType).label),
     })),
     version: result.version,
     url: `${caller.appOrigin}/matches/${result.match.id}`,
@@ -675,7 +686,7 @@ async function addEvents(caller: Caller, args: {
     id: e.id,
     player: { id: e.playerId, name: names.get(e.playerId) ?? null },
     type: e.type,
-    label: getEventConfig(e.type as MatchEventType).label,
+    label: caller.write(getEventConfig(e.type as MatchEventType).label),
   }));
   const added = new Set(result.addedEventIds);
   return {
@@ -732,7 +743,7 @@ async function removeEvent(caller: Caller, args: {
     id: e.id,
     player: { id: e.playerId, name: names.get(e.playerId) ?? null },
     type: e.type,
-    label: getEventConfig(e.type as MatchEventType).label,
+    label: caller.write(getEventConfig(e.type as MatchEventType).label),
   });
   return {
     status: result.status,
@@ -855,7 +866,7 @@ async function correctMatch(caller: Caller, args: {
       id: e.id,
       player: { id: e.playerId, name: names.get(e.playerId) ?? null },
       type: e.type,
-      label: getEventConfig(e.type as MatchEventType).label,
+      label: caller.write(getEventConfig(e.type as MatchEventType).label),
     })),
     version: result.version,
     url: `${caller.appOrigin}/matches/${result.match.id}`,
@@ -937,7 +948,7 @@ async function getPlayerStats(caller: Caller,
       winRate: round(p.winRate),
     })),
     elo: playerElo(competition.elo, subject.id, { limit: args.elo_limit, offset: args.elo_offset }),
-    season: currentSeasonStanding(competition, subject.id),
+    season: currentSeasonStanding(competition, subject.id, caller.write),
   };
 }
 
@@ -993,23 +1004,23 @@ const toSeasonStanding = (s: SeasonStanding) => ({
   gameDifference: s.gameDifference,
 });
 
-function toSeasonSummary(season: GroupSeason) {
+function toSeasonSummary(season: GroupSeason, write: WriteMessage) {
   return {
     id: seasonKeyOf(season),
-    name: seasonName(season),
+    name: write(seasonName(season)),
     status: season.status,
-    statusLabel: SEASON_STATUS_LABEL[season.status],
+    statusLabel: write(seasonStatusLabel(season.status)),
     startsOn: season.startsOn,
     endsOn: season.endsOn,
   };
 }
 
-function currentSeasonStanding({ seasons, standings }: GroupCompetition, playerId: string) {
+function currentSeasonStanding({ seasons, standings }: GroupCompetition, playerId: string, write: WriteMessage) {
   // The web hides seasons when the group turned them off.
   const current = seasons.seasonsEnabled ? seasons.seasons.find((s) => s.status === "active") : undefined;
   const standing = current && standingsOf(standings, current).find((s) => s.playerId === playerId);
   if (!current || !standing) return null;
-  return { ...toSeasonSummary(current), ...toSeasonStanding(standing) };
+  return { ...toSeasonSummary(current, write), ...toSeasonStanding(standing) };
 }
 
 /** The asked season among those the stats page lets you pick, or the one it opens on. */
@@ -1053,12 +1064,12 @@ async function getSeasonStandings(caller: Caller,
   return {
     group: found,
     season: {
-      ...toSeasonSummary(season),
+      ...toSeasonSummary(season, caller.write),
       timezone: season.timezone,
       retroactive: season.backfilledAt !== null,
       correctedAt: season.correctedAt,
     },
-    seasons: options.map((o) => ({ ...toSeasonSummary(o.season), hasMatches: standingsOf(standings, o.season).length > 0 })),
+    seasons: options.map((o) => ({ ...toSeasonSummary(o.season, caller.write), hasMatches: standingsOf(standings, o.season).length > 0 })),
     standings: {
       minimumMatches: SEASON_MIN_MATCHES,
       total: table.length,
@@ -1073,7 +1084,7 @@ async function getSeasonStandings(caller: Caller,
     },
     awards: (awards.find((a) => a.season === key)?.awards ?? []).map((a) => ({
       award: a.award,
-      name: SEASON_AWARD_NAMES[a.award],
+      name: caller.write(awardName(a.award)),
       player: member(a.playerId),
       state: getSeasonAwardState(a, { season: key, status: season.status }, today),
       weekStart: a.weekStart,
@@ -1150,7 +1161,7 @@ async function readEventStats(caller: Caller, groupId: string) {
   return { events: result.events as StatsEvent[], votes: result.votes as StatsVote[] };
 }
 
-function eventStats(events: StatsEvent[], matches: Match[], member: Member) {
+function eventStats(events: StatsEvent[], matches: Match[], member: Member, write: WriteMessage) {
   // As the stats page: only the events of the range's matches.
   const counted = filterEventsToMatches(events, matches);
   const leaderboards = getEventLeaderboards(counted, matches);
@@ -1162,7 +1173,7 @@ function eventStats(events: StatsEvent[], matches: Match[], member: Member) {
       const best = records.get(board.type);
       return {
         type: board.type,
-        label: getEventConfig(board.type).label,
+        label: write(getEventConfig(board.type).label),
         total: board.totalCount,
         leaders: board.entries.slice(0, MAX_EVENT_LEADERS).map((e) => ({
           player: member(e.playerId),
@@ -1233,7 +1244,7 @@ async function getGroupStats(caller: Caller, args: { group_id: string; range: Ti
         matches: h.matches, pair1Wins: h.pair1Wins, pair2Wins: h.pair2Wins,
       })),
     },
-    events: eventStats(events, matches, member),
+    events: eventStats(events, matches, member, caller.write),
     mvp: mvpStats(votes, member),
   };
 }
@@ -1278,7 +1289,8 @@ function run<A, R extends Record<string, unknown>>(body: (caller: Caller, args: 
   return async (args: A, ctx: ServerContext): Promise<CallToolResult> => {
     try {
       const { userId, token, appOrigin } = mcpUserFrom(ctx.http?.authInfo);
-      const result = await body({ client: createUserSupabaseClient(token), userId, appOrigin }, args);
+      const write = messageWriter(await getTranslator(LOCALE));
+      const result = await body({ client: createUserSupabaseClient(token), userId, appOrigin, write }, args);
       return { structuredContent: result, content: [{ type: "text", text: JSON.stringify(result) }] };
     } catch (error) {
       const audit = toolAudit.getStore();

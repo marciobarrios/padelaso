@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import { getEventConfig } from "@padelaso/domain/events";
+import { useMessage } from "@/i18n/message";
 import type {
   EventLeaderboard,
   EventLeaderboardEntry,
@@ -43,6 +44,7 @@ export function EventosTab({
 }: EventosTabProps) {
   const format = useFormatter();
   const t = useTranslations("stats.events");
+  const m = useMessage();
   const [expandedEvent, setExpandedEvent] = useState<MatchEventType | null>(
     null,
   );
@@ -61,6 +63,7 @@ export function EventosTab({
     <div className="space-y-3">
       {leaderboards.map((lb) => {
         const config = getEventConfig(lb.type);
+        const label = m(config.label);
 
         // Simplified card when filtered by player
         if (selectedPlayer) {
@@ -71,7 +74,7 @@ export function EventosTab({
               <CardContent className="p-3 flex items-center gap-3">
                 <span className="text-2xl">{config.emoji}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium">{config.label}</p>
+                  <p className="text-sm font-medium">{label}</p>
                 </div>
                 <CountRate entry={entry} />
               </CardContent>
@@ -94,12 +97,12 @@ export function EventosTab({
                 <button
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring"
                   aria-expanded={isExpanded}
-                  aria-label={t("leaderboard", { event: config.label })}
+                  aria-label={t("leaderboard", { event: label })}
                   onClick={() => setExpandedEvent(isExpanded ? null : lb.type)}
                 >
                   <span className="text-2xl">{config.emoji}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{config.label}</span>
+                    <span className="block text-sm font-medium">{label}</span>
                     <span className="block text-xs text-muted-foreground">{t("total", { count: lb.totalCount })}</span>
                   </span>
                   {isExpanded ? (

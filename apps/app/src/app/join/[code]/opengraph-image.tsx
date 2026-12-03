@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
+import { getTranslator, messageWriter } from "@/i18n/translator";
 import { readInvitePreview } from "./_lib/invite-preview";
 
 // WhatsApp drops previews whose image is over ~300KB; a flat 1200×630 PNG
@@ -25,6 +26,8 @@ const geistBold = await readFile(
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
   const code = normalizeInviteCode((await params).code);
   const preview = code ? await readInvitePreview(code) : null;
+  // Spanish for now; MAR-323 writes invite previews in the reader's language.
+  const write = messageWriter(await getTranslator("es"));
 
   return new ImageResponse(
     (
@@ -74,7 +77,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
             </div>
             {preview && (
               <div style={{ fontSize: 40, color: PRIMARY }}>
-                {memberCountLabel(preview.memberCount)}
+                {write(memberCountLabel(preview.memberCount))}
               </div>
             )}
           </div>

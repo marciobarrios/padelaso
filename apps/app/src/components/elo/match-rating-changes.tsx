@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { ELO_COPY, getMatchRatingSummary, matchRatingTitle, matchRatingView } from "@padelaso/domain/elo-display";
+import { getMatchRatingSummary, matchRatingTitle, matchRatingView } from "@padelaso/domain/elo-display";
 import type { RatingEvent } from "@padelaso/domain/elo";
 import type { Match, Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { EloChange } from "./elo-change";
 import { EloHelp } from "./elo-help";
-import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
+import { useMessage } from "@/i18n/message";
 
 /**
  * Match detail: season points and «Variación de Elo» per player, why the
@@ -29,8 +29,11 @@ export function MatchRatingChanges({
   seasonsEnabled: boolean;
 }) {
   const t = useTranslations("elo.changes");
+  const elo = useTranslations("elo");
+  const common = useTranslations("common");
+  const m = useMessage();
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
-  const name = (id: PlayerId) => playerMap.get(id)?.name ?? DELETED_PLAYER_LABEL;
+  const name = (id: PlayerId) => playerMap.get(id)?.name ?? common("deletedPlayer");
   const view = summary ? matchRatingView(summary, match, name, seasonsEnabled) : null;
 
   return (
@@ -38,13 +41,13 @@ export function MatchRatingChanges({
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-muted-foreground">
-            {matchRatingTitle(seasonsEnabled)}
+            {m(matchRatingTitle(seasonsEnabled))}
           </h2>
           <EloHelp seasonsEnabled={seasonsEnabled} />
         </div>
 
         {!view ? (
-          <p className="text-sm text-muted-foreground">{ELO_COPY.notCounted}</p>
+          <p className="text-sm text-muted-foreground">{elo("notCounted")}</p>
         ) : (
           <>
             <table className="w-full text-sm">
@@ -98,9 +101,9 @@ export function MatchRatingChanges({
               // No reliable forecast while someone calibrates: explain the
               // larger moves instead of who was favourite.
               <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-                <p>{view.explanation.intro}</p>
+                <p>{m(view.explanation.intro)}</p>
                 {view.explanation.notes.map((note) => (
-                  <p key={note.playerId}>{note.text}</p>
+                  <p key={note.playerId}>{m(note.text)}</p>
                 ))}
               </div>
             ) : (
@@ -108,15 +111,15 @@ export function MatchRatingChanges({
                 <ul className="space-y-1">
                   {view.explanation.teams.map((team) => (
                     <li key={team.team}>
-                      <span className="text-foreground">{team.name}:</span> {team.reason}
+                      <span className="text-foreground">{m(team.name)}:</span> {m(team.reason)}
                     </li>
                   ))}
                 </ul>
-                <p>{view.explanation.expected}</p>
+                <p>{m(view.explanation.expected)}</p>
               </div>
             )}
 
-            <p className="border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">{view.footer}</p>
+            <p className="border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">{m(view.footer)}</p>
           </>
         )}
       </CardContent>

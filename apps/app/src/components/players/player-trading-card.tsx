@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent, Player } from "@padelaso/domain/types";
+import { useMessage } from "@/i18n/message";
 
 interface PlayerTradingCardProps {
   player: Player;
@@ -16,6 +17,7 @@ export function PlayerTradingCard({
   period,
 }: PlayerTradingCardProps) {
   const t = useTranslations("players.card");
+  const m = useMessage();
   const { results, aciertos, fallos, espectaculo, signature } =
     calculatePlayerCardStats(player.id, matches, events);
   const streak = results.currentStreak;
@@ -90,7 +92,7 @@ export function PlayerTradingCard({
             {signature ? (
               <div className="flex items-center gap-2">
                 <span aria-hidden="true" className="text-2xl">{signature.event.emoji}</span>
-                <p className="min-w-0 flex-1 break-words text-sm font-medium">{signature.event.label}</p>
+                <p className="min-w-0 flex-1 break-words text-sm font-medium">{m(signature.event.label)}</p>
                 <span className="shrink-0 text-sm tabular-nums">×{signature.count}</span>
               </div>
             ) : (

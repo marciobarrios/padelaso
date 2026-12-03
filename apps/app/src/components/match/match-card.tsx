@@ -19,6 +19,7 @@ interface MatchCardProps {
 export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProps) {
   const format = useFormatter();
   const t = useTranslations("matches.card");
+  const common = useTranslations("common");
   const team1Slots = getMatchTeamSlots(match.team1, playerMap);
   const team2Slots = getMatchTeamSlots(match.team2, playerMap);
 
@@ -89,7 +90,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
                 )}
               </div>
               <div className="text-sm">
-                {getMatchTeamLabel(team1Slots)}
+                {getMatchTeamLabel(team1Slots, common("deletedPlayer"))}
               </div>
             </div>
 
@@ -117,7 +118,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
                 )}
               </div>
               <div className="text-sm">
-                {getMatchTeamLabel(team2Slots)}
+                {getMatchTeamLabel(team2Slots, common("deletedPlayer"))}
               </div>
             </div>
           </div>

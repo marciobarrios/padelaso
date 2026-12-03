@@ -10,8 +10,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { SEASON_COPY } from "@padelaso/domain/season-copy";
-import { ELO_COPY } from "@padelaso/domain/elo-display";
 
 type HowItWorksSection = "points" | "elo";
 
@@ -27,6 +25,8 @@ export function HowItWorksSheet({
   children?: ReactNode;
 }) {
   const t = useTranslations("stats.howItWorks");
+  const seasons = useTranslations("seasons");
+  const elo = useTranslations("elo");
   return (
     <Drawer
       onAnimationEnd={(open) => {
@@ -60,19 +60,19 @@ export function HowItWorksSheet({
         <div className="space-y-6 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
           <section id="how-it-works-points" aria-labelledby="how-it-works-points-title" className="space-y-2">
             <h3 id="how-it-works-points-title" className="font-heading font-semibold">{t("points")}</h3>
-            <p>{SEASON_COPY.pointsExplainer}</p>
-            <p>{SEASON_COPY.tiebreakExplainer}</p>
-            <p className="text-muted-foreground">{SEASON_COPY.highlightsDontCount}</p>
+            <p>{elo("pointsExplainer")}</p>
+            <p>{seasons("tiebreakExplainer")}</p>
+            <p className="text-muted-foreground">{seasons("highlightsDontCount")}</p>
           </section>
           <section id="how-it-works-elo" aria-labelledby="how-it-works-elo-title" className="space-y-2">
             <h3 id="how-it-works-elo-title" className="font-heading font-semibold">{t("elo")}</h3>
-            <p>{ELO_COPY.explainer}</p>
-            <p>{ELO_COPY.calibration}</p>
-            <p className="text-muted-foreground">{ELO_COPY.factorHelp}</p>
+            <p>{elo("explainer")}</p>
+            <p>{elo("calibration")}</p>
+            <p className="text-muted-foreground">{elo("factorHelp")}</p>
           </section>
           <section aria-labelledby="how-it-works-compare-title" className="space-y-2">
             <h3 id="how-it-works-compare-title" className="font-heading font-semibold">{t("compare")}</h3>
-            <p>{ELO_COPY.compare}</p>
+            <p>{elo("compare")}</p>
             <table className="w-full text-left text-xs">
               <thead className="text-muted-foreground">
                 <tr>

@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { messageWriter, spanishTranslator } from "@/i18n/translator";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { EVENT_CONFIGS, getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
@@ -240,7 +241,7 @@ export async function POST(request: NextRequest) {
 
   const playerName =
     roster.players.find((p) => p.id === playerId)?.name ?? "el jugador";
-  const eventLabel = getEventConfig(type).label;
+  const eventLabel = messageWriter(spanishTranslator)(getEventConfig(type).label);
 
   return Response.json({
     ok: true,

@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { SeasonSnapshot } from "@padelaso/data/queries";
-import { SEASON_COPY, ordinal, seasonShortName } from "@padelaso/domain/season-copy";
+import { ordinal, seasonShortName } from "@padelaso/domain/season-copy";
 import {
   AWARD_LABEL,
-  RECAP_COPY,
   buildHallOfFame,
   championLine,
   joinNamesSorted,
@@ -24,7 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGroup } from "@/components/group/group-provider";
 import { useCompetition, usePlayers } from "@/lib/db-hooks";
-import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
+import { useMessage } from "@/i18n/message";
 
 /**
  * «Campeones y salón de la fama» (MAR-236 §4.8): trophy counts per player and
@@ -33,12 +32,14 @@ import { DELETED_PLAYER_LABEL } from "@/lib/match-team";
  */
 export function SeasonHistoryContent() {
   const t = useTranslations("seasons.history");
+  const seasonsCopy = useTranslations("seasons");
   const tCommon = useTranslations("common");
+  const m = useMessage();
   const { activeGroup } = useGroup();
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
   const { competition, error, retry } = useCompetition(activeGroup?.id);
   const playerMap = new Map(players.map((player) => [player.id, player]));
-  const nameOf = (playerId: string) => playerMap.get(playerId)?.name ?? DELETED_PLAYER_LABEL;
+  const nameOf = (playerId: string) => playerMap.get(playerId)?.name ?? tCommon("deletedPlayer");
 
   let body: React.ReactNode;
   if (error && !competition) {
@@ -55,7 +56,7 @@ export function SeasonHistoryContent() {
       </div>
     );
   } else if (!competition.seasons.seasonsEnabled) {
-    body = <p className="rounded-2xl bg-muted/40 p-4 text-sm">{SEASON_COPY.disabledNotice}</p>;
+    body = <p className="rounded-2xl bg-muted/40 p-4 text-sm">{seasonsCopy("disabledNotice")}</p>;
   } else {
     // A quarter nobody played has nothing to show, and Stats can't open it.
     const seasons = latestVersions(competition.snapshots).filter((s) => s.standings.standings.length > 0);
@@ -63,7 +64,7 @@ export function SeasonHistoryContent() {
     body = seasons.length === 0 ? (
       <p className="rounded-2xl bg-muted/40 p-4 text-center text-sm">
         {t("noneClosed")}
-        {current && <> {t("firstChampion", { season: seasonShortName(current) })}</>}
+        {current && <> {t("firstChampion", { season: m(seasonShortName(current)) })}</>}
       </p>
     ) : (
       <>
@@ -91,17 +92,19 @@ function HallOfFame({
   playerMap: Map<string, { emoji: string }>;
 }) {
   const t = useTranslations("seasons");
-  const entries = buildHallOfFame(seasons, nameOf);
+  const awardsCopy = useTranslations("awards");
+  const m = useMessage();
+  const entries = buildHallOfFame(seasons, nameOf, useLocale());
   return (
     <section aria-labelledby="hall-of-fame-title" className="space-y-3">
       <div>
-        <h2 id="hall-of-fame-title" className="font-heading text-lg font-bold">{RECAP_COPY.hallOfFame}</h2>
+        <h2 id="hall-of-fame-title" className="font-heading text-lg font-bold">{awardsCopy("hallOfFame")}</h2>
         <p className="text-xs text-muted-foreground">
           {t("history.closedSeasons", { count: seasons.length })}
         </p>
       </div>
       {entries.length === 0 ? (
-        <p className="rounded-2xl bg-muted/40 p-4 text-sm">{RECAP_COPY.noTrophiesYet}</p>
+        <p className="rounded-2xl bg-muted/40 p-4 text-sm">{awardsCopy("noTrophiesYet")}</p>
       ) : (
         <ul className="space-y-2">
           {entries.map((entry) => {
@@ -131,7 +134,7 @@ function HallOfFame({
                             className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] tabular-nums"
                           >
                             <span aria-hidden="true">{AWARD_LABEL[type].icon} </span>
-                            {t("awardCount", { award: AWARD_LABEL[type].name, count: entry.counts[type] ?? 0 })}
+                            {t("awardCount", { award: m(AWARD_LABEL[type].name), count: entry.counts[type] ?? 0 })}
                           </li>
                         ))}
                       </ul>
@@ -157,17 +160,20 @@ function ChampionsBySeason({
   nameOf: (playerId: string) => string;
 }) {
   const t = useTranslations("seasons");
+  const awardsCopy = useTranslations("awards");
+  const m = useMessage();
+  const locale = useLocale();
   const years = [...new Set(seasons.map((s) => s.season.slice(0, 4)))];
   return (
     <section aria-labelledby="champions-title" className="space-y-3">
-      <h2 id="champions-title" className="font-heading text-lg font-bold">{RECAP_COPY.championsBySeason}</h2>
+      <h2 id="champions-title" className="font-heading text-lg font-bold">{awardsCopy("championsBySeason")}</h2>
       {years.map((year) => (
         <div key={year} className="space-y-2">
           <h3 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">{year}</h3>
           <ul className="space-y-2">
             {seasons.filter((s) => s.season.startsWith(year)).map((snapshot) => {
-              const name = seasonLabel(snapshot.season);
-              const others = seasonPodium(snapshot.standings.standings, snapshot.awards, nameOf)
+              const name = m(seasonLabel(snapshot.season));
+              const others = seasonPodium(snapshot.standings.standings, snapshot.awards, nameOf, locale)
                 .filter((place) => place.rank > 1 && place.points !== null);
               return (
                 <li key={snapshot.season}>
@@ -188,11 +194,11 @@ function ChampionsBySeason({
                         </div>
                         <p className="text-sm">
                           {snapshot.champions.length > 0 && <span aria-hidden="true">🏆 </span>}
-                          {championLine(snapshot.champions, "closed", nameOf)}
+                          {m(championLine(snapshot.champions, "closed", nameOf, locale))}
                         </p>
                         {others.length > 0 && (
                           <p className="text-xs text-muted-foreground">
-                            {others.map((place) => `${ordinal(place.rank)} ${joinNamesSorted(place.playerIds, nameOf)}`).join(" · ")}
+                            {others.map((place) => `${m(ordinal(place.rank))} ${m(joinNamesSorted(place.playerIds, nameOf, locale))}`).join(" · ")}
                           </p>
                         )}
                         <span className="sr-only">{t("history.viewRecap")}</span>

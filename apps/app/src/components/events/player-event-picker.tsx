@@ -10,6 +10,7 @@ import {
 import { Player, PlayerId, MatchEventType } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { getEventConfig } from "@padelaso/domain/events";
+import { useMessage } from "@/i18n/message";
 
 interface PlayerEventPickerProps {
   open: boolean;
@@ -27,6 +28,7 @@ export function PlayerEventPicker({
   onSelect,
 }: PlayerEventPickerProps) {
   const t = useTranslations("matches");
+  const m = useMessage();
   const config = eventType ? getEventConfig(eventType) : null;
 
   return (
@@ -34,7 +36,7 @@ export function PlayerEventPicker({
       <DrawerContent>
         <DrawerHeader>
           <DrawerTitle className="text-center">
-            {config && `${config.emoji} ${config.label}`}
+            {config && `${config.emoji} ${m(config.label)}`}
           </DrawerTitle>
         </DrawerHeader>
         <div className="px-4 pb-8">

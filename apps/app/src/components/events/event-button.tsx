@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EventConfig } from "@padelaso/domain/events";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useMessage } from "@/i18n/message";
 
 interface EventButtonProps {
   config: EventConfig;
@@ -12,6 +13,7 @@ interface EventButtonProps {
 }
 
 export function EventButton({ config, count, onPress }: EventButtonProps) {
+  const m = useMessage();
   const [pressed, setPressed] = useState(false);
 
   function handlePress() {
@@ -32,7 +34,7 @@ export function EventButton({ config, count, onPress }: EventButtonProps) {
     >
       <span className="text-3xl">{config.emoji}</span>
       <span className="text-[10px] leading-tight text-muted-foreground text-center line-clamp-1">
-        {config.label}
+        {m(config.label)}
       </span>
       {count > 0 && (
         <Badge

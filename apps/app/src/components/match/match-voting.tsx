@@ -11,6 +11,7 @@ import { castMatchVote, removeMatchVote } from "@/lib/supabase-mutations";
 import { Match, MatchVote, Player, PlayerId } from "@padelaso/domain/types";
 import { VoteConfig } from "@padelaso/domain/events";
 import { cn } from "@/lib/utils";
+import { useMessage } from "@/i18n/message";
 
 const MIN_VOTES_FOR_WINNER = 3;
 
@@ -30,6 +31,7 @@ export function MatchVoting({
   config,
 }: MatchVotingProps) {
   const t = useTranslations("matches.voting");
+  const m = useMessage();
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [isChangingVote, setIsChangingVote] = useState(false);
@@ -102,7 +104,7 @@ export function MatchVoting({
             ? !hasEnoughVotes || winnerIds.length === 0
               ? t("pickMvp")
               : t("mvp")
-            : config.label}
+            : m(config.label)}
         </h3>
         <span
           className={cn(
