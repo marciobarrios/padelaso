@@ -40,7 +40,7 @@ with params as (
   select
     date '2026-12-01' as pilot_start,  -- first day of the pilot (local)
     8 as weeks,                         -- weeks to compare on each side
-    null::uuid[] as group_ids           -- null: every group; or '{<group id>,<group id>}'::uuid[]
+    null::uuid[] as group_ids           -- null: every group with matches; or '{<group id>,<group id>}'::uuid[]
 ),
 windows as (
   select g.id as group_id, g.name as group_name, g.seasons_enabled, g.timezone,
@@ -135,5 +135,8 @@ select w.group_id, w.group_name, w.seasons_enabled, w.period,
   round(s.highlights::numeric / nullif(s.matches, 0), 1) as highlights_per_match
 from windows as w
 join summary as s using (group_id, period)
-where exists (select 1 from eligible as e where e.group_id = w.group_id)
+cross join params as p
+-- Named groups always show, so a pilot group that stopped playing shows its
+-- zeros; without names, only groups with a match in either window.
+where p.group_ids is not null or exists (select 1 from eligible as e where e.group_id = w.group_id)
 order by w.group_name, w.group_id, w.period desc;

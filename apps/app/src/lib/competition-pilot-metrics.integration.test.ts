@@ -266,6 +266,19 @@ describe("competition pilot metrics (read-only)", () => {
     expect(rows.filter((r) => r.group_id === groupId).map((r) => r.matches)).toEqual([2, 3]);
   });
 
+  it("shows a named group even when it played no match in either window", async () => {
+    const quiet = (must(await admin.from("groups")
+      .insert({ name: `Quiet ${run}`, emoji: "Q", invite_code: `PQ${run}`.slice(0, 8), created_by: userId })
+      .select("id").single()) as { id: string }).id;
+    try {
+      expect(report({ groupIds: [quiet] }).map((r) => [r.period, r.matches, r.active_players]))
+        .toEqual([["before", 0, 0], ["after", 0, 0]]);
+      expect(report({ groupIds: null }).some((r) => r.group_id === quiet)).toBe(false);
+    } finally {
+      await admin.from("groups").delete().eq("id", quiet);
+    }
+  });
+
   it("returns group-level numbers only: no player ids, names or emails", () => {
     const rows = report({ groupIds: null });
     for (const row of rows) expect(Object.keys(row).sort()).toEqual([...COLUMNS].sort());

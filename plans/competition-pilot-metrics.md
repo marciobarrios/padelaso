@@ -21,6 +21,7 @@ email.
    - `weeks`: weeks to compare on each side. 8 is a sensible default; use
      4 at least.
    - `group_ids`: the pilot groups, or `null` for every group with matches.
+     A named group always shows, even with no matches (zeros are a result).
      Pilot groups that started on different days need separate runs.
 3. **Run it** (read-only: one `select` that calls only immutable functions):
 
