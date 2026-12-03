@@ -216,6 +216,11 @@ a correction record's `new_champions` is rank 1 whatever the matches.
 
 ## Operations (SQL editor or the service role)
 
+Before and after enabling competition, use the read-only checks and the
+runbook in [competition-runbook.md](competition-runbook.md) (MAR-331): every
+group against a fresh replay, the Elo chain across quarters, closure
+snapshots, and the legacy completion check. The one-group queries:
+
 ```sql
 -- Preview or check one group: what a refresh would change. Writes nothing.
 select public.reconcile_group_projections('<group id>');
