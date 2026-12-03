@@ -16,7 +16,7 @@ export const routing = defineRouting({
   localeDetection: false,
   localeCookie: false,
   // The pages render their own <link rel="alternate" hreflang> tags (see
-  // alternates.ts), so the proxy doesn't need to repeat them as Link headers.
+  // alternatesFor in metadata.ts), so the proxy doesn't need to repeat them as Link headers.
   alternateLinks: false,
   pathnames: {
     "/": "/",
