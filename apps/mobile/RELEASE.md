@@ -145,7 +145,7 @@ step, run from `apps/mobile` by someone signed in to the store accounts:
 
    ```bash
    # Bring down what App Store Connect has now (it can overwrite edits made there).
-   export EXPO_PUBLIC_APP_ENV=production EAS_PROJECT_ID=<Expo project UUID>
+   export EXPO_PUBLIC_APP_ENV=production EAS_PROJECT_ID="<Expo project UUID>"
    pnpm dlx eas-cli@27.11.0 metadata:pull
    git diff store.config.json   # keep the reviewed text, merge anything new from ASC
    pnpm dlx eas-cli@27.11.0 metadata:push
