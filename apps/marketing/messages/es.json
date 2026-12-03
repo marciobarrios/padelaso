@@ -1,0 +1,330 @@
+{
+  "common": {
+    "backHome": "← Volver a Padelaso",
+    "aiAssistants": "Asistentes de IA",
+    "notFound": "Esta página no existe.",
+    "language": {
+      "label": "Idioma",
+      "es": "Español",
+      "en": "English"
+    },
+    "languageSuggestion": {
+      "text": "Parece que tu navegador está en español.",
+      "action": "Ver Padelaso en español",
+      "dismiss": "Cerrar aviso"
+    },
+    "theme": {
+      "label": "Tema de color",
+      "system": "Usar tema del sistema",
+      "light": "Usar tema claro",
+      "dark": "Usar tema oscuro"
+    },
+    "copyUrl": {
+      "copy": "Copiar URL",
+      "copied": "Copiada",
+      "copiedStatus": "URL copiada en el portapapeles.",
+      "failed": "No se pudo copiar. Selecciona la URL y cópiala a mano."
+    }
+  },
+  "site": {
+    "title": "Padelaso — El tercer set empieza aquí",
+    "description": "Guarda tus partidos de pádel, celebra cada puntazo y descubre quién manda de verdad en tu grupo.",
+    "shareDescription": "Partidos, momentazos y estadísticas para grupos de amigos que juegan al pádel.",
+    "shareTitleLine1": "El tercer set",
+    "shareTitleLine2": "empieza aquí.",
+    "shareTagline": "Partidos, momentazos y estadísticas entre amigos.",
+    "appDescription": "Aplicación para registrar partidos de pádel, momentazos y estadísticas entre amigos."
+  },
+  "home": {
+    "navLabel": "Navegación principal",
+    "brandLabel": "Padelaso, inicio",
+    "openApp": "Abrir la app",
+    "hero": {
+      "eyebrow": "La app para tu grupo de pádel",
+      "titleLine1": "El tercer set",
+      "titleLine2": "empieza aquí.",
+      "lead": "Guarda los partidos, sigue las estadísticas y revive los momentazos de tu grupo de pádel.",
+      "start": "Empezar a jugar",
+      "howItWorks": "Ver cómo funciona",
+      "perks": "Gratis · Sin hojas de cálculo · Hecho para el móvil",
+      "stickerShot": "¡Puntazo!",
+      "stickerStreak": "🔥 4 seguidos",
+      "dashboardLabel": "Pantalla principal de Padelaso con los últimos partidos del grupo"
+    },
+    "ticker": {
+      "matches": "PARTIDOS",
+      "shots": "PUNTAZOS",
+      "rivalries": "PIQUES",
+      "comebacks": "REMONTADAS",
+      "stats": "ESTADÍSTICAS",
+      "achievements": "LOGROS",
+      "standings": "CLASIFICACIÓN",
+      "streaks": "RACHAS"
+    },
+    "features": {
+      "eyebrow": "EL JUEGO SIGUE",
+      "titleLine1": "Todo lo que pasa",
+      "titleLine2": "fuera de la pista.",
+      "group": {
+        "eyebrow": "Tu grupo, tus reglas",
+        "title": "Todos los partidos en un mismo sitio",
+        "copy": "Crea vuestro grupo, añade jugadores y deja de buscar resultados perdidos en el chat."
+      },
+      "moments": {
+        "eyebrow": "Mucho más que el marcador",
+        "title": "Que no se pierda ningún momentazo",
+        "copy": "Añade puntos y eventos en tiempo real desde el Apple Watch: aces, caídas épicas, remontadas y golpes imposibles."
+      },
+      "stats": {
+        "eyebrow": "Pique sano",
+        "title": "Estadísticas con memoria",
+        "copy": "Rachas, parejas, rivales y logros, algunos bastante graciosos, que aparecen al combinar varios eventos."
+      }
+    },
+    "showcase": {
+      "eyebrow": "LOS DATOS HABLAN",
+      "titleLine1": "La memoria del grupo,",
+      "titleLine2": "partido a partido.",
+      "copy": "Padelaso convierte cada resultado en historias que dan para semanas: la pareja invencible, la remontada del año o esa racha que nadie quiere mencionar.",
+      "ranking": "Clasificación ajustada por experiencia",
+      "history": "Historial de parejas y rivales",
+      "moments": "Logros y momentazos del grupo",
+      "statsLabel": "Estadísticas de jugadores y clasificación dentro de Padelaso"
+    },
+    "cta": {
+      "eyebrow": "A JUGAR",
+      "titleLine1": "Tu próximo partido",
+      "titleLine2": "merece un postpartido.",
+      "copy": "Crea el grupo, apunta el resultado y deja que Padelaso recuerde el resto.",
+      "button": "Entrar en Padelaso"
+    },
+    "footer": "Hecho para grupos que se toman el pádel lo justo. <privacy>Privacidad</privacy>"
+  },
+  "previews": {
+    "group": "Los del jueves",
+    "groupSummary": "24 partidos · 8 jugadores",
+    "addMatch": "+ Añadir partido",
+    "recentMatches": "Últimos partidos",
+    "seeAll": "Ver todos",
+    "versus": "vs",
+    "yesterday": "Ayer",
+    "august12": "12 ago",
+    "august7": "7 ago",
+    "comeback": "🔄 Remontada épica",
+    "vibora": "🐍 Víbora letal",
+    "fall": "🤸 Caída épica",
+    "rankingDetail": "{matches} partidos · racha {streak}",
+    "nav": {
+      "home": "Inicio",
+      "matches": "Partidos",
+      "new": "Añadir",
+      "players": "Jugadores",
+      "stats": "Stats"
+    },
+    "statsTitle": "Estadísticas",
+    "statsSubtitle": "La clasificación no miente (casi nunca).",
+    "overall": "General",
+    "pairs": "Parejas",
+    "events": "Eventos",
+    "hotStreak": "Jugador en racha",
+    "streakWins": "🔥 4 victorias",
+    "groupRanking": "Ranking del grupo",
+    "minMatches": "mín. 10 partidos",
+    "wins": "victorias",
+    "mostAccurate": "🎯 Más preciso",
+    "mostAccurateValue": "Pau · 9 aces",
+    "showman": "🤸 Showman",
+    "showmanValue": "Javi · 7 caídas"
+  },
+  "assistants": {
+    "metaTitle": "Padelaso en tu asistente de IA · Padelaso",
+    "metaDescription": "Qué puedes pedirle a ChatGPT, Claude, Grok Bot y otros asistentes conectados a Padelaso, cómo registran un partido y qué límites tienen.",
+    "title": "Padelaso en tu asistente de IA",
+    "lead": "Conecta tu cuenta a un asistente de IA y pídele tus partidos, estadísticas, rankings, la clasificación de la temporada o tu nivel Elo, o que registre el partido de hoy, sin abrir la app.",
+    "updated": "Actualizado el 2 de diciembre de 2026",
+    "connect": {
+      "heading": "Conecta tu asistente",
+      "intro": "Necesitas una cuenta de Padelaso y pertenecer al menos a un grupo. Solo tienes que conectarlo una vez.",
+      "link": "Conectar {client}",
+      "chatgpt": "Solo necesitas la URL de Padelaso y tu cuenta. Sin ID ni secreto de cliente.",
+      "claude": "En la web o la app de escritorio, con la URL de Padelaso y tu cuenta. Sin ID ni secreto de cliente.",
+      "grok": "Un conector Remote HTTPS con la URL de Padelaso. Sin ID, secreto ni cabeceras.",
+      "more": "Iremos añadiendo aquí más asistentes. Lo que pueden hacer y sus límites son iguales en todos."
+    },
+    "examples": {
+      "heading": "Qué puedes pedirle",
+      "record": "Guarda el partido de hoy en Los del jueves: Ana y Pablo ganaron a Lucía y Marta 6-4, 3-6, 7-5.",
+      "recent": "Enséñame mis últimos cinco partidos.",
+      "playerStats": "¿Qué estadísticas tiene Pablo?",
+      "ranking": "¿Quién va primero en el ranking del grupo?",
+      "season": "¿Cómo va la clasificación de la temporada?",
+      "elo": "¿Cuál es mi nivel Elo y cuánto ha cambiado en los últimos partidos?",
+      "events": "Añade dos aces de Ana al partido de ayer.",
+      "fix": "Corrige el partido de ayer: el segundo set fue 6-3, no 6-4.",
+      "note": "Si perteneces a varios grupos, dile en cuál. El asistente solo ve los grupos de los que eres miembro."
+    },
+    "record": {
+      "heading": "Cómo registra un partido",
+      "find": "Busca el grupo y los cuatro jugadores. Si un nombre coincide con varios jugadores o con ninguno, te pregunta: nunca adivina.",
+      "confirm": "Padelaso le pide que te repita los equipos, los sets y la fecha, y que te pida confirmación antes de guardar. Tu asistente también puede mostrarte su propio aviso de aprobación antes de guardar datos.",
+      "link": "Te responde con un enlace al partido guardado. Cuenta en las estadísticas y los rankings desde ese momento."
+    },
+    "rules": {
+      "heading": "Reglas de un partido",
+      "teams": "Cada equipo tiene dos jugadores del grupo, y los cuatro son distintos.",
+      "sets": "De 1 a 5 sets, con juegos de 0 a 99 por equipo. Un set 0-0 no cuenta: no lo incluyas.",
+      "date": "La fecha es la de ahora si no dices otra. No puede ser futura ni de hace más de un año.",
+      "optional": "La pista (de 1 a 99) y los eventos (aces, dobles faltas, jugadas del partido…) son opcionales. Hasta 50 eventos por partido, siempre de alguno de los cuatro jugadores.",
+      "duplicates": "Si en los últimos 15 minutos ya se guardó un partido igual (mismo grupo, mismos equipos y resultado, y una fecha de hasta 12 horas de diferencia), Padelaso devuelve ese partido en lugar de crear uno repetido."
+    },
+    "fix": {
+      "heading": "Corregir un partido",
+      "intro": "Si algo salió mal, pídeselo al asistente. Padelaso le pide que te enseñe lo que va a cambiar y que te pida confirmación antes. Puede:",
+      "events": "Añadir eventos a un partido ya registrado.",
+      "removeEvent": "Quitar un evento registrado por error, de uno en uno.",
+      "details": "Corregir la fecha, la pista, los equipos o el resultado. Para cambiar a un jugador que tiene eventos en el partido, primero hay que quitar sus eventos.",
+      "limits": "No puede borrar partidos, ni cambiar o borrar jugadores o grupos. Para eso, usa <app>la app</app>."
+    },
+    "trouble": {
+      "heading": "Si algo falla",
+      "staleTools": "Si el asistente dice que no puede registrar o corregir partidos, puede que tenga guardada una lista antigua de herramientas. Empieza un chat nuevo o actualiza la conexión de Padelaso en los ajustes de tu asistente. Los pasos exactos están en la guía de cada uno.",
+      "disconnect": "Para desconectar un asistente, abre <settings>Ajustes de Padelaso</settings> y búscalo en <strong>Integraciones</strong>. Más detalles sobre tus datos en <privacy>Privacidad</privacy>."
+    }
+  },
+  "guides": {
+    "metaTitle": "Conectar {client} · Padelaso",
+    "metaDescription": "Cómo conectar tu cuenta de Padelaso a {client} para consultar partidos y estadísticas, y registrar partidos desde el chat.",
+    "title": "Padelaso en {client}",
+    "lead": "Pregunta por tus partidos, rachas y rankings, o registra un partido nuevo, sin salir de {client}.",
+    "before": "Antes de empezar",
+    "needAccount": "Necesitas una cuenta de Padelaso y pertenecer al menos a un grupo.",
+    "howToConnect": "Cómo conectarlo",
+    "connectOnce": "Solo tienes que conectarlo una vez.",
+    "howToDisconnect": "Cómo desconectarlo",
+    "trouble": "Si algo falla",
+    "permission": {
+      "heading": "Qué permiso das",
+      "intro": "Padelaso pide un único permiso: <strong>leer y registrar partidos</strong>. Con él, {client} puede:",
+      "groups": "Ver los grupos a los que perteneces.",
+      "read": "Consultar los jugadores, el historial de partidos y las estadísticas de esos grupos.",
+      "write": "Registrar partidos nuevos en esos grupos, añadir eventos a partidos ya registrados y corregir su fecha, pista, equipos o resultado. {client} te pide confirmar los detalles antes de guardarlos.",
+      "removeEvent": "Quitar un evento registrado por error, de uno en uno. {client} te pide confirmar cuál antes de quitarlo.",
+      "limits": "Las herramientas actuales no permiten borrar partidos, ni cambiar o borrar jugadores o grupos. El acceso está limitado a los grupos de los que eres miembro. Más detalles en <privacy>Privacidad</privacy>."
+    },
+    "examples": {
+      "heading": "Prueba a pedirle",
+      "recent": "Enséñame los últimos partidos de mi grupo.",
+      "myStats": "¿Cuáles son mis estadísticas este año? ¿Con quién gano más?",
+      "ranking": "¿Quién va primero en el ranking del grupo?",
+      "record": "Registra un partido: Ana y yo ganamos a Luis y Marta 6-4, 3-6, 7-5.",
+      "events": "Añade dos aces de Ana al partido de ayer.",
+      "removeEvent": "Quita la doble falta de Luis del último partido, fue un error.",
+      "fix": "Corrige el partido de ayer: el segundo set fue 6-3, no 6-4.",
+      "note": "Si perteneces a varios grupos, dile en cuál quieres consultar o registrar. Cómo registra un partido y qué reglas sigue: <assistants>Padelaso en tu asistente de IA</assistants>."
+    }
+  },
+  "chatgpt": {
+    "updated": "Actualizado el 17 de noviembre de 2026",
+    "requirements": {
+      "where": "Puedes añadirlo desde ChatGPT en la web o en la app de Mac. Funciona con los planes Plus, Business, Enterprise y Edu; en Business, Enterprise y Edu, tu administrador puede limitarlo. Consulta los <requirements>requisitos actuales de OpenAI</requirements>.",
+      "noSecret": "No necesitas ningún ID de cliente ni contraseña de aplicación: solo la URL de Padelaso y tu propia cuenta."
+    },
+    "buttonsNote": "Los nombres de los botones aparecen en inglés, tal como los muestra ChatGPT; si lo usas en español, pueden estar traducidos.",
+    "steps": {
+      "open": "Abre <strong>Plugins</strong> en ChatGPT (en la web, <plugins>chatgpt.com/plugins</plugins>), pulsa <strong>+</strong> (o <strong>Add</strong>) arriba a la derecha y elige <strong>Add custom MCP server</strong>. No uses la pestaña <strong>MCPs</strong>: añade servidores locales y no funciona con Padelaso.",
+      "url": "Escribe <strong>Padelaso</strong> como nombre y pega esta URL en <strong>Server URL</strong>, dentro de <strong>Connection</strong>:",
+      "oauth": "En autenticación, elige <strong>OAuth</strong>. Deja vacíos el ID y el secreto de cliente (<strong>Advanced OAuth settings</strong>): ChatGPT se registra solo.",
+      "risk": "Lee el aviso de riesgo de ChatGPT, marca <strong>I understand and want to continue</strong> y pulsa <strong>Create as a plugin</strong>.",
+      "connect": "Pulsa <strong>Connect</strong> para instalarlo. Se abrirá Padelaso: inicia sesión con tu cuenta, revisa el permiso y pulsa <strong>Permitir acceso</strong>.",
+      "use": "En un chat nuevo, escribe <strong>@</strong> y elige <strong>Padelaso</strong>."
+    },
+    "after": "Solo tienes que conectarlo una vez. Después podrás usarlo en tus chats de ChatGPT con la misma cuenta.",
+    "disconnect": "Abre <settings>Ajustes de Padelaso</settings>, busca ChatGPT en <strong>Integraciones</strong>, pulsa <strong>Desconectar</strong> y confírmalo. Un acceso ya emitido puede seguir funcionando hasta una hora. También puedes quitar el plugin en ChatGPT, pero eso no revoca el permiso en Padelaso.",
+    "trouble": {
+      "noOption": "<strong>No ves Add custom MCP server:</strong> tu plan o tu espacio de trabajo no lo permite. Pregunta a tu administrador.",
+      "clientId": "<strong>ChatGPT te pide un ID o secreto de cliente:</strong> no los necesitas. Borra el plugin y vuelve a crearlo con la URL y OAuth.",
+      "staleTools": "<strong>ChatGPT dice que no puede registrar o corregir partidos:</strong> puede tener guardada una lista antigua de herramientas. Empieza un chat nuevo; si sigue igual, desconéctalo y vuelve a conectarlo.",
+      "noAnswer": "<strong>Padelaso no responde en el chat:</strong> escribe @ y elige Padelaso de nuevo, o desconéctalo y vuelve a conectarlo."
+    }
+  },
+  "claude": {
+    "updated": "Actualizado el 27 de noviembre de 2026",
+    "requirements": {
+      "where": "Puedes añadirlo desde Claude en la web (claude.ai) o en la app de escritorio. Funciona en todos los planes; en el plan gratuito solo puedes tener un conector personalizado. En Team y Enterprise, lo añade primero un administrador. Consulta los <requirements>requisitos actuales de Anthropic</requirements>.",
+      "noSecret": "No necesitas ningún ID de cliente ni contraseña de aplicación: solo la URL de Padelaso y tu propia cuenta."
+    },
+    "buttonsNote": "Los nombres de los botones aparecen en inglés, tal como los muestra Claude; si lo usas en español, pueden estar traducidos.",
+    "steps": {
+      "open": "Abre <strong>Customize → Connectors</strong> en Claude, pulsa <strong>+ Add</strong> y elige <strong>Add custom connector</strong>.",
+      "url": "Escribe <strong>Padelaso</strong> como nombre, pega esta URL y pulsa <strong>Continue</strong>:",
+      "signIn": "Claude detecta que Padelaso usa inicio de sesión. Pulsa <strong>Continue</strong> otra vez.",
+      "oauth": "En <strong>OAuth client</strong>, elige <strong>Register automatically</strong>: Claude se registra solo, sin ID ni secreto de cliente. La opción recomendada por Claude (<strong>Use Claude's published identity</strong>) no funciona con Padelaso. No añadas nada en <strong>Request headers</strong> y pulsa <strong>Add</strong>.",
+      "connect": "Pulsa <strong>Connect</strong> si Claude no lo abre solo. Se abrirá Padelaso: inicia sesión con tu cuenta, revisa el permiso y pulsa <strong>Permitir acceso</strong>.",
+      "use": "En un chat nuevo, pídele algo de Padelaso. Si no lo usa, abre el menú <strong>+</strong> del chat, entra en <strong>Connectors</strong> y comprueba que Padelaso está activado."
+    },
+    "after": "Solo tienes que conectarlo una vez. Después podrás usarlo en tus chats de Claude con la misma cuenta. Antes de guardar o cambiar datos, Claude te pide permiso para usar la herramienta: puedes permitirlo una vez o siempre.",
+    "organizations": "<strong>En Claude Team o Enterprise</strong>, un administrador lo añade primero en <strong>Organization settings → Connectors → Add → Custom → Web</strong>, con los mismos pasos desde el 2. Después, cada miembro abre <strong>Customize → Connectors</strong>, busca Padelaso y pulsa <strong>Connect</strong>.",
+    "disconnect": "Abre <settings>Ajustes de Padelaso</settings>, busca Claude en <strong>Integraciones</strong>, pulsa <strong>Desconectar</strong> y confírmalo. Si Claude aparece más de una vez, desconecta todas. Un acceso ya emitido puede seguir funcionando hasta una hora. También puedes quitar el conector en Claude, pero eso no revoca el permiso en Padelaso.",
+    "trouble": {
+      "noOption": "<strong>No ves Add custom connector:</strong> en Team o Enterprise, pide a tu administrador que añada Padelaso a la organización; después podrás conectarlo tú.",
+      "clientId": "<strong>Padelaso dice que la aplicación todavía no puede conectarse, o Claude te pide un ID o secreto de cliente:</strong> no los necesitas. Quita el conector y vuelve a añadirlo eligiendo <strong>Register automatically</strong>.",
+      "staleTools": "<strong>Claude dice que no puede registrar o corregir partidos:</strong> puede tener guardada una lista antigua de herramientas. Empieza un chat nuevo; si sigue igual, quita el conector y vuelve a añadirlo.",
+      "noAnswer": "<strong>Padelaso no responde en el chat:</strong> comprueba en el menú <strong>+</strong> → <strong>Connectors</strong> que está activado, o desconéctalo y vuelve a conectarlo."
+    }
+  },
+  "grok": {
+    "updated": "Actualizado el 27 de noviembre de 2026",
+    "requirements": {
+      "noSecret": "No necesitas ningún ID de cliente, contraseña de aplicación ni cabecera: solo la URL de Padelaso y tu propia cuenta.",
+      "cursor": "Grok Bot se conecta a través de Cursor, así que Padelaso puede mostrarlo con el nombre <strong>Cursor</strong>."
+    },
+    "buttonsNote": "Los nombres de los botones aparecen en inglés, tal como los muestra Grok Bot.",
+    "steps": {
+      "open": "En Grok Bot, añade un conector personalizado y elige <strong>Remote HTTPS</strong>.",
+      "url": "Escribe <strong>Padelaso</strong> como nombre y pega esta URL:",
+      "empty": "Deja vacíos <strong>Client ID</strong> y <strong>Client Secret</strong>, y no añadas <strong>HTTP headers</strong>: Grok Bot se registra solo.",
+      "connect": "Guarda el conector y conéctalo. Se abrirá Padelaso (puede decir que <strong>Cursor</strong> quiere acceder a tu cuenta): inicia sesión con tu cuenta, revisa el permiso y pulsa <strong>Permitir acceso</strong>.",
+      "use": "En un chat nuevo, pídele algo de Padelaso."
+    },
+    "disconnect": "Abre <settings>Ajustes de Padelaso</settings>, busca <strong>Cursor</strong> en <strong>Integraciones</strong>, pulsa <strong>Desconectar</strong> y confírmalo. Un acceso ya emitido puede seguir funcionando hasta una hora. También puedes quitar el conector en Grok Bot, pero eso no revoca el permiso en Padelaso.",
+    "trouble": {
+      "cannotConnect": "<strong>Padelaso dice que la aplicación todavía no puede conectarse:</strong> revisa que la URL es exactamente la de arriba y que dejaste vacíos el ID y el secreto de cliente. Borra el conector y vuelve a crearlo.",
+      "staleTools": "<strong>Grok Bot dice que no puede registrar o corregir partidos:</strong> puede tener guardada una lista antigua de herramientas. Empieza un chat nuevo; si sigue igual, borra el conector y vuelve a crearlo."
+    }
+  },
+  "privacy": {
+    "metaTitle": "Privacidad · Padelaso",
+    "metaDescription": "Cómo funcionan los datos, los permisos y los registros de las conexiones con asistentes de IA en Padelaso.",
+    "title": "Privacidad",
+    "updated": "Actualizado el 18 de noviembre de 2026",
+    "intro": "Esta primera sección de privacidad explica las conexiones de Padelaso con asistentes de inteligencia artificial mediante MCP (Model Context Protocol).",
+    "clients": {
+      "heading": "Asistentes y clientes conectados",
+      "intro": "Conectar un cliente, como ChatGPT, es opcional. Al autorizarlo, le permites solicitar datos de Padelaso en tu nombre. Conecta solo aplicaciones de confianza. Consulta <chatgpt>cómo conectar ChatGPT</chatgpt>.",
+      "read": "Puede consultar los grupos a los que perteneces, sus jugadores, el historial de partidos y sus estadísticas. Esto incluye datos de otros jugadores de esos grupos, como nombres y resultados.",
+      "record": "Puede registrar partidos nuevos con sus equipos, marcadores, fecha, pista y eventos. Revisa y confirma los detalles en el cliente antes de guardarlos. Los partidos registrados aparecen en Padelaso y afectan a las estadísticas del grupo.",
+      "addEvents": "Puede añadir eventos a partidos ya registrados. Revisa y confirma los eventos en el cliente antes de guardarlos. Aparecen en el partido y en las estadísticas del grupo.",
+      "removeEvent": "Puede quitar un evento registrado por error, de uno en uno. Revisa y confirma el evento en el cliente antes de quitarlo. Desaparece del partido y de las estadísticas del grupo.",
+      "fix": "Puede corregir la fecha, la pista, los equipos o el resultado de un partido ya registrado. Revisa y confirma el cambio en el cliente antes de guardarlo. Los eventos del partido no cambian, y las estadísticas del grupo reflejan la corrección.",
+      "limits": "Las herramientas actuales no permiten borrar partidos, ni cambiar o borrar jugadores o grupos. El acceso está limitado a los grupos de los que eres miembro.",
+      "identity": "La pantalla de autorización también indica si se comparten datos de identidad, como tu correo o tu perfil, según los permisos solicitados."
+    },
+    "provider": {
+      "heading": "Qué recibe el proveedor de IA",
+      "responses": "Las respuestas a las consultas se envían al cliente que has autorizado. Su proveedor puede conservarlas junto con tus conversaciones y tratarlas según su propia política de privacidad y configuración. Consulta esas condiciones antes de conectar, incluidas sus opciones de conservación, eliminación y uso para entrenar modelos.",
+      "revoke": "Revocar el acceso en Padelaso no elimina los datos que el cliente ya haya recibido. Para eliminarlos, usa las opciones del proveedor o contacta con él."
+    },
+    "revoke": {
+      "heading": "Cómo dejar de compartir datos",
+      "client": "Puedes desconectar Padelaso desde la configuración de conectores o integraciones de tu asistente. Esto deja de usar la conexión en ese cliente; no garantiza que se haya revocado el permiso en Padelaso.",
+      "padelaso": "Para revocar el permiso en Padelaso, abre <settings>Ajustes de Padelaso</settings>, busca el cliente en la sección Integraciones, pulsa Desconectar y confirma la desconexión.",
+      "effect": "Al revocar el permiso, el cliente deja de poder renovar su acceso. Un acceso ya emitido puede seguir funcionando hasta una hora, hasta que caduque. Para volver a conectar después tendrás que autorizarlo de nuevo."
+    },
+    "logs": {
+      "heading": "Qué registramos de las llamadas MCP",
+      "what": "Para supervisar el funcionamiento y detectar errores o abusos, registramos el identificador del usuario y del cliente, el nombre de la herramienta, el resultado de la llamada (correcto, denegado o error) y su duración.",
+      "notIncluded": "El registro específico de llamadas a herramientas no incluye los argumentos ni las respuestas, los marcadores, los nombres de jugadores, las conversaciones ni los tokens de acceso. Los nombres de herramientas desconocidas se registran como desconocidos.",
+      "sentry": "Los fallos inesperados de ejecución o validación de respuestas se notifican a Sentry con la herramienta y el identificador del cliente, sin el error original, los argumentos, las respuestas, los tokens ni el contexto de la petición. Los rechazos esperados de entrada o permisos no se notifican como errores a Sentry."
+    }
+  }
+}
