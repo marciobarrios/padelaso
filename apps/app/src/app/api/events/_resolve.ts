@@ -1,6 +1,6 @@
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
-import { messageWriter, spanishTranslator } from "@/i18n/translator";
+import { writeSpanish } from "@/i18n/translator";
 import type { RosterPlayer } from "../_match";
 
 export type ResolveResult =
@@ -49,7 +49,6 @@ interface EventMatch {
 }
 
 // The Shortcut speaks Spanish: it matches what people say to the Spanish names.
-const writeSpanish = messageWriter(spanishTranslator);
 
 const EVENT_CANDIDATES: EventCandidate[] = EVENT_CONFIGS.map((cfg) => {
   const label = writeSpanish(cfg.label);

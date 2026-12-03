@@ -26,30 +26,36 @@ type NameOf = (id: PlayerId) => string;
 export const awardName = (award: SeasonAwardType): Message => message(`awards.names.${messageKeyOf(award)}`);
 
 /** Award names and icons (spec §2). Icons are decoration: always show the name too. */
-export const AWARD_LABEL = Object.fromEntries(
-  Object.entries({
-    champion: "🏆",
-    podium: "🥇",
-    most_improved: "📈",
-    best_win_rate: "🎯",
-    on_fire: "🔥",
-    giant_killer: "🪓",
-    dream_team: "🤝",
-    unbeaten_week: "🛡️",
-    most_matches: "🔋",
-  } satisfies Record<SeasonAwardType, string>).map(([award, icon]) => [award, { name: awardName(award as SeasonAwardType), icon }]),
-) as Record<SeasonAwardType, { name: Message; icon: string }>;
+export const AWARD_LABEL: Record<SeasonAwardType, { name: Message; icon: string }> = {
+  champion: { name: awardName("champion"), icon: "🏆" },
+  podium: { name: awardName("podium"), icon: "🥇" },
+  most_improved: { name: awardName("most_improved"), icon: "📈" },
+  best_win_rate: { name: awardName("best_win_rate"), icon: "🎯" },
+  on_fire: { name: awardName("on_fire"), icon: "🔥" },
+  giant_killer: { name: awardName("giant_killer"), icon: "🪓" },
+  dream_team: { name: awardName("dream_team"), icon: "🤝" },
+  unbeaten_week: { name: awardName("unbeaten_week"), icon: "🛡️" },
+  most_matches: { name: awardName("most_matches"), icon: "🔋" },
+};
 
 export const PODIUM_MEDALS = ["🥇", "🥈", "🥉"] as const;
 
+// One collator per language: building one loads its collation data.
+const collators = new Map<string, Intl.Collator>();
+function collatorFor(locale: string) {
+  let collator = collators.get(locale);
+  if (!collator) collators.set(locale, (collator = new Intl.Collator(locale)));
+  return collator;
+}
+
 const byName = (nameOf: NameOf, locale: string) => {
-  const collator = new Intl.Collator(locale);
+  const collator = collatorFor(locale);
   return (a: PlayerId, b: PlayerId) => collator.compare(nameOf(a), nameOf(b));
 };
 
 /** Names in `locale`'s alphabetical order: «Ana», «Ana y Luis», «Ana, Luis y Marta». */
 export function joinNamesSorted(playerIds: readonly PlayerId[], nameOf: NameOf, locale: string): MessageValue {
-  return joinNames(playerIds.map(nameOf).sort(new Intl.Collator(locale).compare));
+  return joinNames(playerIds.map(nameOf).sort(collatorFor(locale).compare));
 }
 
 /** «52 partidos · 9 jugadores». */
@@ -203,7 +209,7 @@ export interface AwardGroup {
  * empty `holders` is vacant). A Dream Team pair is one holder, not two.
  */
 export function awardGroups(awards: readonly SeasonAward[], nameOf: NameOf, locale: string): AwardGroup[] {
-  const collator = new Intl.Collator(locale);
+  const collator = collatorFor(locale);
   return SEASON_AWARD_TYPES.map((type) => {
     // Sorted by name; a pair by its names in alphabetical order.
     const holders: (AwardHolder & { label: string })[] = [];
@@ -368,8 +374,9 @@ export function buildHallOfFame(
     if (award === "champion") entry.titles++;
     else entry.trophies++;
   }
+  const compareNames = byName(nameOf, locale);
   return [...entries.values()].sort(
-    (a, b) => b.titles - a.titles || b.trophies - a.trophies || byName(nameOf, locale)(a.playerId, b.playerId),
+    (a, b) => b.titles - a.titles || b.trophies - a.trophies || compareNames(a.playerId, b.playerId),
   );
 }
 

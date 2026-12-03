@@ -13,12 +13,17 @@ export interface MessageDescriptor {
 /** Data (a name, a number) or another message. */
 export type MessageArgument = string | number | MessageDescriptor;
 
-/**
- * A translator's `t`, as next-intl's and use-intl's. Their keys are typed by
- * each app's catalog, so pass yours with a cast: the domain's keys are checked
- * by the catalog tests instead.
- */
+/** A translator's `t` as this file calls it, with any key. */
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/**
+ * Any translator's `t`: next-intl's and use-intl's take only their catalog's
+ * keys. The domain's keys are checked by the catalog tests instead.
+ */
+export type AnyTranslate = (key: never, values?: never) => string;
+
+/** Writes a message (or a plain value) as text. */
+export type WriteMessage = (message: MessageArgument) => string;
 
 /** The text of `message` (or of a plain value, as a name, unchanged). */
 export function formatMessage(t: Translate, message: MessageArgument): string {
@@ -29,4 +34,9 @@ export function formatMessage(t: Translate, message: MessageArgument): string {
     values[name] = typeof value === "object" ? formatMessage(t, value) : value;
   }
   return t(message.key, values);
+}
+
+/** A writer bound to `t`: `const write = messageWriter(t); write(seasonName(season))`. */
+export function messageWriter(t: AnyTranslate): WriteMessage {
+  return (message) => formatMessage(t as unknown as Translate, message);
 }

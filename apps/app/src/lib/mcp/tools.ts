@@ -65,8 +65,8 @@ import { getSeasonAwardState, SEASON_AWARD_TYPES } from "@padelaso/domain/season
 import { seasonName, seasonStatusLabel } from "@padelaso/domain/season-copy";
 import { awardName } from "@padelaso/domain/season-recap";
 import type { Locale } from "@padelaso/i18n";
-import type { WriteMessage } from "@/i18n/message";
-import { getTranslator, messageWriter, spanishTranslator } from "@/i18n/translator";
+import type { WriteMessage } from "@padelaso/i18n/message";
+import { getMessageWriter, writeSpanish } from "@/i18n/translator";
 import { createUserSupabaseClient } from "@/lib/supabase-user";
 import { mcpUserFrom } from "./auth";
 
@@ -179,7 +179,6 @@ const match = z.object({
 
 const score = z.number().int().min(0).max(MAX_SET_SCORE);
 // Tool descriptions are built as the module loads, before any caller is known.
-const writeSpanish = messageWriter(spanishTranslator);
 const recordableEvents = EVENT_CONFIGS.map((e) => `${e.type} (${writeSpanish(e.label)})`).join(", ");
 const savedEvent = z.object({
   player: teamMember,
@@ -1289,7 +1288,7 @@ function run<A, R extends Record<string, unknown>>(body: (caller: Caller, args: 
   return async (args: A, ctx: ServerContext): Promise<CallToolResult> => {
     try {
       const { userId, token, appOrigin } = mcpUserFrom(ctx.http?.authInfo);
-      const write = messageWriter(await getTranslator(LOCALE));
+      const write = await getMessageWriter(LOCALE);
       const result = await body({ client: createUserSupabaseClient(token), userId, appOrigin, write }, args);
       return { structuredContent: result, content: [{ type: "text", text: JSON.stringify(result) }] };
     } catch (error) {

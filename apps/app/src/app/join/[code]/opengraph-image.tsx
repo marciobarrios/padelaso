@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
-import { getTranslator, messageWriter } from "@/i18n/translator";
+import { getMessageWriter } from "@/i18n/translator";
 import { readInvitePreview } from "./_lib/invite-preview";
 
 // WhatsApp drops previews whose image is over ~300KB; a flat 1200×630 PNG
@@ -27,7 +27,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
   const code = normalizeInviteCode((await params).code);
   const preview = code ? await readInvitePreview(code) : null;
   // Spanish for now; MAR-323 writes invite previews in the reader's language.
-  const write = messageWriter(await getTranslator("es"));
+  const write = await getMessageWriter("es");
 
   return new ImageResponse(
     (

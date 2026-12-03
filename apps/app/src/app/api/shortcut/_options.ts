@@ -1,10 +1,9 @@
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import type { EventConfig } from "@padelaso/domain/events";
 import type { MatchEventType } from "@padelaso/domain/types";
-import { messageWriter, spanishTranslator } from "@/i18n/translator";
+import { writeSpanish } from "@/i18n/translator";
 
 // The Shortcut's options are in Spanish, as the voice commands it resolves.
-const writeSpanish = messageWriter(spanishTranslator);
 
 export interface ShortcutPlayerOptionSource {
   id: string;

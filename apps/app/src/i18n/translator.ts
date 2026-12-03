@@ -5,10 +5,9 @@
 
 import { createTranslator } from "next-intl";
 import type { Locale } from "@padelaso/i18n";
-import { formatMessage, type Translate } from "@padelaso/i18n/message";
+import { messageWriter, type WriteMessage } from "@padelaso/i18n/message";
 import spanishMessages from "@padelaso/i18n/messages/es.json";
 import { intlDefaults } from "./config";
-import type { WriteMessage } from "./message";
 import { loadMessages } from "./messages";
 
 /**
@@ -25,16 +24,22 @@ export async function getTranslator(locale: Locale) {
 }
 
 /**
- * Spanish, ready as the module loads: for text built at import time, which
- * can't await `getTranslator` (MCP tool descriptions, the Shortcut's event
- * names). Elsewhere, use `getTranslator` with the reader's language.
+ * Writes the domain's messages (keys and values, MAR-318) in `locale`:
+ * `const write = await getMessageWriter(locale); write(seasonName(season))`.
+ * One writer per language, so its parsed messages are reused across requests.
  */
-export const spanishTranslator = createTranslator({ locale: "es", messages: spanishMessages, ...intlDefaults });
+export function getMessageWriter(locale: Locale): Promise<WriteMessage> {
+  writers[locale] ??= getTranslator(locale).then(messageWriter);
+  return writers[locale];
+}
+
+const writers: Partial<Record<Locale, Promise<WriteMessage>>> = {};
 
 /**
- * Writes the domain's messages (keys and values, MAR-318) with a translator:
- * `const write = messageWriter(await getTranslator(locale)); write(seasonName(season))`.
+ * Spanish, ready as the module loads: for text built at import time, which
+ * can't await `getMessageWriter` (MCP tool descriptions, the Shortcut's event
+ * names). Elsewhere, use `getMessageWriter` with the reader's language.
  */
-export function messageWriter(t: object): WriteMessage {
-  return (message) => formatMessage(t as Translate, message);
-}
+export const writeSpanish = messageWriter(
+  createTranslator({ locale: "es", messages: spanishMessages, ...intlDefaults }),
+);

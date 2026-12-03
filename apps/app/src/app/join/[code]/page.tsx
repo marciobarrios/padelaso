@@ -7,7 +7,7 @@ import {
   memberCountLabel,
   normalizeInviteCode,
 } from "@padelaso/domain/invites";
-import { messageWriter } from "@/i18n/translator";
+import { messageWriter } from "@padelaso/i18n/message";
 import { getServerAuth } from "@/lib/server-auth";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { readInvitePreview } from "./_lib/invite-preview";

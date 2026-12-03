@@ -227,8 +227,8 @@ only: no invite codes, account IDs, creators or internal fields.
     Elo keeps working either way.
   - Season points, the Elo rating and the all-time stats `ranking` are separate fields with
     separate descriptions. Spanish display strings (`name`, `statusLabel`, award `name`) follow the
-    glossary in `plans/seasons-elo-ux.md` (`seasonName`, `SEASON_STATUS_LABEL`,
-    `SEASON_AWARD_NAMES` in `@padelaso/domain/season-copy`); field names stay technical. Ratings
+    glossary in `plans/seasons-elo-ux.md`: the domain's `seasonName`, `seasonStatusLabel` and
+    `awardName` messages, written with the shared catalog (`seasons`, `awards`); field names stay technical. Ratings
     are whole numbers (`shownElo`) and a change is the difference of the shown ratings, as on the
     match page. No adjustment-factor (K) values are returned.
   - Deleted players (MAR-257) keep their place in past season tables with `name: null` and the
