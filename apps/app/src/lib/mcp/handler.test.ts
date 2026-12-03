@@ -210,6 +210,9 @@ const groupCompetition = (seasonsEnabled = true) => ({
   awards: [awardRow(3, ANA, 1), awardRow(3, GONE, 1), awardRow(4, ANA, 3), awardRow(4, LUCIA, 3), awardRow(4, PABLO, 3)],
 });
 
+/** The caller's user_preferences rows, as RLS returns them (none: Automático). */
+let preferenceRows: object[];
+
 /** Rate limit counters by window, as public.hit_mcp_rate_limit keeps them. */
 let rateWindows: Map<string, number>;
 
@@ -240,6 +243,7 @@ function stubSupabase(overrides: Route = () => undefined) {
       return json(visible ? [groupRow] : []);
     }
     if (url.pathname === "/rest/v1/players") return json(players);
+    if (url.pathname === "/rest/v1/user_preferences") return json(preferenceRows);
     if (url.pathname === "/rest/v1/rpc/hit_mcp_rate_limit") return Response.json(hitRateLimit(init));
     if (url.pathname === "/rest/v1/rpc/get_match_detail") {
       return Response.json(matchDetailAnswer(JSON.parse(String(init?.body))));
@@ -298,10 +302,11 @@ async function callTool(name: string, args: Record<string, unknown> = {}, token?
   return (await payload(response)).result;
 }
 
-/** Data access by tools; the rate limit counter is left out. */
+/** Data access by tools; the rate limit counter and the language read are left out. */
 function restCalls() {
   return database.mock.calls.filter(([input]) =>
-    String(input).includes("/rest/v1/") && !String(input).includes("/rpc/hit_mcp_rate_limit"));
+    String(input).includes("/rest/v1/") && !String(input).includes("/rpc/hit_mcp_rate_limit")
+    && !String(input).includes("/rest/v1/user_preferences"));
 }
 
 function rateLimitCalls() {
@@ -319,6 +324,7 @@ beforeEach(() => {
   captureException.mockClear();
   vi.spyOn(console, "info").mockImplementation(() => {});
   rateWindows = new Map();
+  preferenceRows = [];
   createMatchAnswer = savedAs("created");
   matchDetailAnswer = foundMatch;
   eventStatsAnswer = groupEventStats;
@@ -1796,6 +1802,28 @@ describe("the caller's language (MAR-323)", () => {
 
   it("writes labels in the assistant client's language", async () => {
     expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
+  });
+
+  it("writes labels in the user's saved language, whatever the client asks for", async () => {
+    preferenceRows = [{ locale: "en" }];
+    expect(await seasonLabels()).toEqual({ name: "Season Q4 2026", statusLabel: "Ongoing" });
+    preferenceRows = [{ locale: "es" }];
+    expect(await seasonLabels("en-GB,en;q=0.9")).toEqual({ name: "Temporada T4 2026", statusLabel: "En curso" });
+  });
+
+  it("reads the setting with the caller's own token", async () => {
+    const token = await sign(claims());
+    await callTool("get_season_standings", { group_id: GROUP_ID }, token);
+    const reads = database.mock.calls.filter(([input]) => String(input).includes("/rest/v1/user_preferences"));
+    expect(reads).toHaveLength(1);
+    expect(new Headers(reads[0][1]?.headers).get("authorization")).toBe(`Bearer ${token}`);
+  });
+
+  it("falls back to the client's language when the setting can't be read", async () => {
+    stubSupabase((url) => url.pathname === "/rest/v1/user_preferences"
+      ? Response.json({ message: "unavailable" }, { status: 503 }) : undefined);
+    expect(await seasonLabels("en")).toEqual({ name: "Season Q4 2026", statusLabel: "Ongoing" });
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), { tags: { operation: "mcp-locale" } });
   });
 
   it("writes Spanish without a supported language, as before", async () => {
