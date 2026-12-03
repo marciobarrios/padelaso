@@ -128,3 +128,20 @@ alter table public.match_events drop column sequence;
 This permanently deletes receipts, session and set identities, revisions and event
 sequences. Scores and events themselves are untouched, and re-applying the forward
 migration creates new identities, so clients must fetch a new snapshot.
+
+## Language preference (MAR-317)
+
+Each account may save an app language in `public.user_preferences` (owner-only
+RLS; OAuth client tokens get no access). Read and write it with the caller's
+own client:
+
+- `getMyLocalePreference(client)` returns `'es' | 'en' | null` in one request.
+  `null` means **Automático**: use the device or browser language when Padelaso
+  supports it, otherwise Spanish. Accounts that never chose a language have no
+  row and read as `null`, as does a code this build doesn't know yet.
+- `setMyLocalePreference(client, locale)` saves a supported code, or `null` to go
+  back to Automático. Idempotent; unsupported codes throw before any request.
+
+`SUPPORTED_LOCALES` and `localePreferenceSchema` live in `/contracts`. Adding a
+language means widening the `user_preferences_locale_supported` check in a new
+migration and this list together.
