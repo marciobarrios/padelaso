@@ -1736,3 +1736,44 @@ describe("MCP tool audit", () => {
     expect(JSON.stringify(captureException.mock.calls)).not.toContain("private-database-payload");
   });
 });
+
+describe("Spanish output (MAR-318)", () => {
+  // Generated before the domain stopped returning Spanish sentences: the raw
+  // text of every answer that shows domain copy must stay byte-identical.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function text(name: string, args: Record<string, unknown>) {
+    const result = await callTool(name, { group_id: GROUP_ID, ...args });
+    expect(result.isError).toBeFalsy();
+    return result.content[0].text;
+  }
+
+  it("keeps every tool answer and description byte for byte", async () => {
+    const { result } = await payload(await rpc(listTools, await sign(claims())));
+    const answers = {
+      tools: JSON.stringify(result.tools, null, 2),
+      currentSeason: await text("get_season_standings", {}),
+      pastSeason: await text("get_season_standings", { season: "2026-Q3" }),
+      elo: await text("get_elo_ratings", {}),
+      player: await text("get_player_stats", { player_id: ANA }),
+      groupStats: await text("get_group_stats", {}),
+      match: await text("get_match", { match_id: MATCH_ID }),
+      created: await text("create_match", {
+        team1: [ANA, PABLO], team2: [LUCIA, MARTA], sets: [{ team1: 6, team2: 4 }],
+        events: [{ player_id: ANA, type: "ace" }, { player_id: MARTA, type: "salvada_top" }],
+        idempotency_key: "c4d1a9a0-0000-4000-8000-000000000001",
+      }),
+      added: await text("add_match_events", {
+        match_id: MATCH_ID, events: [{ player_id: ANA, type: "remate" }],
+        idempotency_key: "c4d1a9a0-0000-4000-8000-000000000002",
+      }),
+    };
+    for (const [name, answer] of Object.entries(answers)) {
+      await expect(answer).toMatchFileSnapshot(`__snapshots__/spanish-output/${name}.txt`);
+    }
+  });
+});
