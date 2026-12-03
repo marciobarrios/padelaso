@@ -4,6 +4,7 @@ For the owner, before and after competition (seasons, Elo, awards) is enabled
 for every group ([MAR-333](https://linear.app/marciobarrios/issue/MAR-333)).
 How the projections work: [competition-projections.md](competition-projections.md).
 Release gate: [competition-release-gate.md](competition-release-gate.md).
+How groups play before and after the pilot: [competition-pilot-metrics.md](competition-pilot-metrics.md).
 
 Production runs are done by the owner. Every command below runs from the
 repository root. Match data (`matches`, `players`, `groups`) is never
