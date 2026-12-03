@@ -41,7 +41,7 @@ export async function shortcutFailure(
   language: () => Promise<Locale>,
   status: number,
   error: string,
-  spoken: Exclude<SpokenKey, "eventSaved">,
+  spoken: Exclude<SpokenKey, "eventSaved" | "somePlayer">,
   init: { headers?: Record<string, string>; extra?: Record<string, unknown> } = {},
 ): Promise<Response> {
   const t = await getTranslator(await language());
