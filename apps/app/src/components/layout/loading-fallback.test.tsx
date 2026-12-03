@@ -11,12 +11,12 @@ describe("LoadingFallback", () => {
     expect(screen.getByText("Cargando...")).toBeTruthy();
   });
 
-  it("says Loading... in English", () => {
+  it("says Loading… in English", () => {
     render(
       <IntlClientProvider locale="en" messages={english}>
         <LoadingFallback />
       </IntlClientProvider>,
     );
-    expect(screen.getByText("Loading...")).toBeTruthy();
+    expect(screen.getByText("Loading…")).toBeTruthy();
   });
 });
