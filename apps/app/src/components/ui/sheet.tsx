@@ -6,7 +6,6 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { X } from "lucide-react"
-import { useTranslations } from "next-intl"
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -47,7 +46,6 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
-  const common = useTranslations("common")
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -73,7 +71,8 @@ function SheetContent({
             }
           >
             <X className="size-4" />
-            <span className="sr-only">{common("close")}</span>
+            {/* eslint-disable-next-line padelaso/no-literal-copy -- English on Spanish screens too; MAR-351 moves it to common.close */}
+            <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

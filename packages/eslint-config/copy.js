@@ -78,7 +78,15 @@ const noLiteralCopy = {
     return {
       // `<p>Hola</p>`, at any depth: inside `.map()`, `memo()` or a prop's JSX.
       JSXText(node) {
-        check(node, node.value);
+        if (!isCopy(node.value)) return;
+        // Point at the text itself, not the line break before it, so an
+        // `eslint-disable-next-line` comment above the text applies.
+        const start = node.range[0] + node.raw.length - node.raw.trimStart().length;
+        context.report({
+          loc: context.sourceCode.getLocFromIndex(start),
+          messageId: "copy",
+          data: { text: node.value.trim() },
+        });
       },
       // `<p>{"Hola"}</p>`, `<p>{ok ? "Sí" : "No"}</p>`
       JSXExpressionContainer(node) {

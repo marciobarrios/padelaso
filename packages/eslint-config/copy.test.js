@@ -101,6 +101,13 @@ export function B() { return useMemo(() => <p>Hola</p>, []); }
 `;
       assert.equal(await copyErrors(app, "src/components/probe.tsx", code), 3);
     });
+    it("honours a disable comment above text on its own line", async () => {
+      const jsx = `<p>
+      {/* eslint-disable-next-line padelaso/no-literal-copy -- sample */}
+      Hola
+    </p>`;
+      assert.equal(await copyErrors(app, "src/components/probe.tsx", component(jsx)), 0);
+    });
     it("skips tests", async () => {
       assert.equal(
         await copyErrors(app, "src/components/probe.test.tsx", component("<p>Hola</p>")),
