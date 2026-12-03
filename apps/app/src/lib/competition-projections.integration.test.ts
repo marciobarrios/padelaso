@@ -21,9 +21,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * reads, with the stored standings and awards; only members read it.
  *
  * The concurrency tests run on a smaller group (MAR-360). Concurrent requests
- * queue on the group's lock and each one replays the whole history, so the last
- * one waits for every replay before it. API requests have an 8 s statement
- * timeout, and on slow CI runners a queue of 1,100-match replays passed it.
+ * queue on the group's lock and their projection replays run one after another,
+ * so the last one waits for every replay before it. API requests have an 8 s
+ * statement timeout, and on slow CI runners a queue of 1,100-match replays passed it.
  * Scale is covered by the full-history tests above them.
  */
 
@@ -192,7 +192,8 @@ async function expectReadsMatchEngines(group: string, matches: Awaited<ReturnTyp
       }),
     }));
   expect(stored).toEqual(awards);
-  return new Set(stored.flatMap((s) => s.awards.map((a) => a.award)));
+  // The fixture reaches every award, so each rule is compared on real volume.
+  expect(new Set(stored.flatMap((s) => s.awards.map((a) => a.award))).size).toBe(9);
 }
 
 beforeAll(async () => {
@@ -267,8 +268,7 @@ describe("persisted competition projections on the real stack", () => {
 
   it("serves every client the engines' numbers from the projection, past 1,000 matches", async () => {
     const matches = await listAllGroupMatches(admin, groupId);
-    // The fixture reaches every award, so each rule is compared on real volume.
-    expect((await expectReadsMatchEngines(groupId, matches)).size).toBe(9);
+    await expectReadsMatchEngines(groupId, matches);
     const elo = await getGroupElo(member.client, groupId);
     expect(new Set(elo.events.map((e) => e.matchId)).size).toBe(MATCHES - 3);
     expect((await getGroupSeasonStandings(member.client, groupId)).length).toBeGreaterThanOrEqual(5);
