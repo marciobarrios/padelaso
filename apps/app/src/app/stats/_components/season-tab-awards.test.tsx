@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
@@ -72,7 +73,7 @@ function renderTab({
   matches?: SeasonMatch[];
 }) {
   const key = `2026-Q${selected.quarter}`;
-  return render(
+  return renderWithIntl(
     <PlayerCardDialog players={players} matches={[]} events={[]} period="Todo el historial">
       <SeasonTab
         groupId="g-1"

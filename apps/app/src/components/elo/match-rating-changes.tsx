@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { ELO_COPY, getMatchRatingSummary, matchRatingTitle, matchRatingView } from "@padelaso/domain/elo-display";
 import type { RatingEvent } from "@padelaso/domain/elo";
 import type { Match, Player, PlayerId } from "@padelaso/domain/types";
@@ -27,6 +28,7 @@ export function MatchRatingChanges({
   playerMap: Map<PlayerId, Player>;
   seasonsEnabled: boolean;
 }) {
+  const t = useTranslations("elo.changes");
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
   const name = (id: PlayerId) => playerMap.get(id)?.name ?? DELETED_PLAYER_LABEL;
   const view = summary ? matchRatingView(summary, match, name, seasonsEnabled) : null;
@@ -48,12 +50,12 @@ export function MatchRatingChanges({
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-xs text-muted-foreground">
-                  <th scope="col" className="pb-1 text-left font-normal">Jugador</th>
+                  <th scope="col" className="pb-1 text-left font-normal">{t("player")}</th>
                   {seasonsEnabled && (
-                    <th scope="col" className="pb-1 text-right font-normal">Puntos</th>
+                    <th scope="col" className="pb-1 text-right font-normal">{t("points")}</th>
                   )}
-                  <th scope="col" className="pb-1 text-right font-normal">Nivel Elo</th>
-                  <th scope="col" className="pb-1 text-right font-normal">Variación</th>
+                  <th scope="col" className="pb-1 text-right font-normal">{t("rating")}</th>
+                  <th scope="col" className="pb-1 text-right font-normal">{t("change")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -71,7 +73,7 @@ export function MatchRatingChanges({
                           <span className="min-w-0">
                             <span className="block truncate">{name(change.playerId)}</span>
                             {change.provisional && (
-                              <span className="block text-xs text-muted-foreground">Nivel en calibración</span>
+                              <span className="block text-xs text-muted-foreground">{t("calibrating")}</span>
                             )}
                           </span>
                         </span>
@@ -80,7 +82,7 @@ export function MatchRatingChanges({
                         <td className="py-2 text-right tabular-nums">+{change.points}</td>
                       )}
                       <td className="py-2 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-                        <span className="sr-only">De {change.before} a {change.after}</span>
+                        <span className="sr-only">{t("fromTo", { before: String(change.before), after: String(change.after) })}</span>
                         <span aria-hidden="true">{change.before} → {change.after}</span>
                       </td>
                       <td className="py-2 text-right font-medium">

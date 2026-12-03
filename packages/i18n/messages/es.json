@@ -5,6 +5,128 @@
     "close": "Cerrar",
     "retry": "Reintentar"
   },
+  "elo": {
+    "title": "Nivel Elo",
+    "help": {
+      "open": "¿Cómo funciona el nivel Elo?",
+      "description": "Qué mide el nivel Elo y en qué se diferencia de los puntos de temporada.",
+      "eloHeading": "Nivel Elo",
+      "pointsHeading": "Puntos de temporada",
+      "whichNumberHeading": "¿Qué número miro?"
+    },
+    "changes": {
+      "player": "Jugador",
+      "points": "Puntos",
+      "rating": "Nivel Elo",
+      "change": "Variación",
+      "calibrating": "Nivel en calibración",
+      "fromTo": "De {before} a {after}"
+    },
+    "trendPeriod": "Periodo de la tendencia"
+  },
+  "matches": {
+    "title": "Partidos",
+    "match": "Partido",
+    "newMatch": "Nuevo partido",
+    "notFound": "Partido no encontrado",
+    "team1": "Equipo 1",
+    "team2": "Equipo 2",
+    "set": "Set {number}",
+    "addSet": "+ Añadir set",
+    "saveChanges": "Guardar cambios",
+    "who": "¿Quién?",
+    "home": {
+      "summary": "{matches, plural, one {# partido} other {# partidos}} · {players, plural, one {# jugador} other {# jugadores}}",
+      "refresh": "Actualizar inicio",
+      "pulling": "Desliza para actualizar",
+      "ready": "Suelta para actualizar",
+      "refreshing": "Actualizando…",
+      "refreshed": "Inicio actualizado",
+      "refreshFailed": "No se pudo actualizar. Inténtalo de nuevo.",
+      "empty": "No hay partidos todavía.",
+      "createFirst": "¡Crea tu primer partido!"
+    },
+    "list": {
+      "empty": "No hay partidos todavía"
+    },
+    "card": {
+      "createdBy": "{date}. Creado por {name}",
+      "court": "Pista {number}",
+      "setScore": "Set {number}: {team1}-{team2}"
+    },
+    "new": {
+      "needPlayers": "Necesitas al menos 4 jugadores",
+      "addMore": "Ve a Jugadores y añade {count} más"
+    },
+    "wizard": {
+      "steps": {
+        "players": "Jugadores",
+        "teams": "Equipos",
+        "score": "Resultado",
+        "events": "Eventos",
+        "confirm": "Confirmar"
+      },
+      "pickPlayers": "Elige 4 jugadores ({selected}/4)",
+      "currentOdds": "<muted>Con estas parejas: </muted><team1>Equipo 1 {team1Percent}%</team1><muted> · </muted><team2>Equipo 2 {team2Percent}%</team2>",
+      "versus": "vs",
+      "startLive": "Empezar partido en vivo",
+      "startLiveHint": "Salta directo al scorer en pantalla grande y mete los puntos mientras jugáis.",
+      "setUpWatch": "⌚ Configurar Apple Watch y Siri",
+      "setUpWatchHint": "Crea el partido y te lleva al scorekeeper donde podrás generar el token y copiar la URL para tu Shortcut.",
+      "eventsOptional": "Opcional: registra momentos del partido",
+      "eventsRecorded": "{count, plural, one {# evento registrado} other {# eventos registrados}}",
+      "tapToRemove": "Toca para eliminar",
+      "setLabel": "Set {number}:",
+      "eventCount": "{count, plural, one {# evento} other {# eventos}}",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "save": "Guardar partido"
+    },
+    "teamPicker": {
+      "hint": "Toca un jugador para cambiar de equipo"
+    },
+    "pairing": {
+      "title": "Sugerencia: parejas equilibradas",
+      "odds": "<team1Names>{team1}</team1Names> <percent>{team1Percent}%</percent><muted> contra </muted><team2Names>{team2}</team2Names> <percent>{team2Percent}%</percent>",
+      "oddsHint": "Opciones de cada pareja según el nivel Elo (un empate cuenta como media victoria).",
+      "inUse": "Estáis usando la sugerencia",
+      "use": "Usar estas parejas",
+      "disclaimer": "Según el nivel Elo del grupo, es el reparto más igualado. Es solo una idea: jugad con quien queráis. No cambia el nivel Elo ni da ventaja a nadie.",
+      "calibrating": "{names} {count, plural, one {está} other {están}} en calibración",
+      "newcomers": "{names} aún no {count, plural, one {tiene} other {tienen}} partidos",
+      "roughEstimate": "Estimación aproximada: {caveats}.",
+      "newPlayer": "Nuevo · sin partidos",
+      "elo": "Elo {rating}",
+      "eloCalibrating": "Elo {rating} · {calibration}"
+    },
+    "detail": {
+      "live": "🔴 Partido en juego.",
+      "finish": "Finalizar partido",
+      "deletedPlayer": "Jugador eliminado",
+      "pair": "{first} y {second}",
+      "events": "Eventos del partido",
+      "done": "Listo",
+      "add": "Añadir",
+      "deleteTitle": "Eliminar partido",
+      "deleteDescription": "¿Seguro que quieres eliminar este partido? Se borrarán también todos sus eventos.",
+      "otherGroup": "Este partido pertenece a otro grupo.",
+      "switchGroup": "Cambiar a {emoji} {name}"
+    },
+    "edit": {
+      "title": "Editar resultado"
+    },
+    "voting": {
+      "pickMvp": "Elige MVP",
+      "mvp": "MVP",
+      "progress": "{count}/4 {count, plural, one {voto} other {votos}}",
+      "votes": "{count, plural, one {# voto} other {# votos}}",
+      "change": "Cambiar voto",
+      "needed": "Se necesitan {count} votos para declarar ganador"
+    },
+    "events": {
+      "empty": "Sin eventos registrados"
+    }
+  },
   "native": {
     "app": {
       "loading": "Preparando la pista…",
@@ -163,6 +285,157 @@
       "spokenCalibrating": "{name}, nivel en calibración",
       "spokenMove": "Nivel Elo de {before} a {after}",
       "move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+    }
+  },
+  "players": {
+    "title": "Jugadores",
+    "player": "Jugador",
+    "empty": "No hay jugadores todavía. ¡Añade el primero!",
+    "notFound": "Jugador no encontrado",
+    "create": {
+      "title": "Nuevo jugador",
+      "submit": "Crear jugador"
+    },
+    "edit": {
+      "title": "Editar jugador",
+      "save": "Guardar cambios"
+    },
+    "namePlaceholder": "Nombre",
+    "pickAvatar": "Elige avatar",
+    "profile": {
+      "deleteFailed": "No se pudo eliminar el jugador. Inténtalo de nuevo.",
+      "linkFailed": "No se pudo vincular la cuenta. Inténtalo de nuevo.",
+      "unlinkFailed": "No se pudo desvincular la cuenta. Inténtalo de nuevo.",
+      "linked": "Cuenta vinculada",
+      "itsMe": "Soy yo",
+      "unlink": "Desvincular cuenta",
+      "linkedToSomeoneElse": "Este jugador ya tiene una cuenta vinculada",
+      "alreadyLinked": "Ya estás vinculado a {name}",
+      "matches": "Partidos",
+      "wins": "Victorias",
+      "losses": "Derrotas",
+      "winRate": "Win rate",
+      "topPartner": "Pareja favorita",
+      "timesTogether": "{count}x",
+      "events": "Eventos",
+      "deleteTitle": "Eliminar jugador",
+      "deleteDescription": "¿Seguro que quieres eliminar a {name}? Se borrarán sus eventos. Los partidos en los que participó se mantendrán.",
+      "unlinkTitle": "Desvincular cuenta",
+      "unlinkDescription": "¿Seguro que quieres desvincular tu cuenta de {name}? Podrás volver a vincularla después.",
+      "unlinkConfirm": "Desvincular"
+    },
+    "card": {
+      "label": "Cromo de {name}",
+      "open": "Ver cromo de {name}",
+      "description": "Atributos y rachas de {name}. {period}.",
+      "fullProfile": "Ver perfil completo",
+      "sport": "PÁDEL",
+      "matches": "{count, plural, one {# partido} other {# partidos}}",
+      "debut": "Por debutar",
+      "onCourt": "En la pista",
+      "record": "{wins}V · {losses}D",
+      "aciertos": "Aciertos",
+      "fallos": "Fallos",
+      "espectaculo": "Espectáculo",
+      "currentStreak": "Racha actual",
+      "noStreak": "Sin racha",
+      "wins": "{count, plural, one {# victoria} other {# victorias}}",
+      "losses": "{count, plural, one {# derrota} other {# derrotas}}",
+      "bestStreak": "Mejor racha",
+      "signature": "Sello personal",
+      "noSignature": "Tu leyenda está por escribir. Registra eventos en un partido.",
+      "allTime": "Todo el historial",
+      "footnote": "Atributos = eventos positivos, negativos y divertidos registrados. El sello es el evento más repetido."
+    }
+  },
+  "scorekeeper": {
+    "title": "Scorekeeper",
+    "thisMatch": "Este partido",
+    "teams": "{team1} vs {team2}",
+    "pinned": {
+      "title": "📟 Modo pinned",
+      "description": "Coloca el móvil fijo cerca de la pista y pulsa botones grandes para sumar puntos. Los espectadores ven los cambios en vivo.",
+      "open": "Abrir scorer en pantalla grande"
+    },
+    "watch": {
+      "title": "⌚ Atajo para Apple Watch",
+      "description": "Suma puntos y registra eventos desde el reloj, sin Siri ni dictado. Añade el atajo ya preparado y conecta tu token una sola vez."
+    },
+    "loading": "Cargando…",
+    "createToken": "Crear token permanente",
+    "pointHere": "Apuntar a este partido",
+    "finishLive": "Finalizar partido en directo",
+    "manageToken": "Gestionar token",
+    "tokenLastUsed": "No caduca. No hace falta regenerarlo entre partidos. Último uso: {date}.",
+    "tokenUnused": "No caduca. No hace falta regenerarlo entre partidos. Sin uso todavía.",
+    "tokenHelp": "Si lo regeneras, pega el nuevo token al principio del atajo. Si lo revocas, el atajo dejará de funcionar.",
+    "rotate": "Regenerar token",
+    "revoke": "Revocar token",
+    "confirmRotate": "El token actual dejará de funcionar. Tendrás que pegar el nuevo en tu atajo. ¿Regenerar token?",
+    "confirmRevoke": "Tu atajo dejará de funcionar hasta que crees otro token y lo configures. ¿Revocar token?",
+    "status": {
+      "here": "Atajo activo para este partido",
+      "elsewhere": "Tu shortcut apunta ahora a otro partido. Pulsa <em>“Apuntar a este partido”</em> para redirigirlo.",
+      "none": "Tu shortcut no apunta a ningún partido. Empieza un partido en vivo desde el asistente o pulsa <em>“Apuntar a este partido”</em>."
+    },
+    "scorer": {
+      "set": "Set {number}",
+      "addSet": "+ Set",
+      "done": "Listo",
+      "addPoint": "Sumar punto",
+      "removePoint": "Restar punto"
+    },
+    "shortcut": {
+      "copied": "Copiado",
+      "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo manualmente.",
+      "readyToPaste": "Listo para pegar en Atajos.",
+      "copyUrl": "Copiar URL",
+      "step1": "1 · Copia tu token",
+      "tokenHint": "Es tu clave personal para conectar el atajo. No la compartas.",
+      "tokenLabel": "Token de Padelaso",
+      "copyToken": "Copiar token",
+      "step2": "2 · Añade el atajo en tu iPhone",
+      "add": "Añadir atajo",
+      "addHint": "Abre el archivo descargado y pega tu token cuando Atajos lo pida. El menú, las URLs y los avisos de error ya están configurados.",
+      "once": "Solo tienes que configurarlo una vez. El mismo token sirve para los próximos partidos y el atajo está preparado para el Apple Watch.",
+      "help": "Ayuda y configuración manual",
+      "updateTitle": "¿Ya tienes un atajo instalado?",
+      "updateHint": "Añade esta versión para tener los avisos de error. Tu atajo anterior no se actualiza solo. Puedes conservarlo hasta comprobar que el nuevo funciona, usando el mismo token.",
+      "watchTitle": "En el Apple Watch",
+      "watchHint": "Abre Atajos en el reloj y elige <em>Padelaso</em>. Si no aparece, revisa en el iPhone que sus ajustes tengan activado <strong>Mostrar en Apple Watch</strong>. También puedes añadirlo a tu esfera.",
+      "manual": {
+        "title": "Crear el atajo manualmente (opcional)",
+        "create": "iPhone → <strong>Atajos</strong> → <strong>+</strong> nuevo → nómbralo <em>“Padelaso”</em>.",
+        "menu": "Añade la acción <strong>Seleccionar en el menú</strong> con tres opciones: <code>🔵 Punto azul</code>, <code>🔴 Punto rojo</code> y <code>⭐ Evento</code>.",
+        "branches": "La acción crea una <strong>rama por cada opción</strong> (verás las etiquetas <em>Punto azul</em>, <em>Punto rojo</em>, <em>Evento</em> y <em>Terminar menú</em> debajo). Las acciones que pongas <strong>bajo cada etiqueta</strong> sólo se ejecutan si eliges esa opción: no hay que comprobar nada, el menú dirige el flujo solo. Añade las acciones de cada apartado de abajo tocando dentro de su etiqueta.",
+        "blueTitle": "2 · Bajo la etiqueta 🔵 Punto azul",
+        "blueRequest": "<strong>Obtener contenidos de URL</strong> — pega la URL del marcador (abajo). Toca <strong>Mostrar más</strong>:",
+        "blueMethod": "<code>Método</code> = <code>POST</code>.",
+        "blueHeaders": "<code>Cabeceras</code> → <code>Content-Type</code> = <code>application/json</code>.",
+        "blueBody": "<code>Cuerpo de la solicitud</code> tipo <em>JSON</em>, con un campo: <code>Clave</code> = <code>team</code>; <code>Valor</code> = <code>1</code> (Número).",
+        "blueValue": "<strong>Obtener valor del diccionario</strong> con clave <code>spoken</code>y diccionario = salida <strong>Contenido de URL</strong> de esa petición.",
+        "blueShow": "Usa <strong>Mostrar contenido</strong> con ese valor. Contiene el marcador actualizado o el mensaje de error; no necesitas una condición.",
+        "scoreUrl": "URL del marcador (ramas azul y roja)",
+        "redTitle": "3 · Bajo la etiqueta 🔴 Punto rojo",
+        "redHint": "Duplica las acciones de la rama azul. Cambia sólo <code>team</code> a <code>2</code>.",
+        "eventTitle": "4 · Bajo la etiqueta ⭐ Evento (sin dictado)",
+        "eventHint": "Registrar un evento son 3 toques: menú → evento → jugador. Las listas vienen del servidor con los eventos más usados primero. No hacen falta pasos de conversión, pero hay que comprobar tanto la descarga de las opciones como el guardado final.",
+        "eventOptions": "<strong>Obtener contenidos de URL</strong> — pega la URL de opciones (abajo). Método <code>GET</code> (el valor por defecto), sin cabeceras ni cuerpo.",
+        "eventOptionsCheck": "Guarda la salida como variable <code>respuestaOpciones</code>, obtén su clave <code>error</code> y añade <strong>Si no tiene ningún valor</strong>. Pon los pasos 3 a 8 dentro de esa rama. En <strong>Si no</strong>, obtén<code>spoken</code> de <code>respuestaOpciones</code> y usa<strong> Mostrar alerta</strong>.",
+        "eventPick": "Dentro de <strong>Si</strong>, obtén <code>eventOptions</code> de<code>respuestaOpciones</code> y usa <strong>Seleccionar de la lista</strong>. En el Watch verás los eventos con su emoji.",
+        "eventVariable": "<strong>Definir variable</strong> <code>evento</code> con el<strong> Ítem seleccionado</strong>. La API convertirá este nombre visible al código interno.",
+        "playerPick": "Obtén <code>playerOptions</code> de <code>respuestaOpciones</code> y usa <strong>Seleccionar de la lista</strong>.",
+        "playerVariable": "<strong>Definir variable</strong> <code>jugador</code> con el<strong> Ítem seleccionado</strong>. La API resolverá el identificador sin mostrarlo.",
+        "eventRequest": "<strong>Obtener contenidos de URL</strong> — pega la URL de eventos (abajo). <code>Método</code> = <code>POST</code>; <code>Content-Type</code> = <code>application/json</code>; <code>Cuerpo de la solicitud</code> tipo <em>JSON</em> con dos campos: <code>eventOption</code> = variable <code>evento</code> y <code>playerOption</code> = variable <code>jugador</code>. Escribe ambas claves respetando exactamente las mayúsculas.",
+        "eventResult": "Guarda esa salida como <code>respuestaEvento</code>, obtén su clave<code>error</code> y añade <strong>Si tiene algún valor</strong>. Dentro, obtén<code>spoken</code> de <code>respuestaEvento</code> y usa<strong> Mostrar alerta</strong>. Si no hay error, no hace falta añadir ninguna acción: el éxito queda silencioso.",
+        "optionsUrl": "URL de opciones → paso 1",
+        "eventsUrl": "URL de eventos → petición final",
+        "watchTitle": "5 · En el Apple Watch",
+        "watchShow": "En los ajustes del atajo (icono de la cabecera), activa <strong>Mostrar en Apple Watch</strong>.",
+        "watchComplication": "En el Watch: añade la complicación de <strong>Atajos</strong> a tu esfera y elige <em>Padelaso</em>, o lánzalo desde la app Atajos del reloj. Un toque abre el menú directamente.",
+        "watchFinish": "Cuando termine el partido, vuelve al scorekeeper y pulsa <strong>Finalizar partido en directo</strong>. El token permanente se conserva, pero queda inactivo hasta que empieces otro partido.",
+        "extras": "<strong>Extras opcionales</strong>: en el cuerpo JSON del marcador, <code>delta = -1</code> deshace un punto y <code>newSet = true</code> abre un set nuevo (puedes añadirlos como opciones extra del menú). La URL de eventos también acepta voz con un campo <code>query</code> (p.ej. <em>“víbora Marcio”</em>) si prefieres un atajo por dictado."
+      }
     }
   }
 }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import { IntlProvider, renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -7,7 +7,7 @@ import type { PlayerRating } from "@padelaso/domain/elo";
 import { suggestPairings } from "@padelaso/domain/pairings";
 import type { Player } from "@padelaso/domain/types";
 
-import { PairingSuggestionCard, eloLabel, team1Percent } from "./pairing-suggestion";
+import { PairingSuggestionCard, team1Percent, useEloLabel } from "./pairing-suggestion";
 
 const player = (id: string, name: string): Player => ({ id, name, emoji: "🎾", groupId: "group", createdAt: "2026-01-01" });
 const players = [player("a", "Ana"), player("b", "Luis"), player("c", "Marta"), player("d", "Pablo")];
@@ -55,10 +55,11 @@ describe("PairingSuggestionCard", () => {
   });
 });
 
-describe("eloLabel", () => {
+describe("useEloLabel", () => {
   it("marks new and calibrating players", () => {
     const { players: rough } = suggestPairings(["a", "b", "c", "d"], [rated("a", 1612.4), rated("b", 1500), rated("c", 1550, 3)]);
-    expect(rough.map(eloLabel)).toEqual(["Elo 1612", "Elo 1500", "Elo 1550 · Nivel en calibración · 3/10", "Nuevo · sin partidos"]);
+    const { result } = renderHook(useEloLabel, { wrapper: IntlProvider });
+    expect(rough.map(result.current)).toEqual(["Elo 1612", "Elo 1500", "Elo 1550 · Nivel en calibración · 3/10", "Nuevo · sin partidos"]);
   });
 });
 

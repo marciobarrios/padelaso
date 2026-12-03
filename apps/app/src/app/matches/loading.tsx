@@ -1,13 +1,15 @@
+import { getTranslations } from "next-intl/server";
 import {
   MatchesListSkeleton,
   MobileShellSkeleton,
   PageHeaderShell,
 } from "@/components/layout/skeletons";
 
-export default function Loading() {
+export default async function Loading() {
+  const t = await getTranslations("matches");
   return (
     <MobileShellSkeleton>
-      <PageHeaderShell title="Partidos" />
+      <PageHeaderShell title={t("title")} />
       <MatchesListSkeleton />
     </MobileShellSkeleton>
   );

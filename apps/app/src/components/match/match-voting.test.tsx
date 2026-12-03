@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,7 +64,7 @@ describe("match voting", () => {
 
   it("lets a participant cast a vote before results are available", async () => {
     const user = userEvent.setup();
-    render(
+    renderWithIntl(
       <MatchVoting
         match={match}
         votes={[]}
@@ -88,7 +89,7 @@ describe("match voting", () => {
 
   it("shows a winner after three votes and lets an existing voter change theirs", async () => {
     const user = userEvent.setup();
-    render(
+    renderWithIntl(
       <MatchVoting
         match={match}
         votes={[
@@ -119,7 +120,7 @@ describe("match voting", () => {
 
   it("retracts a participant's vote when they select the same player", async () => {
     const user = userEvent.setup();
-    render(
+    renderWithIntl(
       <MatchVoting
         match={match}
         votes={[vote("vote-1", "ana", "bruno")]}

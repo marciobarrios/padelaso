@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -47,6 +47,8 @@ const PlayerEventPicker = dynamic(() =>
 export function MatchDetailContent({ matchId }: { matchId: string }) {
   const router = useRouter();
   const format = useFormatter();
+  const t = useTranslations("matches");
+  const tScorekeeper = useTranslations("scorekeeper");
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
@@ -168,9 +170,9 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
     if (!matchLoaded) return <MatchDetailSkeleton />;
     return (
       <MobileShell>
-        <PageHeader title="Partido" back />
+        <PageHeader title={t("match")} back />
         <p className="text-center py-12 text-muted-foreground">
-          Partido no encontrado
+          {t("notFound")}
         </p>
       </MobileShell>
     );
@@ -186,6 +188,10 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const team1Slots = getMatchTeamSlots(match.team1, playerMap);
   const team2Slots = getMatchTeamSlots(match.team2, playerMap);
   const { team1Wins, team2Wins } = getSetWins(match.sets);
+  const teamNames = (slots: typeof team1Slots) =>
+    slots
+      .map(({ player }) => player?.name ?? t("detail.deletedPlayer"))
+      .reduce((first, second) => t("detail.pair", { first, second }));
 
   return (
     <MobileShell>
@@ -195,7 +201,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         action={
           <div className="flex gap-1">
             <Link href={`/matches/${matchId}/scorekeeper`}>
-              <Button variant="ghost" size="icon" aria-label="Scorekeeper">
+              <Button variant="ghost" size="icon" aria-label={tScorekeeper("title")}>
                 <Radio className="size-4" />
               </Button>
             </Link>
@@ -222,14 +228,14 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
           <Card>
             <CardContent className="p-4 space-y-3">
               <p className="text-sm">
-                <span className="font-medium">🔴 Partido en juego.</span>{" "}
+                <span className="font-medium">{t("detail.live")}</span>{" "}
                 <span className="text-muted-foreground">
                   {liveMatchNote(activeGroup?.seasonsEnabled !== false, match.sets)}
                 </span>
               </p>
               <Button onClick={handleFinish} disabled={finishing} className="min-h-11 w-full">
                 <Flag className="size-4 mr-1.5" />
-                Finalizar partido
+                {t("detail.finish")}
               </Button>
             </CardContent>
           </Card>
@@ -323,13 +329,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               <div className="text-center mt-4">
                 <span className="text-sm text-primary font-medium">
                   🏆{" "}
-                  {team1Wins > team2Wins
-                    ? team1Slots
-                        .map(({ player }) => player?.name ?? "Jugador eliminado")
-                        .join(" y ")
-                    : team2Slots
-                        .map(({ player }) => player?.name ?? "Jugador eliminado")
-                        .join(" y ")}
+                  {teamNames(team1Wins > team2Wins ? team1Slots : team2Slots)}
                 </span>
               </div>
             )}
@@ -363,7 +363,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              <span className="mr-1">📋</span> Eventos del partido
+              <span className="mr-1">📋</span> {t("detail.events")}
             </h3>
             <Button
               variant="ghost"
@@ -371,11 +371,11 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               onClick={() => setAddingEvents(!addingEvents)}
             >
               {addingEvents ? (
-                "Listo"
+                t("detail.done")
               ) : (
                 <>
                   <Plus className="size-4 mr-1" />
-                  Añadir
+                  {t("detail.add")}
                 </>
               )}
             </Button>
@@ -425,8 +425,8 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         <ConfirmDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          title="Eliminar partido"
-          description="¿Seguro que quieres eliminar este partido? Se borrarán también todos sus eventos."
+          title={t("detail.deleteTitle")}
+          description={t("detail.deleteDescription")}
           onConfirm={handleDelete}
         />
       )}

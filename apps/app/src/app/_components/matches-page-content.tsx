@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { MatchCard } from "@/components/match/match-card";
@@ -11,6 +12,7 @@ import { buildPlayerMap } from "@/lib/utils";
 import { MatchesListSkeleton } from "@/components/layout/skeletons";
 
 export function MatchesPageContent() {
+  const t = useTranslations("matches");
   const { activeGroup } = useGroup();
   const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
@@ -19,7 +21,7 @@ export function MatchesPageContent() {
   return (
     <>
       <PageHeader
-        title="Partidos"
+        title={t("title")}
         action={
           <Link href="/matches/new">
             <Button size="icon" variant="ghost">
@@ -34,7 +36,7 @@ export function MatchesPageContent() {
         <div className="max-w-lg mx-auto px-4 py-4 space-y-3">
           {matches.length === 0 ? (
             <p className="text-center text-muted-foreground py-12">
-              No hay partidos todavía
+              {t("list.empty")}
             </p>
           ) : (
             matches.map((match) => (

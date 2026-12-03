@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square } from "lucide-react";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
@@ -31,6 +31,7 @@ import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { MatchSet, MatchEventType, ScoreToken } from "@padelaso/domain/types";
 import { ShortcutSetupInstructions } from "./shortcut-instructions";
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
+import { richText } from "@/i18n/rich-text";
 
 export function ScorekeeperContent({
   matchId,
@@ -41,27 +42,29 @@ export function ScorekeeperContent({
 }) {
   const { match, loaded: matchLoaded } = useMatch(matchId);
   const { activeGroup } = useGroup();
+  const t = useTranslations("scorekeeper");
+  const tMatches = useTranslations("matches");
 
   if (!matchLoaded) {
     return (
       <MobileShell>
-        <PageHeader title="Scorekeeper" back />
+        <PageHeader title={t("title")} back />
       </MobileShell>
     );
   }
   if (!match) {
     return (
       <MobileShell>
-        <PageHeader title="Scorekeeper" back />
+        <PageHeader title={t("title")} back />
         <p className="text-center py-12 text-muted-foreground">
-          Partido no encontrado
+          {tMatches("notFound")}
         </p>
       </MobileShell>
     );
   }
 
   if (activeGroup && match.groupId !== activeGroup.id) {
-    return <MatchGroupMismatch groupId={match.groupId} title="Scorekeeper" />;
+    return <MatchGroupMismatch groupId={match.groupId} title={t("title")} />;
   }
 
   if (pinned) {
@@ -77,6 +80,7 @@ export function ScorekeeperContent({
 function SetupView({ matchId }: { matchId: string }) {
   const { user } = useAuth();
   const format = useFormatter();
+  const t = useTranslations("scorekeeper");
   const userId = user?.id;
   const { match } = useMatch(matchId);
   const { activeGroup } = useGroup();
@@ -113,9 +117,7 @@ function SetupView({ matchId }: { matchId: string }) {
 
   async function rotate() {
     if (!userId) return;
-    if (!window.confirm(
-      "El token actual dejará de funcionar. Tendrás que pegar el nuevo en tu atajo. ¿Regenerar token?"
-    )) return;
+    if (!window.confirm(t("confirmRotate"))) return;
     setBusy(true);
     try {
       const t = await rotateScoreToken(userId);
@@ -127,9 +129,7 @@ function SetupView({ matchId }: { matchId: string }) {
 
   async function revoke() {
     if (!userId) return;
-    if (!window.confirm(
-      "Tu atajo dejará de funcionar hasta que crees otro token y lo configures. ¿Revocar token?"
-    )) return;
+    if (!window.confirm(t("confirmRevoke"))) return;
     setBusy(true);
     try {
       await revokeScoreToken(userId);
@@ -169,8 +169,8 @@ function SetupView({ matchId }: { matchId: string }) {
     if (!match) return "";
     const join = (ids: string[]) =>
       ids.map((id) => playerMap.get(id)?.name ?? "?").join("·");
-    return `${join(match.team1)} vs ${join(match.team2)}`;
-  }, [match, playerMap]);
+    return t("teams", { team1: join(match.team1), team2: join(match.team2) });
+  }, [match, playerMap, t]);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const scoreUrl = token ? `${origin}/api/score?token=${token.token}` : "";
   const eventsUrl = token ? `${origin}/api/events?token=${token.token}` : "";
@@ -188,13 +188,13 @@ function SetupView({ matchId }: { matchId: string }) {
 
   return (
     <MobileShell>
-      <PageHeader title="Scorekeeper" backHref={`/matches/${matchId}`} />
+      <PageHeader title={t("title")} backHref={`/matches/${matchId}`} />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         {match && (
           <Card>
             <CardContent className="p-4 space-y-2">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Este partido
+                {t("thisMatch")}
               </p>
               <div className="flex items-center justify-between gap-3">
                 <span className="font-medium text-sm truncate">{matchLabel}</span>
@@ -208,13 +208,12 @@ function SetupView({ matchId }: { matchId: string }) {
 
         <Card>
           <CardContent className="p-5 space-y-3">
-            <h2 className="font-heading text-lg font-bold">📟 Modo pinned</h2>
+            <h2 className="font-heading text-lg font-bold">{t("pinned.title")}</h2>
             <p className="text-sm text-muted-foreground">
-              Coloca el móvil fijo cerca de la pista y pulsa botones grandes
-              para sumar puntos. Los espectadores ven los cambios en vivo.
+              {t("pinned.description")}
             </p>
             <Link href={`/matches/${matchId}/scorekeeper?pinned=1`}>
-              <Button className="w-full">Abrir scorer en pantalla grande</Button>
+              <Button className="w-full">{t("pinned.open")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -223,22 +222,21 @@ function SetupView({ matchId }: { matchId: string }) {
           <CardContent className="p-5 space-y-4 text-sm">
             <div className="space-y-1">
               <h2 className="font-heading text-lg font-bold">
-                ⌚ Atajo para Apple Watch
+                {t("watch.title")}
               </h2>
               <p className="text-foreground/80">
-                Suma puntos y registra eventos desde el reloj, sin Siri ni
-                dictado. Añade el atajo ya preparado y conecta tu token una sola vez.
+                {t("watch.description")}
               </p>
             </div>
 
             {loading ? (
               <Button disabled className="w-full">
-                <Loader2 className="size-4 animate-spin mr-2" /> Cargando…
+                <Loader2 className="size-4 animate-spin mr-2" /> {t("loading")}
               </Button>
             ) : !token ? (
               <Button onClick={createToken} disabled={busy} className="min-h-11 w-full">
                 {busy ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
-                Crear token permanente
+                {t("createToken")}
               </Button>
             ) : (
               <div className="space-y-5">
@@ -251,7 +249,7 @@ function SetupView({ matchId }: { matchId: string }) {
                     disabled={busy}
                     className="min-h-11 w-full"
                   >
-                    Apuntar a este partido
+                    {t("pointHere")}
                   </Button>
                 )}
 
@@ -270,24 +268,24 @@ function SetupView({ matchId }: { matchId: string }) {
                     className="min-h-11 w-full"
                   >
                     <Square className="size-3.5 mr-1.5" />
-                    Finalizar partido en directo
+                    {t("finishLive")}
                   </Button>
                 )}
 
                 <details className="border-t border-border">
                   <summary className="min-h-11 cursor-pointer py-3 text-foreground/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                    Gestionar token
+                    {t("manageToken")}
                   </summary>
                   <div className="space-y-3 pt-1">
                     <p className="text-xs text-foreground/80">
-                      No caduca. No hace falta regenerarlo entre partidos.
                       {token.lastUsedAt
-                        ? ` Último uso: ${format.dateTime(new Date(token.lastUsedAt), { dateStyle: "short", timeStyle: "short" })}.`
-                        : " Sin uso todavía."}
+                        ? t("tokenLastUsed", {
+                            date: format.dateTime(new Date(token.lastUsedAt), { dateStyle: "short", timeStyle: "short" }),
+                          })
+                        : t("tokenUnused")}
                     </p>
                     <p className="text-xs text-foreground/80">
-                      Si lo regeneras, pega el nuevo token al principio del
-                      atajo. Si lo revocas, el atajo dejará de funcionar.
+                      {t("tokenHelp")}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -296,7 +294,7 @@ function SetupView({ matchId }: { matchId: string }) {
                         disabled={busy}
                         className="min-h-11"
                       >
-                        <RefreshCw aria-hidden="true" /> Regenerar token
+                        <RefreshCw aria-hidden="true" /> {t("rotate")}
                       </Button>
                       <Button
                         variant="destructive"
@@ -304,7 +302,7 @@ function SetupView({ matchId }: { matchId: string }) {
                         disabled={busy}
                         className="min-h-11"
                       >
-                        <Trash2 aria-hidden="true" /> Revocar token
+                        <Trash2 aria-hidden="true" /> {t("revoke")}
                       </Button>
                     </div>
                   </div>
@@ -320,44 +318,28 @@ function SetupView({ matchId }: { matchId: string }) {
 
 type TokenStatus = "here" | "elsewhere" | "none";
 
-const TOKEN_BANNERS: Record<
-  TokenStatus,
-  { className: string; content: React.ReactNode }
-> = {
-  here: {
-    className:
-      "flex items-center gap-2 rounded-md bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300",
-    content: (
-      <>
-        <Check className="size-3.5 shrink-0" />
-        Atajo activo para este partido
-      </>
-    ),
-  },
-  elsewhere: {
-    className:
-      "rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200",
-    content: (
-      <>
-        Tu shortcut apunta ahora a otro partido. Pulsa{" "}
-        <em>&ldquo;Apuntar a este partido&rdquo;</em> para redirigirlo.
-      </>
-    ),
-  },
-  none: {
-    className: "rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground",
-    content: (
-      <>
-        Tu shortcut no apunta a ningún partido. Empieza un partido en vivo
-        desde el asistente o pulsa <em>&ldquo;Apuntar a este partido&rdquo;</em>.
-      </>
-    ),
-  },
+const TOKEN_BANNER_CLASSES: Record<TokenStatus, string> = {
+  here:
+    "flex items-center gap-2 rounded-md bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300",
+  elsewhere:
+    "rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200",
+  none: "rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground",
 };
 
 function TokenStatusBanner({ status }: { status: TokenStatus }) {
-  const { className, content } = TOKEN_BANNERS[status];
-  return <div className={className}>{content}</div>;
+  const t = useTranslations("scorekeeper.status");
+  return (
+    <div className={TOKEN_BANNER_CLASSES[status]}>
+      {status === "here" ? (
+        <>
+          <Check className="size-3.5 shrink-0" />
+          {t("here")}
+        </>
+      ) : (
+        t.rich(status, richText)
+      )}
+    </div>
+  );
 }
 
 // ============================================================
@@ -366,6 +348,7 @@ function TokenStatusBanner({ status }: { status: TokenStatus }) {
 
 function PinnedScorer({ matchId }: { matchId: string }) {
   const router = useRouter();
+  const t = useTranslations("scorekeeper.scorer");
   const { match } = useMatch(matchId);
   const { activeGroup } = useGroup();
   const { players } = usePlayers(activeGroup?.id);
@@ -509,17 +492,17 @@ function PinnedScorer({ matchId }: { matchId: string }) {
     <div className="fixed inset-0 bg-background flex flex-col select-none">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <span className="text-xs text-muted-foreground font-medium">
-          Set {effectiveSets.length}
+          {t("set", { number: effectiveSets.length })}
         </span>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={addSet} disabled={busy}>
-            + Set
+            {t("addSet")}
           </Button>
           <Button
             size="sm"
             onClick={() => router.replace(`/matches/${matchId}`)}
           >
-            Listo
+            {t("done")}
           </Button>
         </div>
       </div>
@@ -577,6 +560,7 @@ function TeamPanel({
   onIncrement: () => void;
   onDecrement: () => void;
 }) {
+  const t = useTranslations("scorekeeper.scorer");
   const tint =
     color === "blue"
       ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
@@ -596,7 +580,7 @@ function TeamPanel({
         onClick={onIncrement}
         disabled={busy}
         className="flex-1 flex items-center justify-center text-8xl font-heading font-black tabular-nums active:scale-95 transition-transform disabled:opacity-50"
-        aria-label="Sumar punto"
+        aria-label={t("addPoint")}
       >
         {score}
       </button>
@@ -607,7 +591,7 @@ function TeamPanel({
           className="size-8"
           onClick={onDecrement}
           disabled={busy || score === 0}
-          aria-label="Restar punto"
+          aria-label={t("removePoint")}
         >
           <Minus className="size-4" />
         </Button>
@@ -617,7 +601,7 @@ function TeamPanel({
           className="size-8"
           onClick={onIncrement}
           disabled={busy}
-          aria-label="Sumar punto"
+          aria-label={t("addPoint")}
         >
           <Plus className="size-4" />
         </Button>
@@ -632,6 +616,7 @@ function TeamPanel({
 
 function QuickEventRow({ matchId }: { matchId: string }) {
   const { user } = useAuth();
+  const t = useTranslations("matches");
   const { match } = useMatch(matchId);
   const { activeGroup } = useGroup();
   const { players } = usePlayers(activeGroup?.id);
@@ -684,7 +669,7 @@ function QuickEventRow({ matchId }: { matchId: string }) {
     <div className="border-t border-border p-2">
       {selecting ? (
         <div className="flex items-center gap-2 overflow-x-auto">
-          <span className="text-xs text-muted-foreground px-1">¿Quién?</span>
+          <span className="text-xs text-muted-foreground px-1">{t("who")}</span>
           {matchPlayers.map((p) => (
             <Button
               key={p.id}

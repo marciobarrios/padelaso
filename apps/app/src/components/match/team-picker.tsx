@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Player, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ interface TeamPickerProps {
 }
 
 export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer }: TeamPickerProps) {
+  const t = useTranslations("matches");
   const playerMap = new Map(players.map((p) => [p.id, p]));
   const name = (p: Player) => {
     const subtitle = subtitles?.get(p.id);
@@ -33,14 +35,14 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground text-center">
-        Toca un jugador para cambiar de equipo
+        {t("teamPicker.hint")}
       </p>
 
       <div className="grid grid-cols-2 gap-4">
         {/* Team 1 */}
         <div className="space-y-2">
           <h3 className="text-sm font-medium text-center text-blue-500">
-            Equipo 1
+            {t("team1")}
           </h3>
           <div className="space-y-2">
             {team1.map((id) => {
@@ -66,7 +68,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
         {/* Team 2 */}
         <div className="space-y-2">
           <h3 className="text-sm font-medium text-center text-orange-500">
-            Equipo 2
+            {t("team2")}
           </h3>
           <div className="space-y-2">
             {team2.map((id) => {

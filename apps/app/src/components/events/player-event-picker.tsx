@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Drawer,
   DrawerContent,
@@ -25,6 +26,7 @@ export function PlayerEventPicker({
   players,
   onSelect,
 }: PlayerEventPickerProps) {
+  const t = useTranslations("matches");
   const config = eventType ? getEventConfig(eventType) : null;
 
   return (
@@ -37,7 +39,7 @@ export function PlayerEventPicker({
         </DrawerHeader>
         <div className="px-4 pb-8">
           <p className="text-sm text-muted-foreground text-center mb-4">
-            ¿Quién?
+            {t("who")}
           </p>
           <div className="grid grid-cols-2 gap-3">
             {players.map((player) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,7 @@ import { useGroup } from "@/components/group/group-provider";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 
 export function CreatePlayerDialog() {
+  const t = useTranslations("players");
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
@@ -41,11 +43,11 @@ export function CreatePlayerDialog() {
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Nuevo jugador</DialogTitle>
+          <DialogTitle>{t("create.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <Input
-            placeholder="Nombre"
+            placeholder={t("namePlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
@@ -53,7 +55,7 @@ export function CreatePlayerDialog() {
           />
           <EmojiPicker value={emoji} onChange={setEmoji} />
           <Button onClick={handleCreate} disabled={!name.trim()} className="w-full">
-            Crear jugador
+            {t("create.submit")}
           </Button>
         </div>
       </DialogContent>

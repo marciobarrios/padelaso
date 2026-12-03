@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { GroupElo } from "@padelaso/domain/elo";
 import {
   ELO_COPY,
@@ -33,6 +34,7 @@ export function PlayerEloCard({
   timeZone: string;
   seasonsEnabled: boolean;
 }) {
+  const t = useTranslations("elo");
   const [period, setPeriod] = useState<EloTrendPeriod>("recent");
   const rating = elo.ratings.find((r) => r.playerId === playerId);
   const history = useMemo(() => playerRatingHistory(elo.events, playerId), [elo.events, playerId]);
@@ -48,7 +50,7 @@ export function PlayerEloCard({
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-muted-foreground">
-            Nivel Elo
+            {t("title")}
           </h2>
           <EloHelp seasonsEnabled={seasonsEnabled} />
         </div>
@@ -70,7 +72,7 @@ export function PlayerEloCard({
             )}
 
             <Tabs value={selected.value} onValueChange={(next) => setPeriod(next as EloTrendPeriod)} className="gap-3">
-              <TabsList className="w-full" aria-label="Periodo de la tendencia">
+              <TabsList className="w-full" aria-label={t("trendPeriod")}>
                 {periods.map(({ value, label }) => (
                   <TabsTrigger key={value} value={value}>
                     {label}
