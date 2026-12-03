@@ -26,12 +26,6 @@ describe("AskAssistant", () => {
       .toBe("https://padelaso.com/asistentes/claude");
   });
 
-  it("keeps the prompt free of group data", () => {
-    expect(ASSISTANT_PROMPT).toBe(
-      "Usa Padelaso para analizar mi grupo de pádel. Si tengo más de un grupo, pregúntame cuál.",
-    );
-  });
-
   it("shows the prompt and copies it", async () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();

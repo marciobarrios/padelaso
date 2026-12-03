@@ -3,7 +3,7 @@ import { afterEach, expect, it } from "vitest";
 import { LocaleCookieSync } from "./locale-cookie-sync";
 
 afterEach(() => {
-  document.cookie = "NEXT_LOCALE=; path=/; max-age=0";
+  document.cookie = "NEXT_LOCALE=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 });
 
 it("caches the account's language for signed-out pages", () => {

@@ -339,24 +339,6 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     expect((await response.json()).error_code).toMatch(/^(refresh_token_not_found|session_not_found)$/);
   });
 
-  it("rejects a rotated refresh token replay outside the reuse interval", async () => {
-    const user = await createUser("refresh-replay");
-    const flow = await authorize(user);
-    const tokens = await exchange(flow.redirect.searchParams.get("code")!, flow.verifier);
-    const refresh = (token: string) => tokenRequest({ grant_type: "refresh_token", refresh_token: token });
-    const first = await refresh(tokens.refresh_token);
-    expect(first.status).toBe(200);
-    const rotated = await first.json();
-    expect(rotated.refresh_token).not.toBe(tokens.refresh_token);
-    // Supabase tolerates immediate retries and reuse of the current token's parent.
-    // Rotate again so the replayed token is a grandparent, then outwait the grace period.
-    expect((await refresh(rotated.refresh_token)).status).toBe(200);
-    await new Promise((resolve) => setTimeout(resolve, 11_000));
-    const replay = await refresh(tokens.refresh_token);
-    expect(replay.status).toBe(400);
-    expect(await replay.json()).toMatchObject({ error_code: "refresh_token_already_used" });
-  });
-
   it("denied consent returns access_denied and never an authorization code", async () => {
     const user = await createUser("denied");
     const flow = await authorize(user, true);

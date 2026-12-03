@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { ANDROID_CERT_FINGERPRINTS, APPLE_TEAM_ID, appleAppSiteAssociation, assetLinks, wellKnownResponse } from "./app-links";
 

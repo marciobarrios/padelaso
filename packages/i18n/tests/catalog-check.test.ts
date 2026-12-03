@@ -10,7 +10,7 @@ const es = {
   },
 };
 
-const check = (en: unknown, requireComplete = false) =>
+const check = (en: unknown, requireComplete: boolean | string[] = false) =>
   checkCatalogs({ es, en }, { sourceLocale: "es", requireComplete });
 
 describe("checkCatalogs", () => {
@@ -37,6 +37,17 @@ describe("checkCatalogs", () => {
       { locale: "en", key: "matches.count", problem: "missing translation" },
       { locale: "en", key: "matches.winner", problem: "missing translation" },
     ]);
+  });
+
+  it("fails on missing translations only for the listed locales", () => {
+    const catalogs = { es, en: {}, ca: { common: { retry: "Torna-ho a provar" } } };
+    const result = checkCatalogs(catalogs, { sourceLocale: "es", requireComplete: ["ca"] });
+    expect(result.problems).toEqual([
+      { locale: "ca", key: "matches.count", problem: "missing translation" },
+      { locale: "ca", key: "matches.winner", problem: "missing translation" },
+    ]);
+    expect(result.missing.en).toHaveLength(3);
+    expect(check({}, ["ca"]).problems).toEqual([]);
   });
 
   it("reports keys Spanish doesn't have", () => {

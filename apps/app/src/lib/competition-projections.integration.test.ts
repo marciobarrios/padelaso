@@ -19,6 +19,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * computeSeasonAwards, through the same edits and the deletion.
  * MAR-240: each closed quarter is snapshotted once, even under concurrent
  * reads, with the stored standings and awards; only members read it.
+ *
+ * The concurrency tests run on a smaller group (MAR-360). Concurrent requests
+ * queue on the group's lock and their projection replays run one after another,
+ * so the last one waits for every replay before it. API requests have an 8 s
+ * statement timeout, and on slow CI runners a queue of 1,100-match replays passed it.
+ * Scale is covered by the full-history tests above them.
  */
 
 const PASSWORD = "integration-test-password";
@@ -26,12 +32,16 @@ const run = randomUUID().slice(0, 8);
 const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const TIMEZONE = "Europe/Madrid";
 const MATCHES = 1_100;
+// Every tenth fixture match: still six quarters and the live match, a tenth of the replay.
+const CONCURRENT_EVERY = 10;
+const CONCURRENT_MATCHES = MATCHES / CONCURRENT_EVERY;
 const PAGE = 1_000;
 
 let admin: SupabaseClient;
 let member: { id: string; client: SupabaseClient };
 let stranger: { id: string; client: SupabaseClient };
 let groupId: string;
+let concurrentGroupId: string;
 let otherGroupId: string;
 const createdUsers: string[] = [];
 
@@ -110,7 +120,7 @@ function fixture(group: string, userId: string, players: string[]) {
   });
 }
 
-async function seedGroup(name: string, userId: string, count: number) {
+async function seedGroup(name: string, userId: string, count: number, every = 1) {
   const group = must(await admin.from("groups")
     .insert({ name, emoji: "P", invite_code: `${name.slice(0, 2)}${run}`.slice(0, 8), created_by: userId, timezone: TIMEZONE })
     .select("id").single()) as { id: string };
@@ -118,7 +128,7 @@ async function seedGroup(name: string, userId: string, count: number) {
   const players = (must(await admin.from("players").insert(Array.from({ length: 8 }, (_, i) => (
     { name: `P${i} ${run}`, emoji: "P", group_id: group.id, created_by: userId }
   ))).select("id")) as { id: string }[]).map((p) => p.id);
-  const rows = fixture(group.id, userId, players).slice(0, count);
+  const rows = fixture(group.id, userId, players).filter((_, i) => i % every === 0).slice(0, count);
   // Batches of 250: every row of a batch shares one created_at.
   for (let i = 0; i < rows.length; i += 250) must(await admin.from("matches").insert(rows.slice(i, i + 250)));
   return group.id;
@@ -158,21 +168,21 @@ const engineStandings = (tables: ReturnType<typeof computeSeasons>) =>
  * group's raw matches. Within a match the engine lists players in roster order
  * and the read by player id, so events are compared in one order.
  */
-async function expectReadsMatchEngines(matches: Awaited<ReturnType<typeof listAllGroupMatches>>,
+async function expectReadsMatchEngines(group: string, matches: Awaited<ReturnType<typeof listAllGroupMatches>>,
   deletedPlayers?: Map<string, string>) {
   const inOrder = (events: { sequence: number; team: number; playerId: string }[]) =>
     [...events].sort((a, b) => a.sequence - b.sequence || a.team - b.team || (a.playerId < b.playerId ? -1 : 1));
-  const engine = computeGroupElo(groupId, matches);
-  const read = await getGroupElo(member.client, groupId);
+  const engine = computeGroupElo(group, matches);
+  const read = await getGroupElo(member.client, group);
   expect(read.ratings).toEqual(engine.ratings);
   expect(read.events).toEqual(inOrder(engine.events));
 
   const tables = computeSeasons(matches, { timeZone: TIMEZONE, deletedPlayers });
-  expect(await getGroupSeasonStandings(member.client, groupId))
+  expect(await getGroupSeasonStandings(member.client, group))
     .toEqual(tables.map(({ season, standings, leaders }) => ({ season, standings, leaders })));
 
   const awards = computeSeasonAwards(matches, engine.events, { timeZone: TIMEZONE, deletedPlayers });
-  const stored = (await getGroupSeasonAwards(member.client, groupId))
+  const stored = (await getGroupSeasonAwards(member.client, group))
     .map(({ season, awards: list }) => ({
       season,
       awards: list.map((award) => {
@@ -193,13 +203,14 @@ beforeAll(async () => {
   member = await createUser("member");
   stranger = await createUser("stranger");
   groupId = await seedGroup(`Projections ${run}`, member.id, MATCHES);
+  concurrentGroupId = await seedGroup(`Concurrent ${run}`, member.id, CONCURRENT_MATCHES, CONCURRENT_EVERY);
   otherGroupId = await seedGroup(`Other ${run}`, stranger.id, 20);
   await refresh(otherGroupId);
 }, 120_000);
 
 afterAll(async () => {
   if (!admin) return;
-  for (const id of [groupId, otherGroupId].filter(Boolean)) {
+  for (const id of [groupId, concurrentGroupId, otherGroupId].filter(Boolean)) {
     await admin.from("matches").delete().eq("group_id", id);
     await admin.from("players").delete().eq("group_id", id);
     await admin.from("groups").delete().eq("id", id);
@@ -257,7 +268,7 @@ describe("persisted competition projections on the real stack", () => {
 
   it("serves every client the engines' numbers from the projection, past 1,000 matches", async () => {
     const matches = await listAllGroupMatches(admin, groupId);
-    await expectReadsMatchEngines(matches);
+    await expectReadsMatchEngines(groupId, matches);
     const elo = await getGroupElo(member.client, groupId);
     expect(new Set(elo.events.map((e) => e.matchId)).size).toBe(MATCHES - 3);
     expect((await getGroupSeasonStandings(member.client, groupId)).length).toBeGreaterThanOrEqual(5);
@@ -268,16 +279,18 @@ describe("persisted competition projections on the real stack", () => {
   }, 120_000);
 
   it("converges on the same rows after retries and concurrent refreshes", async () => {
-    await refresh(groupId);
+    const group = concurrentGroupId;
+    await refresh(group);
     const snapshot = async () => ({
-      events: await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]),
-      standings: await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "player_id"]),
-      state: await readAll<object>(admin, "group_projections", groupId, ["group_id"]),
+      events: await readAll<RatingRow>(admin, "group_rating_events", group, ["sequence", "player_id"]),
+      standings: await readAll<StandingRow>(admin, "group_season_standings", group, ["year", "quarter", "player_id"]),
+      state: await readAll<object>(admin, "group_projections", group, ["group_id"]),
     });
     const before = await snapshot();
-    await Promise.all([refresh(groupId), refresh(groupId), refresh(groupId)]);
+    expect(before.events.length).toBeGreaterThan(0);
+    await Promise.all([refresh(group), refresh(group), refresh(group)]);
     expect(await snapshot()).toEqual(before);
-    expect(await reconcile(groupId)).toMatchObject({ inSync: true });
+    expect(await reconcile(group)).toMatchObject({ inSync: true });
   }, 120_000);
 
   it("only lets the service role write through refresh, never directly", async () => {
@@ -370,17 +383,22 @@ describe("persisted competition projections on the real stack", () => {
     }
   }, 120_000);
 
-  // MAR-254. Last: it changes the group's matches, after the MAR-257 deletion.
+  // MAR-254, with MAR-257's deletion: on the smaller group, so a dozen queued replays stay fast.
   it("stays equal to a fresh replay through concurrent edits from several clients", async () => {
+    const group = concurrentGroupId;
     const otherBefore = {
       events: await readAll<RatingRow>(admin, "group_rating_events", otherGroupId, ["sequence", "player_id"]),
       standings: await readAll<StandingRow>(admin, "group_season_standings", otherGroupId, ["year", "quarter", "player_id"]),
       state: await readAll<object>(admin, "group_projections", otherGroupId, ["group_id"]),
     };
-    const matches = await listAllGroupMatches(admin, groupId);
+    const matches = await listAllGroupMatches(admin, group);
+    expect(matches).toHaveLength(CONCURRENT_MATCHES);
+    // The edits below must replay with a deleted player in the history.
+    must(await member.client.rpc("delete_player_atomic", { p_player_id: matches[0].team1[0] }));
     // Pick among eligible matches, so the expected count below holds.
     const eligible = matches.filter((m) => m.finishedAt !== null && m.team1.length === 2 && m.team2.length === 2
       && m.sets.some((set) => set.team1Score + set.team2Score > 0));
+    expect(eligible).toHaveLength(CONCURRENT_MATCHES - 1);
     const at = (i: number) => eligible[i];
     const live = matches.find((m) => m.finishedAt === null)!;
     const flip = (i: number) => at(i).sets.map((set) => ({ team1Score: set.team2Score, team2Score: set.team1Score }));
@@ -392,23 +410,23 @@ describe("persisted competition projections on the real stack", () => {
     // Every write is its own request, so its own transaction, all racing for the group's lock.
     await Promise.all([
       // Members score, correct and delete through the API, as the clients do.
-      ...[3, 250, 600, 1_050].map((i) => ok(member.client.from("matches").update({ sets: flip(i) }).eq("id", at(i).id))),
-      ok(member.client.from("matches").update({ team1: at(40).team2, team2: at(40).team1 }).eq("id", at(40).id)),
-      ok(member.client.from("matches").delete().eq("id", at(700).id)),
-      ok(member.client.from("matches").delete().eq("id", at(10).id)),
+      ...[3, 25, 60, 105].map((i) => ok(member.client.from("matches").update({ sets: flip(i) }).eq("id", at(i).id))),
+      ok(member.client.from("matches").update({ team1: at(4).team2, team2: at(4).team1 }).eq("id", at(4).id)),
+      ok(member.client.from("matches").delete().eq("id", at(70).id)),
+      ok(member.client.from("matches").delete().eq("id", at(1).id)),
       ok(member.client.from("matches").update({ finished_at: new Date().toISOString() }).eq("id", live.id)),
       // Moves across quarters, both directions.
-      ok(admin.from("matches").update({ date: at(1_000).date }).eq("id", at(20).id)),
-      ok(admin.from("matches").update({ date: at(30).date }).eq("id", at(900).id)),
+      ok(admin.from("matches").update({ date: at(100).date }).eq("id", at(2).id)),
+      ok(admin.from("matches").update({ date: at(6).date }).eq("id", at(90).id)),
       // New recordings in the middle of the history.
-      ok(admin.from("matches").insert([300, 800].map((i) => ({
-        group_id: groupId, created_by: member.id, date: at(i).date, team1: at(i).team1, team2: at(i).team2,
+      ok(admin.from("matches").insert([30, 80].map((i) => ({
+        group_id: group, created_by: member.id, date: at(i).date, team1: at(i).team1, team2: at(i).team2,
         sets: [{ team1Score: 6, team2Score: 1 }], finished_at: "2026-12-31T00:00:00Z",
       })))),
     ]);
 
-    // Eligible before: MATCHES - 3. Two deleted, two inserted, the live one finished.
-    expect(await reconcile(groupId)).toMatchObject({ inSync: true, eligibleMatches: MATCHES - 2 });
+    // Two deleted, two inserted, the live one finished.
+    expect(await reconcile(group)).toMatchObject({ inSync: true, eligibleMatches: CONCURRENT_MATCHES });
     expect({
       events: await readAll<RatingRow>(admin, "group_rating_events", otherGroupId, ["sequence", "player_id"]),
       standings: await readAll<StandingRow>(admin, "group_season_standings", otherGroupId, ["year", "quarter", "player_id"]),
@@ -417,19 +435,21 @@ describe("persisted competition projections on the real stack", () => {
 
     // The replay keeps MAR-257's rule: the deleted player still counts in Elo and
     // earlier quarters, and is left out from the deletion quarter on.
-    const deleted = must(await admin.from("players").select("id, deleted_at").eq("group_id", groupId)
+    const deleted = must(await admin.from("players").select("id, deleted_at").eq("group_id", group)
       .not("deleted_at", "is", null)) as { id: string; deleted_at: string }[];
     expect(deleted).toHaveLength(1);
-    const after = await listAllGroupMatches(admin, groupId);
+    const after = await listAllGroupMatches(admin, group);
     const tables = computeSeasons(after,
       { timeZone: TIMEZONE, deletedPlayers: new Map(deleted.map((d) => [d.id, d.deleted_at])) });
-    const standings = await readAll<StandingRow>(admin, "group_season_standings", groupId, ["year", "quarter", "player_id"]);
+    expect(tables.length).toBeGreaterThanOrEqual(5);
+    const standings = await readAll<StandingRow>(admin, "group_season_standings", group, ["year", "quarter", "player_id"]);
     expect(standings.map(pickStanding).sort(byKey)).toEqual(engineStandings(tables));
-    const events = await readAll<RatingRow>(admin, "group_rating_events", groupId, ["sequence", "player_id"]);
-    expect(events.length).toBe(computeGroupElo(groupId, after).events.length);
+    expect(standings.some((s) => s.player_id === deleted[0].id)).toBe(true);
+    const events = await readAll<RatingRow>(admin, "group_rating_events", group, ["sequence", "player_id"]);
+    expect(events.length).toBe(computeGroupElo(group, after).events.length);
     expect(events.some((e) => e.player_id === deleted[0].id)).toBe(true);
 
     // And the clients read it straight away.
-    await expectReadsMatchEngines(after, new Map(deleted.map((d) => [d.id, d.deleted_at])));
+    await expectReadsMatchEngines(group, after, new Map(deleted.map((d) => [d.id, d.deleted_at])));
   }, 120_000);
 });

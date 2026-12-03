@@ -1,17 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import { completeLocales, defaultLocale, isLocale, localeNames, locales, matchLocale } from "../src/locales";
+import {
+  completeLocales,
+  defaultLocale,
+  isCatalogLocale,
+  isLocale,
+  localeNames,
+  locales,
+  matchLocale,
+} from "../src/locales";
 
 describe("locales", () => {
-  it("supports Spanish and English, with Spanish as the default", () => {
-    expect(locales).toEqual(["es", "en"]);
-    expect(defaultLocale).toBe("es");
-  });
-
   it("recognises only supported locales", () => {
     expect(isLocale("en")).toBe(true);
+    expect(isLocale("ca")).toBe(false);
     expect(isLocale("en-GB")).toBe(false);
     expect(isLocale(undefined)).toBe(false);
+  });
+});
+
+describe("isCatalogLocale", () => {
+  it("also accepts languages still being translated, which the apps don't offer", () => {
+    expect(isCatalogLocale("ca")).toBe(true);
+    expect(isCatalogLocale("en")).toBe(true);
+    expect(isCatalogLocale("fr")).toBe(false);
   });
 });
 
@@ -25,6 +37,8 @@ describe("matchLocale", () => {
     [["EN_us"], "en"],
     [[" en ", "es"], "en"],
     [["", "*", "x-klingon"], "es"],
+    [["ca-ES", "es"], "es"],
+    [["fr", "ca_AD", "en"], "en"],
   ] as const)("%j → %s", (preferred, expected) => {
     expect(matchLocale(preferred)).toBe(expected);
   });

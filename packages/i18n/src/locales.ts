@@ -1,7 +1,26 @@
-/** Languages the apps can show, as language-only BCP 47 tags. Spanish first. */
+/**
+ * Languages the apps show and offer, as language-only BCP 47 tags. Spanish
+ * first. Only complete translations belong here: browsers, phones and accounts
+ * are matched against this list, and the marketing site publishes a page per
+ * language.
+ */
 export const locales = ["es", "en"] as const;
 
 export type Locale = (typeof locales)[number];
+
+/**
+ * Languages still being translated. Their catalogs are checked like any other,
+ * but the apps don't offer or match them. Move a tag to `locales` (and add it
+ * to `localeNames` and the loaders) once `--require-complete=<tag>` passes.
+ */
+export const draftLocales = ["ca"] as const;
+
+/** A language with a catalog in `messages/`: shown or still being translated. */
+export type CatalogLocale = Locale | (typeof draftLocales)[number];
+
+export function isCatalogLocale(value: unknown): value is CatalogLocale {
+  return isLocale(value) || (draftLocales as readonly unknown[]).includes(value);
+}
 
 /** Spanish is the source language and the last fallback. */
 export const defaultLocale: Locale = "es";
