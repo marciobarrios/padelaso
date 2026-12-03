@@ -6,13 +6,25 @@ import { parseIncomingLink, pendingPath } from "./links.ts";
 // mark a failed delete leaves (dismissPending) never hides a later opening of
 // the same link. Paths never contain spaces.
 const openingId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-import { authMessages as messages } from "./messages.ts";
+
+/** What the sign-in screens tell the person; the text is in the catalog (native.auth.messages). */
+export type AuthMessage =
+  | "cancelled"
+  | "callback"
+  | "unavailable"
+  | "expired"
+  | "failed"
+  | "storage"
+  | "linking"
+  | "signedOutLocally"
+  | "providerLinked"
+  | "appleLinked";
 
 export type AuthState = {
   status: "loading" | "ready" | "signedOut" | "error";
   session: Session | null;
   busy: boolean;
-  message: string | null;
+  message: AuthMessage | null;
   pending: string | null;
   revision: number;
 };
@@ -133,8 +145,7 @@ export class AuthController {
     await this.storage.removeItem(`${this.key}-user`);
     if (revocationFailed)
       this.update({
-        message:
-          "Sesión cerrada en este dispositivo. No se pudo confirmar la revocación remota.",
+        message: "signedOutLocally",
       });
   }
   /**
@@ -181,7 +192,7 @@ export class AuthController {
       this.update({
         status: "error",
         session: null,
-        message: messages.storage,
+        message: "storage",
       });
     }
   }
@@ -201,7 +212,7 @@ export class AuthController {
       this.update({
         status: "error",
         session: null,
-        message: messages.unavailable,
+        message: "unavailable",
       });
     }
   }
@@ -225,12 +236,12 @@ export class AuthController {
           if (verified.error.status === 401 || verified.error.status === 403) {
             try {
               await this.clearLocal(true);
-              this.update({ message: messages.expired });
+              this.update({ message: "expired" });
             } catch {
               this.update({
                 status: "error",
                 session: null,
-                message: messages.storage,
+                message: "storage",
               });
             }
             return;
@@ -246,7 +257,7 @@ export class AuthController {
           this.update({
             status: "error",
             session: null,
-            message: messages.unavailable,
+            message: "unavailable",
             revision: this.state.revision + 1,
           });
       }
@@ -264,7 +275,7 @@ export class AuthController {
         this.pendingId = id;
         this.update({ pending: link.path });
       } catch {
-        this.update({ message: messages.storage });
+        this.update({ message: "storage" });
       }
       return;
     }
@@ -305,16 +316,16 @@ export class AuthController {
           await this.revokeReplaced(current.data.session, data.session);
         await this.validate();
         if (this.state.status === "ready" && attempt.owner)
-          this.update({ message: "Proveedor vinculado a tu cuenta." });
+          this.update({ message: "providerLinked" });
       } catch {
         this.update({
-          message: attempt?.owner ? messages.linking : messages.callback,
+          message: attempt?.owner ? "linking" : "callback",
         });
       } finally {
         try {
           await this.clearAttempt();
         } catch {
-          this.update({ message: messages.storage });
+          this.update({ message: "storage" });
         }
         this.update({ busy: this.interactive });
       }
@@ -365,7 +376,7 @@ export class AuthController {
         if (link) await this.revokeReplaced(previous, data.session);
         await this.validate();
         if (link && this.state.status === "ready")
-          this.update({ message: "Apple vinculado a tu cuenta." });
+          this.update({ message: "appleLinked" });
       } else {
         const redirectTo = `${this.scheme}://auth/callback`;
         await this.storage.setItem(
@@ -396,7 +407,7 @@ export class AuthController {
           if (this.exchanging) await this.exchanging;
           if (await this.storage.getItem(`${this.key}.attempt`)) {
             await this.clearAttempt();
-            this.update({ message: messages.cancelled });
+            this.update({ message: "cancelled" });
           }
         }
       }
@@ -408,15 +419,15 @@ export class AuthController {
         error.code === "ERR_REQUEST_CANCELED";
       this.update({
         message: cancelled
-          ? messages.cancelled
+          ? "cancelled"
           : link
-            ? messages.linking
-            : messages.failed,
+            ? "linking"
+            : "failed",
       });
       try {
         await this.clearAttempt();
       } catch {
-        this.update({ message: messages.storage });
+        this.update({ message: "storage" });
       }
     } finally {
       this.interactive = false;
@@ -432,7 +443,7 @@ export class AuthController {
       this.update({
         status: "error",
         session: null,
-        message: messages.storage,
+        message: "storage",
       });
     } finally {
       this.update({ busy: false });
@@ -455,7 +466,7 @@ export class AuthController {
         if (opening) await this.storage.setItem(`${this.key}.consumed`, opening);
         else throw new Error("No link to mark");
       } catch {
-        this.update({ message: messages.storage });
+        this.update({ message: "storage" });
         return;
       }
     }
@@ -464,6 +475,6 @@ export class AuthController {
     if (newer)
       await this.storage
         .setItem(key, this.pendingId ? `${newer} ${this.pendingId}` : newer)
-        .catch(() => this.update({ message: messages.storage }));
+        .catch(() => this.update({ message: "storage" }));
   };
 }

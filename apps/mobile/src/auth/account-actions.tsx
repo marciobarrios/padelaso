@@ -64,7 +64,7 @@ export function AccountActions({ link = false }: { link?: boolean }) {
       {state.busy && <Body>{t("checking")}</Body>}
       {state.message && (
         <View accessibilityLiveRegion="polite">
-          <Body>{state.message}</Body>
+          <Body>{t(`messages.${state.message}`)}</Body>
         </View>
       )}
     </>
