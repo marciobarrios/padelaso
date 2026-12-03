@@ -9,10 +9,9 @@
 --
 -- One row. ok is true when no match recorded before the migration has a
 -- played set and an empty finished_at; unfinished_match_ids lists any that do.
--- A single SELECT, so it writes nothing. Run it in a read-only session:
+-- A single SELECT calling only an immutable function, so it writes nothing:
 --
---   pnpm exec supabase db query --db-url "$DB_URL?options=-c%20default_transaction_read_only%3Don" \
---     -f supabase/ops/legacy_completion_check.sql
+--   pnpm exec supabase db query --linked -o table -f supabase/ops/legacy_completion_check.sql
 -- ------------------------------------------------------------
 with cutoff as (
   -- When the migration was applied: its backfill created the seasons of every

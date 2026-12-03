@@ -12,22 +12,16 @@ an admin can also flip in the app.
 
 ## Connecting
 
-The two checks are single `select` statements: they write nothing. Run them
-in a read-only session so a mistake cannot write either. Take the database
-password from the Supabase dashboard (Connect, session pooler), then:
+Once: `pnpm exec supabase login` and
+`pnpm exec supabase link --project-ref <project ref>`. Then every command
+below uses `--linked` (the Management API, one statement per call). With the
+database password instead (dashboard, Connect), use
+`--db-url "$DB_URL"` in place of `--linked`. Locally, `--local`.
 
-```bash
-export DB_URL='postgresql://postgres.<project ref>:<password>@<pooler host>:5432/postgres'
-export READ_ONLY_URL="$DB_URL?options=-c%20default_transaction_read_only%3Don"
-```
-
-Without the password, `--linked` works too (once:
-`pnpm exec supabase login` and `pnpm exec supabase link --project-ref <project ref>`).
-It runs through the Management API, which can't make the session read-only,
-so use it only for the two checks and the read queries below.
-
-Locally the stack's URL is `postgresql://postgres:postgres@127.0.0.1:54322/postgres`
-(`pnpm exec supabase status`).
+The two checks and the read queries write nothing on any connection: each is
+a single `select`, and the checks call only stable or immutable functions,
+where Postgres refuses any write. Don't rely on a read-only connection
+option: the pooler can drop it. Only "Rebuild" and "Roll back" write.
 
 ## 1. Before enabling
 
@@ -37,8 +31,7 @@ played set as finished. A match it missed counts nowhere, and the
 reconciliation can't see it (it is missing from both sides).
 
 ```bash
-pnpm exec supabase db query --db-url "$READ_ONLY_URL" -o table \
-  -f supabase/ops/legacy_completion_check.sql
+pnpm exec supabase db query --linked -o table -f supabase/ops/legacy_completion_check.sql
 ```
 
 Expect `ok = true` and an empty `unfinished_match_ids`. `migration_applied_at`
@@ -52,8 +45,7 @@ quarter gets a correction record. Don't update `matches` by hand.
 **Reconciliation.**
 
 ```bash
-pnpm exec supabase db query --db-url "$READ_ONLY_URL" -o table \
-  -f supabase/ops/competition_reconciliation.sql
+pnpm exec supabase db query --linked -o table -f supabase/ops/competition_reconciliation.sql
 ```
 
 One row per group, problems first. Expect `in_sync = true` everywhere. The
@@ -90,7 +82,7 @@ competition:
    so a burst means something rewrote history:
 
    ```bash
-   pnpm exec supabase db query --db-url "$READ_ONLY_URL" -o table \
+   pnpm exec supabase db query --linked -o table \
      "select group_id, year, quarter, cause, count(*) as records, max(corrected_at) as latest
       from public.group_season_corrections
       where corrected_at > now() - interval '7 days'
@@ -110,7 +102,7 @@ When the reconciliation shows a group out of sync, first save what it
 reports, then rebuild:
 
 ```bash
-pnpm exec supabase db query --db-url "$DB_URL" \
+pnpm exec supabase db query --linked \
   "select public.refresh_group_projections('<group id>')"
 ```
 
@@ -128,10 +120,25 @@ What a rebuild can write besides the projection:
 - An award that comes back is granted again with the rebuild's time.
 - Quarters that closed since the last read are closed and snapshotted first.
 
+**`snapshot_drift` that survives a rebuild.** A rebuild writes a correction
+(and the next snapshot version) only when it changes the stored result. When
+the projection was already right and only a closed quarter's latest snapshot
+disagrees, the rebuild changes nothing and the drift stays: a correction was
+missed. Snapshots can't be edited (a trigger refuses it), and members see
+the stored table, so nothing is wrong for them today, but the quarter's
+history is. Find the quarter and its versions, then open an issue with the
+output; don't insert a version by hand:
+
+```bash
+pnpm exec supabase db query --linked -o table \
+  "select year, quarter, version, kind, correction_id, taken_at
+   from public.group_season_snapshots where group_id = '<group id>' order by 1, 2, 3"
+```
+
 Every group (after a fix to the replay, or a projection version bump):
 
 ```bash
-pnpm exec supabase db query --db-url "$DB_URL" \
+pnpm exec supabase db query --linked \
   "select g.id, public.refresh_group_projections(g.id) from public.groups g order by g.id"
 ```
 
@@ -144,7 +151,7 @@ and the awards' `granted_at`. Export them before any step that drops tables:
 
 ```bash
 for t in group_season_snapshots group_season_corrections group_season_awards; do
-  pnpm exec supabase db query --db-url "$READ_ONLY_URL" -o json "select * from public.$t" > "$t.json"
+  pnpm exec supabase db query --linked -o json "select * from public.$t" > "$t.json"
 done
 ```
 
@@ -200,8 +207,9 @@ From least to most drastic:
 4. **Remove a whole slice** (snapshots, awards, corrections or everything).
    Export first (above), then the matching section of "Rollback" in
    competition-projections.md, newest slice first. Revert the app first when
-   it reads what you drop.
+   it reads what you drop. Removing everything (MAR-253) drops
+   `refresh_group_projections`, which `delete_player_atomic` calls: restore
+   `delete_player_atomic` first ("Player deletion", Rollback, in the same
+   file), or deleting a player fails.
 
-No step here deletes or rewrites matches, players or groups. Supabase's
-daily backups are the last resort, but restoring one loses every match
-recorded since; the steps above never need it.
+No step here deletes or rewrites matches, players or groups.

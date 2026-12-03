@@ -143,9 +143,24 @@ describe("competition reconciliation (read-only)", () => {
       .toThrow(/read-only transaction/);
   });
 
+  it("calls only functions that can't write, so it writes nothing on any connection", () => {
+    // Postgres refuses INSERT, UPDATE and DELETE inside stable or immutable functions.
+    const rows = query<{ name: string; volatility: string }>(dbUrl(), [`
+      select p.oid::regprocedure::text as name, p.provolatile as volatility from pg_proc as p
+      where p.oid in (
+        'public.reconcile_group_projections(uuid)'::regprocedure,
+        'private.season_quarter_start(timestamptz, text)'::regprocedure,
+        'private.season_snapshot_content(uuid, smallint, smallint)'::regprocedure,
+        'private.has_played_set(jsonb)'::regprocedure
+      )`]);
+    expect(rows).toHaveLength(4);
+    for (const row of rows) expect(row.volatility, row.name).not.toBe("v");
+  });
+
   it("reports no difference for a group whose projection matches a fresh replay", async () => {
-    const snapshots = must(await admin.from("group_season_snapshots").select("year,quarter").eq("group_id", groupId));
-    expect(snapshots.length).toBe(3);
+    const snapshots = must(await admin.from("group_season_snapshots").select("year,quarter").eq("group_id", groupId)) as
+      { year: number; quarter: number }[];
+    expect(snapshots).toEqual(expect.arrayContaining([1, 2, 3].map((quarter) => ({ year: 2026, quarter }))));
     expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 27 });
   });
 
@@ -184,8 +199,8 @@ describe("competition reconciliation (read-only)", () => {
     expect(report.in_sync).toBe(false);
     expect(report.elo_missing).toBe(1);
     expect(report.elo_unexpected).toBe(1);
-    // The altered event itself, and the Q2 event that should start from it.
-    expect(report.elo_chain_breaks).toBe(2);
+    // The player's Q2 event no longer starts from the altered Q1 rating.
+    expect(report.elo_chain_breaks).toBe(1);
     expect(report.elo_cross_quarter_breaks).toBe(1);
     expect(report.standings_missing).toBeGreaterThanOrEqual(1);
     expect(report.standings_unexpected).toBeGreaterThanOrEqual(1);

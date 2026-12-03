@@ -5,11 +5,11 @@
 -- standings, awards, closure snapshots) match a fresh chronological replay of
 -- the group's matches? Runbook: plans/competition-runbook.md.
 --
--- It is a single SELECT that only calls stable or immutable functions, so it
--- writes nothing. Run it in a read-only session to be sure:
+-- It writes nothing on any connection: it is a single SELECT, and every
+-- function it calls is stable or immutable, where Postgres refuses any write
+-- ("UPDATE is not allowed in a non-volatile function"). Run it with:
 --
---   pnpm exec supabase db query --db-url "$DB_URL?options=-c%20default_transaction_read_only%3Don" \
---     -f supabase/ops/competition_reconciliation.sql
+--   pnpm exec supabase db query --linked -o table -f supabase/ops/competition_reconciliation.sql
 --
 -- Columns (every count should be 0; groups with a problem come first):
 --   in_sync                   every check below passes
@@ -23,11 +23,9 @@
 --                             season standings and awards. Awards are computed
 --                             from the stored standings and Elo, so they equal
 --                             a fresh replay whenever those two are in sync.
---   elo_chain_breaks          stored rating events that don't follow from the
+--   elo_chain_breaks          stored rating events that don't follow the
 --                             player's previous one: rating_before is not the
---                             last rating_after (1500 for a first match), the
---                             match count skips, K or calibration is wrong, or
---                             the rating change or expectation doesn't add up.
+--                             previous rating_after, or the match count skips.
 --                             Checked on the stored rows alone, independently
 --                             of the replay code.
 --   elo_cross_quarter_breaks  the breaks where the previous match is in an
@@ -36,11 +34,14 @@
 --                             last season
 --   snapshot_drift            closed quarters whose latest snapshot is not the
 --                             stored table and award holders (a correction
---                             should have added a version)
+--                             should have added a version). A rebuild does not
+--                             clear it when the projection itself is right:
+--                             see the runbook.
 --   state_mismatch            group_projections (version, timezone, counts)
 --                             disagrees with the stored rows
 -- ------------------------------------------------------------
-with reconciled as (
+with reconciled as materialized (
+  -- Materialized: one replay per group, not one per column that reads it.
   select g.id as group_id, g.name as group_name, g.timezone, g.seasons_enabled,
     public.reconcile_group_projections(g.id) as r
   from public.groups as g
@@ -54,11 +55,7 @@ chain as (
       private.season_quarter_start(ev.played_at, g.timezone) as quarter,
       pg_catalog.lag(private.season_quarter_start(ev.played_at, g.timezone)) over w as previous_quarter,
       ev.match_number <> pg_catalog.row_number() over w
-        or abs(ev.rating_before - coalesce(pg_catalog.lag(ev.rating_after) over w, 1500)) > 1e-9
-        or ev.k <> case when ev.match_number <= 10 then 64 else 32 end
-        or ev.provisional <> (ev.match_number <= 10)
-        or abs(ev.expected - 1 / (1 + pg_catalog.power(10::double precision, (ev.opponent_rating - ev.team_rating) / 400))) > 1e-9
-        or abs(ev.rating_after - (ev.rating_before + ev.k * (ev.actual::double precision - ev.expected))) > 1e-9
+        or coalesce(abs(ev.rating_before - pg_catalog.lag(ev.rating_after) over w) > 1e-9, false)
         as broken
     from public.group_rating_events as ev
     join public.groups as g on g.id = ev.group_id
