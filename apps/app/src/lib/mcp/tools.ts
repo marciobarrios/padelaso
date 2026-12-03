@@ -1285,8 +1285,9 @@ function run<A, R extends Record<string, unknown>>(body: (caller: Caller, args: 
   return async (args: A, ctx: ServerContext): Promise<CallToolResult> => {
     try {
       const { userId, token, appOrigin } = mcpUserFrom(ctx.http?.authInfo);
-      const write = await getMessageWriter(toolLocale(ctx.http?.req));
-      const result = await body({ client: createUserSupabaseClient(token), userId, appOrigin, write }, args);
+      const client = createUserSupabaseClient(token);
+      const write = await getMessageWriter(await toolLocale(client, ctx.http?.req));
+      const result = await body({ client, userId, appOrigin, write }, args);
       return { structuredContent: result, content: [{ type: "text", text: JSON.stringify(result) }] };
     } catch (error) {
       const audit = toolAudit.getStore();

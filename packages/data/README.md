@@ -132,7 +132,7 @@ migration creates new identities, so clients must fetch a new snapshot.
 ## Language preference (MAR-317)
 
 Each account may save an app language in `public.user_preferences` (owner-only
-RLS; OAuth client tokens get no access). Read and write it with the caller's
+RLS; OAuth client tokens may read their own user's row but never write it, MAR-323). Read and write it with the caller's
 own client:
 
 - `getMyLocalePreference(client)` returns `'es' | 'en' | null` in one request.
