@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormatter } from "next-intl";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { calibrationBadge, shownElo } from "@padelaso/domain/elo-display";
 import { pairWinProbability, type PairingPlayer, type PairingSuggestion } from "@padelaso/domain/pairings";
@@ -22,8 +23,6 @@ export function team1Percent(players: PairingPlayer[], team1: PlayerId[], team2:
 
 const sameTeam = (a: PlayerId[], b: PlayerId[]) => a.length === b.length && a.every((id) => b.includes(id));
 
-const list = (items: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(items);
-
 interface PairingSuggestionCardProps {
   suggestion: PairingSuggestion;
   players: Player[];
@@ -37,6 +36,8 @@ interface PairingSuggestionCardProps {
  * It never changes the teams by itself.
  */
 export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse }: PairingSuggestionCardProps) {
+  const format = useFormatter();
+  const list = (items: string[]) => format.list(items, { type: "conjunction" });
   const playerMap = buildPlayerMap(players);
   const nameOf = (id: PlayerId) => playerMap.get(id)?.name ?? DELETED_PLAYER_LABEL;
   const names = (ids: PlayerId[]) => list(ids.map(nameOf));

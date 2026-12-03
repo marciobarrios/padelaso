@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { IntlProvider, renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -19,7 +20,7 @@ const settled = suggestPairings(["a", "b", "c", "d"], [rated("a", 1700), rated("
 describe("PairingSuggestionCard", () => {
   it("offers the balanced pairs without applying them, and applies them on tap", async () => {
     const onUse = vi.fn();
-    render(<PairingSuggestionCard suggestion={settled} players={players} team1={["a", "b"]} team2={["c", "d"]} onUse={onUse} />);
+    renderWithIntl(<PairingSuggestionCard suggestion={settled} players={players} team1={["a", "b"]} team2={["c", "d"]} onUse={onUse} />);
     expect(screen.getByText("Ana y Pablo")).toBeTruthy();
     expect(screen.getByText("Luis y Marta")).toBeTruthy();
     expect(onUse).not.toHaveBeenCalled();
@@ -28,20 +29,29 @@ describe("PairingSuggestionCard", () => {
   });
 
   it("says so when the teams already match the suggestion, on either side", () => {
-    render(<PairingSuggestionCard suggestion={settled} players={players} team1={["c", "b"]} team2={["d", "a"]} onUse={vi.fn()} />);
+    renderWithIntl(<PairingSuggestionCard suggestion={settled} players={players} team1={["c", "b"]} team2={["d", "a"]} onUse={vi.fn()} />);
     expect(screen.getByText("Estáis usando la sugerencia")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Usar estas parejas" })).toBeNull();
   });
 
   it("warns that the estimate is rough for calibrating and new players", () => {
     const rough = suggestPairings(["a", "b", "c", "d"], [rated("a", 1600), rated("b", 1500), rated("c", 1550, 3)]);
-    render(<PairingSuggestionCard suggestion={rough} players={players} team1={["a", "b"]} team2={["c", "d"]} onUse={vi.fn()} />);
+    renderWithIntl(<PairingSuggestionCard suggestion={rough} players={players} team1={["a", "b"]} team2={["c", "d"]} onUse={vi.fn()} />);
     expect(screen.getByText("Estimación aproximada: Marta está en calibración y Pablo aún no tiene partidos.")).toBeTruthy();
   });
 
   it("has no caveat when everyone has finished calibrating", () => {
-    render(<PairingSuggestionCard suggestion={settled} players={players} team1={["a", "b"]} team2={["c", "d"]} onUse={vi.fn()} />);
+    renderWithIntl(<PairingSuggestionCard suggestion={settled} players={players} team1={["a", "b"]} team2={["c", "d"]} onUse={vi.fn()} />);
     expect(screen.queryByText(/Estimación aproximada/)).toBeNull();
+  });
+
+  it("joins the names in the visitor's language", () => {
+    render(
+      <IntlProvider locale="en">
+        <PairingSuggestionCard suggestion={settled} players={players} team1={["a", "b"]} team2={["c", "d"]} onUse={vi.fn()} />
+      </IntlProvider>,
+    );
+    expect(screen.getByText("Ana and Pablo")).toBeTruthy();
   });
 });
 

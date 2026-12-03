@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useFormatter } from "next-intl";
 import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square } from "lucide-react";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
@@ -23,7 +24,8 @@ import {
   addMatchEvent,
   finishMatch,
 } from "@/lib/supabase-mutations";
-import { buildPlayerMap, dateFormatter } from "@/lib/utils";
+import { buildPlayerMap } from "@/lib/utils";
+import { matchDay, shortDateTime } from "@/i18n/config";
 import { getBrowserClient } from "@/lib/supabase";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { MatchSet, MatchEventType, ScoreToken } from "@padelaso/domain/types";
@@ -74,6 +76,7 @@ export function ScorekeeperContent({
 
 function SetupView({ matchId }: { matchId: string }) {
   const { user } = useAuth();
+  const format = useFormatter();
   const userId = user?.id;
   const { match } = useMatch(matchId);
   const { activeGroup } = useGroup();
@@ -196,7 +199,7 @@ function SetupView({ matchId }: { matchId: string }) {
               <div className="flex items-center justify-between gap-3">
                 <span className="font-medium text-sm truncate">{matchLabel}</span>
                 <span className="text-xs text-muted-foreground shrink-0">
-                  {dateFormatter.format(new Date(match.date))}
+                  {format.dateTime(new Date(match.date), matchDay)}
                 </span>
               </div>
             </CardContent>
@@ -279,10 +282,7 @@ function SetupView({ matchId }: { matchId: string }) {
                     <p className="text-xs text-foreground/80">
                       No caduca. No hace falta regenerarlo entre partidos.
                       {token.lastUsedAt
-                        ? ` Último uso: ${new Date(token.lastUsedAt).toLocaleString("es-ES", {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          })}.`
+                        ? ` Último uso: ${format.dateTime(new Date(token.lastUsedAt), shortDateTime)}.`
                         : " Sin uso todavía."}
                     </p>
                     <p className="text-xs text-foreground/80">

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useFormatter } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import { getEventConfig } from "@padelaso/domain/events";
+import { shortDay } from "@/i18n/config";
 import type {
   EventLeaderboard,
   EventLeaderboardEntry,
@@ -32,17 +34,13 @@ function CountRate({ entry }: { entry: EventLeaderboardEntry }) {
   );
 }
 
-function formatRecordDate(date: string | Date): string {
-  const d = new Date(date);
-  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
-}
-
 export function EventosTab({
   leaderboards,
   eventRecords,
   playerMap,
   selectedPlayer,
 }: EventosTabProps) {
+  const format = useFormatter();
   const [expandedEvent, setExpandedEvent] = useState<MatchEventType | null>(
     null,
   );
@@ -138,7 +136,7 @@ export function EventosTab({
                           {recordPlayer.name}
                         </PlayerCardTrigger>{" "}
                         · {record.count} en un partido (
-                        {formatRecordDate(record.date)})
+                        {format.dateTime(new Date(record.date), shortDay)})
                       </span>
                     </div>
                   )}
