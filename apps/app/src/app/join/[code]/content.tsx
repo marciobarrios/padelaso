@@ -174,12 +174,14 @@ export function InvalidInvite({ tooManyAttempts = false }: { tooManyAttempts?: b
           🤔
         </p>
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold font-heading">
-            {t("invalid.title")}
+          <h1 className="text-2xl font-bold font-heading text-balance">
+            {tooManyAttempts ? tInvites("tooManyAttempts") : t("invalid.title")}
           </h1>
-          <p className="text-sm text-muted-foreground text-pretty">
-            {tooManyAttempts ? tInvites("tooManyAttempts") : t("invalid.body")}
-          </p>
+          {!tooManyAttempts && (
+            <p className="text-sm text-muted-foreground text-pretty">
+              {t("invalid.body")}
+            </p>
+          )}
         </div>
         <Link
           href="/"
