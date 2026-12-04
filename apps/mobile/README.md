@@ -77,6 +77,18 @@ Allow local network access and keep phone and Mac on the same reachable LAN.
 When LAN access is blocked, run
 `pnpm --filter @padelaso/mobile dev --tunnel` (Expo may request its tunnel helper).
 
+The phone often keeps **Searching for development servers…** without listing
+the Mac. Tap **Enter URL manually** and type the address Metro prints (for
+example `http://192.168.1.10:8081`), or scan Metro's QR code with the Camera.
+The QR code opens the app of the same environment: each environment registers
+only its own scheme and bundle ID, because `app.config.ts` turns off
+`expo-dev-client`'s generated `exp+padelaso` scheme, which every environment
+would share. A build made before that change still registers it; rebuild it.
+
+Pass Expo flags to the package script, not to `pnpm dev:mobile` (Turbo rejects
+them). For example, to restart Metro with an empty cache after changing
+`.env.local`: `pnpm --filter @padelaso/mobile dev --clear`.
+
 ### If Expo fails after installing the iOS app
 
 If the log reaches **Installing/Opening Padelaso Dev** and then fails with an
@@ -139,7 +151,12 @@ Only these public names are supported in `apps/mobile/.env.local`:
 | `EXPO_PUBLIC_SUPABASE_URL` | HTTPS origin of the selected backend, or blank |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Corresponding `sb_publishable_…` client key, or blank |
 
-Set both backend fields or neither. Use a separate test project for shared
+The app reads only `apps/mobile/.env.local`, never the root or web env files.
+Set both backend fields or neither. The web app's `NEXT_PUBLIC_SUPABASE_URL`
+and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (when it is an `sb_publishable_…` key) are
+the same public values for the same project; copy only those two. Values are
+inlined when Metro bundles, so restart Metro with `--clear` after a change; no
+native rebuild is needed. Use a separate test project for shared
 QA; prefer a development project for developer work. For MAR-47 the user explicitly
 selected the existing Padelaso project to preserve and test existing identities.
 Settings checks URL/key
