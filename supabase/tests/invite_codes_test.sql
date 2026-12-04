@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(23);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -191,6 +191,8 @@ SELECT ok(
 -- ------------------------------------------------------------
 -- Invite previews are limited per visitor
 -- ------------------------------------------------------------
+-- The web server's service-role requests carry no user.
+SET LOCAL request.jwt.claim.sub = '';
 SET LOCAL ROLE service_role;
 
 SELECT is(
@@ -211,6 +213,29 @@ SELECT results_eq(
   format('SELECT name FROM public.get_group_invite_preview(%L, %L)', (SELECT code FROM regenerated), '198.51.100.8'),
   $$ VALUES ('Renamed'::text) $$,
   'other visitors still see the preview'
+);
+
+RESET ROLE;
+
+-- Signed-in previews (the phone app) count against the account, whatever
+-- visitor they claim. The guesser is over the limit again.
+INSERT INTO private.invite_code_failures (subject)
+SELECT 'user:12000000-0000-0000-0000-000000000004' FROM generate_series(1, 10);
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '12000000-0000-0000-0000-000000000004';
+SELECT throws_ok(
+  format('SELECT * FROM public.get_group_invite_preview(%L, %L)', (SELECT code FROM regenerated), '198.51.100.99'),
+  'PT429',
+  'Too many invite code attempts',
+  'a signed-in account over the limit cannot preview, even naming a fresh visitor'
+);
+
+SET LOCAL request.jwt.claim.sub = '12000000-0000-0000-0000-000000000003';
+SELECT results_eq(
+  format('SELECT name FROM public.get_group_invite_preview(%L)', (SELECT code FROM regenerated)),
+  $$ VALUES ('Renamed'::text) $$,
+  'another signed-in account previews the group'
 );
 
 RESET ROLE;

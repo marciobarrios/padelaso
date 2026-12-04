@@ -20,11 +20,8 @@ import { invalidate, keys } from "@/lib/supabase-hooks";
 import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
+import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
 
-const GROUP_EMOJIS = [
-  "🏸", "🎾", "🏓", "⚽", "🏀", "🎯", "🔥", "⭐",
-  "🦁", "🐯", "🦊", "🐻", "🦄", "🎸", "💎", "🏆",
-];
 
 export function GroupSwitcher() {
   const t = useTranslations("groups");
@@ -33,7 +30,7 @@ export function GroupSwitcher() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"list" | "create" | "join">("list");
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("🏸");
+  const [emoji, setEmoji] = useState<string>(DEFAULT_GROUP_EMOJI);
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -44,7 +41,7 @@ export function GroupSwitcher() {
   function resetAndClose() {
     setMode("list");
     setName("");
-    setEmoji("🏸");
+    setEmoji(DEFAULT_GROUP_EMOJI);
     setJoinCode("");
     setError(null);
     setOpen(false);

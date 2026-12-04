@@ -1,7 +1,6 @@
-import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
-import { mapGroup } from "./mappers";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 
 function supabase() {
@@ -14,30 +13,15 @@ export async function createGroup(
   name: string,
   emoji: string
 ): Promise<Group> {
-  // Use RPC to atomically create the group + add creator as admin
-  // This avoids RLS chicken-and-egg: SELECT policy on groups requires
-  // membership, but membership doesn't exist until after insert.
-  // The database makes the invite code.
-  const { data, error } = await supabase().rpc("create_group", {
-    group_name: name,
-    group_emoji: emoji,
-    // Seasons follow the creator's calendar.
-    group_timezone: deviceTimeZone(),
-  });
-  if (error) throw error;
-
-  return mapGroup(data as Record<string, unknown>);
+  // Seasons follow the creator's calendar.
+  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone() });
 }
 
 export async function joinGroupByCode(code: string): Promise<Group> {
-  const { data, error } = await supabase().rpc("join_group_by_code", {
-    code: code.toUpperCase().trim(),
-  });
-  if (error) throw error;
-  // An unknown code comes back as null; the database keeps count of it.
-  // inviteCodeFailure() reads this as "unknown-code".
-  if (!data) throw Object.assign(new Error("Invite code not found"), { code: "P0002" });
-  return mapGroup(data as Record<string, unknown>);
+  const group = await joinGroupByCodeQuery(supabase(), code);
+  // inviteCodeFailure() reads this code as "unknown-code".
+  if (!group) throw Object.assign(new Error("Unknown invite code"), { code: "P0002" });
+  return group;
 }
 
 export async function deleteGroup(groupId: GroupId) {

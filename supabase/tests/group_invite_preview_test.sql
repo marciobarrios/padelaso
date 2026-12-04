@@ -44,13 +44,13 @@ SELECT is(
   'has an empty search_path'
 );
 
--- The web server reads previews with the service role and passes the
--- visitor's IP; a direct caller could otherwise pick any IP and skip the limit.
+-- Signed-out visitors go through the web server (service role), which passes
+-- their IP; the anon key could otherwise pick any IP and skip the limit.
 SELECT ok(
   has_function_privilege('service_role', 'public.get_group_invite_preview(text, text)', 'EXECUTE')
-    AND NOT has_function_privilege('anon', 'public.get_group_invite_preview(text, text)', 'EXECUTE')
-    AND NOT has_function_privilege('authenticated', 'public.get_group_invite_preview(text, text)', 'EXECUTE'),
-  'only the service role can read invite previews'
+    AND has_function_privilege('authenticated', 'public.get_group_invite_preview(text, text)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.get_group_invite_preview(text, text)', 'EXECUTE'),
+  'the web server and signed-in users can read invite previews, the anon key cannot'
 );
 
 -- ------------------------------------------------------------

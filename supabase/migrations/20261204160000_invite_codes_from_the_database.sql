@@ -11,9 +11,10 @@
 --     code from the caller.
 --   * Signed-in users can no longer write invite_code (or insert groups
 --     directly; create_group is the way in).
---   * join_group_by_code and get_group_invite_preview count failed codes:
---     after 10 in an hour, both refuse every code, valid or not, with
---     SQLSTATE PT429 (HTTP 429 from the Data API).
+--   * join_group_by_code and get_group_invite_preview count failed codes per
+--     account (or, for signed-out previews, per visitor IP): after 10 in an
+--     hour, both refuse every code, valid or not, with SQLSTATE PT429 (HTTP
+--     429 from the Data API).
 --
 -- Existing codes are kept.
 
@@ -248,13 +249,14 @@ grant execute on function public.join_group_by_code(text) to authenticated;
 -- Invite preview
 -- ------------------------------------------------------------
 
--- The preview is public, so it is limited per visitor rather than per
--- account. Only the web server calls it (service role), passing the visitor's
--- IP address as the Vercel edge saw it; a direct caller with the anon key
--- could otherwise send any IP and dodge the limit.
+-- Signed-in callers (the iOS and Android app) are limited per account, as
+-- when joining; `visitor` is ignored for them. Signed-out visitors go through
+-- the web server, which calls with the service role and passes the visitor's
+-- IP address as the Vercel edge saw it. The anon key can't call this, or a
+-- direct caller could send any IP and dodge the limit.
 drop function if exists public.get_group_invite_preview(text);
 
-create function public.get_group_invite_preview(code text, visitor text)
+create function public.get_group_invite_preview(code text, visitor text default null)
 returns table (name text, emoji text, member_count integer)
 language plpgsql
 volatile
@@ -262,7 +264,11 @@ security definer
 set search_path = ''
 as $$
 declare
-  attempt_subject text := 'visitor:' || coalesce(nullif(btrim(visitor), ''), 'unknown');
+  request_user_id uuid := (select auth.uid());
+  attempt_subject text := case
+    when request_user_id is not null then 'user:' || request_user_id::text
+    else 'visitor:' || coalesce(nullif(btrim(visitor), ''), 'unknown')
+  end;
   normalized_code text := upper(btrim(code));
 begin
   perform private.check_invite_attempts(attempt_subject);
@@ -288,6 +294,6 @@ end;
 $$;
 
 revoke all on function public.get_group_invite_preview(text, text) from public, anon, authenticated;
-grant execute on function public.get_group_invite_preview(text, text) to service_role;
+grant execute on function public.get_group_invite_preview(text, text) to authenticated, service_role;
 
 notify pgrst, 'reload schema';

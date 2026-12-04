@@ -7,6 +7,7 @@ export const theme = {
     muted: "#b5bfaa",
     accent: "#a3e635",
     onAccent: "#19250b",
+    danger: "#fca5a5",
   },
   space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
   radius: 12,

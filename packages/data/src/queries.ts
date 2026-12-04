@@ -3,10 +3,11 @@ import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
-import { mapMatch } from './mappers';
+import { mapGroup, mapMatch } from './mappers';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode } from '@padelaso/domain/invites';
+import type { Group } from '@padelaso/domain/types';
 
 /**
  * Every match of a group, newest recorded first. The caller supplies an
@@ -699,6 +700,38 @@ export async function finishMatch(client: SupabaseClient, matchId: string): Prom
   return z.string().min(1).parse(data);
 }
 
+/**
+ * Creates a group with the caller as its admin, in one transaction (RLS lets
+ * only members read a group, so a plain insert couldn't return it). Seasons
+ * follow `timezone`; the database falls back to Europe/Madrid for an unknown one.
+ * The database makes the invite code.
+ */
+export async function createGroup(client: SupabaseClient,
+  group: { name: string; emoji: string; timezone: string }): Promise<Group> {
+  const { data, error } = await client.rpc('create_group', {
+    group_name: group.name,
+    group_emoji: group.emoji,
+    group_timezone: group.timezone,
+  });
+  if (error) throw error;
+  return mapGroup(data as Record<string, unknown>);
+}
+
+/**
+ * Joins the caller to the group with this invite code, as a member (never an
+ * admin), or returns it when they already belong. Null for a malformed or
+ * unknown code; any other failure (network, expired session) throws.
+ */
+export async function joinGroupByCode(client: SupabaseClient, rawCode: string): Promise<Group | null> {
+  const code = normalizeInviteCode(rawCode);
+  if (!code) return null;
+  const { data, error } = await client.rpc('join_group_by_code', { code });
+  // After 10 wrong codes in an hour this is a "PT429" error (see inviteCodeFailure).
+  if (error) throw error;
+  // An unknown code is null, not an error, so the database can count it.
+  return data ? mapGroup(data as Record<string, unknown>) : null;
+}
+
 /** What an invite link shows before joining: never the group's id, members or players. */
 export interface GroupInvitePreview {
   name: string;
@@ -714,11 +747,12 @@ const invitePreviewRows = z.array(z.object({
 
 /**
  * The group an invite code belongs to, or null for an unknown code. Never
- * joins anyone. Needs a service-role client: wrong codes are counted per
- * visitor (their IP address), and after 10 in an hour every code is refused
- * with a "PT429" error (see inviteCodeFailure).
+ * joins anyone. Wrong codes are counted, and after 10 in an hour every code
+ * is refused with a "PT429" error (see inviteCodeFailure): per account for a
+ * signed-in client, or per `visitor` (their IP address) for the web server's
+ * service-role client, the only one allowed to name a visitor.
  */
-export async function getGroupInvitePreview(client: SupabaseClient, rawCode: string, visitor: string): Promise<GroupInvitePreview | null> {
+export async function getGroupInvitePreview(client: SupabaseClient, rawCode: string, visitor: string | null = null): Promise<GroupInvitePreview | null> {
   const code = normalizeInviteCode(rawCode);
   if (!code) return null;
   const { data, error } = await client.rpc('get_group_invite_preview', { code, visitor });
