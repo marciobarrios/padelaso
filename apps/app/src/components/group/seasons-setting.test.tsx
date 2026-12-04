@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Group } from "@padelaso/domain/types";
 import { SeasonsSetting } from "./seasons-setting";
 
@@ -26,6 +26,11 @@ const group = (seasonsEnabled: boolean): Group => ({
 });
 
 describe("SeasonsSetting", () => {
+  // The confirm dialog is loaded with next/dynamic. Load it up front so the
+  // first click doesn't wait on a cold transform of the dialog, which took
+  // longer than findByRole's timeout on a busy CI runner (MAR-354).
+  beforeAll(() => import("@/components/confirm-dialog"));
+
   beforeEach(() => {
     calls.save = [];
     calls.invalidate = 0;
