@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Redirect, router, useFocusEffect, useIsFocused, type Href } from "expo-router";
 import { AppState, View } from "react-native";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
@@ -25,6 +25,7 @@ export function AccountHome() {
   const [fresh, setFresh] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const reading = useRef<AbortController | null>(null);
   const userId = state.session?.user.id;
   // Reloads on focus, so a group created or joined from here shows when coming back.
   const focused = useIsFocused();
@@ -32,6 +33,7 @@ export function AccountHome() {
     if (!supabase || !userId || !focused) return;
     const client = supabase;
     const abort = new AbortController();
+    reading.current = abort;
     void Promise.all([
       client.from("groups").select("id,name,emoji").order("created_at").abortSignal(abort.signal),
       client
@@ -63,8 +65,10 @@ export function AccountHome() {
   useEffect(() => {
     if (!focused) return;
     const subscription = AppState.addEventListener("change", (next) => {
-      // In the same render as the new read, so the old list never shows meanwhile.
+      // The read in flight can't mark the list fresh any more, and the old
+      // list is hidden in the same render as the new read starts.
       if (next === "active") {
+        reading.current?.abort();
         setFresh(false);
         setAttempt((value) => value + 1);
       }

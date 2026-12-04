@@ -35,6 +35,7 @@ import {
 import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
+import { useMounted } from "../groups/use-mounted";
 import { theme } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -53,9 +54,14 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   // Opening a group the person belongs to makes it their active group: after
   // creating or joining it, from a link, or from the account screen.
   const userId = useAuth().state.session?.user.id;
-  const remember = useCallback((groupId: string) => {
-    if (userId) rememberGroup(userId, groupId);
-  }, [userId]);
+  // A reply after leaving the screen must not undo a group picked since.
+  const mounted = useMounted();
+  const remember = useCallback(
+    (groupId: string) => {
+      if (userId && mounted.current) rememberGroup(userId, groupId);
+    },
+    [userId, mounted],
+  );
   const { state, refreshing, refresh, retry } = useGroupSeason(id, remember);
   const t = useTranslations("native");
   const common = useTranslations("common");
