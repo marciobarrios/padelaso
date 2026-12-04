@@ -23,8 +23,9 @@ with the others.
 `app.config.ts` rejects any other value. The link scheme must also be in the
 backend's allowed auth redirect URLs (`<scheme>://auth/callback`). The local
 stack lists all three in `supabase/config.toml`. The hosted projects are set
-in the Supabase dashboard; add `padelaso://auth/callback` there before the
-first production build signs anyone in.
+in the Supabase dashboard (**Authentication → URL Configuration**): add
+`padelaso://auth/callback` before the first production build signs anyone in,
+and the Dev or Test scheme to any hosted project those apps point at.
 
 Without `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
 any environment opens the offline sample.
