@@ -78,10 +78,14 @@ it("lets exactly one of two members racing for the same player link it", async (
   expect(results.map((r) => r.status).sort()).toEqual(["linked", "taken"]);
   const winner = results[0].status === "linked" ? users.ana : users.bea;
   expect(await linkedUser(playerId)).toBe(winner.id);
-  // Retrying the winning claim (say, after the profile write failed) still succeeds.
-  expect(await linkPlayer(winner.client, playerId, winner.id)).toEqual({ status: "linked", playerId });
   const profile = must(await admin.from("profiles").select("player_id").eq("id", winner.id).single());
   expect(profile.player_id).toBe(playerId);
+
+  // Retrying the winning claim after the profile write failed repairs the profile.
+  must(await admin.from("profiles").update({ player_id: null }).eq("id", winner.id));
+  expect(await linkPlayer(winner.client, playerId, winner.id)).toEqual({ status: "linked", playerId });
+  const repaired = must(await admin.from("profiles").select("player_id").eq("id", winner.id).single());
+  expect(repaired.player_id).toBe(playerId);
 });
 
 it("never moves a linked player to someone else, not even for the member who created it", async () => {
@@ -112,6 +116,13 @@ it("creates a player already linked to the member", async () => {
   expect(result.status).toBe("linked");
   if (result.status !== "linked") return;
   expect(await linkedUser(result.playerId)).toBe(id);
+
+  // Retrying after the profile write failed repairs the profile instead of making a second player.
+  must(await admin.from("profiles").update({ player_id: null }).eq("id", id));
+  expect(await createLinkedPlayer(client, { name: `Gil ${run}`, emoji: "🦊", userId: id, groupId }))
+    .toEqual({ status: "already_linked" });
+  const profile = must(await admin.from("profiles").select("player_id").eq("id", id).single());
+  expect(profile.player_id).toBe(result.playerId);
   must(await admin.from("group_members").delete().eq("group_id", groupId).eq("user_id", id));
 });
 

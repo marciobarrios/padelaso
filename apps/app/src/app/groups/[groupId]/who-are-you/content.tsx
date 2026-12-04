@@ -23,7 +23,7 @@ import { claimPlayer, createOwnPlayer } from "@/lib/supabase-mutations";
 export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const t = useTranslations("join.who");
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const { groups } = useGroup();
   const { players, loaded } = usePlayers(groupId);
   const [mode, setMode] = useState<"pick" | "create">("pick");
@@ -37,12 +37,8 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const free = players.filter((p) => !p.userId);
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace(`/login?redirectTo=${encodeURIComponent(window.location.pathname)}`);
-    } else if (loaded && alreadyLinked) {
-      router.replace("/");
-    }
-  }, [authLoading, user, loaded, alreadyLinked, router]);
+    if (loaded && alreadyLinked) router.replace("/");
+  }, [loaded, alreadyLinked, router]);
 
   function openCreate() {
     setName((current) => current || String(user?.user_metadata?.full_name ?? ""));

@@ -805,7 +805,14 @@ export async function createLinkedPlayer(client: SupabaseClient,
     .insert({ name, emoji, created_by: userId, group_id: groupId, user_id: userId })
     .select('id')
     .single();
-  if (error?.code === UNIQUE_VIOLATION) return { status: 'already_linked' };
+  if (error?.code === UNIQUE_VIOLATION) {
+    // A retry after the profile write failed: point the profile at the player made then.
+    const { data: own, error: ownError } = await client.from('players')
+      .select('id').eq('group_id', groupId).eq('user_id', userId).maybeSingle();
+    if (ownError) throw ownError;
+    if (own) await setProfilePlayer(client, userId, own.id);
+    return { status: 'already_linked' };
+  }
   if (error) throw error;
   await setProfilePlayer(client, userId, data.id);
   return { status: 'linked', playerId: data.id };
