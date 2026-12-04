@@ -1,7 +1,7 @@
-import { finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
+import { generateInviteCode } from "@padelaso/domain/groups";
 import { getBrowserClient } from "./supabase";
-import { mapGroup } from "./mappers";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 
 function supabase() {
@@ -10,42 +10,18 @@ function supabase() {
 
 // ---------- Groups ----------
 
-function generateInviteCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no ambiguous I/1/O/0
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-}
-
 export async function createGroup(
   name: string,
   emoji: string
 ): Promise<Group> {
-  const inviteCode = generateInviteCode();
-
-  // Use RPC to atomically create the group + add creator as admin
-  // This avoids RLS chicken-and-egg: SELECT policy on groups requires
-  // membership, but membership doesn't exist until after insert
-  const { data, error } = await supabase().rpc("create_group", {
-    group_name: name,
-    group_emoji: emoji,
-    group_invite_code: inviteCode,
-    // Seasons follow the creator's calendar.
-    group_timezone: deviceTimeZone(),
-  });
-  if (error) throw error;
-
-  return mapGroup(data as Record<string, unknown>);
+  // Seasons follow the creator's calendar.
+  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone() });
 }
 
 export async function joinGroupByCode(code: string): Promise<Group> {
-  const { data, error } = await supabase().rpc("join_group_by_code", {
-    code: code.toUpperCase().trim(),
-  });
-  if (error) throw error;
-  return mapGroup(data as Record<string, unknown>);
+  const group = await joinGroupByCodeQuery(supabase(), code);
+  if (!group) throw new Error("Unknown invite code");
+  return group;
 }
 
 export async function deleteGroup(groupId: GroupId) {
