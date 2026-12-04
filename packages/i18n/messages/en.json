@@ -743,7 +743,8 @@
       "signature": "Signature move",
       "noSignature": "Your legend is yet to be written. Log events in a match.",
       "allTime": "All time",
-      "footnote": "Attributes = positive, negative and fun events logged. The signature move is the most repeated event."
+      "footnote": "Attributes = positive, negative and fun events logged. The signature move is the most repeated event.",
+      "thisSeason": "This season"
     }
   },
   "scorekeeper": {
@@ -918,7 +919,8 @@
       "tied": "Tied with {others}",
       "tiedAtTop": "Tied for first with {others}",
       "tiebreak": "Same points as {names}: the tiebreak decides",
-      "gap": "{points, plural, one {# pt} other {# pts}} behind {rank} place"
+      "gap": "{points, plural, one {# pt} other {# pts}} behind {rank} place",
+      "leaderOther": "In first"
     },
     "regions": {
       "europe": "Europe",
@@ -932,7 +934,18 @@
     "rankUp": "Up {places, plural, one {# place} other {# places}} on the last match day",
     "rankDown": "Down {places, plural, one {# place} other {# places}} on the last match day",
     "recordLine": "{wins}W {draws}D {losses}L · {matches, plural, one {# match} other {# matches}} · {games} games",
-    "recordLineWithElo": "{record} · Elo {rating}"
+    "recordLineWithElo": "{record} · Elo {rating}",
+    "home": {
+      "daysLeftShort": "{count} d left",
+      "viewStandings": "See standings",
+      "topThree": "Top three"
+    },
+    "notices": {
+      "retroactive": "We've worked out past seasons from the matches you already played. Your matches and stats don't change.",
+      "reenabled": "Seasons are back on. We've worked out the ones that closed while they were off.",
+      "viewHistory": "See history",
+      "dismiss": "Dismiss notice"
+    }
   },
   "settings": {
     "integrations": {

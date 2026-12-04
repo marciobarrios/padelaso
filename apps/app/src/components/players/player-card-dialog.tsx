@@ -7,7 +7,7 @@ import type { Match, MatchEvent, Player, PlayerId } from "@padelaso/domain/types
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PlayerTradingCard } from "./player-trading-card";
+import { PlayerTradingCard, type CurrentSeasonStandings } from "./player-trading-card";
 
 const PlayerCardContext = createContext<((id: PlayerId) => void) | null>(null);
 
@@ -16,12 +16,15 @@ export function PlayerCardDialog({
   matches,
   events,
   period,
+  season,
   children,
 }: {
   players: Player[];
   matches: Match[];
   events: MatchEvent[];
   period: string;
+  /** «Esta temporada» on the card; null or absent when seasons are disabled. */
+  season?: CurrentSeasonStandings | null;
   children: ReactNode;
 }) {
   const t = useTranslations("players.card");
@@ -39,7 +42,7 @@ export function PlayerCardDialog({
           <DialogDescription className="sr-only">
             {t("description", { name: player.name, period })}
           </DialogDescription>
-          <PlayerTradingCard player={player} matches={matches} events={events} period={period} />
+          <PlayerTradingCard player={player} matches={matches} events={events} period={period} season={season} />
           <Link className={buttonVariants({ variant: "outline" })} href={`/players/${player.id}`}>
             {t("fullProfile")}
           </Link>
