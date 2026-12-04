@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 interface PageHeaderProps {
@@ -13,6 +14,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, back, backHref, action }: PageHeaderProps) {
   const router = useRouter();
+  const t = useTranslations("common");
   const showBack = back || Boolean(backHref);
 
   return (
@@ -23,6 +25,7 @@ export function PageHeader({ title, back, backHref, action }: PageHeaderProps) {
             variant="ghost"
             size="icon"
             className="mr-2 -ml-2"
+            aria-label={t("back")}
             onClick={() => (backHref ? router.push(backHref) : router.back())}
           >
             <ArrowLeft className="size-5" />
