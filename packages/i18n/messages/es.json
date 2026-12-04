@@ -294,9 +294,11 @@
       "copyLink": "Copiar enlace",
       "dismiss": "Ocultar",
       "intro": "Comparte el enlace con tus amigos y apuntad los partidos juntos.",
+      "linkCopied": "Enlace copiado",
       "moreOptions": "Más opciones",
       "notNow": "Ahora no",
       "prompt": "De momento solo estás tú en el grupo. Invita a tus amigos para apuntar los partidos juntos.",
+      "shareTitle": "Únete a {name} en Padelaso",
       "title": "Invita a tu grupo",
       "whatsapp": "Enviar por WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -309,7 +311,6 @@
     "leaveAction": "Salir",
     "leaveConfirm": "¿Seguro que quieres salir de \"{name}\"? Podrás volver a unirte con el código de invitación.",
     "leaveGroup": "Salir del grupo",
-    "linkCopied": "Enlace copiado",
     "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
     "members": "Miembros",
     "namePlaceholder": "Nombre del grupo",
@@ -322,7 +323,6 @@
     "regenerateCode": "Regenerar código",
     "save": "Guardar",
     "settings": "Ajustes del grupo",
-    "shareTitle": "Únete a {name} en Padelaso",
     "unknownMember": "Usuario",
     "you": "(tú)",
     "yourGroups": "Tus grupos"

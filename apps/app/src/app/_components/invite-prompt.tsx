@@ -37,9 +37,10 @@ function dismiss(groupId: string) {
 /** Shown on Home while nobody else has joined the group, until dismissed. */
 export function InvitePrompt({ group }: { group: Group }) {
   const t = useTranslations("groups.invite");
-  const members = useGroupMembers(group.id);
   // Hidden on the server and until storage says otherwise, so it never flashes.
   const dismissed = useSyncExternalStore(subscribe, () => isDismissed(group.id), () => true);
+  // Once dismissed, Home no longer asks for the members.
+  const members = useGroupMembers(dismissed ? undefined : group.id);
 
   if (dismissed || members.length !== 1) return null;
 

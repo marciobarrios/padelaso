@@ -294,9 +294,11 @@
       "copyLink": "Copy link",
       "dismiss": "Hide",
       "intro": "Share the link with your friends and log your matches together.",
+      "linkCopied": "Link copied",
       "moreOptions": "More options",
       "notNow": "Not now",
       "prompt": "It's just you for now. Invite your friends to log your matches together.",
+      "shareTitle": "Join {name} on Padelaso",
       "title": "Invite your group",
       "whatsapp": "Send on WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -309,7 +311,6 @@
     "leaveAction": "Leave",
     "leaveConfirm": "Are you sure you want to leave \"{name}\"? You can join again with the invite code.",
     "leaveGroup": "Leave group",
-    "linkCopied": "Link copied",
     "memberCount": "{count, plural, one {# member} other {# members}}",
     "members": "Members",
     "namePlaceholder": "Group name",
@@ -322,7 +323,6 @@
     "regenerateCode": "New code",
     "save": "Save",
     "settings": "Group settings",
-    "shareTitle": "Join {name} on Padelaso",
     "unknownMember": "User",
     "you": "(you)",
     "yourGroups": "Your groups"

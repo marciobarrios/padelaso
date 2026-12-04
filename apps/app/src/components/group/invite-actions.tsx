@@ -4,11 +4,12 @@ import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Link2, MessageCircle, Share2 } from "lucide-react";
 import { invitePath, inviteShareText, whatsAppShareUrl } from "@padelaso/domain/invites";
+import type { Group } from "@padelaso/domain/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useMessage } from "@/i18n/message";
 import { cn } from "@/lib/utils";
 
-type InviteGroup = { name: string; emoji: string; inviteCode: string };
+type InviteGroup = Pick<Group, "name" | "emoji" | "inviteCode">;
 
 const subscribe = () => () => {};
 
@@ -29,16 +30,8 @@ function useCanShare(): boolean {
  * on Home and in the group's settings. `compact` is the quieter row for Home,
  * where «Nuevo partido» stays the main button.
  */
-export function InviteActions({
-  group,
-  compact = false,
-  className,
-}: {
-  group: InviteGroup;
-  compact?: boolean;
-  className?: string;
-}) {
-  const t = useTranslations("groups");
+export function InviteActions({ group, compact = false }: { group: InviteGroup; compact?: boolean }) {
+  const t = useTranslations("groups.invite");
   const m = useMessage();
   const url = useInviteUrl(group.inviteCode);
   const canShare = useCanShare();
@@ -73,19 +66,19 @@ export function InviteActions({
       }
     >
       <MessageCircle className={compact ? undefined : "size-5"} aria-hidden="true" />
-      {t(compact ? "invite.whatsappShort" : "invite.whatsapp")}
+      {t(compact ? "whatsappShort" : "whatsapp")}
     </a>
   );
   const copy = (
     <Button variant="outline" size="lg" className="flex-1" onClick={copyLink} disabled={!url}>
       {copied ? <Check className="text-primary" aria-hidden="true" /> : <Link2 aria-hidden="true" />}
-      <span aria-live="polite">{copied ? t("linkCopied") : t("invite.copyLink")}</span>
+      <span aria-live="polite">{copied ? t("linkCopied") : t("copyLink")}</span>
     </Button>
   );
 
   if (compact) {
     return (
-      <div className={cn("flex gap-2", className)}>
+      <div className="flex gap-2">
         {whatsApp}
         {copy}
       </div>
@@ -93,14 +86,14 @@ export function InviteActions({
   }
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className="space-y-2">
       {whatsApp}
       <div className="flex gap-2">
         {copy}
         {canShare && (
           <Button variant="outline" size="lg" className="flex-1" onClick={share} disabled={!url}>
             <Share2 aria-hidden="true" />
-            {t("invite.moreOptions")}
+            {t("moreOptions")}
           </Button>
         )}
       </div>
