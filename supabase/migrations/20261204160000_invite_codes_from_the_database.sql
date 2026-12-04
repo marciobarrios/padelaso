@@ -252,7 +252,7 @@ grant execute on function public.join_group_by_code(text) to authenticated;
 -- account. Only the web server calls it (service role), passing the visitor's
 -- IP address as the Vercel edge saw it; a direct caller with the anon key
 -- could otherwise send any IP and dodge the limit.
-drop function public.get_group_invite_preview(text);
+drop function if exists public.get_group_invite_preview(text);
 
 create function public.get_group_invite_preview(code text, visitor text)
 returns table (name text, emoji text, member_count integer)
