@@ -19,8 +19,7 @@ interface Props {
 
 async function loadInvite(params: Props["params"]) {
   const code = normalizeInviteCode((await params).code);
-  const preview = code ? await readInvitePreview(code) : null;
-  return code && preview ? { code, preview } : null;
+  return code ? { code, lookup: await readInvitePreview(code) } : null;
 }
 
 /** og:url must be absolute; use the host the link was opened on (prod or preview). */
@@ -39,9 +38,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   ]);
   // Invite links are private to a chat; keep them out of search results.
   const robots = { index: false, follow: false };
-  if (!invite) return { title: t("invalidTitle"), robots };
+  if (!invite || typeof invite.lookup === "string") return { title: t("invalidTitle"), robots };
 
-  const { code, preview } = invite;
+  const { code, lookup: preview } = invite;
   const write = messageWriter(await getTranslations());
   const title = t("title", { name: preview.name });
   const description = t("description", {
@@ -67,7 +66,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function JoinPage({ params }: Props) {
   const invite = await loadInvite(params);
-  if (!invite) return <InvalidInvite />;
+  if (!invite || invite.lookup === "unknown") return <InvalidInvite />;
+  if (invite.lookup === "too-many-attempts") return <InvalidInvite tooManyAttempts />;
   // One canonical link per group, whatever casing was typed or pasted.
   if ((await params).code !== invite.code) redirect(invitePath(invite.code));
 
@@ -88,7 +88,7 @@ export default async function JoinPage({ params }: Props) {
   return (
     <InviteContent
       code={invite.code}
-      preview={invite.preview}
+      preview={invite.lookup}
       signedIn={!!user}
       memberGroupId={memberGroupId}
     />

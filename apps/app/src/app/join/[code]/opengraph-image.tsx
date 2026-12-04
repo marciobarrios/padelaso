@@ -28,10 +28,11 @@ export default async function Image({ params }: { params: Promise<{ code: string
   const code = normalizeInviteCode((await params).code);
   // The language of the request that fetches the image, as for the page's
   // title. Chat apps usually send none, so most previews stay in Spanish.
-  const [preview, locale] = await Promise.all([
+  const [lookup, locale] = await Promise.all([
     code ? readInvitePreview(code) : null,
     getRequestLocale(),
   ]);
+  const preview = typeof lookup === "string" ? null : lookup;
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
 
   return new ImageResponse(

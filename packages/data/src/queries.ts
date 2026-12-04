@@ -713,13 +713,15 @@ const invitePreviewRows = z.array(z.object({
 })).max(1);
 
 /**
- * The group an invite code belongs to, or null for an unknown code. Works
- * signed out (the anon key is enough) and never joins anyone.
+ * The group an invite code belongs to, or null for an unknown code. Never
+ * joins anyone. Needs a service-role client: wrong codes are counted per
+ * visitor (their IP address), and after 10 in an hour every code is refused
+ * with a "PT429" error (see inviteCodeFailure).
  */
-export async function getGroupInvitePreview(client: SupabaseClient, rawCode: string): Promise<GroupInvitePreview | null> {
+export async function getGroupInvitePreview(client: SupabaseClient, rawCode: string, visitor: string): Promise<GroupInvitePreview | null> {
   const code = normalizeInviteCode(rawCode);
   if (!code) return null;
-  const { data, error } = await client.rpc('get_group_invite_preview', { code });
+  const { data, error } = await client.rpc('get_group_invite_preview', { code, visitor });
   if (error) throw error;
   const [row] = invitePreviewRows.parse(data);
   return row ? { name: row.name, emoji: row.emoji, memberCount: row.member_count } : null;

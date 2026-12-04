@@ -330,7 +330,8 @@
   },
   "invites": {
     "shareText": "Join {name} {emoji} on Padelaso to log our matches!",
-    "memberCount": "{count, plural, one {# member} other {# members}}"
+    "memberCount": "{count, plural, one {# member} other {# members}}",
+    "tooManyAttempts": "Too many attempts. Try again later."
   },
   "join": {
     "alreadyMember": "You're already in",

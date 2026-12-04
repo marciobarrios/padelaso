@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useGroup } from "./group-provider";
 import { useAuth } from "@/components/auth/auth-provider";
 import { invalidate, keys } from "@/lib/supabase-hooks";
+import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ const GROUP_EMOJIS = [
 
 export function GroupSwitcher() {
   const t = useTranslations("groups");
+  const tInvites = useTranslations("invites");
   const { groups, activeGroup, setActiveGroup, setActiveGroupId } = useGroup();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"list" | "create" | "join">("list");
@@ -74,8 +76,8 @@ export function GroupSwitcher() {
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
-    } catch {
-      setError(t("joinError"));
+    } catch (e) {
+      setError(inviteCodeFailure(e) === "too-many-attempts" ? tInvites("tooManyAttempts") : t("joinError"));
     } finally {
       setSaving(false);
     }

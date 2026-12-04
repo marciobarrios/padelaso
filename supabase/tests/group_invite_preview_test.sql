@@ -1,12 +1,11 @@
 BEGIN;
 
-SELECT plan(9);
+SELECT plan(8);
 
 INSERT INTO auth.users (id, email)
 VALUES
   ('11000000-0000-0000-0000-000000000001', 'organiser@example.com'),
-  ('11000000-0000-0000-0000-000000000002', 'friend@example.com'),
-  ('11000000-0000-0000-0000-000000000003', 'stranger@example.com');
+  ('11000000-0000-0000-0000-000000000002', 'friend@example.com');
 
 INSERT INTO public.groups (id, name, emoji, invite_code, created_by)
 VALUES (
@@ -29,9 +28,9 @@ SELECT is(
   (
     SELECT proargnames
     FROM pg_proc
-    WHERE oid = 'public.get_group_invite_preview(text)'::regprocedure
+    WHERE oid = 'public.get_group_invite_preview(text, text)'::regprocedure
   ),
-  ARRAY['code', 'name', 'emoji', 'member_count'],
+  ARRAY['code', 'visitor', 'name', 'emoji', 'member_count'],
   'exposes only name, emoji and member_count'
 );
 
@@ -39,57 +38,46 @@ SELECT is(
   (
     SELECT proconfig
     FROM pg_proc
-    WHERE oid = 'public.get_group_invite_preview(text)'::regprocedure
+    WHERE oid = 'public.get_group_invite_preview(text, text)'::regprocedure
   ),
   ARRAY['search_path=""'],
   'has an empty search_path'
 );
 
+-- The web server reads previews with the service role and passes the
+-- visitor's IP; a direct caller could otherwise pick any IP and skip the limit.
 SELECT ok(
-  has_function_privilege('anon', 'public.get_group_invite_preview(text)', 'EXECUTE')
-    AND has_function_privilege('authenticated', 'public.get_group_invite_preview(text)', 'EXECUTE'),
-  'anon and authenticated can read invite previews'
+  has_function_privilege('service_role', 'public.get_group_invite_preview(text, text)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.get_group_invite_preview(text, text)', 'EXECUTE')
+    AND NOT has_function_privilege('authenticated', 'public.get_group_invite_preview(text, text)', 'EXECUTE'),
+  'only the service role can read invite previews'
 );
 
 -- ------------------------------------------------------------
--- Signed-out reads
+-- Reads
 -- ------------------------------------------------------------
-SET LOCAL ROLE anon;
+SET LOCAL ROLE service_role;
 
 SELECT results_eq(
-  $$ SELECT name, emoji, member_count FROM public.get_group_invite_preview('PRV123') $$,
+  $$ SELECT name, emoji, member_count FROM public.get_group_invite_preview('PRV123', '203.0.113.1') $$,
   $$ VALUES ('Los del jueves'::text, '🎾'::text, 2) $$,
-  'a signed-out visitor sees the group name, emoji and member count'
+  'a visitor sees the group name, emoji and member count'
 );
 
 SELECT results_eq(
-  $$ SELECT name FROM public.get_group_invite_preview('  prv123 ') $$,
+  $$ SELECT name FROM public.get_group_invite_preview('  prv123 ', '203.0.113.1') $$,
   $$ VALUES ('Los del jueves'::text) $$,
   'codes are matched case-insensitively and trimmed'
 );
 
 SELECT is_empty(
-  $$ SELECT * FROM public.get_group_invite_preview('NOPE00') $$,
+  $$ SELECT * FROM public.get_group_invite_preview('NOPE00', '203.0.113.1') $$,
   'an unknown code returns no rows'
 );
 
 SELECT is_empty(
-  $$ SELECT * FROM public.get_group_invite_preview(repeat('A', 17)) $$,
+  $$ SELECT * FROM public.get_group_invite_preview(repeat('A', 17), '203.0.113.1') $$,
   'oversized codes return no rows'
-);
-
-RESET ROLE;
-
--- ------------------------------------------------------------
--- Signed-in non-member: preview only, no membership side effect
--- ------------------------------------------------------------
-SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claim.sub = '11000000-0000-0000-0000-000000000003';
-
-SELECT results_eq(
-  $$ SELECT member_count FROM public.get_group_invite_preview('PRV123') $$,
-  $$ VALUES (2) $$,
-  'a signed-in non-member sees the preview'
 );
 
 RESET ROLE;
@@ -98,10 +86,10 @@ SELECT is(
   (
     SELECT count(*)::integer
     FROM public.group_members
-    WHERE user_id = '11000000-0000-0000-0000-000000000003'
+    WHERE group_id = '21000000-0000-0000-0000-000000000001'
   ),
-  0,
-  'reading a preview never joins the group'
+  2,
+  'reading a preview never joins anyone'
 );
 
 SELECT * FROM finish();

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { invitePath, memberCountLabel } from "@padelaso/domain/invites";
+import { inviteCodeFailure, invitePath, memberCountLabel } from "@padelaso/domain/invites";
 import type { GroupInvitePreview } from "@padelaso/data/queries";
 import { useMessage } from "@/i18n/message";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -51,6 +51,7 @@ interface InviteContentProps {
 
 export function InviteContent({ code, preview, signedIn, memberGroupId }: InviteContentProps) {
   const t = useTranslations("join");
+  const tInvites = useTranslations("invites");
   const m = useMessage();
   const router = useRouter();
   const { signInWithGoogle } = useAuth();
@@ -68,8 +69,14 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
       setActiveGroup(group);
       router.replace("/");
     } catch (e) {
-      const notFound = (e as { code?: string } | null)?.code === "P0002";
-      setError(notFound ? t("noLongerValid") : t("joinFailed"));
+      const failure = inviteCodeFailure(e);
+      setError(
+        failure === "too-many-attempts"
+          ? tInvites("tooManyAttempts")
+          : failure === "unknown-code"
+            ? t("noLongerValid")
+            : t("joinFailed"),
+      );
       setStatus("idle");
     }
   }
@@ -156,8 +163,10 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
   );
 }
 
-export function InvalidInvite() {
+/** An unknown code, or (tooManyAttempts) a visitor who tried too many wrong codes. */
+export function InvalidInvite({ tooManyAttempts = false }: { tooManyAttempts?: boolean }) {
   const t = useTranslations("join");
+  const tInvites = useTranslations("invites");
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-6 text-center">
@@ -169,7 +178,7 @@ export function InvalidInvite() {
             {t("invalid.title")}
           </h1>
           <p className="text-sm text-muted-foreground text-pretty">
-            {t("invalid.body")}
+            {tooManyAttempts ? tInvites("tooManyAttempts") : t("invalid.body")}
           </p>
         </div>
         <Link

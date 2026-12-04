@@ -10,28 +10,17 @@ function supabase() {
 
 // ---------- Groups ----------
 
-function generateInviteCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no ambiguous I/1/O/0
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-}
-
 export async function createGroup(
   name: string,
   emoji: string
 ): Promise<Group> {
-  const inviteCode = generateInviteCode();
-
   // Use RPC to atomically create the group + add creator as admin
   // This avoids RLS chicken-and-egg: SELECT policy on groups requires
-  // membership, but membership doesn't exist until after insert
+  // membership, but membership doesn't exist until after insert.
+  // The database makes the invite code.
   const { data, error } = await supabase().rpc("create_group", {
     group_name: name,
     group_emoji: emoji,
-    group_invite_code: inviteCode,
     // Seasons follow the creator's calendar.
     group_timezone: deviceTimeZone(),
   });
@@ -45,6 +34,9 @@ export async function joinGroupByCode(code: string): Promise<Group> {
     code: code.toUpperCase().trim(),
   });
   if (error) throw error;
+  // An unknown code comes back as null; the database keeps count of it.
+  // inviteCodeFailure() reads this as "unknown-code".
+  if (!data) throw Object.assign(new Error("Invite code not found"), { code: "P0002" });
   return mapGroup(data as Record<string, unknown>);
 }
 
@@ -81,14 +73,13 @@ export async function setSeasonsEnabled(groupId: GroupId, enabled: boolean) {
   await setGroupSeasonsEnabled(supabase(), groupId, enabled);
 }
 
+/** Admins only. The database makes the new code; the old one stops working. */
 export async function regenerateInviteCode(groupId: GroupId): Promise<string> {
-  const newCode = generateInviteCode();
-  const { error } = await supabase()
-    .from("groups")
-    .update({ invite_code: newCode })
-    .eq("id", groupId);
+  const { data, error } = await supabase().rpc("regenerate_group_invite_code", {
+    target_group_id: groupId,
+  });
   if (error) throw error;
-  return newCode;
+  return data as string;
 }
 
 // ---------- Players ----------
