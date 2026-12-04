@@ -473,7 +473,9 @@
       "invite": "Invitación",
       "settings": "Configuración",
       "signIn": "Entrar en Padelaso",
-      "authCallback": "Acceso"
+      "authCallback": "Acceso",
+      "createGroup": "Crear grupo",
+      "joinGroup": "Unirse a grupo"
     },
     "sample": {
       "subtitle": "La pista es vuestra.",
@@ -550,7 +552,7 @@
       "signedIn": "Sesión iniciada",
       "groupsFailed": "No pudimos cargar tus grupos. Revisa la conexión.",
       "loadingGroups": "Cargando tus grupos…",
-      "noGroups": "Aún no hay grupos en esta cuenta. Si eres nuevo, abre una invitación de tu grupo.",
+      "noGroups": "Aún no hay grupos en esta cuenta. Crea uno o únete con el código que te pasen.",
       "noPlayer": "Todavía no tienes un jugador asociado en este grupo.",
       "openGroup": "Ver la temporada",
       "settings": "Configuración de la cuenta"
@@ -623,7 +625,12 @@
       "spokenSeasonPoints": "{count, plural, one {# punto de temporada} other {# puntos de temporada}}",
       "spokenCalibrating": "{name}, nivel en calibración",
       "spokenMove": "Nivel Elo de {before} a {after}",
-      "move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Nivel Elo {before} → {after}"
+    },
+    "groupForm": {
+      "joinFailed": "No pudimos unirte al grupo. Revisa la conexión e inténtalo de nuevo.",
+      "createFailed": "No se pudo crear el grupo. Revisa la conexión e inténtalo de nuevo.",
+      "nameRequired": "Escribe un nombre para el grupo."
     }
   },
   "nav": {

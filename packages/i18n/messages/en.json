@@ -473,7 +473,9 @@
       "invite": "Invite",
       "settings": "Settings",
       "signIn": "Sign in to Padelaso",
-      "authCallback": "Sign-in"
+      "authCallback": "Sign-in",
+      "createGroup": "Create group",
+      "joinGroup": "Join a group"
     },
     "sample": {
       "subtitle": "The court is all yours.",
@@ -550,7 +552,7 @@
       "signedIn": "Signed in",
       "groupsFailed": "We couldn't load your groups. Check your connection.",
       "loadingGroups": "Loading your groups…",
-      "noGroups": "This account has no groups yet. If you're new, open an invite from your group.",
+      "noGroups": "This account has no groups yet. Create one, or join with the code a friend sends you.",
       "noPlayer": "You don't have a player linked in this group yet.",
       "openGroup": "View the season",
       "settings": "Account settings"
@@ -623,7 +625,12 @@
       "spokenSeasonPoints": "{count, plural, one {# season point} other {# season points}}",
       "spokenCalibrating": "{name}, rating still calibrating",
       "spokenMove": "Elo rating from {before} to {after}",
-      "move": "Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Elo {before} → {after}"
+    },
+    "groupForm": {
+      "joinFailed": "We couldn't add you to the group. Check your connection and try again.",
+      "createFailed": "Couldn't create the group. Check your connection and try again.",
+      "nameRequired": "Give the group a name."
     }
   },
   "nav": {

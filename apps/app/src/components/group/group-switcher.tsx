@@ -19,11 +19,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
+import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS, GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 
-const GROUP_EMOJIS = [
-  "🏸", "🎾", "🏓", "⚽", "🏀", "🎯", "🔥", "⭐",
-  "🦁", "🐯", "🦊", "🐻", "🦄", "🎸", "💎", "🏆",
-];
 
 export function GroupSwitcher() {
   const t = useTranslations("groups");
@@ -31,7 +28,7 @@ export function GroupSwitcher() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"list" | "create" | "join">("list");
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("🏸");
+  const [emoji, setEmoji] = useState<string>(DEFAULT_GROUP_EMOJI);
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -42,7 +39,7 @@ export function GroupSwitcher() {
   function resetAndClose() {
     setMode("list");
     setName("");
-    setEmoji("🏸");
+    setEmoji(DEFAULT_GROUP_EMOJI);
     setJoinCode("");
     setError(null);
     setOpen(false);
@@ -161,6 +158,7 @@ export function GroupSwitcher() {
             <div className="space-y-4">
               <Input
                 placeholder={t("namePlaceholder")}
+              maxLength={GROUP_NAME_MAX_LENGTH}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleCreate()}

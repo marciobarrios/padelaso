@@ -5,7 +5,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
+  type TextInputProps,
   type RefreshControlProps,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -100,6 +102,47 @@ export function Action({
     </Pressable>
   );
 }
+/** A labelled text input; the label is also what screen readers announce. */
+export function Field({
+  label,
+  ...input
+}: { label: string } & Pick<
+  TextInputProps,
+  | "value"
+  | "onChangeText"
+  | "onSubmitEditing"
+  | "placeholder"
+  | "maxLength"
+  | "autoCapitalize"
+  | "autoCorrect"
+  | "autoFocus"
+  | "editable"
+  | "returnKeyType"
+>) {
+  return (
+    <View style={styles.field}>
+      <Body muted>{label}</Body>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={theme.color.muted}
+        style={[styles.input, !isLoaded(theme.font.body) && { fontFamily: undefined }]}
+        {...input}
+      />
+    </View>
+  );
+}
+/** A form error, announced when it appears. */
+export function ErrorText({ children }: { children: ReactNode }) {
+  return (
+    <Text
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={[styles.body, styles.error, !isLoaded(theme.font.body) && { fontFamily: undefined }]}
+    >
+      {children}
+    </Text>
+  );
+}
 export const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: theme.color.background },
   content: {
@@ -123,6 +166,20 @@ export const styles = StyleSheet.create({
     lineHeight: 26,
   },
   muted: { color: theme.color.muted },
+  error: { color: theme.color.danger },
+  field: { gap: theme.space.sm },
+  input: {
+    color: theme.color.text,
+    fontFamily: theme.font.body,
+    fontSize: 17,
+    minHeight: 48,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.sm,
+    borderColor: theme.color.border,
+    borderWidth: 1,
+    borderRadius: theme.radius,
+    backgroundColor: theme.color.surface,
+  },
   card: {
     backgroundColor: theme.color.surface,
     borderColor: theme.color.border,
