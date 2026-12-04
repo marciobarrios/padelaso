@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
@@ -50,16 +50,15 @@ import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
 export function GroupSeasonScreen({ id, season }: { id: string; season?: string | null }) {
   // This screen's own route: a late update must not change another screen's params.
   const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
-  const { state, refreshing, refresh, retry } = useGroupSeason(id);
-  const t = useTranslations("native");
-  const common = useTranslations("common");
   // Opening a group the person belongs to makes it their active group: after
   // creating or joining it, from a link, or from the account screen.
   const userId = useAuth().state.session?.user.id;
-  const memberOf = state.status === "ready" ? state.data.group.id : null;
-  useEffect(() => {
-    if (userId && memberOf) rememberGroup(userId, memberOf);
-  }, [userId, memberOf]);
+  const remember = useCallback((groupId: string) => {
+    if (userId) rememberGroup(userId, groupId);
+  }, [userId]);
+  const { state, refreshing, refresh, retry } = useGroupSeason(id, remember);
+  const t = useTranslations("native");
+  const common = useTranslations("common");
   if (state.status === "loading")
     return (
       <Screen>

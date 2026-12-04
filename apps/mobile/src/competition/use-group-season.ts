@@ -29,11 +29,15 @@ export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapsh
 
 export type GroupSeasonState = GroupLoadState<GroupSeasonData>;
 
-async function load(groupId: string): Promise<GroupSeasonData | null> {
+async function load(groupId: string, onMember?: (groupId: string) => void): Promise<GroupSeasonData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
   return readGroupSeason({
-    member: () => getMemberGroup(client, groupId),
+    member: () =>
+      getMemberGroup(client, groupId).then((group) => {
+        if (group) onMember?.(group.id);
+        return group;
+      }),
     seasons: () => getGroupSeasons(client, groupId),
     snapshots: () => getGroupSeasonSnapshots(client, groupId),
     standings: () => getGroupSeasonStandings(client, groupId),
@@ -81,8 +85,10 @@ async function loadElo(groupId: string): Promise<GroupEloData | null> {
  * players, Elo ratings and matches: what the web Temporada tab reads. `refresh` keeps the current data
  * on screen and marks it stale when the reload fails (offline).
  */
-export function useGroupSeason(groupId: string) {
-  return useGroupLoad(groupId, load);
+export function useGroupSeason(groupId: string, onMember?: (groupId: string) => void) {
+  // `onMember` runs once membership is confirmed, even if a later read fails.
+  const loader = useCallback((id: string) => load(id, onMember), [onMember]);
+  return useGroupLoad(groupId, loader);
 }
 
 /** «Campeones y salón de la fama»: membership, seasons, snapshots and players only. */

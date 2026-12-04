@@ -63,7 +63,11 @@ export function AccountHome() {
   useEffect(() => {
     if (!focused) return;
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") setAttempt((value) => value + 1);
+      // In the same render as the new read, so the old list never shows meanwhile.
+      if (next === "active") {
+        setFresh(false);
+        setAttempt((value) => value + 1);
+      }
     });
     return () => subscription.remove();
   }, [focused]);
