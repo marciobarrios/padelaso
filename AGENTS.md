@@ -20,6 +20,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - No sleeps, retries or raised timeouts. Await the real signal, or control the clock with fake timers.
 - Database rules (RLS, RPC contracts, constraints) belong in `supabase/tests` (pgTAP). Use `*.integration.test.ts` only when the app's own code must run against the real stack.
 
+## Supabase migrations
+
+- Nothing applies `supabase/migrations/` on merge. The required `Production migrations` check fails while a PR adds a migration that production hasn't recorded, and lists the pending versions.
+- Apply the migration to production under the file's version first, then run `gh workflow run production-migrations.yml` to re-run the check on open PRs. Never edit or skip the check to merge. Setup and the full flow: the **Migrations** section of [AUTOPILOT.md](AUTOPILOT.md).
+
 ## Linear issues and pull requests
 
 - For every PR that completes a Linear issue, include a closing keyword and the issue identifier in the PR description, on its own line: `Fixes MAR-43` (replace with the actual issue ID). Use one line per completed issue, and preserve these lines when editing the description.

@@ -155,6 +155,36 @@ Migrations live in `supabase/migrations/`. Nothing applies them on merge.
 Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso"), and
 the Supabase MCP `list_migrations` shows what it has applied (read-only).
 
+**The `Production migrations` check** (`.github/workflows/production-migrations.yml`,
+required on `main`) fails while a PR adds a file under `supabase/migrations/`
+whose version isn't in production's `supabase_migrations.schema_migrations`,
+and names each pending version. PRs without migrations pass it. Once the
+migration is applied under the file's version, run
+`gh workflow run production-migrations.yml`: it re-runs the failed check on
+every open PR (an hourly schedule does the same). Never edit or skip the check
+to get a PR merged.
+
+It reads production with the `PRODUCTION_MIGRATIONS_DATABASE_URL` Actions
+secret: a read-only role that can only select from `schema_migrations`. The
+owner sets it up once, by hand, in the production SQL editor (keep the
+password out of the repository):
+
+```sql
+create role ci_migrations_reader with login password '<generated password>'
+  noinherit connection limit 2;
+alter role ci_migrations_reader set default_transaction_read_only = on;
+alter role ci_migrations_reader set statement_timeout = '10s';
+grant usage on schema supabase_migrations to ci_migrations_reader;
+grant select on supabase_migrations.schema_migrations to ci_migrations_reader;
+```
+
+The secret is the session pooler connection string (Connect → Session pooler;
+GitHub runners have no IPv6 for the direct host) with this role:
+`postgresql://ci_migrations_reader.<project ref>:<password>@<pooler host>:5432/postgres`.
+Set it with `gh secret set PRODUCTION_MIGRATIONS_DATABASE_URL`, then add
+`Production migrations` to the required checks of the "Protect main" ruleset
+and of the `main` branch protection.
+
 **Safe migrations: apply them yourself, then keep going to the merge.** This
 overrides the "never apply a migration yourself" rule in `autopilot`,
 `safe-merge` and `check-migrations` for this repo. Don't ask the user.
@@ -189,7 +219,9 @@ green and nothing else blocks the merge:
 4. Check it read-only: `list_migrations`, the new objects, RLS and policies,
    the privileges for `anon` and `authenticated`, and `get_advisors`
    (security) for new findings.
-5. Set the PR's **Migrations** section to "Applied to production on
+5. Run `gh workflow run production-migrations.yml` and wait for the PR's
+   `Production migrations` check to turn green.
+6. Set the PR's **Migrations** section to "Applied to production on
    <date>" with what you checked, and set the marker to
    `migrations=applied`. Then run `safe-merge` with the verdict "run before
    merge, applied".
