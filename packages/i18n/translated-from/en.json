@@ -69,6 +69,7 @@
   "awards.vacantPlaceNote.live": "Sin ocupar: quien ocupa ese puesto aún no llega a {matches} partidos.",
   "awards.progress": "{award}: llevas {matches} de {required} partidos",
   "common.appName": "Padelaso",
+  "common.back": "Volver",
   "common.cancel": "Cancelar",
   "common.close": "Cerrar",
   "common.delete": "Eliminar",
