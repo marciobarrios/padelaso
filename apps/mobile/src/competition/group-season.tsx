@@ -34,6 +34,7 @@ import {
 } from "@padelaso/domain/seasons";
 import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
+import { rememberGroup } from "../groups/active-group";
 import { theme } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -52,6 +53,13 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   const { state, refreshing, refresh, retry } = useGroupSeason(id);
   const t = useTranslations("native");
   const common = useTranslations("common");
+  // Opening a group the person belongs to makes it their active group: after
+  // creating or joining it, from a link, or from the account screen.
+  const userId = useAuth().state.session?.user.id;
+  const memberOf = state.status === "ready" ? state.data.group.id : null;
+  useEffect(() => {
+    if (userId && memberOf) rememberGroup(userId, memberOf);
+  }, [userId, memberOf]);
   if (state.status === "loading")
     return (
       <Screen>

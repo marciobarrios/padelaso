@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Redirect, router, useFocusEffect, useIsFocused, type Href } from "expo-router";
+import { View } from "react-native";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
+import { theme } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 import { useTranslations } from "use-intl";
 import { isGroupDestination } from "./links";
+import { chooseActiveGroup } from "../groups/active-group-choice";
+import { rememberGroup, useRememberedGroup } from "../groups/active-group";
 
 type Group = { id: string; name: string; emoji: string };
 type Player = { id: string; name: string; group_id: string };
@@ -16,6 +20,9 @@ export function AccountHome() {
   const groupsT = useTranslations("groups");
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
+  // False from leaving this screen until the reload on return: a group picked
+  // or created meanwhile isn't in the old list yet.
+  const [fresh, setFresh] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const userId = state.session?.user.id;
@@ -26,7 +33,7 @@ export function AccountHome() {
     const client = supabase;
     const abort = new AbortController();
     void Promise.all([
-      client.from("groups").select("id,name,emoji").abortSignal(abort.signal),
+      client.from("groups").select("id,name,emoji").order("created_at").abortSignal(abort.signal),
       client
         .from("players")
         .select("id,name,group_id")
@@ -42,12 +49,24 @@ export function AccountHome() {
         setFailed(false);
         setGroups(groupResult.data);
         setPlayers(playerResult.data);
+        setFresh(true);
       })
       .catch(() => {
         if (!abort.signal.aborted) setFailed(true);
       });
-    return () => abort.abort();
+    return () => {
+      abort.abort();
+      setFresh(false);
+    };
   }, [userId, attempt, focused]);
+  const rememberedId = useRememberedGroup(userId);
+  // Waits for the remembered group, and for the reload when it isn't in the list, so the previous group never flashes.
+  const settled =
+    groups !== null &&
+    rememberedId !== undefined &&
+    (fresh || rememberedId === null || groups.some((group) => group.id === rememberedId));
+  const active = settled ? chooseActiveGroup(groups, rememberedId) : null;
+  const others = active ? groups!.filter((group) => group.id !== active.id) : [];
   // A group link opens over this screen, so back returns here; the layout clears it once reached.
   const groupLink = state.pending && isGroupDestination(state.pending) ? state.pending : null;
   useFocusEffect(
@@ -73,29 +92,39 @@ export function AccountHome() {
             }}
           />
         </>
-      ) : groups === null ? (
+      ) : groups === null || (!settled && groups.length > 0) ? (
         <Body>{t("account.loadingGroups")}</Body>
-      ) : groups.length === 0 ? (
+      ) : !active ? (
         <>
           <Body>{t("account.noGroups")}</Body>
           <Body muted>{t("auth.recovery")}</Body>
         </>
       ) : (
-        groups.map((group) => (
-          <Card key={group.id}>
+        <>
+          <Card>
+            <Body muted>{t("account.activeGroup")}</Body>
             <Heading>
-              {group.emoji} {group.name}
+              {active.emoji} {active.name}
             </Heading>
             <Body>
-              {players.find((player) => player.group_id === group.id)?.name ??
-                t("account.noPlayer")}
+              {players.find((player) => player.group_id === active.id)?.name ?? t("account.noPlayer")}
             </Body>
-            <Action
-              label={t("account.openGroup")}
-              onPress={() => router.push(`/groups/${group.id}`)}
-            />
+            <Action label={t("account.openGroup")} onPress={() => router.push(`/groups/${active.id}`)} />
           </Card>
-        ))
+          {others.length > 0 && (
+            <View style={{ gap: theme.space.sm }}>
+              <Body muted>{t("account.otherGroups")}</Body>
+              {others.map((group) => (
+                <Action
+                  key={group.id}
+                  outline
+                  label={t("account.switchTo", { emoji: group.emoji, name: group.name })}
+                  onPress={() => userId && rememberGroup(userId, group.id)}
+                />
+              ))}
+            </View>
+          )}
+        </>
       )}
       <Action
         label={groupsT("createGroup")}

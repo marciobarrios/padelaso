@@ -564,6 +564,9 @@
       "groupsFailed": "We couldn't load your groups. Check your connection.",
       "loadingGroups": "Loading your groups…",
       "noGroups": "This account has no groups yet. Create one, or join with the code a friend sends you.",
+      "activeGroup": "Active group",
+      "otherGroups": "Your other groups",
+      "switchTo": "Switch to {emoji} {name}",
       "noPlayer": "You don't have a player linked in this group yet.",
       "openGroup": "View the season",
       "settings": "Account settings"
