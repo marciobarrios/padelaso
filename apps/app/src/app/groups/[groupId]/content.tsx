@@ -218,7 +218,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
           </CardContent>
         </Card>
 
-        <SeasonsSetting group={group} isAdmin={isAdmin} />
+        <SeasonsSetting group={group} isAdmin={isAdmin} userId={user?.id} />
 
         {/* Members */}
         <div>

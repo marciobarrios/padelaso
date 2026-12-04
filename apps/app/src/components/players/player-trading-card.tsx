@@ -1,13 +1,23 @@
 import { useTranslations } from "next-intl";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent, Player } from "@padelaso/domain/types";
+import type { SeasonStanding } from "@padelaso/domain/seasons";
+import { standingRecordLine } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
+import { SeasonPlace } from "@/components/season/season-place";
+
+/** The group's current season, when seasons are enabled (see currentSeasonStandings). */
+export interface CurrentSeasonStandings {
+  standings: readonly SeasonStanding[];
+  nameOf: (playerId: string) => string;
+}
 
 interface PlayerTradingCardProps {
   player: Player;
   matches: Match[];
   events: MatchEvent[];
   period?: string;
+  season?: CurrentSeasonStandings | null;
 }
 
 export function PlayerTradingCard({
@@ -15,11 +25,14 @@ export function PlayerTradingCard({
   matches,
   events,
   period,
+  season,
 }: PlayerTradingCardProps) {
   const t = useTranslations("players.card");
+  const seasons = useTranslations("seasons");
   const m = useMessage();
   const { results, aciertos, fallos, espectaculo, signature } =
     calculatePlayerCardStats(player.id, matches, events);
+  const standing = season?.standings.find((s) => s.playerId === player.id);
   const streak = results.currentStreak;
   const streakLabel = streak === 0
     ? t("noStreak")
@@ -99,6 +112,24 @@ export function PlayerTradingCard({
               <p className="text-sm text-muted-foreground">{t("noSignature")}</p>
             )}
           </div>
+
+          {season && (
+            <section aria-labelledby={`season-${player.id}`} className="border-t border-primary/30 pt-3">
+              <h3 id={`season-${player.id}`} className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">
+                {t("thisSeason")}
+              </h3>
+              {standing ? (
+                <>
+                  <p className="text-sm font-medium tabular-nums">
+                    <SeasonPlace standing={standing} standings={season.standings} nameOf={season.nameOf} viewer={false} />
+                  </p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{m(standingRecordLine(standing))}</p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">{seasons("noRank")}</p>
+              )}
+            </section>
+          )}
 
           <footer className="space-y-1 border-t pt-3 text-xs text-muted-foreground">
             <p>{period ?? t("allTime")}</p>

@@ -105,6 +105,21 @@ export function buildSeasonOptions(seasons: GroupSeasons, tables: readonly Seaso
     .map((season) => ({ season, selectable: season.status === "active" || withMatches.has(seasonKeyOf(season)) }));
 }
 
+/**
+ * The current quarter and its live standings, for the season summaries
+ * outside the Temporada tab (Inicio, the player card). Null when the group
+ * has seasons disabled or no current quarter yet.
+ */
+export function currentSeasonStandings(
+  seasons: GroupSeasons,
+  tables: readonly SeasonStandingsTable[],
+): { season: GroupSeason; standings: readonly SeasonStanding[] } | null {
+  const season = seasons.seasonsEnabled ? seasons.seasons.find((s) => s.status === "active") : undefined;
+  if (!season) return null;
+  const key = seasonKeyOf(season);
+  return { season, standings: tables.find((table) => table.season === key)?.standings ?? [] };
+}
+
 /** The picker's default: the current quarter, or the newest selectable one. */
 export function defaultSeasonId(options: readonly SeasonOption[]): string | undefined {
   return (options.find((option) => option.season.status === "active") ?? options.find((option) => option.selectable))
