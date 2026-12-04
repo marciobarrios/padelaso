@@ -61,7 +61,7 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
       rel="noopener noreferrer"
       className={
         compact
-          ? cn(buttonVariants({ variant: "secondary", size: "lg" }), "flex-1")
+          ? cn(buttonVariants({ variant: "secondary", size: "lg" }), "grow basis-36")
           : cn(buttonVariants({ size: "lg" }), "w-full h-12 text-base")
       }
     >
@@ -70,7 +70,7 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
     </a>
   );
   const copy = (
-    <Button variant="outline" size="lg" className="flex-1" onClick={copyLink} disabled={!url}>
+    <Button variant="outline" size="lg" className="grow basis-36" onClick={copyLink} disabled={!url}>
       {copied ? <Check className="text-primary" aria-hidden="true" /> : <Link2 aria-hidden="true" />}
       <span aria-live="polite">{copied ? t("linkCopied") : t("copyLink")}</span>
     </Button>
@@ -78,7 +78,7 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
 
   if (compact) {
     return (
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {whatsApp}
         {copy}
       </div>
@@ -88,10 +88,10 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
   return (
     <div className="space-y-2">
       {whatsApp}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {copy}
         {canShare && (
-          <Button variant="outline" size="lg" className="flex-1" onClick={share} disabled={!url}>
+          <Button variant="outline" size="lg" className="grow basis-36" onClick={share} disabled={!url}>
             <Share2 aria-hidden="true" />
             {t("moreOptions")}
           </Button>

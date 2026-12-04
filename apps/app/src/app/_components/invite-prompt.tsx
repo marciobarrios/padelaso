@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import type { Group } from "@padelaso/domain/types";
@@ -10,14 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useGroupMembers } from "@/lib/db-hooks";
 
 const storageKey = (groupId: string) => `padelaso:invite-prompt-dismissed:${groupId}`;
-const listeners = new Set<() => void>();
+const subscribe = () => () => {};
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function isDismissed(groupId: string): boolean {
+function isStoredDismissed(groupId: string): boolean {
   try {
     return localStorage.getItem(storageKey(groupId)) === "1";
   } catch {
@@ -25,20 +20,21 @@ function isDismissed(groupId: string): boolean {
   }
 }
 
-function dismiss(groupId: string) {
+function storeDismissed(groupId: string) {
   try {
     localStorage.setItem(storageKey(groupId), "1");
   } catch {
-    // Without storage it hides until the next visit only.
+    // Without storage it stays hidden until the page reloads.
   }
-  listeners.forEach((listener) => listener());
 }
 
 /** Shown on Home while nobody else has joined the group, until dismissed. */
 export function InvitePrompt({ group }: { group: Group }) {
   const t = useTranslations("groups.invite");
   // Hidden on the server and until storage says otherwise, so it never flashes.
-  const dismissed = useSyncExternalStore(subscribe, () => isDismissed(group.id), () => true);
+  const stored = useSyncExternalStore(subscribe, () => isStoredDismissed(group.id), () => true);
+  const [dismissedNow, setDismissedNow] = useState(false);
+  const dismissed = stored || dismissedNow;
   // Once dismissed, Home no longer asks for the members.
   const members = useGroupMembers(dismissed ? undefined : group.id);
 
@@ -57,7 +53,10 @@ export function InvitePrompt({ group }: { group: Group }) {
             size="icon"
             className="-mt-1 -mr-1 size-11 shrink-0"
             aria-label={t("dismiss")}
-            onClick={() => dismiss(group.id)}
+            onClick={() => {
+              storeDismissed(group.id);
+              setDismissedNow(true);
+            }}
           >
             <X aria-hidden="true" />
           </Button>
