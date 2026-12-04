@@ -625,7 +625,7 @@
       "spokenSeasonPoints": "{count, plural, one {# season point} other {# season points}}",
       "spokenCalibrating": "{name}, rating still calibrating",
       "spokenMove": "Elo rating from {before} to {after}",
-      "move": "Elo {before} → {after}"
+      "move": "Elo\u00a0{before}\u00a0→\u00a0{after}"
     },
     "groupForm": {
       "joinFailed": "We couldn't add you to the group. Check your connection and try again.",
