@@ -787,7 +787,8 @@ export async function linkPlayer(client: SupabaseClient, playerId: string, userI
   const { data, error } = await client.from('players')
     .update({ user_id: userId })
     .eq('id', playerId)
-    .is('user_id', null)
+    // Matching the caller's own link too makes a retry (after the profile write failed) succeed.
+    .or(`user_id.is.null,user_id.eq.${userId}`)
     .select('id');
   if (error?.code === UNIQUE_VIOLATION) return { status: 'already_linked' };
   if (error) throw error;

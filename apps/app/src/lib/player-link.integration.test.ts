@@ -43,7 +43,7 @@ async function linkedUser(playerId: string) {
 
 beforeAll(async () => {
   admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, options);
-  for (const name of ["organiser", "ana", "bea", "outsider"]) await signedInUser(name);
+  for (const name of ["organiser", "ana", "bea", "cleo", "outsider"]) await signedInUser(name);
   groupId = must(await admin.from("groups")
     .insert({ name: `Link ${run}`, invite_code: `L${run}`.slice(0, 8).toUpperCase(), created_by: users.organiser.id })
     .select("id").single()).id as string;
@@ -51,12 +51,20 @@ beforeAll(async () => {
     { group_id: groupId, user_id: users.organiser.id, role: "admin" },
     { group_id: groupId, user_id: users.ana.id, role: "member" },
     { group_id: groupId, user_id: users.bea.id, role: "member" },
+    { group_id: groupId, user_id: users.cleo.id, role: "member" },
   ]));
 });
 
 afterAll(async () => {
-  if (groupId) await admin.from("groups").delete().eq("id", groupId);
-  for (const id of userIds) await admin.auth.admin.deleteUser(id);
+  if (groupId) {
+    // players.group_id doesn't cascade, so the players go first.
+    must(await admin.from("players").delete().eq("group_id", groupId));
+    must(await admin.from("groups").delete().eq("id", groupId));
+  }
+  for (const id of userIds) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) throw error;
+  }
 });
 
 it("lets exactly one of two members racing for the same player link it", async () => {
@@ -70,16 +78,18 @@ it("lets exactly one of two members racing for the same player link it", async (
   expect(results.map((r) => r.status).sort()).toEqual(["linked", "taken"]);
   const winner = results[0].status === "linked" ? users.ana : users.bea;
   expect(await linkedUser(playerId)).toBe(winner.id);
+  // Retrying the winning claim (say, after the profile write failed) still succeeds.
+  expect(await linkPlayer(winner.client, playerId, winner.id)).toEqual({ status: "linked", playerId });
   const profile = must(await admin.from("profiles").select("player_id").eq("id", winner.id).single());
   expect(profile.player_id).toBe(playerId);
 });
 
 it("never moves a linked player to someone else, not even for the member who created it", async () => {
   const playerId = await newPlayer("Dani");
-  expect(await linkPlayer(users.ana.client, playerId, users.ana.id)).toEqual({ status: "linked", playerId });
+  expect(await linkPlayer(users.cleo.client, playerId, users.cleo.id)).toEqual({ status: "linked", playerId });
 
   expect(await linkPlayer(users.organiser.client, playerId, users.organiser.id)).toEqual({ status: "taken" });
-  expect(await linkedUser(playerId)).toBe(users.ana.id);
+  expect(await linkedUser(playerId)).toBe(users.cleo.id);
 });
 
 it("refuses a second player for a member who already has one in the group", async () => {
