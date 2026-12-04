@@ -24,7 +24,7 @@ function storeDismissed(groupId: string) {
   try {
     localStorage.setItem(storageKey(groupId), "1");
   } catch {
-    // Without storage it stays hidden until the page reloads.
+    // Without storage it stays hidden until Home shows the prompt again.
   }
 }
 
