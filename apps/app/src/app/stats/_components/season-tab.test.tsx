@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeasons, type SeasonStatus } from "@padelaso/domain/season-lifecycle";
 import { computeSeasonStandings, getSeasonMatches, seasonKeyOf, type SeasonMatch } from "@padelaso/domain/seasons";
 import type { Match, Player } from "@padelaso/domain/types";
@@ -140,11 +140,23 @@ describe("SeasonTab", () => {
       matches: false, media: query, onchange: null, addListener() {}, removeListener() {},
       addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false,
     })) as typeof window.matchMedia;
-    const user = userEvent.setup();
-    renderWithIntl(<Harness seasons={fourSeasons} />);
-    await user.click(screen.getByRole("button", { name: "Por qué decide el desempate" }));
-    expect(await screen.findByText(/Empate a puntos: decide quién tiene más victorias/)).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: /Cromo de/ })).toBeNull();
+    // vaul calls onAnimationEnd from a 500 ms timer after opening. On a real
+    // clock it can fire after the DOM is torn down and fail the run (MAR-378),
+    // so this test owns the clock and runs that timer, and the focus timer
+    // the drawer's unmount queues, before it ends.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { unmount } = renderWithIntl(<Harness seasons={fourSeasons} />);
+      await user.click(screen.getByRole("button", { name: "Por qué decide el desempate" }));
+      expect(await screen.findByText(/Empate a puntos: decide quién tiene más victorias/)).toBeTruthy();
+      expect(screen.queryByRole("dialog", { name: /Cromo de/ })).toBeNull();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      unmount();
+      await act(() => vi.runOnlyPendingTimersAsync());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("only links the closing season from the banner when it has matches", () => {
