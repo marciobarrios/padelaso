@@ -46,6 +46,7 @@ export function GroupSwitcher() {
     setJoinCode("");
     setError(null);
     setOpen(false);
+    creation.current = null;
   }
 
   async function handleCreate() {
@@ -55,7 +56,6 @@ export function GroupSwitcher() {
     try {
       creation.current ??= newGroupCreation();
       const group = await createGroup(name.trim(), emoji, creation.current);
-      creation.current = null;
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
