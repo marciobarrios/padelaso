@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import type { Group } from "@padelaso/domain/types";
 import { Button } from "@/components/ui/button";
 import { MatchCard } from "@/components/match/match-card";
-import { useMatches, usePlayers } from "@/lib/db-hooks";
+import { invalidate, keys, useMatches, usePlayers } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
 import { HomePageSkeleton } from "@/components/layout/skeletons";
@@ -34,7 +34,8 @@ function HomeGroupContent({ group }: { group: Group | null }) {
   const { players, loaded: playersLoaded, refresh: refreshPlayers } = usePlayers(groupId);
   const { containerRef, indicatorRef, status, refresh, refreshing } = usePullToRefresh(
     async () => {
-      const results = await Promise.allSettled([refreshMatches(), refreshPlayers()]);
+      // The season card's standings follow the matches.
+      const results = await Promise.allSettled([refreshMatches(), refreshPlayers(), invalidate(keys.competition(groupId))]);
       if (results.some((result) => result.status === "rejected")) throw new Error("Refresh failed");
     },
     !!groupId && matchesLoaded && playersLoaded,

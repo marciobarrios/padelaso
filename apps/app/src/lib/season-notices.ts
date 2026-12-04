@@ -62,19 +62,20 @@ export function takeSeasonNotice(userId: string, seasons: GroupSeasons): SeasonN
 
 /**
  * The notice to show on the active group's Temporada tab, and how to dismiss
- * it. Pass the group's seasons on every page that reads them, so a viewer who
- * saw seasons off gets the notice when they come back on.
+ * it. Seasons seen off are recorded whatever the tab.
  */
 export function useSeasonNotice(
   userId: string | undefined,
   seasons: GroupSeasons | undefined,
+  /** The Temporada tab is open: only then does a notice count as seen. */
+  visible: boolean,
 ): { notice: SeasonNotice | null; dismiss: () => void } {
   const [shown, setShown] = useState<{ groupId: string; notice: SeasonNotice } | null>(null);
   useEffect(() => {
-    if (!userId || !seasons) return;
+    if (!userId || !seasons || (seasons.seasonsEnabled && !visible)) return;
     const notice = takeSeasonNotice(userId, seasons);
     if (notice) queueMicrotask(() => setShown({ groupId: seasons.groupId, notice }));
-  }, [userId, seasons]);
+  }, [userId, seasons, visible]);
   return {
     notice: shown && seasons?.seasonsEnabled && shown.groupId === seasons.groupId ? shown.notice : null,
     dismiss: () => setShown(null),

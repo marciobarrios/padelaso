@@ -156,7 +156,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const myPlayerId = user
     ? players.find((p) => p.userId === user.id)?.id ?? null
     : null;
-  const seasonNotice = useSeasonNotice(user?.id, competition?.seasons);
+  const seasonNotice = useSeasonNotice(user?.id, competition?.seasons, tab === "temporada");
   const currentSeason = competition && currentSeasonStandings(competition.seasons, competition.standings);
 
   const timeFilteredMatches = filterMatchesFrom(matches, cutoffMs);

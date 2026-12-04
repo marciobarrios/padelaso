@@ -16,8 +16,8 @@ import { SeasonPlace } from "./season-place";
 /**
  * The Inicio season card (MAR-236 §4.13): the current quarter, days left, the
  * viewer's place and next-position hint, and a link to the Temporada tab. A
- * viewer with no player in the group (or none in the table yet) sees the top
- * three. Nothing when the group has seasons disabled.
+ * viewer with no player in the group sees the top three. Nothing when the
+ * group has seasons disabled.
  */
 export function HomeSeasonCard({ groupId, players }: { groupId: GroupId; players: readonly Player[] }) {
   const t = useTranslations("seasons");
@@ -47,10 +47,14 @@ export function HomeSeasonCard({ groupId, players }: { groupId: GroupId; players
         </div>
         {standings.length === 0 ? (
           <p className="text-sm">{t("lowData")}</p>
-        ) : mine ? (
+        ) : myPlayerId ? (
           <p className="text-sm font-medium tabular-nums">
             <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>
-            <SeasonPlace standing={mine} standings={standings} nameOf={nameOf} />
+            {mine ? (
+              <SeasonPlace standing={mine} standings={standings} nameOf={nameOf} />
+            ) : (
+              <>{t("noRank")} · 0 {t("pointsUnit")}</>
+            )}
           </p>
         ) : (
           <ol aria-label={t("home.topThree")} className="space-y-1">

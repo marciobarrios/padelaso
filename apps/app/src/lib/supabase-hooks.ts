@@ -383,7 +383,9 @@ export function useCompetition(groupId: GroupId | undefined): {
       ]);
       return { groupId: groupId!, seasons, standings, awards, snapshots };
     },
-    { revalidateOnFocus: false },
+    // Fetch again on each page that shows it (the hydrator turns this off):
+    // an admin may have switched seasons on or off, or a match moved the table.
+    { revalidateOnFocus: false, revalidateIfStale: true },
   );
   return {
     competition: data,
