@@ -499,6 +499,9 @@ importers:
       '@padelaso/domain':
         specifier: workspace:*
         version: link:../domain
+      '@padelaso/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@supabase/supabase-js':
         specifier: 2.101.1
         version: 2.101.1

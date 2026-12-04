@@ -145,6 +145,7 @@ own client:
   server code that answers on their behalf (the Shortcut API, MAR-323). It needs
   a service-role client.
 
-`SUPPORTED_LOCALES` and `localePreferenceSchema` live in `/contracts`. Adding a
-language means widening the `user_preferences_locale_supported` check in a new
-migration and this list together.
+`SUPPORTED_LOCALES` and `localePreferenceSchema` live in `/contracts`;
+`SUPPORTED_LOCALES` is `locales` from `@padelaso/i18n`. Adding a language there
+needs a new migration that widens the `user_preferences_locale_supported` check
+too; the `locale-preference` integration test fails until it does.
