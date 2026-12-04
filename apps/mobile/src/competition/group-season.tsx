@@ -50,17 +50,18 @@ import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
  */
 export function GroupSeasonScreen({ id, season }: { id: string; season?: string | null }) {
   // This screen's own route: a late update must not change another screen's params.
-  const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
+  const navigation = useNavigation<{ setParams(params: { temporada: string }): void; isFocused(): boolean }>();
   // Opening a group the person belongs to makes it their active group: after
   // creating or joining it, from a link, or from the account screen.
   const userId = useAuth().state.session?.user.id;
-  // A reply after leaving the screen must not undo a group picked since.
+  // A reply after leaving the screen, or while another screen covers it, must
+  // not undo a group picked since.
   const mounted = useMounted();
   const remember = useCallback(
     (groupId: string) => {
-      if (userId && mounted.current) rememberGroup(userId, groupId);
+      if (userId && mounted.current && navigation.isFocused()) rememberGroup(userId, groupId);
     },
-    [userId, mounted],
+    [userId, mounted, navigation],
   );
   const { state, refreshing, refresh, retry } = useGroupSeason(id, remember);
   const t = useTranslations("native");
