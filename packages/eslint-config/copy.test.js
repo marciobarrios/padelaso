@@ -37,6 +37,8 @@ const web = {
     "<a aria-label={`Ir a ${name}`} href=\"/\" />",
     "<a title={ok && \"Ayuda\"} href=\"/\" />",
     "<svg role=\"img\" aria-label=\"Trofeo\" />",
+    "<Button label=\"Guardar\" />",
+    "<Field description={`Hola ${name}`} />",
     "<p>{ok && \"Hola\"}</p>",
     "<p>{\"Hola \" + name}</p>",
     "<a title={\"Ver \" + name} href=\"/\" />",
@@ -72,6 +74,9 @@ const web = {
     "<a href=\"https://padelaso.com\" target=\"_blank\" rel=\"noopener\" />",
     "<input type=\"email\" autoComplete=\"email\" />",
     "<a href=\"/\" aria-label={t(\"home\")} title={t(ok ? \"open\" : \"close\")} />",
+    "<Button label={t(\"save\")} description={t(\"saveHint\")} />",
+    // A message key held in data, read through `t()` later.
+    "<Nav items={[{ href: \"/\", label: \"home\" }]} />",
     "<p>{new Intl.DateTimeFormat(\"es-ES\", { month: \"short\" }).format()}</p>",
   ],
 };
@@ -117,7 +122,8 @@ export function B() { return useMemo(() => <p>Hola</p>, []); }
   });
 }
 
-const native = `import { FlatList, Pressable, Text, TextInput } from "react-native";
+const native = `import { Stack, Tabs } from "expo-router";
+import { FlatList, Pressable, Text, TextInput } from "react-native";
 `;
 
 describe("apps/mobile", () => {
@@ -127,6 +133,11 @@ describe("apps/mobile", () => {
     "<Pressable accessibilityHint=\"Abre el partido\" />",
     "<TextInput placeholder=\"Nombre\" />",
     "<FlatList data={[]} renderItem={() => <Text>Hola</Text>} />",
+    "<Field label=\"Nombre\" />",
+    "<Stack.Screen options={{ title: \"Ajustes\" }} />",
+    "<Stack.Screen options={() => ({ headerTitle: `Partido ${name}` })} />",
+    "<Stack screenOptions={{ headerBackTitle: \"Atrás\" }} />",
+    "<Tabs.Screen options={{ tabBarLabel: ok ? \"Inicio\" : name }} />",
   ]) {
     it(`flags ${jsx}`, async () => {
       assert.equal(
@@ -140,6 +151,10 @@ describe("apps/mobile", () => {
     "<Text>›</Text>",
     "<Text>Padelaso</Text>",
     "<Pressable accessibilityRole=\"button\" testID=\"probe\" />",
+    "<Stack.Screen options={{ title: t(\"titles.settings\") }} />",
+    "<Stack.Screen options={{ title: `${name} ${name}` }} />",
+    "<Stack screenOptions={{ headerShown: false, animation: \"fade\" }} />",
+    "<Picker options={{ title: \"home\" }} />",
   ]) {
     it(`allows ${jsx}`, async () => {
       assert.equal(

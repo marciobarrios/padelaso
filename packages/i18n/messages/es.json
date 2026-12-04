@@ -499,7 +499,9 @@
       "invite": "Invitación",
       "settings": "Configuración",
       "signIn": "Entrar en Padelaso",
-      "authCallback": "Acceso"
+      "authCallback": "Acceso",
+      "createGroup": "Crear grupo",
+      "joinGroup": "Unirse a grupo"
     },
     "sample": {
       "subtitle": "La pista es vuestra.",
@@ -576,20 +578,14 @@
       "signedIn": "Sesión iniciada",
       "groupsFailed": "No pudimos cargar tus grupos. Revisa la conexión.",
       "loadingGroups": "Cargando tus grupos…",
-      "noGroups": "Aún no hay grupos en esta cuenta. Si eres nuevo, abre una invitación de tu grupo.",
+      "noGroups": "Aún no hay grupos en esta cuenta. Crea uno o únete con el código que te pasen.",
       "noPlayer": "Todavía no tienes un jugador asociado en este grupo.",
       "openGroup": "Ver la temporada",
       "settings": "Configuración de la cuenta"
     },
     "invite": {
-      "title": "Invitación a un grupo",
-      "acceptAs": "Aceptarás la invitación con {account}.",
-      "currentAccount": "tu cuenta actual",
-      "invalid": "Esta invitación no es válida. Inicia sesión y abre de nuevo el enlace.",
-      "accept": "Aceptar invitación",
-      "acceptFailed": "No pudimos aceptar la invitación. Comprueba el enlace y la conexión antes de volver a intentarlo.",
-      "confirmFailed": "No pudimos confirmar la invitación. Revisa tus grupos antes de reintentar.",
-      "joined": "Ya formas parte de {group}."
+      "loading": "Buscando la invitación…",
+      "loadFailed": "No pudimos abrir la invitación. Comprueba tu conexión e inténtalo de nuevo."
     },
     "season": {
       "loading": "Cargando la temporada…",
@@ -650,6 +646,11 @@
       "spokenCalibrating": "{name}, nivel en calibración",
       "spokenMove": "Nivel Elo de {before} a {after}",
       "move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+    },
+    "groupForm": {
+      "joinFailed": "No pudimos unirte al grupo. Revisa la conexión e inténtalo de nuevo.",
+      "createFailed": "No se pudo crear el grupo. Revisa la conexión e inténtalo de nuevo.",
+      "nameRequired": "Escribe un nombre para el grupo."
     }
   },
   "nav": {
@@ -826,7 +827,7 @@
         "blueMethod": "<code>Método</code> = <code>POST</code>.",
         "blueHeaders": "<code>Cabeceras</code> → <code>Content-Type</code> = <code>application/json</code>.",
         "blueBody": "<code>Cuerpo de la solicitud</code> tipo <em>JSON</em>, con un campo: <code>Clave</code> = <code>team</code>; <code>Valor</code> = <code>1</code> (Número).",
-        "blueValue": "<strong>Obtener valor del diccionario</strong> con clave <code>spoken</code>y diccionario = salida <strong>Contenido de URL</strong> de esa petición.",
+        "blueValue": "<strong>Obtener valor del diccionario</strong> con clave <code>spoken</code> y diccionario = salida <strong>Contenido de URL</strong> de esa petición.",
         "blueShow": "Usa <strong>Mostrar contenido</strong> con ese valor. Contiene el marcador actualizado o el mensaje de error; no necesitas una condición.",
         "scoreUrl": "URL del marcador (ramas azul y roja)",
         "redTitle": "3 · Bajo la etiqueta 🔴 Punto rojo",
@@ -834,13 +835,13 @@
         "eventTitle": "4 · Bajo la etiqueta ⭐ Evento (sin dictado)",
         "eventHint": "Registrar un evento son 3 toques: menú → evento → jugador. Las listas vienen del servidor con los eventos más usados primero. No hacen falta pasos de conversión, pero hay que comprobar tanto la descarga de las opciones como el guardado final.",
         "eventOptions": "<strong>Obtener contenidos de URL</strong> — pega la URL de opciones (abajo). Método <code>GET</code> (el valor por defecto), sin cabeceras ni cuerpo.",
-        "eventOptionsCheck": "Guarda la salida como variable <code>respuestaOpciones</code>, obtén su clave <code>error</code> y añade <strong>Si no tiene ningún valor</strong>. Pon los pasos 3 a 8 dentro de esa rama. En <strong>Si no</strong>, obtén<code>spoken</code> de <code>respuestaOpciones</code> y usa<strong> Mostrar alerta</strong>.",
-        "eventPick": "Dentro de <strong>Si</strong>, obtén <code>eventOptions</code> de<code>respuestaOpciones</code> y usa <strong>Seleccionar de la lista</strong>. En el Watch verás los eventos con su emoji.",
-        "eventVariable": "<strong>Definir variable</strong> <code>evento</code> con el<strong> Ítem seleccionado</strong>. La API convertirá este nombre visible al código interno.",
+        "eventOptionsCheck": "Guarda la salida como variable <code>respuestaOpciones</code>, obtén su clave <code>error</code> y añade <strong>Si no tiene ningún valor</strong>. Pon los pasos 3 a 8 dentro de esa rama. En <strong>Si no</strong>, obtén <code>spoken</code> de <code>respuestaOpciones</code> y usa <strong>Mostrar alerta</strong>.",
+        "eventPick": "Dentro de <strong>Si</strong>, obtén <code>eventOptions</code> de <code>respuestaOpciones</code> y usa <strong>Seleccionar de la lista</strong>. En el Watch verás los eventos con su emoji.",
+        "eventVariable": "<strong>Definir variable</strong> <code>evento</code> con el <strong>Ítem seleccionado</strong>. La API convertirá este nombre visible al código interno.",
         "playerPick": "Obtén <code>playerOptions</code> de <code>respuestaOpciones</code> y usa <strong>Seleccionar de la lista</strong>.",
-        "playerVariable": "<strong>Definir variable</strong> <code>jugador</code> con el<strong> Ítem seleccionado</strong>. La API resolverá el identificador sin mostrarlo.",
+        "playerVariable": "<strong>Definir variable</strong> <code>jugador</code> con el <strong>Ítem seleccionado</strong>. La API resolverá el identificador sin mostrarlo.",
         "eventRequest": "<strong>Obtener contenidos de URL</strong> — pega la URL de eventos (abajo). <code>Método</code> = <code>POST</code>; <code>Content-Type</code> = <code>application/json</code>; <code>Cuerpo de la solicitud</code> tipo <em>JSON</em> con dos campos: <code>eventOption</code> = variable <code>evento</code> y <code>playerOption</code> = variable <code>jugador</code>. Escribe ambas claves respetando exactamente las mayúsculas.",
-        "eventResult": "Guarda esa salida como <code>respuestaEvento</code>, obtén su clave<code>error</code> y añade <strong>Si tiene algún valor</strong>. Dentro, obtén<code>spoken</code> de <code>respuestaEvento</code> y usa<strong> Mostrar alerta</strong>. Si no hay error, no hace falta añadir ninguna acción: el éxito queda silencioso.",
+        "eventResult": "Guarda esa salida como <code>respuestaEvento</code>, obtén su clave <code>error</code> y añade <strong>Si tiene algún valor</strong>. Dentro, obtén <code>spoken</code> de <code>respuestaEvento</code> y usa <strong>Mostrar alerta</strong>. Si no hay error, no hace falta añadir ninguna acción: el éxito queda silencioso.",
         "optionsUrl": "URL de opciones → paso 1",
         "eventsUrl": "URL de eventos → petición final",
         "watchTitle": "5 · En el Apple Watch",

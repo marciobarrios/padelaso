@@ -100,6 +100,8 @@ function Navigation() {
           <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: t("titles.champions") }} />
           <Stack.Screen name="groups/[id]/elo" options={{ title: t("titles.elo") }} />
           <Stack.Screen name="groups/[id]/players/[playerId]" options={{ title: t("titles.player") }} />
+          <Stack.Screen name="groups/new" options={{ title: t("titles.createGroup") }} />
+          <Stack.Screen name="groups/join" options={{ title: t("titles.joinGroup") }} />
           <Stack.Screen name="join/[code]" options={{ title: t("titles.invite") }} />
           <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
         </Stack.Protected>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Redirect, router, useFocusEffect, type Href } from "expo-router";
+import { Redirect, router, useFocusEffect, useIsFocused, type Href } from "expo-router";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
@@ -13,13 +13,16 @@ export function AccountHome() {
   const { state } = useAuth();
   const t = useTranslations("native");
   const common = useTranslations("common");
+  const groupsT = useTranslations("groups");
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const userId = state.session?.user.id;
+  // Reloads on focus, so a group created or joined from here shows when coming back.
+  const focused = useIsFocused();
   useEffect(() => {
-    if (!supabase || !userId) return;
+    if (!supabase || !userId || !focused) return;
     const client = supabase;
     const abort = new AbortController();
     void Promise.all([
@@ -36,6 +39,7 @@ export function AccountHome() {
           setFailed(true);
           return;
         }
+        setFailed(false);
         setGroups(groupResult.data);
         setPlayers(playerResult.data);
       })
@@ -43,7 +47,7 @@ export function AccountHome() {
         if (!abort.signal.aborted) setFailed(true);
       });
     return () => abort.abort();
-  }, [userId, attempt]);
+  }, [userId, attempt, focused]);
   // A group link opens over this screen, so back returns here; the layout clears it once reached.
   const groupLink = state.pending && isGroupDestination(state.pending) ? state.pending : null;
   useFocusEffect(
@@ -93,6 +97,16 @@ export function AccountHome() {
           </Card>
         ))
       )}
+      <Action
+        label={groupsT("createGroup")}
+        outline={!!groups?.length}
+        onPress={() => router.push("/groups/new")}
+      />
+      <Action
+        label={groupsT("onboarding.joinWithCode")}
+        outline
+        onPress={() => router.push("/groups/join")}
+      />
       <Action
         label={t("account.settings")}
         onPress={() => router.push("/settings")}

@@ -12,11 +12,8 @@ import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
 import { cn, whoAreYouPath } from "@/lib/utils";
+import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
 
-const GROUP_EMOJIS = [
-  "🏸", "🎾", "🏓", "⚽", "🏀", "🎯", "🔥", "⭐",
-  "🦁", "🐯", "🦊", "🐻", "🦄", "🎸", "💎", "🏆",
-];
 
 // Invite links (/groups/onboarding?code=X, the old format) are redirected to
 // /join/X by page.tsx before this renders; «Unirse con código» is for typed codes.
@@ -29,7 +26,7 @@ export function GroupOnboardingContent() {
 
   const [mode, setMode] = useState<"choice" | "create" | "join">("choice");
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("🏸");
+  const [emoji, setEmoji] = useState<string>(DEFAULT_GROUP_EMOJI);
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

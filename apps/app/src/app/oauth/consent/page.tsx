@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check, X } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
 import { canUseMcpClient } from "@/lib/mcp/client-admission";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { isSafeClientRedirect, loginPath, parseAuthorizationId, requestedScopes } from "./_lib";
 import { ConsentForm } from "./consent-form";
+import { HomeLink } from "./home-link";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("oauth");
@@ -41,7 +40,7 @@ function Notice({ title, body, action }: { title: string; body: string; action: 
     <Shell>
       <h1 id="consent-title" className="font-heading text-2xl font-bold text-balance">{title}</h1>
       <p role="alert" className="text-muted-foreground text-pretty">{body}</p>
-      <Button size="lg" render={<Link href="/" />}>{action}</Button>
+      <HomeLink>{action}</HomeLink>
     </Shell>
   );
 }

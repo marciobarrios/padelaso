@@ -18,7 +18,8 @@
     "./pairings": "./src/pairings.ts",
     "./season-awards": "./src/season-awards.ts",
     "./season-recap": "./src/season-recap.ts",
-    "./invites": "./src/invites.ts"
+    "./invites": "./src/invites.ts",
+    "./groups": "./src/groups.ts"
   },
   "scripts": {
     "build": "tsc",
