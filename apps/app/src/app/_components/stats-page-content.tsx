@@ -17,7 +17,7 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
+import { buildSeasonOptions, currentSeasonStandings, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import { useGroup } from "@/components/group/group-provider";
 import {
@@ -44,6 +44,8 @@ import { ParejasTab } from "@/app/stats/_components/parejas-tab";
 import { EventosTab } from "@/app/stats/_components/eventos-tab";
 import { AskAssistant } from "@/app/stats/_components/ask-assistant";
 import { SeasonTab } from "@/app/stats/_components/season-tab";
+import { SeasonNotice } from "@/app/stats/_components/season-notice";
+import { useSeasonNotice } from "@/lib/season-notices";
 import { StatsPageSkeleton } from "@/components/layout/skeletons";
 import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
@@ -154,6 +156,15 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const myPlayerId = user
     ? players.find((p) => p.userId === user.id)?.id ?? null
     : null;
+  // A notice counts as seen only once the Temporada tab shows it: past the
+  // page skeleton (below) and with the season loaded.
+  const pageLoaded = matchesLoaded && playersLoaded && eventsLoaded && votesLoaded;
+  const seasonNotice = useSeasonNotice(
+    user?.id,
+    competition?.seasons,
+    pageLoaded && tab === "temporada" && Boolean(selectedSeason),
+  );
+  const currentSeason = competition && currentSeasonStandings(competition.seasons, competition.standings);
 
   const timeFilteredMatches = filterMatchesFrom(matches, cutoffMs);
 
@@ -219,7 +230,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const period =
     timeRange === "all" ? t("period.all") : t("period.lastDays", { days: timeRange === "30d" ? 30 : 90 });
 
-  if (!matchesLoaded || !playersLoaded || !eventsLoaded || !votesLoaded) {
+  if (!pageLoaded) {
     return (
       <>
         <PageHeader title={t("title")} />
@@ -235,6 +246,10 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
       matches={timeFilteredMatches}
       events={timeFilteredEvents}
       period={period}
+      season={currentSeason && {
+        standings: currentSeason.standings,
+        nameOf: (id) => playerMap.get(id)?.name ?? tCommon("deletedPlayer"),
+      }}
     >
       <PageHeader
         title={t("title")}
@@ -303,6 +318,11 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
 
           {seasonsEnabled && (
             <TabsContent value="temporada">
+              {seasonNotice.notice && (
+                <div className="mb-4">
+                  <SeasonNotice notice={seasonNotice.notice} onDismiss={seasonNotice.dismiss} />
+                </div>
+              )}
               {competitionError && !competition ? (
                 <div role="alert" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
                   <p>{t("standingsError")}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Group } from "@padelaso/domain/types";
@@ -10,6 +10,7 @@ import { invalidate, keys, matchAll } from "@/lib/db-hooks";
 import { setSeasonsEnabled } from "@/lib/supabase-mutations";
 import { timeZoneLabel } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
+import { noteSeasonsOff } from "@/lib/season-notices";
 import { cn } from "@/lib/utils";
 
 const ConfirmDialog = dynamic(() =>
@@ -20,7 +21,7 @@ const ConfirmDialog = dynamic(() =>
  * «Temporadas trimestrales» (MAR-236 §5). Admins switch it; everyone else
  * sees the state. Turning it off asks first; turning it on doesn't.
  */
-export function SeasonsSetting({ group, isAdmin }: { group: Group; isAdmin: boolean }) {
+export function SeasonsSetting({ group, isAdmin, userId }: { group: Group; isAdmin: boolean; userId?: string }) {
   const t = useTranslations("seasons.setting");
   const seasons = useTranslations("seasons");
   const m = useMessage();
@@ -29,6 +30,10 @@ export function SeasonsSetting({ group, isAdmin }: { group: Group; isAdmin: bool
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMounted, setConfirmMounted] = useState(false);
   const enabled = pending ?? group.seasonsEnabled !== false;
+  // Whoever sees seasons off here gets the «vuelven a estar activas» notice when they come back on.
+  useEffect(() => {
+    if (userId && group.seasonsEnabled === false) noteSeasonsOff(userId, group.id);
+  }, [userId, group.id, group.seasonsEnabled]);
 
   async function save(next: boolean) {
     setPending(next);

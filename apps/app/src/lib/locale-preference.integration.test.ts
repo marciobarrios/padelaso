@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { getMyLocalePreference, setMyLocalePreference } from "@padelaso/data/queries";
+import { locales } from "@padelaso/i18n";
 
 // MAR-317: each account's language, read and written through @padelaso/data.
 const PASSWORD = "integration-test-password";
@@ -34,14 +35,16 @@ afterAll(async () => {
   for (const id of userIds) await admin.auth.admin.deleteUser(id);
 });
 
-it("starts on Automático, saves a language, and goes back to Automático", async () => {
+// MAR-329: the database check `user_preferences_locale_supported` must accept
+// every language @padelaso/i18n offers, so adding one there without a migration
+// that widens the check fails here.
+it("starts on Automático, saves every offered language, and goes back to Automático", async () => {
   expect(await getMyLocalePreference(owner)).toBeNull();
 
-  await setMyLocalePreference(owner, "en");
-  expect(await getMyLocalePreference(owner)).toBe("en");
-
-  await setMyLocalePreference(owner, "es");
-  expect(await getMyLocalePreference(owner)).toBe("es");
+  for (const locale of locales) {
+    await setMyLocalePreference(owner, locale);
+    expect(await getMyLocalePreference(owner)).toBe(locale);
+  }
 
   await setMyLocalePreference(owner, null);
   expect(await getMyLocalePreference(owner)).toBeNull();

@@ -14,6 +14,12 @@ const { state, query } = vi.hoisted(() => ({
 vi.mock("@/components/group/group-provider", () => ({
   useGroup: () => ({ activeGroup: { id: state.groupId } }),
 }));
+// The season card has its own data; these tests cover the matches and players refresh.
+vi.mock("@/components/season/home-season-card", () => ({ HomeSeasonCard: () => null }));
+vi.mock("@/lib/db-hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/db-hooks")>()),
+  useCompetition: () => ({ competition: undefined, error: undefined, retry: () => {}, refresh: async () => {} }),
+}));
 vi.mock("@/components/match/match-card", () => ({
   MatchCard: ({ match }: { match: { id: string } }) => <p>Partido {match.id}</p>,
 }));
