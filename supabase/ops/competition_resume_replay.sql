@@ -11,13 +11,20 @@
 -- Safe to run when the triggers already exist. Recording waits (briefly)
 -- until it commits.
 --
+-- Lock order: the first statement takes the ACCESS EXCLUSIVE locks the
+-- trigger drops need, groups before matches (the order a match write takes
+-- them: its group foreign key, then the match). Taking them up front means
+-- resume waits for a match write already in progress instead of holding a
+-- weaker lock that write then waits on. If it still fails with "deadlock
+-- detected", nothing was changed (one transaction): run it again.
+--
 -- One statement (a DO block), so it runs on any connection:
 --
 --   pnpm exec supabase db query --linked -f supabase/ops/competition_resume_replay.sql
 -- ------------------------------------------------------------
 do $$
 begin
-  lock table public.matches in share row exclusive mode;
+  lock table public.groups, public.matches in access exclusive mode;
 
   drop trigger if exists matches_replay_projections_insert on public.matches;
   create trigger matches_replay_projections_insert

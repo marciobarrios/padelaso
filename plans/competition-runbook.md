@@ -82,7 +82,8 @@ other flag. What's left is the full backfill, after the MAR-333 PR is merged:
    Safe to run again.
 4. Run the reconciliation again. Expect `in_sync = true` for every group.
    `eligible_matches` may differ from step 1's only by matches recorded,
-   finished or deleted since then; a difference the group's activity can't
+   finished or deleted since then, or edited so they start or stop counting
+   (a score correction that adds or removes the only played set); a difference the group's activity can't
    explain needs investigating. A group out of sync: rebuild it (section 3),
    then follow "Roll back" if it stays out of sync.
 5. Check for new corrections (section 2, item 3). On a group already in sync
@@ -230,8 +231,9 @@ From least to most drastic:
    To resume after the fix, re-create them (as
    `20261201120000_replay_projections_on_match_mutation.sql` defines them; the
    functions are already the current ones). The same transaction replays
-   every group, holding `matches` locked against writes, so recording waits
-   until it commits. Then run the reconciliation:
+   every group, holding `groups` and `matches` locked, so the app waits until
+   it commits (seconds for one group). If it fails with `deadlock detected`,
+   nothing changed: run it again. Then run the reconciliation:
 
    ```bash
    pnpm exec supabase db query --linked -f supabase/ops/competition_resume_replay.sql
