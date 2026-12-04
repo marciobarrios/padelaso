@@ -25,6 +25,10 @@ export function Screen({
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={refreshControl}
+        // A tap on a button submits even while the keyboard is open.
+        keyboardShouldPersistTaps="handled"
+        // iOS scrolls a focused field and the button under it above the keyboard.
+        automaticallyAdjustKeyboardInsets
       >
         {children}
       </ScrollView>

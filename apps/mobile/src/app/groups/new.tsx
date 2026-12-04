@@ -22,12 +22,13 @@ export default function CreateGroupScreen() {
   const [error, setError] = useState<"nameRequired" | "createFailed" | null>(null);
 
   async function create() {
-    if (!supabase || busy) return;
+    if (busy) return;
     const trimmed = name.trim();
     if (!trimmed) {
       setError("nameRequired");
       return;
     }
+    if (!supabase) return;
     setBusy(true);
     setError(null);
     try {
@@ -71,7 +72,9 @@ export default function CreateGroupScreen() {
                 onPress={() => setEmoji(option)}
                 style={[styles.emoji, selected && styles.selected]}
               >
-                <Text style={styles.emojiText}>{option}</Text>
+                <Text style={styles.emojiText} maxFontSizeMultiplier={1.5}>
+                  {option}
+                </Text>
               </Pressable>
             );
           })}
