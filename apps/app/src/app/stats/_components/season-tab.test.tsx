@@ -142,14 +142,17 @@ describe("SeasonTab", () => {
     })) as typeof window.matchMedia;
     // vaul calls onAnimationEnd from a 500 ms timer after opening. On a real
     // clock it can fire after the DOM is torn down and fail the run (MAR-378),
-    // so this test owns the clock and runs that timer before it ends.
+    // so this test owns the clock and runs that timer, and the focus timer
+    // the drawer's unmount queues, before it ends.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      renderWithIntl(<Harness seasons={fourSeasons} />);
+      const { unmount } = renderWithIntl(<Harness seasons={fourSeasons} />);
       await user.click(screen.getByRole("button", { name: "Por qué decide el desempate" }));
       expect(await screen.findByText(/Empate a puntos: decide quién tiene más victorias/)).toBeTruthy();
       expect(screen.queryByRole("dialog", { name: /Cromo de/ })).toBeNull();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      unmount();
       await act(() => vi.runOnlyPendingTimersAsync());
     } finally {
       vi.useRealTimers();
