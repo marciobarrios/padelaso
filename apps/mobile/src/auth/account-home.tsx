@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Redirect, router, useFocusEffect, useIsFocused, type Href } from "expo-router";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { theme } from "../theme";
 import { supabase } from "./client";
@@ -20,8 +20,8 @@ export function AccountHome() {
   const groupsT = useTranslations("groups");
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
-  // False from leaving this screen until the reload on return: a group picked
-  // or created meanwhile isn't in the old list yet.
+  // The groups show only once this visit's read settles: a group picked or
+  // created meanwhile isn't in the old list, and a revoked one still is.
   const [fresh, setFresh] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -59,12 +59,16 @@ export function AccountHome() {
       setFresh(false);
     };
   }, [userId, attempt, focused]);
+  // Membership can change while the app is in the background: read it again on return.
+  useEffect(() => {
+    if (!focused) return;
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") setAttempt((value) => value + 1);
+    });
+    return () => subscription.remove();
+  }, [focused]);
   const rememberedId = useRememberedGroup(userId);
-  // Waits for the remembered group, and for the reload when it isn't in the list, so the previous group never flashes.
-  const settled =
-    groups !== null &&
-    rememberedId !== undefined &&
-    (fresh || rememberedId === null || groups.some((group) => group.id === rememberedId));
+  const settled = fresh && groups !== null && rememberedId !== undefined;
   const active = settled ? chooseActiveGroup(groups, rememberedId) : null;
   const others = active ? groups!.filter((group) => group.id !== active.id) : [];
   // A group link opens over this screen, so back returns here; the layout clears it once reached.
@@ -92,7 +96,7 @@ export function AccountHome() {
             }}
           />
         </>
-      ) : groups === null || (!settled && groups.length > 0) ? (
+      ) : !settled ? (
         <Body>{t("account.loadingGroups")}</Body>
       ) : !active ? (
         <>
