@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Plus, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { GroupId } from "@padelaso/domain/types";
+import type { Group } from "@padelaso/domain/types";
 import { Button } from "@/components/ui/button";
 import { MatchCard } from "@/components/match/match-card";
 import { useMatches, usePlayers } from "@/lib/db-hooks";
@@ -11,6 +11,7 @@ import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
 import { HomePageSkeleton } from "@/components/layout/skeletons";
 import { usePullToRefresh } from "./use-pull-to-refresh";
+import { InvitePrompt } from "./invite-prompt";
 
 const REFRESH_MESSAGES = {
   pulling: "pulling",
@@ -22,10 +23,11 @@ const REFRESH_MESSAGES = {
 
 export function HomePageContent() {
   const { activeGroup } = useGroup();
-  return <HomeGroupContent key={activeGroup?.id} groupId={activeGroup?.id} />;
+  return <HomeGroupContent key={activeGroup?.id} group={activeGroup} />;
 }
 
-function HomeGroupContent({ groupId }: { groupId?: GroupId }) {
+function HomeGroupContent({ group }: { group: Group | null }) {
+  const groupId = group?.id;
   const t = useTranslations("matches");
   const { matches, loaded: matchesLoaded, refresh: refreshMatches } = useMatches(groupId);
   const { players, loaded: playersLoaded, refresh: refreshPlayers } = usePlayers(groupId);
@@ -77,6 +79,8 @@ function HomeGroupContent({ groupId }: { groupId?: GroupId }) {
           <RefreshCw aria-hidden="true" className={refreshing ? "size-5 motion-safe:animate-spin" : "size-5"} />
         </Button>
       </div>
+
+      {group && <InvitePrompt group={group} />}
 
       <Link href="/matches/new">
         <Button size="lg" className="w-full text-lg h-14 mb-8">

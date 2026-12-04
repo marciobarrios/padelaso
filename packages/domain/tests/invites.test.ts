@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   invitePath,
   normalizeInviteCode,
+  whatsAppShareUrl,
 } from "../src/invites";
 
 describe("normalizeInviteCode", () => {
@@ -27,5 +28,20 @@ describe("normalizeInviteCode", () => {
 describe("invitePath", () => {
   it("is the same /join path the native app routes", () => {
     expect(invitePath("ABC123")).toBe("/join/ABC123");
+  });
+});
+
+describe("whatsAppShareUrl", () => {
+  it("puts the whole message and link in WhatsApp's text parameter", () => {
+    const href = whatsAppShareUrl(
+      "¡Únete a Pádel & Co 🎾 en Padelaso!",
+      "https://app.padelaso.com/join/ABC123?x=1#y",
+    );
+    expect(href.startsWith("https://wa.me/?text=")).toBe(true);
+    const params = new URL(href).searchParams;
+    expect([...params.keys()]).toEqual(["text"]);
+    expect(params.get("text")).toBe(
+      "¡Únete a Pádel & Co 🎾 en Padelaso! https://app.padelaso.com/join/ABC123?x=1#y",
+    );
   });
 });
