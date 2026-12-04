@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,8 @@ export function GroupOnboardingContent() {
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Set once this page creates or joins a group and navigates on its own.
+  const leaving = useRef(false);
 
   useEffect(() => {
     if (loading) return;
@@ -41,7 +43,8 @@ export function GroupOnboardingContent() {
       router.replace(`/login?redirectTo=${encodeURIComponent(current)}`);
       return;
     }
-    if (!groupLoading && groups.length > 0) {
+    // Only for people who arrive with a group; a group made here navigates itself.
+    if (!groupLoading && groups.length > 0 && !leaving.current) {
       router.replace("/");
     }
   }, [loading, groupLoading, user, groups.length, router]);
@@ -53,8 +56,9 @@ export function GroupOnboardingContent() {
     try {
       const group = await createGroup(name.trim(), emoji);
       invalidate(keys.groups());
+      leaving.current = true;
       setActiveGroup(group);
-      router.replace("/");
+      router.replace(`/groups/${group.id}/invite`);
     } catch {
       setError(t("createError"));
       setSaving(false);

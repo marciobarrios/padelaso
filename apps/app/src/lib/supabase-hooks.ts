@@ -148,6 +148,10 @@ export function useGroups(initialData?: Group[]): {
   return { groups: data ?? [], loaded: !isLoading };
 }
 
+/**
+ * Refetched on mount and on focus, so Home's invite prompt goes away when
+ * someone joins while the inviter is in WhatsApp.
+ */
 export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
   const { data } = useSWR(
     groupId ? keys.groupMembers(groupId) : null,
@@ -158,7 +162,8 @@ export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
         .eq("group_id", groupId!)
         .order("joined_at");
       return data?.map(mapGroupMember) ?? [];
-    }
+    },
+    { dedupingInterval: 0, revalidateOnMount: true, revalidateOnFocus: true },
   );
 
   return data ?? [];
@@ -362,27 +367,33 @@ export function useCompetition(groupId: GroupId | undefined): {
   competition: Competition | undefined;
   error: unknown;
   retry: () => void;
+  /** Fetches again; rejects when the fetch fails (for pull-to-refresh). */
+  refresh: () => Promise<unknown>;
 } {
+  const fetchCompetition = async (): Promise<Competition> => {
+    const client = getSupabase();
+    const [[seasons, snapshots], standings, awards] = await Promise.all([
+      // Reading the seasons snapshots any season that just closed, so the
+      // snapshots are read after it.
+      getGroupSeasons(client, groupId!).then(
+        async (seasons) => [seasons, await getGroupSeasonSnapshots(client, groupId!)] as const,
+      ),
+      getGroupSeasonStandings(client, groupId!),
+      getGroupSeasonAwards(client, groupId!),
+    ]);
+    return { groupId: groupId!, seasons, standings, awards, snapshots };
+  };
   const { data, error, mutate } = useSWR(
     groupId ? keys.competition(groupId) : null,
-    async (): Promise<Competition> => {
-      const client = getSupabase();
-      const [[seasons, snapshots], standings, awards] = await Promise.all([
-        // Reading the seasons snapshots any season that just closed, so the
-        // snapshots are read after it.
-        getGroupSeasons(client, groupId!).then(
-          async (seasons) => [seasons, await getGroupSeasonSnapshots(client, groupId!)] as const,
-        ),
-        getGroupSeasonStandings(client, groupId!),
-        getGroupSeasonAwards(client, groupId!),
-      ]);
-      return { groupId: groupId!, seasons, standings, awards, snapshots };
-    },
-    { revalidateOnFocus: false },
+    fetchCompetition,
+    // Fetch again on each page that shows it (the hydrator turns this off):
+    // an admin may have switched seasons on or off, or a match moved the table.
+    { revalidateOnFocus: false, revalidateIfStale: true },
   );
   return {
     competition: data,
     error,
     retry: () => void mutate(),
+    refresh: () => groupId ? mutate(fetchCompetition(), { revalidate: false }) : Promise.resolve(),
   };
 }

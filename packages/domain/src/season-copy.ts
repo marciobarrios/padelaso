@@ -85,11 +85,19 @@ export function joinNames(names: readonly string[]): MessageValue {
   return message("seasons.nameList", { names: names.slice(0, -1).join(", "), last: names[names.length - 1] });
 }
 
-/** The `next.position*` copy for a hint; `nameOf` resolves player names. */
-export function nextPositionText(hint: NextPosition, nameOf: (playerId: string) => string): Message {
+/**
+ * The `next.position*` copy for a hint; `nameOf` resolves player names.
+ * `viewer` is false when the line is about someone else (the player card):
+ * «Va primero» instead of «Vas primero».
+ */
+export function nextPositionText(
+  hint: NextPosition,
+  nameOf: (playerId: string) => string,
+  viewer = true,
+): Message {
   switch (hint.kind) {
     case "leader":
-      return message("seasons.next.leader");
+      return message(viewer ? "seasons.next.leader" : "seasons.next.leaderOther");
     case "tied": {
       const others = hint.playerIds.length === 1
         ? nameOf(hint.playerIds[0])
