@@ -22,7 +22,7 @@ database password instead (dashboard, Connect), use
 The two checks and the read queries write nothing on any connection: each is
 a single `select`, and the checks call only stable or immutable functions,
 where Postgres refuses any write. Don't rely on a read-only connection
-option: the pooler can drop it. Only "Rebuild" and "Roll back" write.
+option: the pooler can drop it. Only the backfill, "Rebuild" and "Roll back" write.
 
 ## 1. Before enabling
 
@@ -57,6 +57,39 @@ checked on its own, across quarters (`elo_cross_quarter_breaks`); missing
 quarters (`season_gaps`); closed quarters whose latest snapshot disagrees
 (`snapshot_drift`); and the `group_projections` bookkeeping
 (`state_mismatch`). A group out of sync: see "Rebuild one group".
+
+## Enable for every group (MAR-333)
+
+Competition is on for every group by default: `groups.seasons_enabled`
+defaults to `true` for new and existing groups (since
+`20261130150000_group_season_lifecycle.sql`), and a group admin can switch it
+off in the group settings ("Roll back", step 1). There is no pilot and no
+other flag. What's left is the full backfill, after the MAR-333 PR is merged:
+
+1. Run the legacy completion check and the reconciliation (section 1). Save
+   both outputs privately. Note any group with `seasons_enabled = false`: an
+   admin switched it off, and the backfill leaves that choice alone.
+2. Export the closure snapshots, corrections and awards ("Roll back",
+   above step 1).
+3. Run the backfill: every group's full history, replayed under its lock.
+
+   ```bash
+   pnpm exec supabase db query --linked -o table -f supabase/ops/competition_backfill.sql
+   ```
+
+   It writes only the projections (rating events, standings, awards, and
+   any closure a quarter was due), never `matches`, `players` or `groups`.
+   Safe to run again.
+4. Run the reconciliation again. Expect `in_sync = true` for every group,
+   and `eligible_matches` equal to step 1's. A group out of sync: rebuild it
+   (section 3), then follow "Roll back" if it stays out of sync.
+5. Check for new corrections (section 2, item 3). On a group already in sync
+   the backfill writes none; any `refresh` record means a stored result
+   changed: compare it with step 1's output.
+
+Tested on the local stack by
+`apps/app/src/lib/competition-reconciliation.integration.test.ts` "replays
+every group again without changing a group already in sync".
 
 ## 2. After enabling: what to watch
 
@@ -121,11 +154,11 @@ What a rebuild can write besides the projection:
 - An award that comes back is granted again with the rebuild's time.
 - Quarters that closed since the last read are closed and snapshotted first.
 
-Every group (after a fix to the replay, or a projection version bump):
+Every group (after a fix to the replay, or a projection version bump), the
+backfill:
 
 ```bash
-pnpm exec supabase db query --linked \
-  "select g.id, public.refresh_group_projections(g.id) from public.groups g order by g.id"
+pnpm exec supabase db query --linked -o table -f supabase/ops/competition_backfill.sql
 ```
 
 **`snapshot_drift` that survives a rebuild.** A rebuild writes a correction
@@ -186,43 +219,29 @@ From least to most drastic:
 3. **The replay breaks match recording** (writes fail with a replay error and
    a fix isn't quick). Pause it: drop the four triggers, keep their
    functions. Recording works again; the projections stop following changes,
-   so the reconciliation shows changed groups out of sync. In the dashboard's
-   SQL editor (`supabase db query` runs one statement per call):
+   so the reconciliation shows changed groups out of sync.
 
-   ```sql
-   drop trigger if exists matches_replay_projections_insert on public.matches;
-   drop trigger if exists matches_replay_projections_update on public.matches;
-   drop trigger if exists matches_replay_projections_delete on public.matches;
-   drop trigger if exists groups_replay_projections_timezone on public.groups;
+   ```bash
+   pnpm exec supabase db query --linked -f supabase/ops/competition_pause_replay.sql
    ```
 
-   To resume after the fix, re-create them (from
-   `20261201120000_replay_projections_on_match_mutation.sql`; the functions
-   are already the current ones) in the SQL editor, then rebuild every group
-   (section 3):
+   To resume after the fix, re-create them (as
+   `20261201120000_replay_projections_on_match_mutation.sql` defines them; the
+   functions are already the current ones), then run the backfill and the
+   reconciliation:
 
-   ```sql
-   create trigger matches_replay_projections_insert
-     after insert on public.matches
-     referencing new table as new_rows
-     for each statement execute function private.replay_projections_after_match_change();
-   create trigger matches_replay_projections_update
-     after update on public.matches
-     referencing old table as old_rows new table as new_rows
-     for each statement execute function private.replay_projections_after_match_change();
-   create trigger matches_replay_projections_delete
-     after delete on public.matches
-     referencing old table as old_rows
-     for each statement execute function private.replay_projections_after_match_change();
-   create trigger groups_replay_projections_timezone
-     after update of timezone on public.groups
-     for each row
-     when (old.timezone is distinct from new.timezone)
-     execute function private.replay_projections_after_timezone_change();
+   ```bash
+   pnpm exec supabase db query --linked -f supabase/ops/competition_resume_replay.sql
+   pnpm exec supabase db query --linked -o table -f supabase/ops/competition_backfill.sql
+   pnpm exec supabase db query --linked -o table -f supabase/ops/competition_reconciliation.sql
    ```
 
    Edits to ended quarters made during the pause are recorded by that
-   rebuild, as `cause = 'refresh'` without who made them.
+   backfill, as `cause = 'refresh'` without who made them. Pause, resume and
+   backfill are tested on the local stack by
+   `apps/app/src/lib/competition-reconciliation.integration.test.ts`
+   "pauses the replay without blocking match recording, then resumes and
+   catches up with nothing lost".
 4. **Remove a whole slice** (snapshots, awards, corrections or everything).
    Export first (above), then the matching section of "Rollback" in
    competition-projections.md, newest slice first. Revert the app first when
