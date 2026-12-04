@@ -35,14 +35,16 @@ afterAll(async () => {
   for (const id of userIds) await admin.auth.admin.deleteUser(id);
 });
 
-it("starts on Automático, saves a language, and goes back to Automático", async () => {
+// MAR-329: the database check `user_preferences_locale_supported` must accept
+// every language @padelaso/i18n offers, so adding one there without a migration
+// that widens the check fails here.
+it("starts on Automático, saves every offered language, and goes back to Automático", async () => {
   expect(await getMyLocalePreference(owner)).toBeNull();
 
-  await setMyLocalePreference(owner, "en");
-  expect(await getMyLocalePreference(owner)).toBe("en");
-
-  await setMyLocalePreference(owner, "es");
-  expect(await getMyLocalePreference(owner)).toBe("es");
+  for (const locale of locales) {
+    await setMyLocalePreference(owner, locale);
+    expect(await getMyLocalePreference(owner)).toBe(locale);
+  }
 
   await setMyLocalePreference(owner, null);
   expect(await getMyLocalePreference(owner)).toBeNull();
@@ -62,17 +64,6 @@ it("keeps each user's setting to themselves", async () => {
   const changed = await other.from("user_preferences").update({ locale: "es" }).eq("user_id", userIds[0]).select();
   expect(changed.data).toEqual([]);
   expect(await getMyLocalePreference(owner)).toBe("en");
-});
-
-// MAR-329: the database check `user_preferences_locale_supported` must accept
-// every language the apps offer. Adding one to @padelaso/i18n without a migration
-// that widens the check fails here.
-it("saves every language @padelaso/i18n offers", async () => {
-  for (const locale of locales) {
-    const result = await owner.from("user_preferences").upsert({ locale }, { onConflict: "user_id" });
-    expect(result.error, locale).toBeNull();
-  }
-  await setMyLocalePreference(owner, null);
 });
 
 it("rejects unsupported codes in the database too", async () => {
