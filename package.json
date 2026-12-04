@@ -21,7 +21,7 @@
   "devDependencies": {
     "portless": "0.18.1",
     "supabase": "2.117.0",
-    "turbo": "^2.8.0",
+    "turbo": "^2.11.13",
     "typescript": "^5"
   }
 }
