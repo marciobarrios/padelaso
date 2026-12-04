@@ -728,7 +728,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     expect(await row()).toEqual({
       ...original, sets: [{ team1Score: 3, team2Score: 6 }, { team1Score: 2, team2Score: 6 }],
     });
-    // Stats and ranking read the corrected result right away.
+    // Stats read the corrected result right away.
     const statsAfter = await pablo();
     expect(statsAfter).toMatchObject({ wins: statsBefore.wins - 1, losses: statsBefore.losses + 1 });
     const detail = await callTool("get_match", { group_id: groupId, match_id: matchId });

@@ -41,7 +41,7 @@
     "calibration": "Durante tus primeros diez partidos, tu nivel Elo se ajusta más rápidamente para encontrar tu nivel de juego.",
     "factorHelp": "El factor de ajuste decide cuánto se mueve tu nivel en cada partido. Es mayor durante la calibración y luego se estabiliza.",
     "pointsExplainer": "Cada partido terminado de dos contra dos suma: 3 puntos por victoria, 2 por empate y 1 por derrota. Los partidos sin terminar, anulados o con jugadores incompletos no cuentan. No hay límite: cuantos más partidos juegas, más puntos sumas. Cada temporada empieza de cero.",
-    "compare": "Los puntos de temporada premian jugar y ganar este trimestre. El nivel Elo estima tu nivel de juego a largo plazo. El índice resume tu rendimiento histórico.",
+    "compare": "Los puntos de temporada premian jugar y ganar este trimestre. El nivel Elo estima tu nivel de juego a largo plazo: es el número para comparar niveles. El % de victorias solo cuenta resultados, sin mirar con quién ni contra quién juegas.",
     "expected": "El resultado esperado cuenta el empate como medio partido ganado, así que no es exactamente la probabilidad de ganar.",
     "noForecast": "Hay jugadores en calibración: todavía no hay datos suficientes para un pronóstico fiable.",
     "notCounted": "Este partido no cuenta para la temporada ni para el nivel Elo.",

@@ -60,8 +60,7 @@ for groups of friends, not a professional ranking system.
 | victoria / derrota / empate | win / loss / draw | | Short forms: V → W, D → L. |
 | racha | streak | | "Racha actual" → "Current streak"; "En racha" → "On fire". |
 | % de victorias | win rate | | "Win rate" is already used in Spanish too. |
-| índice | index | | The win rate adjusted to the group average. |
-| ranking, clasificación | ranking, standings | | "Ranking" for performance and Elo; "standings" for a season table. |
+| ranking, clasificación | ranking, standings | | "Ranking" for Elo, the only ranking of playing level; "standings" for a season table. Never call the win rate a ranking. |
 | nivel Elo | Elo rating | | Never "Elo level". "Nivel en calibración" → "Rating still calibrating"; in a badge, "Calibrating · 3/10". |
 | temporada | season | | Quarterly. |
 | T4 2026 | Q4 2026 | | Season short name (quarter). Built in code, not in the messages. |

@@ -14,8 +14,6 @@ describe("Spanish plurals and selects", async () => {
     ["stats.general.votes", 1, "1 voto"],
     ["stats.general.times", 1, "1 vez"],
     ["stats.general.times", 3, "3 veces"],
-    ["stats.general.provisional", 1, "Provisionales · menos de 1 partido"],
-    ["stats.general.provisional", 5, "Provisionales · menos de 5 partidos"],
     ["seasons.daysLeft", 1, "Quedan 1 día"],
     ["seasons.daysLeft", 12, "Quedan 12 días"],
     ["seasons.history.closedSeasons", 1, "Títulos y trofeos de 1 temporada cerrada."],
@@ -24,6 +22,11 @@ describe("Spanish plurals and selects", async () => {
     ["seasons.history.trophies", 4, "4 trofeos"],
   ] as const)("%s with %i", (key, count, expected) => {
     expect(t(key, { count })).toBe(expected);
+  });
+
+  it("counts one match in a player's record as «partido»", () => {
+    expect(t("stats.general.record", { wins: 1, losses: 0, matches: 1 })).toBe("1V 0D · 1 partido");
+    expect(t("stats.general.record", { wins: 2, losses: 1, matches: 3 })).toBe("2V 1D · 3 partidos");
   });
 
   it("reads streaks and ties as before", () => {

@@ -6,17 +6,14 @@ import {
   filterMatchesFrom,
   getEventLeaderboards,
   getEventRecords,
-  getGroupRanking,
-  getMinimumMatchesForRanking,
+  getGroupResults,
   getMvpRankings,
   getPairRivalries,
   getPlayerVersusStats,
-  getRankedPlayerStats,
   getTimeRangeCutoff,
   MIN_MATCHES_FOR_RATE,
   sortPairStats,
   type PairStats,
-  type PlayerStats,
 } from "../src/stats";
 import type { Match, MatchSet, StatsEvent, StatsVote } from "../src/types";
 
@@ -73,50 +70,6 @@ describe("player statistics", () => {
   });
 });
 
-describe("ranking eligibility", () => {
-  it.each([
-    [0, 1],
-    [1, 1],
-    [2, 1],
-    [3, 2],
-    [10, 5],
-    [19, 10],
-    [50, 10],
-  ])("requires %i group matches to produce a threshold of %i", (matches, expected) => {
-    expect(getMinimumMatchesForRanking(matches)).toBe(expected);
-  });
-
-  it("places eligible players ahead of stronger provisional players", () => {
-    const stats: PlayerStats[] = [
-      {
-        playerId: "eligible",
-        matches: 2,
-        wins: 1,
-        losses: 1,
-        winRate: 0.5,
-        currentStreak: -1,
-        bestStreak: 1,
-      },
-      {
-        playerId: "provisional",
-        matches: 1,
-        wins: 1,
-        losses: 0,
-        winRate: 1,
-        currentStreak: 1,
-        bestStreak: 1,
-      },
-    ];
-
-    const ranked = getRankedPlayerStats(stats, 2);
-
-    expect(ranked.map(({ playerId, provisional }) => ({ playerId, provisional }))).toEqual([
-      { playerId: "eligible", provisional: false },
-      { playerId: "provisional", provisional: true },
-    ]);
-  });
-});
-
 describe("time ranges", () => {
   const now = Date.parse("2026-11-27T12:00:00Z");
 
@@ -138,20 +91,17 @@ describe("time ranges", () => {
   });
 });
 
-describe("group ranking", () => {
-  it("ranks only players with matches, with a threshold from the group's match count", () => {
+describe("group results", () => {
+  it("lists players with matches by matches played, keeping the given order on ties, whatever their win rate", () => {
     const matches = [
       match("m1", "2026-01-01", ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 1 }]),
-      match("m2", "2026-01-02", ["a", "c"], ["b", "d"], [{ team1Score: 6, team2Score: 1 }]),
-      match("m3", "2026-01-03", ["a", "d"], ["b", "e"], [{ team1Score: 6, team2Score: 1 }]),
+      match("m2", "2026-01-02", ["c", "b"], ["a", "e"], [{ team1Score: 6, team2Score: 1 }]),
+      match("m3", "2026-01-03", ["c", "d"], ["b", "e"], [{ team1Score: 6, team2Score: 1 }]),
     ];
-    const { minimumMatches, ranked } = getGroupRanking(["a", "b", "c", "d", "e", "idle"], matches);
-    expect(minimumMatches).toBe(2);
-    expect(ranked.map((s) => s.playerId)).not.toContain("idle");
-    expect(ranked[0].playerId).toBe("a");
-    expect(ranked.at(-1)).toMatchObject({ playerId: "e", provisional: true });
-    expect(ranked).toEqual(getRankedPlayerStats(
-      ["a", "b", "c", "d", "e"].map((id) => calculatePlayerStats(id, matches)), 2));
+    const results = getGroupResults(["a", "b", "c", "d", "e", "idle"], matches);
+    // b: 3 matches (2 wins); c: 3 (2 wins); a, d, e: 2 each.
+    expect(results.map((s) => s.playerId)).toEqual(["b", "c", "a", "d", "e"]);
+    expect(results[0]).toEqual(calculatePlayerStats("b", matches));
   });
 });
 

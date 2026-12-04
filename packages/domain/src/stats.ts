@@ -20,9 +20,6 @@ export interface PlayerStats {
   bestStreak: number;
 }
 
-export const RANKING_CONFIDENCE_MATCHES = 5;
-export const MAX_MATCHES_FOR_RANKING = 10;
-
 // ---------- Time ranges ----------
 
 /** The stats page's periods: all time, or the last 90 or 30 days. */
@@ -51,59 +48,17 @@ export function filterEventsToMatches<E extends Pick<StatsEvent, "matchId">>(
   return events.filter((e) => ids.has(e.matchId));
 }
 
-export function getMinimumMatchesForRanking(groupMatches: number): number {
-  return Math.min(
-    MAX_MATCHES_FOR_RANKING,
-    Math.max(1, Math.ceil(groupMatches / 2)),
-  );
-}
-
-export interface RankedPlayerStats extends PlayerStats {
-  rankingScore: number;
-  provisional: boolean;
-}
-
-export function getRankedPlayerStats(
-  stats: PlayerStats[],
-  minimumMatches = MAX_MATCHES_FOR_RANKING,
-): RankedPlayerStats[] {
-  const totalWins = stats.reduce((sum, player) => sum + player.wins, 0);
-  const totalDecidedMatches = stats.reduce(
-    (sum, player) => sum + player.wins + player.losses,
-    0,
-  );
-  const groupWinRate =
-    totalDecidedMatches > 0 ? totalWins / totalDecidedMatches : 0.5;
-
-  return stats
-    .map((player) => ({
-      ...player,
-      rankingScore:
-        (player.wins + groupWinRate * RANKING_CONFIDENCE_MATCHES) /
-        (player.matches + RANKING_CONFIDENCE_MATCHES),
-      provisional: player.matches < minimumMatches,
-    }))
-    .sort(
-      (a, b) =>
-        Number(a.provisional) - Number(b.provisional) ||
-        b.rankingScore - a.rankingScore ||
-        b.matches - a.matches,
-    );
-}
-
 /**
- * A group's ranking over the given matches: every listed player with at least
- * one match, with the threshold the group's match count sets.
+ * Stats → General's «Resultados»: each listed player's record over the given
+ * matches, most matches played first. Not a ranking: the «Nivel Elo» table
+ * is the group's one ranking, so ties keep the given player order (by name
+ * in the apps' and MCP's reads).
  */
-export function getGroupRanking(
-  playerIds: PlayerId[],
-  matches: Match[],
-): { minimumMatches: number; ranked: RankedPlayerStats[] } {
-  const minimumMatches = getMinimumMatchesForRanking(matches.length);
-  const stats = playerIds
+export function getGroupResults(playerIds: PlayerId[], matches: Match[]): PlayerStats[] {
+  return playerIds
     .map((id) => calculatePlayerStats(id, matches))
-    .filter((s) => s.matches > 0);
-  return { minimumMatches, ranked: getRankedPlayerStats(stats, minimumMatches) };
+    .filter((s) => s.matches > 0)
+    .sort((a, b) => b.matches - a.matches);
 }
 
 function didPlayerWin(match: Match, playerId: PlayerId): boolean | null {

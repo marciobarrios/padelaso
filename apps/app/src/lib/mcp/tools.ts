@@ -39,7 +39,7 @@ import {
   canonicalPairKey as pairKey,
   filterEventsToMatches,
   filterMatchesFrom,
-  getGroupRanking,
+  getGroupResults,
   getEventLeaderboards,
   getEventRecords,
   getHeadToHeadStats,
@@ -125,7 +125,7 @@ const CORRECTS_MATCH = {
 } as const;
 
 const MAX_PARTNERS = 5;
-const MAX_RANKING = 10;
+const MAX_RESULTS = 10;
 const MAX_PAIRS = 5;
 const MAX_RIVALRIES = 5;
 const MAX_EVENT_LEADERS = 3;
@@ -265,12 +265,6 @@ const outputs = {
     currentStreak: z.number().describe("Positive for consecutive wins, negative for consecutive losses."),
     bestStreak: z.number(),
     recentForm: z.array(z.enum(["W", "L"])).describe("Last decided results among the five most recent matches, oldest first."),
-    ranking: z.object({
-      position: z.number().nullable().describe("1-based group ranking position; null without matches."),
-      rankedPlayers: z.number(),
-      provisional: z.boolean().describe("True until the player reaches minimumMatches; provisional players rank last."),
-      minimumMatches: z.number(),
-    }).describe("All-time stats ranking, as on the stats page. Not the Elo rating and not season points."),
     partners: z.array(z.object({
       id: z.string(),
       name: z.string().nullable(),
@@ -302,17 +296,18 @@ const outputs = {
     group,
     range: z.enum(TIME_RANGES),
     matches: z.number().describe("Matches played in the range."),
-    ranking: z.object({
-      minimumMatches: z.number().describe("Matches a player needs to rank normally; provisional players rank last."),
-      rankedPlayers: z.number().describe("Players with at least one match in the range."),
-      players: z.array(z.object({
-        position: z.number().nullable().describe("1-based rank; null for provisional players, who the stats page lists unranked."),
+    results: z.object({
+      players: z.number().describe("Players with at least one match in the range."),
+      top: z.array(z.object({
         id: z.string(),
         name: z.string(),
         ...record,
         undecided: z.number().describe("Ties and unfinished matches, counted in matches but not in wins or losses."),
-        provisional: z.boolean(),
-      })).describe(`The top ${MAX_RANKING}, as Padelaso's stats page ranks them.`),
+        currentStreak: z.number().describe("Positive for consecutive wins, negative for consecutive losses."),
+      })).describe(
+        `Up to ${MAX_RESULTS} players, most matches played first, as the stats page's «Resultados». ` +
+        "A record, not a ranking: winRate ignores partner and opponent strength, so never call it a level " +
+        "or a position; use get_elo_ratings to compare levels."),
     }),
     pairs: z.object({
       by: z.enum(["matches", "winRate"]),
@@ -915,10 +910,6 @@ async function getPlayerStats(caller: Caller,
   const names = new Map(players.map((p) => [p.id, p.name]));
   const stats = calculatePlayerStats(subject.id, matches);
 
-  // Same all-time ranking as the stats page.
-  const { minimumMatches, ranked } = getGroupRanking(players.map((p) => p.id), matches);
-  const index = ranked.findIndex((s) => s.playerId === subject.id);
-
   return {
     group: found,
     player: toPlayer(subject, caller.userId),
@@ -930,12 +921,6 @@ async function getPlayerStats(caller: Caller,
     currentStreak: stats.currentStreak,
     bestStreak: stats.bestStreak,
     recentForm: getRecentForm(subject.id, matches),
-    ranking: {
-      position: index === -1 ? null : index + 1,
-      rankedPlayers: ranked.length,
-      provisional: stats.matches < minimumMatches,
-      minimumMatches,
-    },
     partners: getPartnerStats(subject.id, matches).slice(0, MAX_PARTNERS).map((p) => ({
       id: p.partnerId,
       name: names.get(p.partnerId) ?? null,
@@ -1204,23 +1189,21 @@ async function getGroupStats(caller: Caller, args: { group_id: string; range: Ti
     readStats(caller, args.group_id, args.range),
     readEventStats(caller, args.group_id),
   ]);
-  const { minimumMatches, ranked } = getGroupRanking(players.map((p) => p.id), matches);
+  const results = getGroupResults(players.map((p) => p.id), matches);
   const pairs = sortPairStats(getPairStats(matches), args.pairs_by);
   const rivalries = getHeadToHeadStats(matches);
   return {
     group: found,
     range: args.range,
     matches: matches.length,
-    ranking: {
-      minimumMatches,
-      rankedPlayers: ranked.length,
-      players: ranked.slice(0, MAX_RANKING).map((s, i) => ({
-        position: s.provisional ? null : i + 1,
+    results: {
+      players: results.length,
+      top: results.slice(0, MAX_RESULTS).map((s) => ({
         id: s.playerId,
         name: names.get(s.playerId)!,
         ...toRecord(s),
         undecided: s.matches - s.wins - s.losses,
-        provisional: s.provisional,
+        currentStreak: s.currentStreak,
       })),
     },
     pairs: {
@@ -1348,10 +1331,10 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("get_player_stats", {
     title: "Get player stats",
-    description: "A player's all-time stats in a group: record, win rate, streaks, recent form, group ranking and most frequent partners, " +
+    description: "A player's all-time stats in a group: record, win rate, streaks, recent form and most frequent partners, " +
       "plus their Elo rating («Nivel Elo») with its latest changes and their place in the current season. Uses Padelaso's own rules. " +
-      "Keep the three apart: ranking is the all-time stats ranking, elo the playing-level rating that never resets, and season " +
-      "the current quarter's season points («Puntos de temporada»).",
+      "Keep them apart: elo is the playing-level rating that never resets and the one to compare levels with, season " +
+      "the current quarter's season points («Puntos de temporada»), and winRate just the share of matches won.",
     inputSchema: z.object({
       group_id: groupId,
       player_id: playerId,
@@ -1365,11 +1348,12 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("get_group_stats", {
     title: "Get group stats",
-    description: `A group's ranking (top ${MAX_RANKING}), top pairs, most played pair-against-pair rivalries ` +
+    description: `A group's results by player (top ${MAX_RESULTS} by matches played), top pairs, most played pair-against-pair rivalries ` +
       "and event leaderboards with single-match records, for all time or the last 90 or 30 days, plus all-time MVP votes, " +
       "computed with Padelaso's own rules as on its stats page. " +
-      "Use it for \"who's top?\", \"which pair wins most?\" (pairs_by winRate), \"who hits the most víboras?\" " +
-      "or \"who's MVP most?\"; use compare_players for two players and get_pair_stats for one pair.",
+      "Use it for \"who plays most?\", \"which pair wins most?\" (pairs_by winRate), \"who hits the most víboras?\" " +
+      "or \"who's MVP most?\"; use get_elo_ratings for \"who's the best?\", compare_players for two players and " +
+      "get_pair_stats for one pair.",
     inputSchema: z.object({
       group_id: groupId,
       range: timeRange,

@@ -20,8 +20,11 @@ one gets fixed.
    - **Puntos de temporada**: what you have earned this quarter by playing.
      Resets every quarter. Rewards turning up.
    - **Nivel Elo**: our estimate of how well you play. Never resets.
-   - **Índice** (existing "Ranking de rendimiento" on Stats): historical
-     performance over a chosen period. Unchanged by this project.
+   - **% de victorias** (Stats → General «Resultados»): wins over matches in
+     the chosen period. A plain record, not a ranking: no positions and no
+     score. It replaced the «Ranking de rendimiento» and its «Índice», which
+     ranked players next to «Nivel Elo» while ignoring partner and opponent
+     strength, so the page had two rankings that disagreed.
 2. **Celebrate playing, not only winning.** Every eligible finished match
    adds points (a loss adds 1); unfinished or void matches add nothing. Copy never ranks people as "worst", "last" or "bottom".
    The last row of a table looks exactly like every other row.
@@ -87,7 +90,7 @@ Icons are decoration: every award also has its name in text, and the icon is
 | `elo.calibration.badge` | «Nivel en calibración · <n>/10» (n = partidos terminados que cuentan) |
 | `elo.factor.help` | «El factor de ajuste decide cuánto se mueve tu nivel en cada partido. Es mayor durante la calibración y luego se estabiliza.» |
 | `elo.delta.provisional` | «Variación mayor: <nombre> está en calibración.» |
-| `compare.explainer` | «Los puntos de temporada premian jugar y ganar este trimestre. El nivel Elo estima tu nivel de juego a largo plazo. El índice resume tu rendimiento histórico.» |
+| `compare.explainer` | «Los puntos de temporada premian jugar y ganar este trimestre. El nivel Elo estima tu nivel de juego a largo plazo: es el número para comparar niveles. El % de victorias solo cuenta resultados, sin mirar con quién ni contra quién juegas.» |
 | `tiebreak.explainer` | «Empate a puntos: decide quién tiene más victorias y, después, mejor diferencia de juegos. Si siguen empatados, comparten puesto.» |
 | `grace.banner` | «La temporada T<n> está en cierre hasta el <fecha>. Los partidos de esas fechas que se registren ahora todavía cuentan.» |
 | `next.position` | «A <n> pts de <puesto>» (e.g. «A 2 pts del 3.º puesto») |
@@ -114,7 +117,7 @@ flowchart TD
   SeasonCard --> Season
   Stats --> Tabs["Tabs: Temporada · General · Parejas · Eventos"]
   Tabs --> Season["Temporada<br/>selector · clasificación · logros"]
-  Tabs --> General["General<br/>Índice (sin cambios) + Nivel Elo"]
+  Tabs --> General["General<br/>Nivel Elo + Resultados"]
   Season --> Archive["Historial de temporadas"]
   Archive --> Summary["Resumen de temporada cerrada<br/>campeón · podio · trofeos"]
   Players --> Player["Ficha de jugador<br/>Nivel Elo · tendencia · trofeos"]
@@ -128,8 +131,8 @@ flowchart TD
   season selector replaces it there (hide the filter on that tab). On that
   tab the «Partidos» counter shows the selected season's eligible matches,
   and the player filter highlights that player's row.
-- **Nivel Elo lives on «General»** as its own card, below «Ranking de
-  rendimiento», with its own heading. It is not seasonal, so it is not on the
+- **Nivel Elo lives on «General»** as its own card, first on the tab (above
+  «Resultados»), with its own heading. It is the group's only ranking there. It is not seasonal, so it is not on the
   Temporada tab, except as the secondary «Nivel Elo» line in player rows
   (§4.2).
 - Inicio gets one compact season card. No new bottom-nav item.
@@ -355,8 +358,7 @@ sees their own low position.
 ```
 
 - Ranked by rating; players with fewer than 10 eligible matches are listed
-  below under «Nivel en calibración», with rank «—», mirroring the existing
-  «Provisionales» split in «Ranking de rendimiento».
+  below under «Nivel en calibración», with rank «—».
 - Sparkline = last 10 ratings (decorative, `aria-hidden`); the text value is
   the source of truth. The trailing figure is the last match's
   «Variación de Elo».
@@ -462,7 +464,7 @@ section:
 | --- | --- | --- |
 | Puntos de temporada | Jugar y ganar este trimestre | Cada trimestre |
 | Nivel Elo | Tu nivel de juego estimado | Nunca |
-| Índice | Rendimiento en el periodo elegido | Según el filtro |
+| % de victorias | Resultados en el periodo elegido | Según el filtro |
 
 ## 8. Accessibility and motion
 
