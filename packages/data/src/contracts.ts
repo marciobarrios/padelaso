@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_CONFIGS, EVENT_MAP } from '@padelaso/domain/events';
+import { locales, type Locale } from '@padelaso/i18n';
 
 const id = z.string().min(1).max(128);
 const integer = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
@@ -95,11 +96,13 @@ export const groupSeasonsSchema = z.object({
 // ---------- Language preference (MAR-317): public.user_preferences ----------
 
 /**
- * Language codes an account can save. Mirrors the database check
- * `user_preferences_locale_supported`: add a language to both together.
+ * Language codes an account can save: the languages `@padelaso/i18n` offers.
+ * The database check `user_preferences_locale_supported` must accept each one;
+ * the integration test `locale-preference` fails when a language is added here
+ * without a migration that widens it.
  */
-export const SUPPORTED_LOCALES = ['es', 'en'] as const;
-export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+export const SUPPORTED_LOCALES = locales;
+export type SupportedLocale = Locale;
 
 /**
  * A user's saved language, or `null` for Automático: use the device or browser

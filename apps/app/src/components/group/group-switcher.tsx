@@ -57,6 +57,7 @@ export function GroupSwitcher() {
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
+      router.push(`/groups/${group.id}/invite`);
     } catch {
       setError(t("createError"));
     } finally {
