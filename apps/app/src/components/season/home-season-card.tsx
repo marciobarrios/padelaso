@@ -51,7 +51,10 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
             <ul className="space-y-1">
               {[...players].sort((a, b) => a.name.localeCompare(b.name, "es")).map((player) => (
                 <li key={player.id} className="flex items-center gap-2 text-sm tabular-nums">
-                  <span className="w-8 text-muted-foreground" aria-label={t("noRank")}>—</span>
+                  <span className="w-8 text-muted-foreground">
+                    <span aria-hidden="true">—</span>
+                    <span className="sr-only">{t("noRank")}</span>
+                  </span>
                   <PlayerAvatar emoji={player.emoji} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">{player.name}</span>
                   <span>

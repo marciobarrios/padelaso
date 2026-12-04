@@ -156,8 +156,14 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const myPlayerId = user
     ? players.find((p) => p.userId === user.id)?.id ?? null
     : null;
-  // A notice counts as seen only once the Temporada tab shows it with the season.
-  const seasonNotice = useSeasonNotice(user?.id, competition?.seasons, tab === "temporada" && Boolean(selectedSeason));
+  // A notice counts as seen only once the Temporada tab shows it: past the
+  // page skeleton (below) and with the season loaded.
+  const pageLoaded = matchesLoaded && playersLoaded && eventsLoaded && votesLoaded;
+  const seasonNotice = useSeasonNotice(
+    user?.id,
+    competition?.seasons,
+    pageLoaded && tab === "temporada" && Boolean(selectedSeason),
+  );
   const currentSeason = competition && currentSeasonStandings(competition.seasons, competition.standings);
 
   const timeFilteredMatches = filterMatchesFrom(matches, cutoffMs);
@@ -224,7 +230,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const period =
     timeRange === "all" ? t("period.all") : t("period.lastDays", { days: timeRange === "30d" ? 30 : 90 });
 
-  if (!matchesLoaded || !playersLoaded || !eventsLoaded || !votesLoaded) {
+  if (!pageLoaded) {
     return (
       <>
         <PageHeader title={t("title")} />
