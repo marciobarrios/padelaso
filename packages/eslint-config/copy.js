@@ -13,6 +13,19 @@ const textProps = new Set([
   "alt",
   "accessibilityLabel",
   "accessibilityHint",
+  "label",
+  "description",
+]);
+
+// Screen options whose text a navigator shows (expo-router / React Navigation):
+// `<Stack.Screen options={{ title: "Ajustes" }} />`.
+const screenOptionProps = new Set(["options", "screenOptions"]);
+const screenTextOptions = new Set([
+  "title",
+  "headerTitle",
+  "headerBackTitle",
+  "tabBarLabel",
+  "drawerLabel",
 ]);
 
 // Words that read the same in every language.
@@ -74,6 +87,24 @@ const noLiteralCopy = {
     function checkExpression(expression) {
       for (const [node, text] of shownStrings(expression)) check(node, text);
     }
+    // `{ title: "Ajustes" }`, or `({ route }) => ({ title: "Ajustes" })`.
+    function checkScreenOptions(expression) {
+      if (expression.type === "ArrowFunctionExpression") {
+        checkScreenOptions(expression.body);
+        return;
+      }
+      if (expression.type !== "ObjectExpression") return;
+      for (const property of expression.properties) {
+        if (
+          property.type === "Property" &&
+          !property.computed &&
+          property.key.type === "Identifier" &&
+          screenTextOptions.has(property.key.name)
+        ) {
+          checkExpression(property.value);
+        }
+      }
+    }
 
     return {
       // `<p>Hola</p>`, at any depth: inside `.map()`, `memo()` or a prop's JSX.
@@ -94,14 +125,14 @@ const noLiteralCopy = {
           checkExpression(node.expression);
         }
       },
-      // `<input placeholder="Buscar" />`, `<button aria-label={ok ? "Abrir" : "Cerrar"} />`
+      // `<input placeholder="Buscar" />`, `<button aria-label={ok ? "Abrir" : "Cerrar"} />`,
+      // `<Stack.Screen options={{ title: "Ajustes" }} />`
       JSXAttribute(node) {
-        if (node.name.type !== "JSXIdentifier" || !textProps.has(node.name.name) || !node.value) {
-          return;
-        }
-        checkExpression(
-          node.value.type === "JSXExpressionContainer" ? node.value.expression : node.value,
-        );
+        if (node.name.type !== "JSXIdentifier" || !node.value) return;
+        const value =
+          node.value.type === "JSXExpressionContainer" ? node.value.expression : node.value;
+        if (textProps.has(node.name.name)) checkExpression(value);
+        else if (screenOptionProps.has(node.name.name)) checkScreenOptions(value);
       },
     };
   },
