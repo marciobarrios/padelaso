@@ -165,12 +165,14 @@ as $$
 begin
   perform pg_advisory_xact_lock(hashtextextended('invite_code_failures:' || subject, 0));
 
-  if (
-    select count(*)
+  -- Is there a 10th failure within the hour? Reads at most 10 index entries.
+  if exists (
+    select 1
     from private.invite_code_failures as failure
     where failure.subject = check_invite_attempts.subject
       and failure.failed_at > now() - interval '1 hour'
-  ) >= 10 then
+    offset 9
+  ) then
     raise sqlstate 'PT429' using
       message = 'Too many invite code attempts',
       hint = 'Try again later';
