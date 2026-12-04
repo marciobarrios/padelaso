@@ -24,13 +24,18 @@ interface EventosTabProps {
 
 function CountRate({ entry }: { entry: EventLeaderboardEntry }) {
   const t = useTranslations("stats.events");
+  const format = useFormatter();
   return (
     <div className="flex items-baseline gap-1 tabular-nums shrink-0">
       <span className="text-sm font-medium">{entry.count}</span>
       <span className="text-xs text-muted-foreground">·</span>
       <span className="text-xs text-muted-foreground">
-        {/* A decimal point in every language for now (MAR-322 follow-up). */}
-        {entry.eligible ? t("perMatch", { value: entry.perMatch.toFixed(1) }) : "—"}
+        {entry.eligible
+          ? t("perMatch", {
+              // One decimal in the reader's format: «1,5» in Spanish, «1.5» in English.
+              value: format.number(entry.perMatch, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+            })
+          : "—"}
       </span>
     </div>
   );
