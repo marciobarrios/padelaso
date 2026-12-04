@@ -25,8 +25,6 @@ import {
   daysLeft,
   formatLocalDay,
   graceBanner,
-  nextPositionText,
-  ordinal,
   rankMovementCopy,
   seasonName,
   seasonShortName,
@@ -34,6 +32,7 @@ import {
   standingsHeading,
 } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
+import { SeasonPlace } from "@/components/season/season-place";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
@@ -255,8 +254,7 @@ export function SeasonTab({
           <CardContent className="p-4">
             <p className="text-sm font-medium tabular-nums">
               <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>
-              {m(ordinal(mine.rank))} · {mine.points} {t("pointsUnit")}
-              {myHint && <> · {m(nextPositionText(myHint, nameOf))}</>}
+              <SeasonPlace standing={mine} standings={standings} nameOf={nameOf} hint={!closed} />
             </p>
             {myHint?.kind === "gap" && myHint.points <= 3 && (
               <p className="mt-1 text-xs text-muted-foreground">{t("oneWinGap")}</p>

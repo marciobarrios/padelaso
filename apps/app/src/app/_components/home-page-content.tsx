@@ -10,6 +10,7 @@ import { useMatches, usePlayers } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
 import { HomePageSkeleton } from "@/components/layout/skeletons";
+import { HomeSeasonCard } from "@/components/season/home-season-card";
 import { usePullToRefresh } from "./use-pull-to-refresh";
 import { InvitePrompt } from "./invite-prompt";
 
@@ -88,6 +89,8 @@ function HomeGroupContent({ group }: { group: Group | null }) {
           {t("newMatch")}
         </Button>
       </Link>
+
+      {groupId && <HomeSeasonCard groupId={groupId} players={players} />}
 
       {matches.length > 0 ? (
         <div>

@@ -742,7 +742,8 @@
       "signature": "Sello personal",
       "noSignature": "Tu leyenda está por escribir. Registra eventos en un partido.",
       "allTime": "Todo el historial",
-      "footnote": "Atributos = eventos positivos, negativos y divertidos registrados. El sello es el evento más repetido."
+      "footnote": "Atributos = eventos positivos, negativos y divertidos registrados. El sello es el evento más repetido.",
+      "thisSeason": "Esta temporada"
     }
   },
   "scorekeeper": {
@@ -917,7 +918,8 @@
       "tied": "Empatado con {others}",
       "tiedAtTop": "Empatado con {others} en cabeza",
       "tiebreak": "Mismos puntos que {names}: decide el desempate",
-      "gap": "A {points} pts del {rank} puesto"
+      "gap": "A {points} pts del {rank} puesto",
+      "leaderOther": "Va primero"
     },
     "regions": {
       "europe": "Europa",
@@ -931,7 +933,18 @@
     "rankUp": "Sube {places, plural, one {# puesto} other {# puestos}} en la última jornada",
     "rankDown": "Baja {places, plural, one {# puesto} other {# puestos}} en la última jornada",
     "recordLine": "{wins}V {draws}E {losses}D · {matches, plural, one {# partido} other {# partidos}} · {games} juegos",
-    "recordLineWithElo": "{record} · Nivel Elo {rating}"
+    "recordLineWithElo": "{record} · Nivel Elo {rating}",
+    "home": {
+      "daysLeftShort": "Quedan {count} d",
+      "viewStandings": "Ver clasificación",
+      "topThree": "Los tres primeros"
+    },
+    "notices": {
+      "retroactive": "Hemos calculado las temporadas anteriores con los partidos ya jugados. Tus partidos y estadísticas no cambian.",
+      "reenabled": "Las temporadas vuelven a estar activas. Hemos calculado las que se cerraron mientras estaban desactivadas.",
+      "viewHistory": "Ver historial",
+      "dismiss": "Cerrar aviso"
+    }
   },
   "settings": {
     "integrations": {
