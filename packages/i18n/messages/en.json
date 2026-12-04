@@ -350,7 +350,22 @@
       "title": "Join {name} on Padelaso"
     },
     "noLongerValid": "This invite is no longer valid. Ask whoever invited you for a new link.",
-    "signInFailed": "We couldn't open sign-in. Try again."
+    "signInFailed": "We couldn't open sign-in. Try again.",
+    "who": {
+      "back": "Back",
+      "create": "Create and link",
+      "createIntro": "Create your player. You can change the name and emoji any time.",
+      "creating": "Creating…",
+      "failed": "We couldn't link your player. Check your connection and try again.",
+      "intro": "Pick your player so your matches and stats count as yours.",
+      "later": "Later",
+      "linking": "Linking…",
+      "namePlaceholder": "Your name",
+      "noneFree": "Every player in the group already has an account.",
+      "notListed": "I'm not on the list",
+      "taken": "Someone else just picked {name}. Pick another player.",
+      "title": "Who are you?"
+    }
   },
   "matches": {
     "title": "Matches",

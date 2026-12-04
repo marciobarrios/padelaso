@@ -11,7 +11,7 @@ import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
-import { cn } from "@/lib/utils";
+import { cn, whoAreYouPath } from "@/lib/utils";
 
 const GROUP_EMOJIS = [
   "🏸", "🎾", "🏓", "⚽", "🏀", "🎯", "🔥", "⭐",
@@ -41,10 +41,11 @@ export function GroupOnboardingContent() {
       router.replace(`/login?redirectTo=${encodeURIComponent(current)}`);
       return;
     }
-    if (!groupLoading && groups.length > 0) {
+    // While creating or joining, the handler picks where to go next.
+    if (!groupLoading && groups.length > 0 && !saving) {
       router.replace("/");
     }
-  }, [loading, groupLoading, user, groups.length, router]);
+  }, [loading, groupLoading, user, groups.length, saving, router]);
 
   async function handleCreate() {
     if (!name.trim() || !user) return;
@@ -69,7 +70,7 @@ export function GroupOnboardingContent() {
       const group = await joinGroupByCode(joinCode);
       invalidate(keys.groups());
       setActiveGroup(group);
-      router.replace("/");
+      router.replace(whoAreYouPath(group.id));
     } catch {
       setError(t("joinError"));
       setSaving(false);
