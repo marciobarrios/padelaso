@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { getMyLocalePreference, setMyLocalePreference } from "@padelaso/data/queries";
+import { locales } from "@padelaso/i18n";
 
 // MAR-317: each account's language, read and written through @padelaso/data.
 const PASSWORD = "integration-test-password";
@@ -61,6 +62,17 @@ it("keeps each user's setting to themselves", async () => {
   const changed = await other.from("user_preferences").update({ locale: "es" }).eq("user_id", userIds[0]).select();
   expect(changed.data).toEqual([]);
   expect(await getMyLocalePreference(owner)).toBe("en");
+});
+
+// MAR-329: the database check `user_preferences_locale_supported` must accept
+// every language the apps offer. Adding one to @padelaso/i18n without a migration
+// that widens the check fails here.
+it("saves every language @padelaso/i18n offers", async () => {
+  for (const locale of locales) {
+    const result = await owner.from("user_preferences").upsert({ locale }, { onConflict: "user_id" });
+    expect(result.error, locale).toBeNull();
+  }
+  await setMyLocalePreference(owner, null);
 });
 
 it("rejects unsupported codes in the database too", async () => {
