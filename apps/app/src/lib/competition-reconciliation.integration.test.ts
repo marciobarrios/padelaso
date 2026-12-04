@@ -294,7 +294,7 @@ describe("backfill and rollback (MAR-333)", () => {
     }
     expect(replayTriggers()).toEqual(REPLAY_TRIGGERS);
 
-    query(dbUrl(), ["-f", BACKFILL]);
+    // Resuming caught up with the paused recording by itself.
     expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 28 });
     // The edit to the closed third quarter made during the pause is on the record.
     expect((await corrections()).filter((c) => !before.some((b) => b.id === c.id)))

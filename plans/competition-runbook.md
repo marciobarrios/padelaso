@@ -80,9 +80,11 @@ other flag. What's left is the full backfill, after the MAR-333 PR is merged:
    It writes only the projections (rating events, standings, awards, and
    any closure a quarter was due), never `matches`, `players` or `groups`.
    Safe to run again.
-4. Run the reconciliation again. Expect `in_sync = true` for every group,
-   and `eligible_matches` equal to step 1's. A group out of sync: rebuild it
-   (section 3), then follow "Roll back" if it stays out of sync.
+4. Run the reconciliation again. Expect `in_sync = true` for every group.
+   `eligible_matches` may differ from step 1's only by matches recorded,
+   finished or deleted since then; a difference the group's activity can't
+   explain needs investigating. A group out of sync: rebuild it (section 3),
+   then follow "Roll back" if it stays out of sync.
 5. Check for new corrections (section 2, item 3). On a group already in sync
    the backfill writes none; any `refresh` record means a stored result
    changed: compare it with step 1's output.
@@ -227,17 +229,17 @@ From least to most drastic:
 
    To resume after the fix, re-create them (as
    `20261201120000_replay_projections_on_match_mutation.sql` defines them; the
-   functions are already the current ones), then run the backfill and the
-   reconciliation:
+   functions are already the current ones). The same transaction replays
+   every group, holding `matches` locked against writes, so recording waits
+   until it commits. Then run the reconciliation:
 
    ```bash
    pnpm exec supabase db query --linked -f supabase/ops/competition_resume_replay.sql
-   pnpm exec supabase db query --linked -o table -f supabase/ops/competition_backfill.sql
    pnpm exec supabase db query --linked -o table -f supabase/ops/competition_reconciliation.sql
    ```
 
    Edits to ended quarters made during the pause are recorded by that
-   backfill, as `cause = 'refresh'` without who made them. Pause, resume and
+   catch-up, as `cause = 'refresh'` without who made them. Pause, resume and
    backfill are tested on the local stack by
    `apps/app/src/lib/competition-reconciliation.integration.test.ts`
    "pauses the replay without blocking match recording, then resumes and
