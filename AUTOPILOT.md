@@ -161,8 +161,11 @@ whose version isn't in production's `supabase_migrations.schema_migrations`,
 and names each pending version. PRs without migrations pass it. Once the
 migration is applied under the file's version, run
 `gh workflow run production-migrations.yml`: it re-runs the failed check on
-every open PR (an hourly schedule does the same). Never edit or skip the check
-to get a PR merged.
+every open PR (an hourly schedule does the same). GitHub can't re-run a check
+older than 30 days: close and reopen that PR to start a fresh one. Never edit
+or skip the check to get a PR merged. Fork PRs don't get the token, so a fork
+PR with a migration stays red: push its branch to this repository and open the
+PR from there.
 
 It reads production's migration history from the Supabase Management API
 with the `SUPABASE_MIGRATIONS_READ_TOKEN` Actions secret. The owner creates it
@@ -243,7 +246,7 @@ merge either.
   consent, MCP scopes or tools that write data),
 - `eas.json`, signing, app identifiers, or the watch target,
 - env var handling or anything that could expose a service role key,
-- CI (`.github/workflows/`).
+- CI (`.github/workflows/`, `.github/scripts/`).
 
 ## Don't
 

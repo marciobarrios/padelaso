@@ -58,12 +58,18 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           heads=$(gh pr list --state open --limit 200 --json headRefOid --jq '.[].headRefOid')
-          gh run list --workflow production-migrations.yml --event pull_request \
-              --status failure --limit 200 --json databaseId,headSha \
-              --jq 'group_by(.headSha)[] | max_by(.databaseId) | "\(.databaseId) \(.headSha)"' |
-            while read -r run sha; do
-              if grep -qxF "$sha" <<< "$heads"; then
-                echo "Re-running run $run for $sha"
-                gh run rerun "$run" || echo "::warning::Couldn't re-run run $run for $sha."
+          runs=$(gh run list --workflow production-migrations.yml --event pull_request \
+            --status failure --limit 200 --json databaseId,headSha \
+            --jq 'group_by(.headSha)[] | max_by(.databaseId) | "\(.databaseId) \(.headSha)"')
+          failed=0
+          while read -r run sha; do
+            if [ -n "$run" ] && grep -qxF "$sha" <<< "$heads"; then
+              echo "Re-running run $run for $sha"
+              if ! gh run rerun "$run"; then
+                # GitHub refuses re-runs 30 days after the first run.
+                echo "::error::Couldn't re-run run $run for $sha. Close and reopen that PR to start a fresh check."
+                failed=1
               fi
-            done
+            fi
+          done <<< "$runs"
+          exit "$failed"
