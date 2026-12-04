@@ -12,11 +12,12 @@
 -- until it commits.
 --
 -- Lock order: the first statement takes the ACCESS EXCLUSIVE locks the
--- trigger drops need, groups before matches (the order a match write takes
--- them: its group foreign key, then the match). Taking them up front means
--- resume waits for a match write already in progress instead of holding a
--- weaker lock that write then waits on. If it still fails with "deadlock
--- detected", nothing was changed (one transaction): run it again.
+-- trigger drops need, up front, so resume waits for a match write already in
+-- progress instead of holding a weaker lock that write then waits on. A
+-- write caught between its own matches lock and its groups foreign key check
+-- can still deadlock with it; Postgres then aborts one of the two. If resume
+-- fails with "deadlock detected", nothing was changed (one transaction): run
+-- it again.
 --
 -- One statement (a DO block), so it runs on any connection:
 --
