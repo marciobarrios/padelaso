@@ -9,7 +9,7 @@ const props = { open: true, onOpenChange() {}, title: "Title", description: "Des
 
 // The footer's buttons, without the dialog's own close button.
 function footerButtons() {
-  return screen.getAllByRole("button").map((button) => button.textContent).filter((text) => text && text !== "Close");
+  return screen.getAllByRole("button").map((button) => button.textContent).filter((text) => text && text !== "Cerrar" && text !== "Close");
 }
 
 describe("ConfirmDialog", () => {

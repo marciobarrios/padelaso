@@ -112,6 +112,7 @@
   },
   "common": {
     "appName": "Padelaso",
+    "back": "Back",
     "cancel": "Cancel",
     "close": "Close",
     "delete": "Delete",
