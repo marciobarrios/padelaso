@@ -148,6 +148,10 @@ export function useGroups(initialData?: Group[]): {
   return { groups: data ?? [], loaded: !isLoading };
 }
 
+/**
+ * Refetched on mount and on focus, so Home's invite prompt goes away when
+ * someone joins while the inviter is in WhatsApp.
+ */
 export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
   const { data } = useSWR(
     groupId ? keys.groupMembers(groupId) : null,
@@ -158,7 +162,8 @@ export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
         .eq("group_id", groupId!)
         .order("joined_at");
       return data?.map(mapGroupMember) ?? [];
-    }
+    },
+    { dedupingInterval: 0, revalidateOnMount: true, revalidateOnFocus: true },
   );
 
   return data ?? [];

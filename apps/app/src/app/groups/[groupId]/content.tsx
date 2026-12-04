@@ -21,9 +21,8 @@ import {
   deleteGroup,
 } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
-import { invitePath, inviteShareText } from "@padelaso/domain/invites";
 import { SeasonsSetting } from "@/components/group/seasons-setting";
-import { useMessage } from "@/i18n/message";
+import { InviteActions } from "@/components/group/invite-actions";
 
 const ConfirmDialog = dynamic(() =>
   import("@/components/confirm-dialog").then((m) => ({ default: m.ConfirmDialog }))
@@ -38,7 +37,6 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   const t = useTranslations("groups");
   const tCommon = useTranslations("common");
   const router = useRouter();
-  const m = useMessage();
   const { user } = useAuth();
   const { groups, setActiveGroupId } = useGroup();
 
@@ -53,7 +51,6 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   const [editName, setEditName] = useState("");
   const [editEmoji, setEditEmoji] = useState("");
   const [copied, setCopied] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveMounted, setLeaveMounted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -83,24 +80,6 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
     await navigator.clipboard.writeText(group.inviteCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  }
-
-  async function shareInvite() {
-    if (!group) return;
-    const url = new URL(invitePath(group.inviteCode), window.location.origin).toString();
-    const text = m(inviteShareText(group));
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t("shareTitle", { name: group.name }), text, url });
-      } catch {
-        // Closing the share sheet rejects; nothing to do.
-      }
-      return;
-    }
-    // Desktop: copy the whole message so it pastes ready to send.
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
   }
 
   async function handleLeave() {
@@ -229,17 +208,13 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
                   <Copy className="size-4" />
                 )}
               </Button>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={shareInvite} className="flex-1">
-                {linkCopied ? t("linkCopied") : t("shareLink")}
-              </Button>
               {isAdmin && (
-                <Button variant="outline" size="icon" onClick={handleRegenerateCode} title={t("regenerateCode")}>
+                <Button variant="ghost" size="icon" onClick={handleRegenerateCode} title={t("regenerateCode")}>
                   <RefreshCw className="size-4" />
                 </Button>
               )}
             </div>
+            <InviteActions group={group} />
           </CardContent>
         </Card>
 
