@@ -2,9 +2,10 @@ name: Production migrations
 
 # Blocks merging a PR whose new Supabase migrations production hasn't applied
 # (MAR-381: an invite migration merged unapplied and broke invite links).
-# "Production migrations" is a required check on main. It reads production
-# with a read-only role (see AUTOPILOT.md, "Migrations"); CI never gets write
-# access to production.
+# "Production migrations" is a required check on main. It reads production's
+# migration history with a Supabase token scoped to that project and to
+# read-only Migrations permission (see AUTOPILOT.md, "Migrations"); CI never
+# gets write access to production.
 
 on:
   # No path filter: a required check has to report on every PR.
@@ -37,7 +38,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PRODUCTION_MIGRATIONS_DATABASE_URL: ${{ secrets.PRODUCTION_MIGRATIONS_DATABASE_URL }}
+          SUPABASE_PROJECT_REF: avznvjohrzroiskkypwf
+          SUPABASE_MIGRATIONS_READ_TOKEN: ${{ secrets.SUPABASE_MIGRATIONS_READ_TOKEN }}
         run: .github/scripts/pending-migrations.sh
 
   # Re-runs the failed check on each open PR's current head, so it turns green
@@ -62,6 +64,6 @@ jobs:
             while read -r run sha; do
               if grep -qxF "$sha" <<< "$heads"; then
                 echo "Re-running run $run for $sha"
-                gh run rerun "$run"
+                gh run rerun "$run" || echo "::warning::Couldn't re-run run $run for $sha."
               fi
             done

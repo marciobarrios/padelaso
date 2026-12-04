@@ -164,26 +164,20 @@ migration is applied under the file's version, run
 every open PR (an hourly schedule does the same). Never edit or skip the check
 to get a PR merged.
 
-It reads production with the `PRODUCTION_MIGRATIONS_DATABASE_URL` Actions
-secret: a read-only role that can only select from `schema_migrations`. The
-owner sets it up once, by hand, in the production SQL editor (keep the
-password out of the repository):
-
-```sql
-create role ci_migrations_reader with login password '<generated password>'
-  noinherit connection limit 2;
-alter role ci_migrations_reader set default_transaction_read_only = on;
-alter role ci_migrations_reader set statement_timeout = '10s';
-grant usage on schema supabase_migrations to ci_migrations_reader;
-grant select on supabase_migrations.schema_migrations to ci_migrations_reader;
-```
-
-The secret is the session pooler connection string (Connect → Session pooler;
-GitHub runners have no IPv6 for the direct host) with this role:
-`postgresql://ci_migrations_reader.<project ref>:<password>@<pooler host>:5432/postgres`.
-Set it with `gh secret set PRODUCTION_MIGRATIONS_DATABASE_URL`, then add
+It reads production's migration history from the Supabase Management API
+with the `SUPABASE_MIGRATIONS_READ_TOKEN` Actions secret. The owner creates it
+once: a scoped access token (Account → Access Tokens) limited to the
+production project, with only **Migrations: Read only**, never a Legacy
+token. Set it with `gh secret set SUPABASE_MIGRATIONS_READ_TOKEN`, then add
 `Production migrations` to the required checks of the "Protect main" ruleset
 and of the `main` branch protection.
+
+The check is meant to fail on a PR with a migration until the apply step
+below. For autopilot, a failing `Production migrations` check that lists only
+this PR's own migrations doesn't count as a CI failure: keep going through
+CI, the Preview check, late reviews and the migration verdict, apply the
+migration (if it's safe), re-run the check, and merge only when it's green.
+Every other check must still be green before that.
 
 **Safe migrations: apply them yourself, then keep going to the merge.** This
 overrides the "never apply a migration yourself" rule in `autopilot`,
