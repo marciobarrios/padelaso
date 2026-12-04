@@ -39,6 +39,7 @@ export function AccountHome() {
           setFailed(true);
           return;
         }
+        setFailed(false);
         setGroups(groupResult.data);
         setPlayers(playerResult.data);
       })
@@ -96,20 +97,16 @@ export function AccountHome() {
           </Card>
         ))
       )}
-      {groups !== null && (
-        <>
-          <Action
-            label={groupsT("createGroup")}
-            outline={groups.length > 0}
-            onPress={() => router.push("/groups/new")}
-          />
-          <Action
-            label={groupsT("onboarding.joinWithCode")}
-            outline
-            onPress={() => router.push("/groups/join")}
-          />
-        </>
-      )}
+      <Action
+        label={groupsT("createGroup")}
+        outline={!!groups?.length}
+        onPress={() => router.push("/groups/new")}
+      />
+      <Action
+        label={groupsT("onboarding.joinWithCode")}
+        outline
+        onPress={() => router.push("/groups/join")}
+      />
       <Action
         label={t("account.settings")}
         onPress={() => router.push("/settings")}

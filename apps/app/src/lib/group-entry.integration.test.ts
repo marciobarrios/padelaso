@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * MAR-373: creating and joining a group from the phone uses these shared
- * calls. The join RPC reports an unknown code as Postgres error P0002, which
+ * calls (roles are checked in pgTAP). The join RPC reports an unknown code as Postgres error P0002, which
  * the call turns into null so the app can tell it apart from a network error.
  */
 
@@ -43,7 +43,7 @@ afterAll(async () => {
 });
 
 describe("creating and joining a group on the real stack", () => {
-  it("makes the creator admin and a typed code's joiner a member", async () => {
+  it("joins the group a typed code names", async () => {
     const creator = await createUser("creator");
     const friend = await createUser("friend");
     const group = await createGroup(creator.client, { name: `Entry ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
@@ -52,12 +52,6 @@ describe("creating and joining a group on the real stack", () => {
     // Typed in lowercase with spaces, as people do.
     const joined = await joinGroupByCode(friend.client, ` ${group.inviteCode.toLowerCase()} `);
     expect(joined?.id).toBe(group.id);
-
-    const { data: roles } = await admin.from("group_members").select("user_id,role").eq("group_id", group.id);
-    expect(new Map(roles!.map((row) => [row.user_id, row.role]))).toEqual(new Map([
-      [creator.id, "admin"],
-      [friend.id, "member"],
-    ]));
   });
 
   it("returns null for a code no group has, and for one that can't be a code", async () => {

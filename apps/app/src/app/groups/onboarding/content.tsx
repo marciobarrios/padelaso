@@ -12,7 +12,7 @@ import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
-import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS, GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
+import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
 
 
 // Invite links (/groups/onboarding?code=X, the old format) are redirected to
@@ -114,7 +114,6 @@ export function GroupOnboardingContent() {
           <div className="space-y-4">
             <Input
               placeholder={t("namePlaceholder")}
-              maxLength={GROUP_NAME_MAX_LENGTH}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()}
