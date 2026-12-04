@@ -18,8 +18,18 @@ const textProps = new Set([
 ]);
 
 // Screen options whose text a navigator shows (expo-router / React Navigation):
-// `<Stack.Screen options={{ title: "Ajustes" }} />`.
-const screenOptionProps = new Set(["options", "screenOptions"]);
+// `<Stack.Screen options={{ title: "Ajustes" }} />` and
+// `<Stack screenOptions={{ headerBackTitle: "Atrás" }} />`. Other components'
+// `options` hold their own data, so only `*.Screen` elements count.
+function isScreenOptions(attribute) {
+  if (attribute.name.name === "screenOptions") return true;
+  const element = attribute.parent.name;
+  return (
+    attribute.name.name === "options" &&
+    element.type === "JSXMemberExpression" &&
+    element.property.name === "Screen"
+  );
+}
 const screenTextOptions = new Set([
   "title",
   "headerTitle",
@@ -132,7 +142,7 @@ const noLiteralCopy = {
         const value =
           node.value.type === "JSXExpressionContainer" ? node.value.expression : node.value;
         if (textProps.has(node.name.name)) checkExpression(value);
-        else if (screenOptionProps.has(node.name.name)) checkScreenOptions(value);
+        else if (isScreenOptions(node)) checkScreenOptions(value);
       },
     };
   },

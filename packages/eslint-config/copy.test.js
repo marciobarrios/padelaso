@@ -154,7 +154,7 @@ describe("apps/mobile", () => {
     "<Stack.Screen options={{ title: t(\"titles.settings\") }} />",
     "<Stack.Screen options={{ title: `${name} ${name}` }} />",
     "<Stack screenOptions={{ headerShown: false, animation: \"fade\" }} />",
-    "<Picker options={[{ title: \"es\" }]} />",
+    "<Picker options={{ title: \"home\" }} />",
   ]) {
     it(`allows ${jsx}`, async () => {
       assert.equal(
