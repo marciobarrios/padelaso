@@ -14,7 +14,7 @@ import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
  */
 export type SeasonNotice = "retroactive" | "reenabled";
 
-const key = (userId: string, groupId: string, name: "retroactive" | "disabled") =>
+const key = (userId: string, groupId: string, name: "retroactive" | "reenabled" | "disabled") =>
   `padelaso:season-notice:${name}:${userId}:${groupId}`;
 
 function read(name: string): string | null {
@@ -36,19 +36,22 @@ function write(name: string, value: string | null) {
 
 /** This viewer saw seasons switched off in the group: when they come back on, show "reenabled". */
 export function noteSeasonsOff(userId: string, groupId: string) {
-  write(key(userId, groupId, "disabled"), "1");
+  // Once per viewer and group: after the first re-enabled notice, later cycles show nothing.
+  if (!read(key(userId, groupId, "reenabled"))) write(key(userId, groupId, "disabled"), "1");
 }
 
 /** Records what `seasons` shows this viewer and returns the notice to show now, if any. */
 export function takeSeasonNotice(userId: string, seasons: GroupSeasons): SeasonNotice | null {
   const disabled = key(userId, seasons.groupId, "disabled");
   const retroactive = key(userId, seasons.groupId, "retroactive");
+  const reenabled = key(userId, seasons.groupId, "reenabled");
   if (!seasons.seasonsEnabled) {
     noteSeasonsOff(userId, seasons.groupId);
     return null;
   }
   if (read(disabled)) {
     write(disabled, null);
+    write(reenabled, "1");
     // The re-enabled card already explains the recalculated seasons.
     write(retroactive, "1");
     return "reenabled";

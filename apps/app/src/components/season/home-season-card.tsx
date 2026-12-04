@@ -5,12 +5,12 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
 import { daysLeft, ordinal, seasonName } from "@padelaso/domain/season-copy";
-import type { GroupId, Player } from "@padelaso/domain/types";
+import type { Player } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMessage } from "@/i18n/message";
-import { useCompetition } from "@/lib/supabase-hooks";
+import type { Competition } from "@/lib/db-hooks";
 import { SeasonPlace } from "./season-place";
 
 /**
@@ -19,13 +19,12 @@ import { SeasonPlace } from "./season-place";
  * viewer with no player in the group sees the top three. Nothing when the
  * group has seasons disabled.
  */
-export function HomeSeasonCard({ groupId, players }: { groupId: GroupId; players: readonly Player[] }) {
+export function HomeSeasonCard({ competition, players }: { competition: Competition; players: readonly Player[] }) {
   const t = useTranslations("seasons");
   const common = useTranslations("common");
   const m = useMessage();
   const { user } = useAuth();
-  const { competition } = useCompetition(groupId);
-  const current = competition && currentSeasonStandings(competition.seasons, competition.standings);
+  const current = currentSeasonStandings(competition.seasons, competition.standings);
   if (!current) return null;
 
   const { season, standings } = current;
@@ -46,7 +45,22 @@ export function HomeSeasonCard({ groupId, players }: { groupId: GroupId; players
           )}
         </div>
         {standings.length === 0 ? (
-          <p className="text-sm">{t("lowData")}</p>
+          <>
+            <p className="text-sm">{t("lowData")}</p>
+            {/* §4.6: everyone at 0 pts, alphabetical, rank «—». */}
+            <ul className="space-y-1">
+              {[...players].sort((a, b) => a.name.localeCompare(b.name, "es")).map((player) => (
+                <li key={player.id} className="flex items-center gap-2 text-sm tabular-nums">
+                  <span className="w-8 text-muted-foreground" aria-label={t("noRank")}>—</span>
+                  <PlayerAvatar emoji={player.emoji} size="sm" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{player.name}</span>
+                  <span>
+                    0 <span className="text-xs text-muted-foreground">{t("pointsUnit")}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : myPlayerId ? (
           <p className="text-sm font-medium tabular-nums">
             <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>

@@ -156,7 +156,8 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const myPlayerId = user
     ? players.find((p) => p.userId === user.id)?.id ?? null
     : null;
-  const seasonNotice = useSeasonNotice(user?.id, competition?.seasons, tab === "temporada");
+  // A notice counts as seen only once the Temporada tab shows it with the season.
+  const seasonNotice = useSeasonNotice(user?.id, competition?.seasons, tab === "temporada" && Boolean(selectedSeason));
   const currentSeason = competition && currentSeasonStandings(competition.seasons, competition.standings);
 
   const timeFilteredMatches = filterMatchesFrom(matches, cutoffMs);

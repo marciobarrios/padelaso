@@ -38,6 +38,9 @@ describe("takeSeasonNotice", () => {
         ["ana", "g1", false, true, null],
         ["ana", "g1", true, true, "reenabled"],
         ["ana", "g1", true, true, null],
+        // A second off/on cycle: still once per viewer and group.
+        ["ana", "g1", false, true, null],
+        ["ana", "g1", true, true, null],
       ],
     },
     {
