@@ -702,11 +702,6 @@ export async function finishMatch(client: SupabaseClient, matchId: string): Prom
 }
 
 /**
- * Creates a group with the caller as its admin, in one transaction (RLS lets
- * only members read a group, so a plain insert couldn't return it). Seasons
- * follow `timezone`; the database falls back to Europe/Madrid for an unknown one.
- */
-/**
  * One «Crear grupo» and its retries. They share the new group's invite code, so
  * a retry after a lost reply finds the group the first try made. Start a new
  * one only after a creation succeeds.
@@ -723,9 +718,12 @@ export function newGroupCreation(): GroupCreation {
 const DUPLICATE_KEY = '23505';
 
 /**
- * Creates a group with the caller as admin, or returns the group an earlier try
- * of this creation already made. When the code belongs to a group the caller
- * can't see, the creation gets a new code (kept for later retries).
+ * Creates a group with the caller as its admin, in one transaction (RLS lets
+ * only members read a group, so a plain insert couldn't return it). Seasons
+ * follow `timezone`; the database falls back to Europe/Madrid for an unknown one.
+ * A retry of the same creation returns the group an earlier try already made.
+ * When the code belongs to a group the caller can't see, the creation gets a
+ * new code (kept for later retries).
  */
 export async function createGroup(client: SupabaseClient,
   group: { name: string; emoji: string; timezone: string },
