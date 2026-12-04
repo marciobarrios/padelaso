@@ -558,14 +558,8 @@
       "settings": "Configuración de la cuenta"
     },
     "invite": {
-      "title": "Invitación a un grupo",
-      "acceptAs": "Aceptarás la invitación con {account}.",
-      "currentAccount": "tu cuenta actual",
-      "invalid": "Esta invitación no es válida. Inicia sesión y abre de nuevo el enlace.",
-      "accept": "Aceptar invitación",
-      "acceptFailed": "No pudimos aceptar la invitación. Comprueba el enlace y la conexión antes de volver a intentarlo.",
-      "confirmFailed": "No pudimos confirmar la invitación. Revisa tus grupos antes de reintentar.",
-      "joined": "Ya formas parte de {group}."
+      "loading": "Buscando la invitación…",
+      "loadFailed": "No pudimos abrir la invitación. Comprueba tu conexión e inténtalo de nuevo."
     },
     "season": {
       "loading": "Cargando la temporada…",

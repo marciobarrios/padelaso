@@ -558,14 +558,8 @@
       "settings": "Account settings"
     },
     "invite": {
-      "title": "Group invite",
-      "acceptAs": "You'll accept the invite with {account}.",
-      "currentAccount": "your current account",
-      "invalid": "This invite isn't valid. Sign in and open the link again.",
-      "accept": "Accept invite",
-      "acceptFailed": "We couldn't accept the invite. Check the link and your connection before trying again.",
-      "confirmFailed": "We couldn't confirm the invite. Check your groups before trying again.",
-      "joined": "You're in {group} now."
+      "loading": "Looking up the invite…",
+      "loadFailed": "We couldn't open the invite. Check your connection and try again."
     },
     "season": {
       "loading": "Loading the season…",

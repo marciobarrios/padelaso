@@ -1,78 +1,163 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Action, Body, Heading, Screen } from "../../components/ui";
+import { useTranslations } from "use-intl";
+import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
+import { getGroupInvitePreview, joinGroupByCode, type GroupInvitePreview } from "@padelaso/data/queries";
+import { Action, Body, ErrorText, Heading, Screen } from "../../components/ui";
 import { supabase } from "../../auth/client";
 import { useAuth } from "../../auth/provider";
-import { pendingPath } from "../../auth/links";
-import { useTranslations } from "use-intl";
+import { useMessage } from "../../i18n/message";
+import { useMounted } from "../../groups/use-mounted";
 
-type Outcome = { kind: "joined"; group: string } | { kind: "acceptFailed" } | { kind: "confirmFailed" };
+export { RouteError as ErrorBoundary } from "../../components/route-error";
 
+type Load =
+  | { kind: "loading" }
+  | { kind: "invalid" }
+  | { kind: "failed" }
+  | { kind: "member" }
+  | { kind: "ready"; preview: GroupInvitePreview };
+
+/**
+ * An invite link (`/join/CODE`), as on the web: the group's emoji, name and
+ * member count, then one «Unirme al grupo». Only signed-in people reach it;
+ * opening the link never joins anyone by itself.
+ */
 export default function InviteScreen() {
-  const { code } = useLocalSearchParams<{ code: string }>();
-  const { state, controller } = useAuth();
-  const t = useTranslations("native");
-  const [busy, setBusy] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const alive = useRef(true);
+  const { code: raw } = useLocalSearchParams<{ code: string }>();
+  const code = normalizeInviteCode(raw ?? "");
+  const { controller } = useAuth();
+  const t = useTranslations("join");
+  const native = useTranslations("native");
+  const common = useTranslations("common");
+  const m = useMessage();
+  const mounted = useMounted();
+  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState<"noLongerValid" | "joinFailed" | null>(null);
+
+  // The group opens over the account screen, so back returns there. The link
+  // is cleared first, or the account screen would open this invite again.
+  async function openGroup(id: string) {
+    await controller?.dismissPending();
+    if (!mounted.current) return;
+    router.replace("/");
+    router.push(`/groups/${id}`);
+  }
+
   useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  const valid = !!pendingPath(`/join/${code}`) && !!state.session;
-  async function accept() {
-    if (!supabase || !valid || busy) return;
-    setBusy(true);
-    try {
-      // Explicit user action; this existing RPC validates the invitation and
-      // grants member (never admin) access. Merely opening a URL cannot join.
-      const { data, error } = await supabase.rpc("join_group_by_code", {
-        code,
+    if (!supabase || !code) {
+      setLoad({ kind: "invalid" });
+      return;
+    }
+    const client = supabase;
+    const abort = new AbortController();
+    setLoad({ kind: "loading" });
+    void Promise.all([
+      getGroupInvitePreview(client, code),
+      // RLS returns a group's row only to its members: a row means "already joined".
+      client.from("groups").select("id").eq("invite_code", code).abortSignal(abort.signal).maybeSingle(),
+    ])
+      .then(([preview, membership]) => {
+        if (abort.signal.aborted) return;
+        if (membership.error) throw membership.error;
+        const memberGroupId = (membership.data?.id as string | undefined) ?? null;
+        if (memberGroupId) {
+          setLoad({ kind: "member" });
+          void openGroup(memberGroupId);
+        } else setLoad(preview ? { kind: "ready", preview } : { kind: "invalid" });
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setLoad({ kind: "failed" });
       });
-      if (!alive.current) return;
-      if (error || !data) {
-        setOutcome({ kind: "acceptFailed" });
+    return () => abort.abort();
+    // openGroup only reads refs and the stable controller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, attempt]);
+
+  async function join() {
+    if (!supabase || !code || joining) return;
+    setJoining(true);
+    setError(null);
+    try {
+      // The server adds the caller as a member, never an admin.
+      const group = await joinGroupByCode(supabase, code);
+      if (!mounted.current) return;
+      if (group) {
+        await openGroup(group.id);
         return;
       }
-      await controller?.dismissPending();
-      if (alive.current) setOutcome({ kind: "joined", group: data.name });
+      setError("noLongerValid");
     } catch {
-      if (alive.current) setOutcome({ kind: "confirmFailed" });
-    } finally {
-      if (alive.current) setBusy(false);
+      if (mounted.current) setError("joinFailed");
     }
+    if (mounted.current) setJoining(false);
   }
+
+  const back = (
+    <Action
+      label={native("app.backToAccount")}
+      outline
+      disabled={joining}
+      onPress={() => {
+        void controller?.dismissPending().then(() => router.replace("/"));
+      }}
+    />
+  );
+
+  if (load.kind === "invalid") {
+    return (
+      <Screen>
+        <Text style={styles.emoji} accessible={false}>
+          🤔
+        </Text>
+        <Heading>{t("invalid.title")}</Heading>
+        <Body>{t("invalid.body")}</Body>
+        {back}
+      </Screen>
+    );
+  }
+
+  if (load.kind === "failed") {
+    return (
+      <Screen>
+        <Body>{native("invite.loadFailed")}</Body>
+        <Action label={common("retry")} onPress={() => setAttempt((value) => value + 1)} />
+        {back}
+      </Screen>
+    );
+  }
+
+  if (load.kind !== "ready") {
+    return (
+      <Screen>
+        <Body>{load.kind === "member" ? t("button.opening") : native("invite.loading")}</Body>
+      </Screen>
+    );
+  }
+
+  const { preview } = load;
   return (
     <Screen>
-      <Heading>{t("invite.title")}</Heading>
-      <Body>
-        {valid
-          ? t("invite.acceptAs", { account: state.session?.user.email ?? t("invite.currentAccount") })
-          : t("invite.invalid")}
-      </Body>
-      {valid && (
-        <Action
-          label={t("invite.accept")}
-          disabled={busy || outcome?.kind === "joined"}
-          onPress={() => {
-            void accept();
-          }}
-        />
-      )}
-      {outcome && (
-        <Body>
-          {outcome.kind === "joined" ? t("invite.joined", { group: outcome.group }) : t(`invite.${outcome.kind}`)}
-        </Body>
-      )}
+      <Text style={styles.emoji} accessible={false}>
+        {preview.emoji}
+      </Text>
+      <Body muted>{t("invited")}</Body>
+      <Heading>{preview.name}</Heading>
+      <Body muted>{t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}</Body>
+      {error && <ErrorText>{t(error)}</ErrorText>}
       <Action
-        label={t("app.backToAccount")}
-        disabled={busy}
-        onPress={() => {
-          void controller?.dismissPending().then(() => router.replace("/"));
-        }}
+        label={joining ? t("button.joining") : t("button.idle")}
+        disabled={joining}
+        onPress={() => void join()}
       />
+      {back}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  emoji: { fontSize: 64, lineHeight: 76 },
+});
