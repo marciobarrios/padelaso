@@ -27,5 +27,13 @@ export function inviteShareText(group: { name: string; emoji: string }): Message
   return message("invites.shareText", { name: group.name, emoji: group.emoji });
 }
 
+/**
+ * A wa.me link that opens WhatsApp (the app, or WhatsApp Web on a computer)
+ * with the invite message and link ready to send to any chat.
+ */
+export function whatsAppShareUrl(text: string, url: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+}
+
 /** «1 miembro», «5 miembros». */
 export const memberCountLabel = (count: number): Message => message("invites.memberCount", { count });

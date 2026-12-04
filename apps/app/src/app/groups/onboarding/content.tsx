@@ -41,10 +41,11 @@ export function GroupOnboardingContent() {
       router.replace(`/login?redirectTo=${encodeURIComponent(current)}`);
       return;
     }
-    if (!groupLoading && groups.length > 0) {
+    // While saving, the new group's own redirect (to its invite step) wins.
+    if (!groupLoading && groups.length > 0 && !saving) {
       router.replace("/");
     }
-  }, [loading, groupLoading, user, groups.length, router]);
+  }, [loading, groupLoading, user, groups.length, saving, router]);
 
   async function handleCreate() {
     if (!name.trim() || !user) return;
@@ -54,7 +55,7 @@ export function GroupOnboardingContent() {
       const group = await createGroup(name.trim(), emoji);
       invalidate(keys.groups());
       setActiveGroup(group);
-      router.replace("/");
+      router.replace(`/groups/${group.id}/invite`);
     } catch {
       setError(t("createError"));
       setSaving(false);
