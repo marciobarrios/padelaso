@@ -1,4 +1,4 @@
-import { createGroup as createGroupQuery, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { generateInviteCode } from "@padelaso/domain/groups";
 import { getBrowserClient } from "./supabase";
@@ -12,10 +12,11 @@ function supabase() {
 
 export async function createGroup(
   name: string,
-  emoji: string
+  emoji: string,
+  creation: GroupCreation
 ): Promise<Group> {
   // Seasons follow the creator's calendar.
-  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone() });
+  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone() }, creation);
 }
 
 export async function joinGroupByCode(code: string): Promise<Group> {
