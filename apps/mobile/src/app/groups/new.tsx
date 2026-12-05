@@ -1,14 +1,13 @@
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import { createGroup, newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
-import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS, GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
+import { DEFAULT_GROUP_EMOJI, GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
-import { Action, Body, ErrorText, Field, Screen } from "../../components/ui";
+import { Action, ErrorText, Field, Screen } from "../../components/ui";
 import { supabase } from "../../auth/client";
 import { useMounted } from "../../groups/use-mounted";
-import { theme } from "../../theme";
+import { GroupEmojiPicker } from "../../groups/emoji-picker";
 
 export { RouteError as ErrorBoundary } from "../../components/route-error";
 
@@ -60,29 +59,7 @@ export default function CreateGroupScreen() {
         editable={!busy}
         returnKeyType="done"
       />
-      <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={t("icon")}>
-        <Body muted>{t("icon")}</Body>
-        <View style={styles.emojis}>
-          {GROUP_EMOJIS.map((option) => {
-            const selected = option === emoji;
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityLabel={option}
-                accessibilityState={{ checked: selected, disabled: busy }}
-                disabled={busy}
-                onPress={() => setEmoji(option)}
-                style={[styles.emoji, selected && styles.selected]}
-              >
-                <Text style={styles.emojiText} maxFontSizeMultiplier={1.5}>
-                  {option}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <GroupEmojiPicker value={emoji} onChange={setEmoji} disabled={busy} />
       {error && <ErrorText>{native(`groupForm.${error}`)}</ErrorText>}
       <Action
         label={busy ? t("creating") : t("createGroup")}
@@ -92,20 +69,3 @@ export default function CreateGroupScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: theme.space.sm },
-  emojis: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
-  emoji: {
-    width: 48,
-    height: 48,
-    borderRadius: theme.radius,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "transparent",
-    backgroundColor: theme.color.surface,
-  },
-  selected: { borderColor: theme.color.accent },
-  emojiText: { fontSize: 24 },
-});
