@@ -1,4 +1,4 @@
-import { createGroup as createGroupQuery, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, setGroupSeasonsEnabled } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -11,10 +11,11 @@ function supabase() {
 
 export async function createGroup(
   name: string,
-  emoji: string
+  emoji: string,
+  creation: GroupCreation
 ): Promise<Group> {
   // Seasons follow the creator's calendar.
-  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone() });
+  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone() }, creation);
 }
 
 export async function joinGroupByCode(code: string): Promise<Group> {
@@ -353,23 +354,19 @@ export async function linkPlayerToUser(
   playerId: PlayerId,
   userId: string
 ) {
-  // Set user_id on the player — verify the row was actually updated
-  const { data: updatedPlayer, error: playerError } = await supabase()
-    .from("players")
-    .update({ user_id: userId })
-    .eq("id", playerId)
-    .select("id");
-  if (playerError) throw playerError;
-  if (!updatedPlayer || updatedPlayer.length === 0) {
-    throw new Error("Failed to link player: update was not applied");
+  const result = await linkPlayer(supabase(), playerId, userId);
+  if (result.status !== "linked") {
+    throw new Error(`Failed to link player: ${result.status}`);
   }
+}
 
-  // Set player_id on the profile
-  const { error: profileError } = await supabase()
-    .from("profiles")
-    .update({ player_id: playerId })
-    .eq("id", userId);
-  if (profileError) throw profileError;
+/** For «¿Quién eres?»: reports a lost race instead of throwing. */
+export function claimPlayer(playerId: PlayerId, userId: string) {
+  return linkPlayer(supabase(), playerId, userId);
+}
+
+export function createOwnPlayer(name: string, emoji: string, userId: string, groupId: GroupId) {
+  return createLinkedPlayer(supabase(), { name, emoji, userId, groupId });
 }
 
 export async function unlinkPlayerFromUser(

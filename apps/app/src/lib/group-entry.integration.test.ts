@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { createGroup, joinGroupByCode } from "@padelaso/data/queries";
+import { createGroup, joinGroupByCode, newGroupCreation } from "@padelaso/data/queries";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * MAR-373: creating and joining a group from the phone uses these shared
  * calls (roles are checked in pgTAP). The join RPC reports an unknown code as Postgres error P0002, which
  * the call turns into null so the app can tell it apart from a network error.
+ *
+ * MAR-377: a retry of the same creation (its reply was lost) reuses the invite
+ * code, so it must return the group the first try made instead of a second one.
  */
 
 const PASSWORD = "integration-test-password";
@@ -58,5 +61,38 @@ describe("creating and joining a group on the real stack", () => {
     const someone = await createUser("someone");
     await expect(joinGroupByCode(someone.client, "ZZZZ99")).resolves.toBeNull();
     await expect(joinGroupByCode(someone.client, "no!")).resolves.toBeNull();
+  });
+
+  it("returns the group a lost reply already created when the same creation is retried", async () => {
+    const creator = await createUser("retry");
+    const fields = { name: `Retry ${run}`, emoji: "🎾", timezone: "Europe/Madrid" };
+    const creation = newGroupCreation();
+    const first = await createGroup(creator.client, fields, creation);
+    createdGroups.push(first.id);
+
+    // The reply to `first` never arrived; «Crear grupo» is tapped again.
+    const retried = await createGroup(creator.client, fields, creation);
+    expect(retried.id).toBe(first.id);
+
+    // A new creation is a new group, even with the same name.
+    const second = await createGroup(creator.client, fields, newGroupCreation());
+    createdGroups.push(second.id);
+    expect(second.id).not.toBe(first.id);
+
+    const { data } = await admin.from("groups").select("id").eq("created_by", creator.id);
+    expect(data).toHaveLength(2);
+  });
+
+  it("never hands someone else's group to a creation with the same key", async () => {
+    const owner = await createUser("owner");
+    const creation = newGroupCreation();
+    const theirs = await createGroup(owner.client, { name: `Theirs ${run}`, emoji: "🎾", timezone: "Europe/Madrid" }, creation);
+    createdGroups.push(theirs.id);
+
+    const other = await createUser("other");
+    const mine = await createGroup(other.client, { name: `Mine ${run}`, emoji: "🎾", timezone: "Europe/Madrid" }, creation);
+    createdGroups.push(mine.id);
+    expect(mine.id).not.toBe(theirs.id);
+    expect(mine.createdBy).toBe(other.id);
   });
 });

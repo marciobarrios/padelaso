@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(23);
+SELECT plan(25);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -54,6 +54,26 @@ SELECT throws_ok(
   '42501',
   NULL,
   'signed-in users cannot insert groups directly'
+);
+
+-- A retried creation (lost reply) sends the same key and gets the same group.
+CREATE TEMP TABLE retried AS
+SELECT 'first' AS label, g.id FROM public.create_group('Retried', 'R', NULL, NULL, 'creation-1') AS g;
+INSERT INTO retried
+SELECT 'retry', g.id FROM public.create_group('Retried', 'R', NULL, NULL, 'creation-1') AS g;
+
+SELECT is(
+  (SELECT count(DISTINCT id)::integer FROM retried),
+  1,
+  'a retry with the same creation key returns the group the first try made'
+);
+
+-- Another account using the same key gets its own group.
+SET LOCAL request.jwt.claim.sub = '12000000-0000-0000-0000-000000000005';
+SELECT ok(
+  (SELECT g.created_by FROM public.create_group('Mine', 'M', NULL, NULL, 'creation-1') AS g)
+    = '12000000-0000-0000-0000-000000000005',
+  'a creation key never returns another account''s group'
 );
 
 RESET ROLE;

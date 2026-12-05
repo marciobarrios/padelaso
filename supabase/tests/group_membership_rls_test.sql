@@ -44,7 +44,7 @@ SELECT is(
 SELECT ok(
   has_function_privilege(
     'authenticated',
-    'public.create_group(text,text,text,text)',
+    'public.create_group(text,text,text,text,text)',
     'EXECUTE'
   ),
   'authenticated can execute create_group'

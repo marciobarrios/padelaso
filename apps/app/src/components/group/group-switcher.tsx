@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Plus, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -19,8 +19,9 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
-import { cn } from "@/lib/utils";
+import { cn, whoAreYouPath } from "@/lib/utils";
 import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
+import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
 
 export function GroupSwitcher() {
@@ -34,6 +35,8 @@ export function GroupSwitcher() {
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Kept across failed tries, so a retry after a lost reply finds its group.
+  const creation = useRef<GroupCreation | null>(null);
   const { user } = useAuth();
 
   const router = useRouter();
@@ -45,6 +48,7 @@ export function GroupSwitcher() {
     setJoinCode("");
     setError(null);
     setOpen(false);
+    creation.current = null;
   }
 
   async function handleCreate() {
@@ -52,7 +56,8 @@ export function GroupSwitcher() {
     setSaving(true);
     setError(null);
     try {
-      const group = await createGroup(name.trim(), emoji);
+      creation.current ??= newGroupCreation();
+      const group = await createGroup(name.trim(), emoji, creation.current);
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
@@ -73,6 +78,7 @@ export function GroupSwitcher() {
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
+      router.push(whoAreYouPath(group.id));
     } catch (e) {
       setError(inviteCodeFailure(e) === "too-many-attempts" ? tInvites("tooManyAttempts") : t("joinError"));
     } finally {

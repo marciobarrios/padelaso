@@ -12,8 +12,9 @@ import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
-import { cn } from "@/lib/utils";
+import { cn, whoAreYouPath } from "@/lib/utils";
 import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
+import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
 
 // Invite links (/groups/onboarding?code=X, the old format) are redirected to
@@ -34,6 +35,8 @@ export function GroupOnboardingContent() {
   const [saving, setSaving] = useState(false);
   // Set once this page creates or joins a group and navigates on its own.
   const leaving = useRef(false);
+  // Kept across failed tries, so a retry after a lost reply finds its group.
+  const creation = useRef<GroupCreation | null>(null);
 
   useEffect(() => {
     if (loading) return;
@@ -42,7 +45,7 @@ export function GroupOnboardingContent() {
       router.replace(`/login?redirectTo=${encodeURIComponent(current)}`);
       return;
     }
-    // Only for people who arrive with a group; a group made here navigates itself.
+    // Only for people who arrive with a group; a group made or joined here navigates itself.
     if (!groupLoading && groups.length > 0 && !leaving.current) {
       router.replace("/");
     }
@@ -53,7 +56,8 @@ export function GroupOnboardingContent() {
     setSaving(true);
     setError(null);
     try {
-      const group = await createGroup(name.trim(), emoji);
+      creation.current ??= newGroupCreation();
+      const group = await createGroup(name.trim(), emoji, creation.current);
       invalidate(keys.groups());
       leaving.current = true;
       setActiveGroup(group);
@@ -70,9 +74,10 @@ export function GroupOnboardingContent() {
     setError(null);
     try {
       const group = await joinGroupByCode(joinCode);
+      leaving.current = true;
       invalidate(keys.groups());
       setActiveGroup(group);
-      router.replace("/");
+      router.replace(whoAreYouPath(group.id));
     } catch (e) {
       setError(inviteCodeFailure(e) === "too-many-attempts" ? tInvites("tooManyAttempts") : t("joinError"));
       setSaving(false);

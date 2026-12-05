@@ -12,7 +12,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { invalidate, keys } from "@/lib/db-hooks";
 import { joinGroupByCode } from "@/lib/supabase-mutations";
-import { cn } from "@/lib/utils";
+import { cn, whoAreYouPath } from "@/lib/utils";
 
 /**
  * Remembers, in this tab only, that the visitor tapped «Unirme» before being
@@ -67,7 +67,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
       const group = await joinGroupByCode(code);
       invalidate(keys.groups());
       setActiveGroup(group);
-      router.replace("/");
+      router.replace(whoAreYouPath(group.id));
     } catch (e) {
       const failure = inviteCodeFailure(e);
       setError(

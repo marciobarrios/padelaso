@@ -11,6 +11,8 @@
 --     code from the caller.
 --   * Signed-in users can no longer write invite_code (or insert groups
 --     directly; create_group is the way in).
+--   * create_group used the client's code to spot a retried creation
+--     (MAR-377); it now takes a creation key for that instead.
 --   * join_group_by_code and get_group_invite_preview count failed codes per
 --     account (or, for signed-out previews, per visitor IP): after 10 in an
 --     hour, both refuse every code, valid or not, with SQLSTATE PT429 (HTTP
@@ -60,13 +62,33 @@ drop policy if exists "Authenticated users can create groups" on public.groups;
 revoke insert, update on table public.groups from anon, authenticated;
 grant update (name, emoji, timezone, seasons_enabled) on table public.groups to authenticated;
 
+-- One row per create_group call that sent a creation key: a retry after a lost
+-- reply sends the same key and gets the group the first try made (MAR-377).
+-- Keys are per user, so nobody can reach another user's group with one.
+create table private.group_creations (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  creation_key text not null check (length(creation_key) <= 64),
+  group_id uuid not null references public.groups (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, creation_key)
+);
+
+create index group_creations_group_id_idx on private.group_creations (group_id);
+
+alter table private.group_creations enable row level security;
+revoke all on table private.group_creations from public, anon, authenticated;
+
 -- group_invite_code is ignored and will be dropped once every client has
--- stopped sending it. Its default lets current clients omit it.
-create or replace function public.create_group(
+-- stopped sending it. Its default lets current clients omit it. A new
+-- parameter means a new signature, so the old one is dropped first.
+drop function if exists public.create_group(text, text, text, text);
+
+create function public.create_group(
   group_name text,
   group_emoji text,
   group_invite_code text default null,
-  group_timezone text default null
+  group_timezone text default null,
+  group_creation_key text default null
 )
 returns public.groups
 language plpgsql
@@ -79,6 +101,24 @@ declare
 begin
   if request_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  if group_creation_key is not null then
+    -- Two tries of the same creation wait for each other here.
+    perform pg_advisory_xact_lock(
+      hashtextextended('group_creations:' || request_user_id::text || ':' || group_creation_key, 0)
+    );
+
+    select created_group.*
+    into new_group
+    from private.group_creations as creation
+    join public.groups as created_group on created_group.id = creation.group_id
+    where creation.user_id = request_user_id
+      and creation.creation_key = group_creation_key;
+
+    if found then
+      return new_group;
+    end if;
   end if;
 
   insert into public.groups (name, emoji, created_by, timezone)
@@ -95,12 +135,17 @@ begin
 
   perform private.sync_group_seasons(new_group.id, now());
 
+  if group_creation_key is not null then
+    insert into private.group_creations (user_id, creation_key, group_id)
+    values (request_user_id, group_creation_key, new_group.id);
+  end if;
+
   return new_group;
 end;
 $$;
 
-revoke all on function public.create_group(text, text, text, text) from public, anon, authenticated;
-grant execute on function public.create_group(text, text, text, text) to authenticated;
+revoke all on function public.create_group(text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.create_group(text, text, text, text, text) to authenticated;
 
 -- Admins only. The old code stops working at once; returns the new one.
 create function public.regenerate_group_invite_code(target_group_id uuid)

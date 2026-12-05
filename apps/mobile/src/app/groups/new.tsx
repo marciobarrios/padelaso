@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
-import { createGroup } from "@padelaso/data/queries";
+import { createGroup, newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS, GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { Action, Body, ErrorText, Field, Screen } from "../../components/ui";
@@ -19,6 +19,8 @@ export default function CreateGroupScreen() {
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState<string>(DEFAULT_GROUP_EMOJI);
   const [busy, setBusy] = useState(false);
+  // Kept across failed tries, so a retry after a lost reply opens the group it made.
+  const creation = useRef<GroupCreation | null>(null);
   const [error, setError] = useState<"nameRequired" | "createFailed" | null>(null);
 
   async function create() {
@@ -33,7 +35,8 @@ export default function CreateGroupScreen() {
     setError(null);
     try {
       // Seasons follow the creator's calendar, like on the web.
-      const group = await createGroup(supabase, { name: trimmed, emoji, timezone: deviceTimeZone() });
+      creation.current ??= newGroupCreation();
+      const group = await createGroup(supabase, { name: trimmed, emoji, timezone: deviceTimeZone() }, creation.current);
       if (mounted.current) router.replace(`/groups/${group.id}`);
     } catch {
       if (!mounted.current) return;

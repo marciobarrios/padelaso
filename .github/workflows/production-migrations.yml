@@ -1,0 +1,75 @@
+name: Production migrations
+
+# Blocks merging a PR whose new Supabase migrations production hasn't applied
+# (MAR-381: an invite migration merged unapplied and broke invite links).
+# "Production migrations" is a required check on main. It reads production's
+# migration history with a Supabase token scoped to that project and to
+# read-only Migrations permission (see AUTOPILOT.md, "Migrations"); CI never
+# gets write access to production.
+
+on:
+  # No path filter: a required check has to report on every PR.
+  pull_request:
+  # After applying a migration, `gh workflow run production-migrations.yml`
+  # re-runs the failed checks of open PRs; the schedule is the fallback.
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  production-migrations:
+    name: Production migrations
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check the PR's migrations against production
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SUPABASE_PROJECT_REF: avznvjohrzroiskkypwf
+          SUPABASE_MIGRATIONS_READ_TOKEN: ${{ secrets.SUPABASE_MIGRATIONS_READ_TOKEN }}
+        run: .github/scripts/pending-migrations.sh
+
+  # Re-runs the failed check on each open PR's current head, so it turns green
+  # once production has the migration, without a new push.
+  recheck:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Re-run failed checks of open PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          heads=$(gh pr list --state open --limit 200 --json headRefOid --jq '.[].headRefOid')
+          runs=$(gh run list --workflow production-migrations.yml --event pull_request \
+            --status failure --limit 200 --json databaseId,headSha \
+            --jq 'group_by(.headSha)[] | max_by(.databaseId) | "\(.databaseId) \(.headSha)"')
+          failed=0
+          while read -r run sha; do
+            if [ -n "$run" ] && grep -qxF "$sha" <<< "$heads"; then
+              echo "Re-running run $run for $sha"
+              if ! gh run rerun "$run"; then
+                # GitHub refuses re-runs 30 days after the first run.
+                echo "::error::Couldn't re-run run $run for $sha. Close and reopen that PR to start a fresh check."
+                failed=1
+              fi
+            fi
+          done <<< "$runs"
+          exit "$failed"
