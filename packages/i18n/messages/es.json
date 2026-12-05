@@ -580,6 +580,9 @@
       "groupsFailed": "No pudimos cargar tus grupos. Revisa la conexión.",
       "loadingGroups": "Cargando tus grupos…",
       "noGroups": "Aún no hay grupos en esta cuenta. Crea uno o únete con el código que te pasen.",
+      "activeGroup": "Grupo activo",
+      "otherGroups": "Tus otros grupos",
+      "switchTo": "Cambiar a {emoji} {name}",
       "noPlayer": "Todavía no tienes un jugador asociado en este grupo.",
       "openGroup": "Ver la temporada",
       "settings": "Configuración de la cuenta"

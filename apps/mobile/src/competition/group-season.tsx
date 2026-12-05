@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { Stack, router, useNavigation } from "expo-router";
+import { Stack, router, useFocusEffect, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
@@ -34,6 +34,7 @@ import {
 } from "@padelaso/domain/seasons";
 import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
+import { rememberGroup } from "../groups/active-group";
 import { theme } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -49,7 +50,20 @@ import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
 export function GroupSeasonScreen({ id, season }: { id: string; season?: string | null }) {
   // This screen's own route: a late update must not change another screen's params.
   const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
-  const { state, refreshing, refresh, retry } = useGroupSeason(id);
+  // Opening a group the person belongs to makes it their active group: after
+  // creating or joining it, from a link, or from the account screen.
+  const userId = useAuth().state.session?.user.id;
+  // Saved while this screen shows, so a reply that lands while another screen
+  // covers it (or after leaving) can't undo a group picked since.
+  const [confirmed, setConfirmed] = useState<string | null>(null);
+  const { state, refreshing, refresh, retry } = useGroupSeason(id, setConfirmed);
+  // A refresh that finds them no longer a member withdraws the confirmation.
+  const member = state.status !== "missing";
+  useFocusEffect(
+    useCallback(() => {
+      if (userId && confirmed && member) rememberGroup(userId, confirmed);
+    }, [userId, confirmed, member]),
+  );
   const t = useTranslations("native");
   const common = useTranslations("common");
   if (state.status === "loading")
