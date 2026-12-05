@@ -14,12 +14,24 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  *     the season lifecycle migration that have a played set and no finished_at.
  * Both run exactly as the runbook says (`supabase db query -f`), in a
  * read-only session, so a write anywhere in them would fail the test.
+ *
+ * MAR-333: the backfill and the rollback the owner runs when competition is
+ * enabled for every group, from the same files (supabase/ops/
+ * competition_backfill.sql, competition_pause_replay.sql,
+ * competition_resume_replay.sql).
  */
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 const SUPABASE = path.join(ROOT, "node_modules/.bin/supabase");
 const RECONCILIATION = path.join(ROOT, "supabase/ops/competition_reconciliation.sql");
 const LEGACY_CHECK = path.join(ROOT, "supabase/ops/legacy_completion_check.sql");
+const BACKFILL = path.join(ROOT, "supabase/ops/competition_backfill.sql");
+const PAUSE_REPLAY = path.join(ROOT, "supabase/ops/competition_pause_replay.sql");
+const RESUME_REPLAY = path.join(ROOT, "supabase/ops/competition_resume_replay.sql");
+const REPLAY_TRIGGERS = [
+  "groups_replay_projections_timezone", "matches_replay_projections_delete",
+  "matches_replay_projections_insert", "matches_replay_projections_update",
+];
 const run = randomUUID().slice(0, 8);
 
 let admin: SupabaseClient;
@@ -236,5 +248,63 @@ describe("legacy completion check (read-only)", () => {
     expect(after.ok).toBe(false);
     // Why reconciliation can't catch it: an unfinished match is in neither side.
     expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 27 });
+  });
+});
+
+describe("backfill and rollback (MAR-333)", () => {
+  const replayTriggers = () => query<{ tgname: string }>(dbUrl(), [`
+    select tgname from pg_trigger
+    where tgname in (${REPLAY_TRIGGERS.map((t) => `'${t}'`).join(", ")}) and not tgisinternal
+    order by tgname`]).map((r) => r.tgname);
+
+  const corrections = async () =>
+    must(await admin.from("group_season_corrections").select("id,year,quarter,cause").eq("group_id", groupId)) as
+      { id: string; year: number; quarter: number; cause: string }[];
+
+  const recordMatch = async (date: string) => (must(await admin.from("matches").insert({
+    group_id: groupId, created_by: userId, date,
+    team1: players.slice(0, 2), team2: players.slice(2, 4), sets: [{ team1Score: 6, team2Score: 2 }],
+    finished_at: "2026-11-02T00:00:00Z",
+  }).select("id").single()) as { id: string }).id;
+
+  it("replays every group again without changing a group already in sync", async () => {
+    const matches = await matchDigest();
+    const before = await corrections();
+    const rows = query<{ group_id: string }>(dbUrl(), ["-f", BACKFILL]);
+    expect(rows.map((r) => r.group_id)).toContain(groupId);
+    expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 27 });
+    expect(await corrections()).toEqual(before);
+    expect(await matchDigest()).toBe(matches);
+  });
+
+  it("pauses the replay without blocking match recording, then resumes and catches up with nothing lost", async () => {
+    const matches = JSON.parse(await matchDigest()) as { id: string }[];
+    const before = await corrections();
+    expect(replayTriggers()).toEqual(REPLAY_TRIGGERS);
+
+    let paused = "";
+    try {
+      cli(dbUrl(), ["-f", PAUSE_REPLAY]);
+      expect(replayTriggers()).toEqual([]);
+      // Recording still works; the projection no longer follows it.
+      paused = await recordMatch("2026-08-03T18:00:00Z");
+      expect(reconcile()).toMatchObject({ in_sync: false, eligible_matches: 28 });
+    } finally {
+      cli(dbUrl(), ["-f", RESUME_REPLAY]);
+    }
+    expect(replayTriggers()).toEqual(REPLAY_TRIGGERS);
+
+    // Resuming caught up with the paused recording by itself.
+    expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 28 });
+    // The edit to the closed third quarter made during the pause is on the record.
+    expect((await corrections()).filter((c) => !before.some((b) => b.id === c.id)))
+      .toEqual([expect.objectContaining({ year: 2026, quarter: 3, cause: "refresh" })]);
+
+    // The resumed triggers replay the next recording by themselves.
+    const resumed = await recordMatch("2026-08-10T18:00:00Z");
+    expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 29 });
+
+    const after = JSON.parse(await matchDigest()) as { id: string }[];
+    expect(after.filter((m) => m.id !== paused && m.id !== resumed)).toEqual(matches);
   });
 });
