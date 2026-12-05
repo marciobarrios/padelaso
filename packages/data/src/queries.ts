@@ -709,6 +709,9 @@ export interface GroupCreation {
   key: string;
 }
 
+// WebCrypto: browsers and Node have it; the phone app installs it at startup.
+declare const crypto: { randomUUID(): string };
+
 export function newGroupCreation(): GroupCreation {
   return { key: crypto.randomUUID() };
 }
