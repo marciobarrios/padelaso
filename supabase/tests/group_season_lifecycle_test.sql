@@ -352,17 +352,17 @@ SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000002333';
 
 CREATE TEMP TABLE created_groups AS
-SELECT 'mexico' AS label, g.* FROM public.create_group('Mexico', 'M', 'SEASN3', 'America/Mexico_City') AS g;
+SELECT 'mexico' AS label, g.* FROM public.create_group('Mexico', 'M', 'America/Mexico_City') AS g;
 INSERT INTO created_groups
-SELECT 'invalid', g.* FROM public.create_group('Invalid', 'I', 'SEASN4', 'Nope/Zone') AS g;
+SELECT 'invalid', g.* FROM public.create_group('Invalid', 'I', 'Nope/Zone') AS g;
 INSERT INTO created_groups
-SELECT 'legacy', g.* FROM public.create_group('Legacy client', 'L', 'SEASN5') AS g;
+SELECT 'no zone', g.* FROM public.create_group('No zone', 'Z') AS g;
 
 RESET ROLE;
 
 SELECT results_eq(
   $$ SELECT label, timezone, seasons_enabled FROM created_groups ORDER BY label $$,
-  $$ VALUES ('invalid', 'Europe/Madrid', true), ('legacy', 'Europe/Madrid', true), ('mexico', 'America/Mexico_City', true) $$,
+  $$ VALUES ('invalid', 'Europe/Madrid', true), ('mexico', 'America/Mexico_City', true), ('no zone', 'Europe/Madrid', true) $$,
   'new groups take the creator''s zone, fall back to Madrid, and have seasons enabled'
 );
 SELECT results_eq(
@@ -375,8 +375,8 @@ SELECT results_eq(
   'a new group starts with its current quarter active'
 );
 SELECT ok(
-  has_function_privilege('authenticated', 'public.create_group(text, text, text, text, text)', 'execute')
-  AND NOT has_function_privilege('anon', 'public.create_group(text, text, text, text, text)', 'execute'),
+  has_function_privilege('authenticated', 'public.create_group(text, text, text, text)', 'execute')
+  AND NOT has_function_privilege('anon', 'public.create_group(text, text, text, text)', 'execute'),
   'create_group is for signed-in users only'
 );
 

@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(25);
+SELECT plan(24);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -33,19 +33,10 @@ SET LOCAL request.jwt.claim.sub = '12000000-0000-0000-0000-000000000003';
 
 CREATE TEMP TABLE created AS
 SELECT 'new' AS label, g.* FROM public.create_group('New group', 'N') AS g;
--- Clients from before MAR-311 still send a code; it is ignored.
-INSERT INTO created
-SELECT 'legacy', g.* FROM public.create_group('Legacy client', 'L', 'MINE01', 'Europe/Madrid') AS g;
 
 SELECT ok(
-  (SELECT bool_and(invite_code ~ '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$') FROM created),
+  (SELECT invite_code ~ '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$' FROM created),
   'create_group generates six characters from the unambiguous alphabet'
-);
-
-SELECT is(
-  (SELECT count(*)::integer FROM created WHERE invite_code = 'MINE01'),
-  0,
-  'create_group ignores a code sent by the client'
 );
 
 SELECT throws_ok(
@@ -58,9 +49,9 @@ SELECT throws_ok(
 
 -- A retried creation (lost reply) sends the same key and gets the same group.
 CREATE TEMP TABLE retried AS
-SELECT 'first' AS label, g.id FROM public.create_group('Retried', 'R', NULL, NULL, 'creation-1') AS g;
+SELECT 'first' AS label, g.id FROM public.create_group('Retried', 'R', NULL, 'creation-1') AS g;
 INSERT INTO retried
-SELECT 'retry', g.id FROM public.create_group('Retried', 'R', NULL, NULL, 'creation-1') AS g;
+SELECT 'retry', g.id FROM public.create_group('Retried', 'R', NULL, 'creation-1') AS g;
 
 SELECT is(
   (SELECT count(DISTINCT id)::integer FROM retried),
@@ -71,7 +62,7 @@ SELECT is(
 -- Another account using the same key gets its own group.
 SET LOCAL request.jwt.claim.sub = '12000000-0000-0000-0000-000000000005';
 SELECT ok(
-  (SELECT g.created_by FROM public.create_group('Mine', 'M', NULL, NULL, 'creation-1') AS g)
+  (SELECT g.created_by FROM public.create_group('Mine', 'M', NULL, 'creation-1') AS g)
     = '12000000-0000-0000-0000-000000000005',
   'a creation key never returns another account''s group'
 );
