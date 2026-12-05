@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
 
-// A group renamed in its settings, so the group screen under it shows the new
-// name on the way back instead of the one it loaded.
+// A group renamed or left in its settings, so the group screen under it reads
+// it again on the way back instead of showing what it loaded.
 const listeners = new Set<(groupId: string) => void>();
 
 export function announceGroupChange(groupId: string) {
   for (const listener of listeners) listener(groupId);
 }
 
-/** Calls `onChange` each time this group's name or icon changes on this device. */
+/** Calls `onChange` each time this group is renamed or left on this device. */
 export function useGroupChange(groupId: string, onChange: () => void) {
   const latest = useRef(onChange);
   useEffect(() => {
