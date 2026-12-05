@@ -81,7 +81,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
         setState(data ? { status: "ready", data } : { status: "missing" });
       })
       .catch(() => {
-        if (!current || seen !== changes.current) return;
+        if (!current) return;
         // Shown only while earlier data is on screen; a first load that fails shows «Reintentar».
         setStale(true);
         setState((previous) => (previous.status === "ready" ? previous : { status: "failed" }));
