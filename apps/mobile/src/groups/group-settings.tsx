@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Platform, Pressable, RefreshControl, Share, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
@@ -51,6 +51,10 @@ export function GroupSettingsScreen({ id }: { id: string }) {
   const userId = useAuth().state.session?.user.id;
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [refreshing, setRefreshing] = useState(false);
+  // A refresh that failed keeps what was loaded on screen, and says so.
+  const [stale, setStale] = useState(false);
+  // Counts saved changes, so a read that started before one can't put old values (an old code) back.
+  const changes = useRef(0);
   const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
@@ -69,13 +73,18 @@ export function GroupSettingsScreen({ id }: { id: string }) {
 
   useEffect(() => {
     let current = true;
+    const seen = changes.current;
     load()
       .then((data) => {
-        if (!current) return;
+        if (!current || seen !== changes.current) return;
+        setStale(false);
         setState(data ? { status: "ready", data } : { status: "missing" });
       })
       .catch(() => {
-        if (current) setState((previous) => (previous.status === "ready" ? previous : { status: "failed" }));
+        if (!current || seen !== changes.current) return;
+        // Shown only while earlier data is on screen; a first load that fails shows «Reintentar».
+        setStale(true);
+        setState((previous) => (previous.status === "ready" ? previous : { status: "failed" }));
       })
       .finally(() => {
         if (current) setRefreshing(false);
@@ -136,6 +145,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     setError(null);
     try {
       const saved = await updateGroupDetails(supabase, id, { name: trimmed, emoji });
+      changes.current++;
       announceGroupChange(id);
       if (!mounted.current) return;
       update({ group: { ...group, name: saved.name, emoji: saved.emoji } });
@@ -153,6 +163,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     setError(null);
     try {
       const inviteCode = await regenerateGroupInviteCode(supabase, id);
+      changes.current++;
       if (mounted.current) update({ group: { ...group, inviteCode } });
     } catch (cause) {
       if (mounted.current) setError(failure(cause, "regenerateFailed"));
@@ -167,6 +178,8 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     setError(null);
     try {
       await leaveGroup(supabase, id, userId);
+      // The group screen under this one finds it gone, even if this one was closed meanwhile.
+      announceGroupChange(id);
       // The account screen reads the groups again and opens another one, if any.
       if (mounted.current) router.dismissTo("/");
     } catch {
@@ -267,6 +280,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
           )}
         </View>
       )}
+      {stale && <Body muted>{native("season.stale")}</Body>}
       {error && !editing && <ErrorText>{t(error as Exclude<Failure, "nameRequired">)}</ErrorText>}
       <Card>
         <Body muted>{groupsT("inviteCode")}</Body>

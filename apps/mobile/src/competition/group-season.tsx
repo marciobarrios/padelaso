@@ -59,7 +59,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   // covers it (or after leaving) can't undo a group picked since.
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const { state, refreshing, refresh, retry } = useGroupSeason(id, setConfirmed);
-  // Renamed in its settings: the title shows the new name on the way back.
+  // Renamed or left in its settings: read again, so back shows the new name or that it's gone.
   useGroupChange(id, refresh);
   // A refresh that finds them no longer a member withdraws the confirmation.
   const member = state.status !== "missing";
