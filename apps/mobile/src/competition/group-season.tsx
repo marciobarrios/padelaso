@@ -35,6 +35,8 @@ import {
 import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
+import { useGroupChange } from "../groups/group-changes";
+import { GroupSettingsLink } from "../groups/group-settings";
 import { theme } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -57,6 +59,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   // covers it (or after leaving) can't undo a group picked since.
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const { state, refreshing, refresh, retry } = useGroupSeason(id, setConfirmed);
+  // Renamed or left in its settings: read again, so back shows the new name or that it's gone.
+  useGroupChange(id, refresh);
   // A refresh that finds them no longer a member withdraws the confirmation.
   const member = state.status !== "missing";
   useFocusEffect(
@@ -86,6 +90,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         <Action label={common("retry")} onPress={retry} />
         {/* The Elo screen loads on its own and checks membership itself. */}
         <EloLink groupId={id} />
+        <GroupSettingsLink groupId={id} />
       </Screen>
     );
   const { group } = state.data;
@@ -114,6 +119,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         onRefresh={refresh}
       />
       <EloLink groupId={group.id} />
+      <GroupSettingsLink groupId={group.id} />
     </Screen>
   );
 }
