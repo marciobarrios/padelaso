@@ -56,12 +56,14 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   // Saved while this screen shows, so a reply that lands while another screen
   // covers it (or after leaving) can't undo a group picked since.
   const [confirmed, setConfirmed] = useState<string | null>(null);
+  const { state, refreshing, refresh, retry } = useGroupSeason(id, setConfirmed);
+  // A refresh that finds them no longer a member withdraws the confirmation.
+  const member = state.status !== "missing";
   useFocusEffect(
     useCallback(() => {
-      if (userId && confirmed) rememberGroup(userId, confirmed);
-    }, [userId, confirmed]),
+      if (userId && confirmed && member) rememberGroup(userId, confirmed);
+    }, [userId, confirmed, member]),
   );
-  const { state, refreshing, refresh, retry } = useGroupSeason(id, setConfirmed);
   const t = useTranslations("native");
   const common = useTranslations("common");
   if (state.status === "loading")
