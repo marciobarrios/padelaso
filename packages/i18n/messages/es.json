@@ -330,7 +330,8 @@
   },
   "invites": {
     "shareText": "¡Únete a {name} {emoji} en Padelaso para apuntar nuestros partidos!",
-    "memberCount": "{count, plural, one {# miembro} other {# miembros}}"
+    "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
+    "tooManyAttempts": "Demasiados intentos. Prueba más tarde."
   },
   "join": {
     "alreadyMember": "Ya formas parte de",

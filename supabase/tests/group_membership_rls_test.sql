@@ -44,7 +44,7 @@ SELECT is(
 SELECT ok(
   has_function_privilege(
     'authenticated',
-    'public.create_group(text,text,text,text)',
+    'public.create_group(text,text,text,text,text)',
     'EXECUTE'
   ),
   'authenticated can execute create_group'
@@ -76,11 +76,10 @@ SELECT throws_ok(
   'an outsider cannot directly join as an admin'
 );
 
-SELECT throws_ok(
-  $$ SELECT public.join_group_by_code('WRONG1') $$,
-  'P0002',
-  'Grupo no encontrado',
-  'an invalid invitation is rejected'
+SELECT is(
+  public.join_group_by_code('WRONG1'),
+  NULL::jsonb,
+  'an invalid invitation joins nothing'
 );
 
 SELECT lives_ok(
@@ -102,7 +101,7 @@ SELECT results_eq(
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000003';
 
 SELECT lives_ok(
-  $$ SELECT public.create_group('Created group', 'P', 'NEW001') $$,
+  $$ SELECT public.create_group('Created group', 'P') $$,
   'an authenticated user can create a group'
 );
 
@@ -111,7 +110,7 @@ SELECT results_eq(
     SELECT group_members.role
     FROM public.group_members
     JOIN public.groups ON groups.id = group_members.group_id
-    WHERE groups.invite_code = 'NEW001'
+    WHERE groups.created_by = '10000000-0000-0000-0000-000000000003'
       AND group_members.user_id = '10000000-0000-0000-0000-000000000003'
   $$,
   ARRAY['admin'::text],

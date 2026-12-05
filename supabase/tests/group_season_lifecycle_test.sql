@@ -375,8 +375,8 @@ SELECT results_eq(
   'a new group starts with its current quarter active'
 );
 SELECT ok(
-  has_function_privilege('authenticated', 'public.create_group(text, text, text, text)', 'execute')
-  AND NOT has_function_privilege('anon', 'public.create_group(text, text, text, text)', 'execute'),
+  has_function_privilege('authenticated', 'public.create_group(text, text, text, text, text)', 'execute')
+  AND NOT has_function_privilege('anon', 'public.create_group(text, text, text, text, text)', 'execute'),
   'create_group is for signed-in users only'
 );
 

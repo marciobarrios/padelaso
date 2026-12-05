@@ -37,3 +37,16 @@ export function whatsAppShareUrl(text: string, url: string): string {
 
 /** «1 miembro», «5 miembros». */
 export const memberCountLabel = (count: number): Message => message("invites.memberCount", { count });
+
+/**
+ * Why joining (or previewing) by code failed, from the error the client got:
+ * an unknown code ("P0002", which joinGroupByCode also uses when the database
+ * finds no group), or too many wrong codes in the last hour ("PT429", HTTP
+ * 429). Null for anything else, such as a network error.
+ */
+export function inviteCodeFailure(error: unknown): "unknown-code" | "too-many-attempts" | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === "P0002") return "unknown-code";
+  if (code === "PT429") return "too-many-attempts";
+  return null;
+}

@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { invalidate, keys } from "@/lib/supabase-hooks";
+import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
 import { cn, whoAreYouPath } from "@/lib/utils";
 import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
@@ -20,6 +21,7 @@ import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 // /join/X by page.tsx before this renders; «Unirse con código» is for typed codes.
 export function GroupOnboardingContent() {
   const t = useTranslations("groups");
+  const tInvites = useTranslations("invites");
   const tAuth = useTranslations("auth");
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
@@ -76,8 +78,8 @@ export function GroupOnboardingContent() {
       invalidate(keys.groups());
       setActiveGroup(group);
       router.replace(whoAreYouPath(group.id));
-    } catch {
-      setError(t("joinError"));
+    } catch (e) {
+      setError(inviteCodeFailure(e) === "too-many-attempts" ? tInvites("tooManyAttempts") : t("joinError"));
       setSaving(false);
     }
   }

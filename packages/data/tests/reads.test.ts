@@ -382,18 +382,18 @@ describe('getGroupInvitePreview', () => {
 
   it('reads the display fields of the invited group', async () => {
     const { client, requests } = rpcClient([{ name: 'Los del jueves', emoji: '🎾', member_count: 4 }]);
-    expect(await getGroupInvitePreview(client, ' abc123 ')).toEqual({ name: 'Los del jueves', emoji: '🎾', memberCount: 4 });
+    expect(await getGroupInvitePreview(client, ' abc123 ', '203.0.113.1')).toEqual({ name: 'Los del jueves', emoji: '🎾', memberCount: 4 });
     expect(requests[0].url.pathname.endsWith('/rpc/get_group_invite_preview')).toBe(true);
-    expect(requests[0].body).toEqual({ code: 'ABC123' });
+    expect(requests[0].body).toEqual({ code: 'ABC123', visitor: '203.0.113.1' });
   });
 
   it('returns null for an unknown code', async () => {
-    expect(await getGroupInvitePreview(rpcClient([]).client, 'ABC123')).toBeNull();
+    expect(await getGroupInvitePreview(rpcClient([]).client, 'ABC123', '203.0.113.1')).toBeNull();
   });
 
   it('never sends something that cannot be a code', async () => {
     const { client, requests } = rpcClient([]);
-    expect(await getGroupInvitePreview(client, 'ABC,or')).toBeNull();
+    expect(await getGroupInvitePreview(client, 'ABC,or', '203.0.113.1')).toBeNull();
     expect(requests).toHaveLength(0);
   });
 });

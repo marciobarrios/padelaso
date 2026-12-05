@@ -7,7 +7,6 @@ import { mapGroup, mapMatch } from './mappers';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode } from '@padelaso/domain/invites';
-import { generateInviteCode } from '@padelaso/domain/groups';
 import type { Group } from '@padelaso/domain/types';
 
 /**
@@ -702,28 +701,27 @@ export async function finishMatch(client: SupabaseClient, matchId: string): Prom
 }
 
 /**
- * One «Crear grupo» and its retries. They share the new group's invite code, so
- * a retry after a lost reply finds the group the first try made. Start a new
- * one only after a creation succeeds.
+ * One «Crear grupo» and its retries. They share a key, so a retry after a lost
+ * reply gets the group the first try made. Start a new one only after a
+ * creation succeeds.
  */
 export interface GroupCreation {
-  inviteCode: string;
+  key: string;
 }
+
+// WebCrypto: browsers and Node have it; the phone app installs it at startup.
+declare const crypto: { randomUUID(): string };
 
 export function newGroupCreation(): GroupCreation {
-  return { inviteCode: generateInviteCode() };
+  return { key: crypto.randomUUID() };
 }
-
-/** Postgres unique_violation: `groups.invite_code` is taken. */
-const DUPLICATE_KEY = '23505';
 
 /**
  * Creates a group with the caller as its admin, in one transaction (RLS lets
  * only members read a group, so a plain insert couldn't return it). Seasons
  * follow `timezone`; the database falls back to Europe/Madrid for an unknown one.
- * A retry of the same creation returns the group an earlier try already made.
- * When the code belongs to a group the caller can't see, the creation gets a
- * new code (kept for later retries).
+ * The database makes the invite code. A retry of the same creation returns the
+ * group an earlier try already made.
  */
 export async function createGroup(client: SupabaseClient,
   group: { name: string; emoji: string; timezone: string },
@@ -731,27 +729,12 @@ export async function createGroup(client: SupabaseClient,
   const { data, error } = await client.rpc('create_group', {
     group_name: group.name,
     group_emoji: group.emoji,
-    group_invite_code: creation.inviteCode,
     group_timezone: group.timezone,
+    group_creation_key: creation.key,
   });
-  if (!error) return mapGroup(data as Record<string, unknown>);
-  if (error.code !== DUPLICATE_KEY) throw error;
-
-  // Members only see their own groups, so a match is the one the lost reply made.
-  const { data: existing, error: lookupError } = await client
-    .from('groups')
-    .select('*')
-    .eq('invite_code', creation.inviteCode)
-    .maybeSingle();
-  if (lookupError) throw lookupError;
-  if (existing) return mapGroup(existing as Record<string, unknown>);
-
-  creation.inviteCode = generateInviteCode();
-  return createGroup(client, group, creation);
+  if (error) throw error;
+  return mapGroup(data as Record<string, unknown>);
 }
-
-/** `join_group_by_code` raises this for a code no group has. */
-const UNKNOWN_INVITE_CODE = 'P0002';
 
 /**
  * Joins the caller to the group with this invite code, as a member (never an
@@ -762,9 +745,10 @@ export async function joinGroupByCode(client: SupabaseClient, rawCode: string): 
   const code = normalizeInviteCode(rawCode);
   if (!code) return null;
   const { data, error } = await client.rpc('join_group_by_code', { code });
-  if (error?.code === UNKNOWN_INVITE_CODE) return null;
+  // After 10 wrong codes in an hour this is a "PT429" error (see inviteCodeFailure).
   if (error) throw error;
-  return mapGroup(data as Record<string, unknown>);
+  // An unknown code is null, not an error, so the database can count it.
+  return data ? mapGroup(data as Record<string, unknown>) : null;
 }
 
 /** What an invite link shows before joining: never the group's id, members or players. */
@@ -781,13 +765,16 @@ const invitePreviewRows = z.array(z.object({
 })).max(1);
 
 /**
- * The group an invite code belongs to, or null for an unknown code. Works
- * signed out (the anon key is enough) and never joins anyone.
+ * The group an invite code belongs to, or null for an unknown code. Never
+ * joins anyone. Wrong codes are counted, and after 10 in an hour every code
+ * is refused with a "PT429" error (see inviteCodeFailure): per account for a
+ * signed-in client, or per `visitor` (their IP address) for the web server's
+ * service-role client, the only one allowed to name a visitor.
  */
-export async function getGroupInvitePreview(client: SupabaseClient, rawCode: string): Promise<GroupInvitePreview | null> {
+export async function getGroupInvitePreview(client: SupabaseClient, rawCode: string, visitor: string | null = null): Promise<GroupInvitePreview | null> {
   const code = normalizeInviteCode(rawCode);
   if (!code) return null;
-  const { data, error } = await client.rpc('get_group_invite_preview', { code });
+  const { data, error } = await client.rpc('get_group_invite_preview', { code, visitor });
   if (error) throw error;
   const [row] = invitePreviewRows.parse(data);
   return row ? { name: row.name, emoji: row.emoji, memberCount: row.member_count } : null;

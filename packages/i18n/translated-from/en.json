@@ -242,6 +242,7 @@
   "groups.yourGroups": "Tus grupos",
   "invites.shareText": "¡Únete a {name} {emoji} en Padelaso para apuntar nuestros partidos!",
   "invites.memberCount": "{count, plural, one {# miembro} other {# miembros}}",
+  "invites.tooManyAttempts": "Demasiados intentos. Prueba más tarde.",
   "join.alreadyMember": "Ya formas parte de",
   "join.button.idle": "Unirme al grupo",
   "join.button.joining": "Uniéndote…",

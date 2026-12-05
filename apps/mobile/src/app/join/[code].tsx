@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslations } from "use-intl";
-import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
+import { inviteCodeFailure, memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
 import { getGroupInvitePreview, joinGroupByCode, type GroupInvitePreview } from "@padelaso/data/queries";
 import { Action, Body, ErrorText, Heading, Screen } from "../../components/ui";
 import { supabase } from "../../auth/client";
@@ -15,6 +15,7 @@ export { RouteError as ErrorBoundary } from "../../components/route-error";
 type Load =
   | { kind: "loading" }
   | { kind: "invalid" }
+  | { kind: "tooManyAttempts" }
   | { kind: "failed" }
   | { kind: "member" }
   | { kind: "ready"; preview: GroupInvitePreview };
@@ -31,12 +32,13 @@ export default function InviteScreen() {
   const t = useTranslations("join");
   const native = useTranslations("native");
   const common = useTranslations("common");
+  const invites = useTranslations("invites");
   const m = useMessage();
   const mounted = useMounted();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [joining, setJoining] = useState(false);
-  const [error, setError] = useState<"noLongerValid" | "joinFailed" | null>(null);
+  const [error, setError] = useState<"noLongerValid" | "joinFailed" | "tooManyAttempts" | null>(null);
 
   // The group opens over the account screen, so back returns there. The link
   // is cleared first, or the account screen would open this invite again.
@@ -69,8 +71,9 @@ export default function InviteScreen() {
           void openGroup(memberGroupId);
         } else setLoad(preview ? { kind: "ready", preview } : { kind: "invalid" });
       })
-      .catch(() => {
-        if (!abort.signal.aborted) setLoad({ kind: "failed" });
+      .catch((e) => {
+        if (abort.signal.aborted) return;
+        setLoad({ kind: inviteCodeFailure(e) === "too-many-attempts" ? "tooManyAttempts" : "failed" });
       });
     return () => abort.abort();
     // openGroup only reads refs and the stable controller.
@@ -90,8 +93,8 @@ export default function InviteScreen() {
         return;
       }
       setError("noLongerValid");
-    } catch {
-      if (mounted.current) setError("joinFailed");
+    } catch (e) {
+      if (mounted.current) setError(inviteCodeFailure(e) === "too-many-attempts" ? "tooManyAttempts" : "joinFailed");
     }
     if (mounted.current) setJoining(false);
   }
@@ -106,6 +109,18 @@ export default function InviteScreen() {
       }}
     />
   );
+
+  if (load.kind === "tooManyAttempts") {
+    return (
+      <Screen>
+        <Text style={styles.emoji} accessible={false}>
+          🤔
+        </Text>
+        <Heading>{invites("tooManyAttempts")}</Heading>
+        {back}
+      </Screen>
+    );
+  }
 
   if (load.kind === "invalid") {
     return (
@@ -147,7 +162,7 @@ export default function InviteScreen() {
       <Body muted>{t("invited")}</Body>
       <Heading>{preview.name}</Heading>
       <Body muted>{t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}</Body>
-      {error && <ErrorText>{t(error)}</ErrorText>}
+      {error && <ErrorText>{error === "tooManyAttempts" ? invites("tooManyAttempts") : t(error)}</ErrorText>}
       <Action
         label={joining ? t("button.joining") : t("button.idle")}
         disabled={joining}

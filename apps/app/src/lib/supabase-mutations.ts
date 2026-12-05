@@ -1,6 +1,5 @@
 import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
-import { generateInviteCode } from "@padelaso/domain/groups";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 
@@ -21,7 +20,8 @@ export async function createGroup(
 
 export async function joinGroupByCode(code: string): Promise<Group> {
   const group = await joinGroupByCodeQuery(supabase(), code);
-  if (!group) throw new Error("Unknown invite code");
+  // inviteCodeFailure() reads this code as "unknown-code".
+  if (!group) throw Object.assign(new Error("Unknown invite code"), { code: "P0002" });
   return group;
 }
 
@@ -58,14 +58,13 @@ export async function setSeasonsEnabled(groupId: GroupId, enabled: boolean) {
   await setGroupSeasonsEnabled(supabase(), groupId, enabled);
 }
 
+/** Admins only. The database makes the new code; the old one stops working. */
 export async function regenerateInviteCode(groupId: GroupId): Promise<string> {
-  const newCode = generateInviteCode();
-  const { error } = await supabase()
-    .from("groups")
-    .update({ invite_code: newCode })
-    .eq("id", groupId);
+  const { data, error } = await supabase().rpc("regenerate_group_invite_code", {
+    target_group_id: groupId,
+  });
   if (error) throw error;
-  return newCode;
+  return data as string;
 }
 
 // ---------- Players ----------

@@ -83,17 +83,16 @@ describe("creating and joining a group on the real stack", () => {
     expect(data).toHaveLength(2);
   });
 
-  it("picks another code when the creation's code belongs to someone else's group", async () => {
+  it("never hands someone else's group to a creation with the same key", async () => {
     const owner = await createUser("owner");
-    const taken = await createGroup(owner.client, { name: `Taken ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
-    createdGroups.push(taken.id);
+    const creation = newGroupCreation();
+    const theirs = await createGroup(owner.client, { name: `Theirs ${run}`, emoji: "🎾", timezone: "Europe/Madrid" }, creation);
+    createdGroups.push(theirs.id);
 
     const other = await createUser("other");
-    const creation = { inviteCode: taken.inviteCode };
     const mine = await createGroup(other.client, { name: `Mine ${run}`, emoji: "🎾", timezone: "Europe/Madrid" }, creation);
     createdGroups.push(mine.id);
-    expect(mine.id).not.toBe(taken.id);
+    expect(mine.id).not.toBe(theirs.id);
     expect(mine.createdBy).toBe(other.id);
-    expect(creation.inviteCode).toBe(mine.inviteCode);
   });
 });

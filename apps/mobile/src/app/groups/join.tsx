@@ -2,6 +2,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import { joinGroupByCode } from "@padelaso/data/queries";
+import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { Action, ErrorText, Field, Screen } from "../../components/ui";
 import { supabase } from "../../auth/client";
 import { useMounted } from "../../groups/use-mounted";
@@ -12,10 +13,11 @@ export { RouteError as ErrorBoundary } from "../../components/route-error";
 export default function JoinGroupScreen() {
   const t = useTranslations("groups");
   const native = useTranslations("native");
+  const invites = useTranslations("invites");
   const mounted = useMounted();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<"unknown" | "failed" | null>(null);
+  const [error, setError] = useState<"unknown" | "tooManyAttempts" | "failed" | null>(null);
   const typed = code.trim().length > 0;
 
   async function join() {
@@ -32,8 +34,8 @@ export default function JoinGroupScreen() {
         return;
       }
       setError("unknown");
-    } catch {
-      if (mounted.current) setError("failed");
+    } catch (e) {
+      if (mounted.current) setError(inviteCodeFailure(e) === "too-many-attempts" ? "tooManyAttempts" : "failed");
     }
     if (mounted.current) setBusy(false);
   }
@@ -56,7 +58,15 @@ export default function JoinGroupScreen() {
         editable={!busy}
         returnKeyType="go"
       />
-      {error && <ErrorText>{error === "unknown" ? t("joinError") : native("groupForm.joinFailed")}</ErrorText>}
+      {error && (
+        <ErrorText>
+          {error === "unknown"
+            ? t("joinError")
+            : error === "tooManyAttempts"
+              ? invites("tooManyAttempts")
+              : native("groupForm.joinFailed")}
+        </ErrorText>
+      )}
       <Action
         label={busy ? t("joining") : t("join")}
         disabled={busy || !typed}
