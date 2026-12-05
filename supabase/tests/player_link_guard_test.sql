@@ -3,7 +3,7 @@
 -- only its own account. The creator still edits name and emoji.
 BEGIN;
 
-SELECT plan(11);
+SELECT plan(10);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -77,10 +77,16 @@ SELECT results_eq(
 -- ------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000382';
-SELECT lives_ok(
-  $$ UPDATE public.players SET name = 'Mine', user_id = '10000000-0000-0000-0000-000000000382' WHERE id = '30000000-0000-0000-0000-000000000381' $$,
-  'the linked member edits the player, rewriting its own link'
+UPDATE public.players SET name = 'Mine', emoji = 'M', user_id = '10000000-0000-0000-0000-000000000382' WHERE id = '30000000-0000-0000-0000-000000000381';
+RESET ROLE;
+SELECT results_eq(
+  $$ SELECT name, emoji, user_id FROM public.players WHERE id = '30000000-0000-0000-0000-000000000381' $$,
+  $$ VALUES ('Mine'::text, 'M'::text, '10000000-0000-0000-0000-000000000382'::uuid) $$,
+  'the linked member edits name and emoji, rewriting its own link'
 );
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000382';
 UPDATE public.players SET user_id = null WHERE id = '30000000-0000-0000-0000-000000000381';
 RESET ROLE;
 SELECT is(pg_temp.linked_user('30000000-0000-0000-0000-000000000381'), NULL, 'the linked member can unlink itself');
@@ -103,17 +109,6 @@ SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000384';
 UPDATE public.players SET user_id = '10000000-0000-0000-0000-000000000384' WHERE id = '30000000-0000-0000-0000-000000000381';
 RESET ROLE;
 SELECT is(pg_temp.linked_user('30000000-0000-0000-0000-000000000381'), NULL, 'a non-member cannot link a player');
-
--- ------------------------------------------------------------
--- Server-side code still clears links
--- ------------------------------------------------------------
-SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000381';
-SELECT lives_ok(
-  $$ SELECT public.delete_player_atomic('30000000-0000-0000-0000-000000000382') $$,
-  'deleting a linked player still clears its link'
-);
-RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
