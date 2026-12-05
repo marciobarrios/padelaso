@@ -155,6 +155,33 @@ Migrations live in `supabase/migrations/`. Nothing applies them on merge.
 Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso"), and
 the Supabase MCP `list_migrations` shows what it has applied (read-only).
 
+**The `Production migrations` check** (`.github/workflows/production-migrations.yml`,
+required on `main`) fails while a PR adds a file under `supabase/migrations/`
+whose version isn't in production's `supabase_migrations.schema_migrations`,
+and names each pending version. PRs without migrations pass it. Once the
+migration is applied under the file's version, run
+`gh workflow run production-migrations.yml`: it re-runs the failed check on
+every open PR (an hourly schedule does the same). GitHub can't re-run a check
+older than 30 days: close and reopen that PR to start a fresh one. Never edit
+or skip the check to get a PR merged. Fork PRs don't get the token, so a fork
+PR with a migration stays red: push its branch to this repository and open the
+PR from there.
+
+It reads production's migration history from the Supabase Management API
+with the `SUPABASE_MIGRATIONS_READ_TOKEN` Actions secret. The owner creates it
+once: a scoped access token (Account → Access Tokens) limited to the
+production project, with only **Migrations: Read only**, never a Legacy
+token. Set it with `gh secret set SUPABASE_MIGRATIONS_READ_TOKEN`, then add
+`Production migrations` to the required checks of the "Protect main" ruleset
+and of the `main` branch protection.
+
+The check is meant to fail on a PR with a migration until the apply step
+below. For autopilot, a failing `Production migrations` check that lists only
+this PR's own migrations doesn't count as a CI failure: keep going through
+CI, the Preview check, late reviews and the migration verdict, apply the
+migration (if it's safe), re-run the check, and merge only when it's green.
+Every other check must still be green before that.
+
 **Safe migrations: apply them yourself, then keep going to the merge.** This
 overrides the "never apply a migration yourself" rule in `autopilot`,
 `safe-merge` and `check-migrations` for this repo. Don't ask the user.
@@ -189,7 +216,9 @@ green and nothing else blocks the merge:
 4. Check it read-only: `list_migrations`, the new objects, RLS and policies,
    the privileges for `anon` and `authenticated`, and `get_advisors`
    (security) for new findings.
-5. Set the PR's **Migrations** section to "Applied to production on
+5. Run `gh workflow run production-migrations.yml` and wait for the PR's
+   `Production migrations` check to turn green.
+6. Set the PR's **Migrations** section to "Applied to production on
    <date>" with what you checked, and set the marker to
    `migrations=applied`. Then run `safe-merge` with the verdict "run before
    merge, applied".
@@ -217,7 +246,7 @@ merge either.
   consent, MCP scopes or tools that write data),
 - `eas.json`, signing, app identifiers, or the watch target,
 - env var handling or anything that could expose a service role key,
-- CI (`.github/workflows/`).
+- CI (`.github/workflows/`, `.github/scripts/`).
 
 ## Don't
 
