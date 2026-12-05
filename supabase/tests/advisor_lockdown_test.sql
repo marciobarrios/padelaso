@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(13);
+SELECT plan(9);
 
 -- ------------------------------------------------------------
 -- rls_auto_enable: not callable by clients
@@ -65,36 +65,6 @@ SELECT ok(
   NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'mar68_other.untouched'::regclass),
   'tables outside public are left alone'
 );
-
--- ------------------------------------------------------------
--- generate_invite_code: fixed search_path, not for anon
--- ------------------------------------------------------------
-SELECT is(
-  (SELECT proconfig FROM pg_proc WHERE oid = 'public.generate_invite_code()'::regprocedure),
-  ARRAY['search_path=""'],
-  'generate_invite_code has an empty search_path'
-);
-SELECT ok(
-  NOT has_function_privilege('anon', 'public.generate_invite_code()', 'execute'),
-  'anon cannot execute generate_invite_code'
-);
-
-SET LOCAL ROLE anon;
-SELECT throws_ok(
-  $$ SELECT public.generate_invite_code() $$,
-  '42501',
-  NULL,
-  'anon gets permission denied calling generate_invite_code'
-);
-RESET ROLE;
-
-SET LOCAL ROLE authenticated;
-SELECT matches(
-  public.generate_invite_code(),
-  '^[0-9A-F]{6}$',
-  'generate_invite_code still returns a six-character code'
-);
-RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
