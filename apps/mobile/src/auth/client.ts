@@ -18,15 +18,15 @@ installAuthCrypto(globalThis, {
     Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, data),
 });
 
-const options: SecureStore.SecureStoreOptions = {
+export const secureStoreOptions: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   // No biometric prompt on refresh. OS device protection guards the keychain.
   requireAuthentication: false,
 };
 export const sessionStorage = createSessionStorage({
-  getItem: (key) => SecureStore.getItemAsync(key, options),
-  setItem: (key, value) => SecureStore.setItemAsync(key, value, options),
-  removeItem: (key) => SecureStore.deleteItemAsync(key, options),
+  getItem: (key) => SecureStore.getItemAsync(key, secureStoreOptions),
+  setItem: (key, value) => SecureStore.setItemAsync(key, value, secureStoreOptions),
+  removeItem: (key) => SecureStore.deleteItemAsync(key, secureStoreOptions),
 });
 export const scheme =
   appSchemes[
