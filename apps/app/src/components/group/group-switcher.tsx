@@ -18,7 +18,7 @@ import { useGroup } from "./group-provider";
 import { useAuth } from "@/components/auth/auth-provider";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
-import { cn } from "@/lib/utils";
+import { cn, whoAreYouPath } from "@/lib/utils";
 import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
 import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
@@ -76,6 +76,7 @@ export function GroupSwitcher() {
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
+      router.push(whoAreYouPath(group.id));
     } catch {
       setError(t("joinError"));
     } finally {

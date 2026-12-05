@@ -833,3 +833,60 @@ export async function setMyLocalePreference(client: SupabaseClient, locale: Loca
     .upsert({ locale: localePreferenceSchema.parse(locale) }, { onConflict: 'user_id' });
   if (error) throw error;
 }
+
+/**
+ * How linking a player to an account ended (MAR-307). `taken`: someone else
+ * linked it first, or it is gone. `already_linked`: the caller already has a
+ * player in that group (one per member, enforced by a unique index).
+ */
+export type LinkPlayerResult =
+  | { status: 'linked'; playerId: string }
+  | { status: 'taken' }
+  | { status: 'already_linked' };
+
+const UNIQUE_VIOLATION = '23505';
+
+/**
+ * Links an unlinked player to the signed-in user. The update only matches
+ * while no account is linked, so of two members racing for the same player
+ * exactly one wins, and a creator can't take a player someone already linked.
+ */
+export async function linkPlayer(client: SupabaseClient, playerId: string, userId: string): Promise<LinkPlayerResult> {
+  const { data, error } = await client.from('players')
+    .update({ user_id: userId })
+    .eq('id', playerId)
+    // Matching the caller's own link too makes a retry (after the profile write failed) succeed.
+    .or(`user_id.is.null,user_id.eq.${userId}`)
+    .select('id');
+  if (error?.code === UNIQUE_VIOLATION) return { status: 'already_linked' };
+  if (error) throw error;
+  if (!data?.length) return { status: 'taken' };
+  await setProfilePlayer(client, userId, playerId);
+  return { status: 'linked', playerId };
+}
+
+/** Creates a player in the group already linked to the signed-in user, in one insert. */
+export async function createLinkedPlayer(client: SupabaseClient,
+  { name, emoji, userId, groupId }: { name: string; emoji: string; userId: string; groupId: string },
+): Promise<LinkPlayerResult> {
+  const { data, error } = await client.from('players')
+    .insert({ name, emoji, created_by: userId, group_id: groupId, user_id: userId })
+    .select('id')
+    .single();
+  if (error?.code === UNIQUE_VIOLATION) {
+    // A retry after the profile write failed: point the profile at the player made then.
+    const { data: own, error: ownError } = await client.from('players')
+      .select('id').eq('group_id', groupId).eq('user_id', userId).maybeSingle();
+    if (ownError) throw ownError;
+    if (own) await setProfilePlayer(client, userId, own.id);
+    return { status: 'already_linked' };
+  }
+  if (error) throw error;
+  await setProfilePlayer(client, userId, data.id);
+  return { status: 'linked', playerId: data.id };
+}
+
+async function setProfilePlayer(client: SupabaseClient, userId: string, playerId: string) {
+  const { error } = await client.from('profiles').update({ player_id: playerId }).eq('id', userId);
+  if (error) throw error;
+}

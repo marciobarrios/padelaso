@@ -11,7 +11,7 @@ import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
-import { cn } from "@/lib/utils";
+import { cn, whoAreYouPath } from "@/lib/utils";
 import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
 import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
@@ -43,7 +43,7 @@ export function GroupOnboardingContent() {
       router.replace(`/login?redirectTo=${encodeURIComponent(current)}`);
       return;
     }
-    // Only for people who arrive with a group; a group made here navigates itself.
+    // Only for people who arrive with a group; a group made or joined here navigates itself.
     if (!groupLoading && groups.length > 0 && !leaving.current) {
       router.replace("/");
     }
@@ -72,9 +72,10 @@ export function GroupOnboardingContent() {
     setError(null);
     try {
       const group = await joinGroupByCode(joinCode);
+      leaving.current = true;
       invalidate(keys.groups());
       setActiveGroup(group);
-      router.replace("/");
+      router.replace(whoAreYouPath(group.id));
     } catch {
       setError(t("joinError"));
       setSaving(false);

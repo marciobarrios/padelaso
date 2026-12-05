@@ -360,7 +360,22 @@
       "title": "Únete a {name} en Padelaso"
     },
     "noLongerValid": "Esta invitación ya no es válida. Pide un enlace nuevo a quien te invitó.",
-    "signInFailed": "No pudimos abrir el inicio de sesión. Inténtalo de nuevo."
+    "signInFailed": "No pudimos abrir el inicio de sesión. Inténtalo de nuevo.",
+    "who": {
+      "back": "Atrás",
+      "create": "Crear y vincular",
+      "createIntro": "Crea tu jugador. Podrás cambiar el nombre y el emoji cuando quieras.",
+      "creating": "Creando…",
+      "failed": "No pudimos vincular tu jugador. Comprueba tu conexión e inténtalo de nuevo.",
+      "intro": "Elige tu jugador para que tus partidos y estadísticas cuenten como tuyos.",
+      "later": "Más tarde",
+      "linking": "Vinculando…",
+      "namePlaceholder": "Tu nombre",
+      "noneFree": "Todos los jugadores del grupo ya tienen cuenta.",
+      "notListed": "No estoy en la lista",
+      "taken": "Otra persona acaba de elegir a {name}. Elige otro jugador.",
+      "title": "¿Quién eres?"
+    }
   },
   "matches": {
     "title": "Partidos",

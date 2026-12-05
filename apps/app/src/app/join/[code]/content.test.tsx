@@ -77,7 +77,7 @@ describe("InviteContent", () => {
     unmount();
 
     renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} />);
-    await waitFor(() => expect(calls.replace).toEqual(["/"]));
+    await waitFor(() => expect(calls.replace).toEqual(["/groups/g1/who-are-you"]));
     expect(calls.join).toEqual(["ABC123"]);
     expect(calls.activeGroup).toEqual(["g1"]);
   });
