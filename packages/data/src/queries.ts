@@ -702,20 +702,52 @@ export async function finishMatch(client: SupabaseClient, matchId: string): Prom
 }
 
 /**
+ * One «Crear grupo» and its retries. They share the new group's invite code, so
+ * a retry after a lost reply finds the group the first try made. Start a new
+ * one only after a creation succeeds.
+ */
+export interface GroupCreation {
+  inviteCode: string;
+}
+
+export function newGroupCreation(): GroupCreation {
+  return { inviteCode: generateInviteCode() };
+}
+
+/** Postgres unique_violation: `groups.invite_code` is taken. */
+const DUPLICATE_KEY = '23505';
+
+/**
  * Creates a group with the caller as its admin, in one transaction (RLS lets
  * only members read a group, so a plain insert couldn't return it). Seasons
  * follow `timezone`; the database falls back to Europe/Madrid for an unknown one.
+ * A retry of the same creation returns the group an earlier try already made.
+ * When the code belongs to a group the caller can't see, the creation gets a
+ * new code (kept for later retries).
  */
 export async function createGroup(client: SupabaseClient,
-  group: { name: string; emoji: string; timezone: string }): Promise<Group> {
+  group: { name: string; emoji: string; timezone: string },
+  creation: GroupCreation = newGroupCreation()): Promise<Group> {
   const { data, error } = await client.rpc('create_group', {
     group_name: group.name,
     group_emoji: group.emoji,
-    group_invite_code: generateInviteCode(),
+    group_invite_code: creation.inviteCode,
     group_timezone: group.timezone,
   });
-  if (error) throw error;
-  return mapGroup(data as Record<string, unknown>);
+  if (!error) return mapGroup(data as Record<string, unknown>);
+  if (error.code !== DUPLICATE_KEY) throw error;
+
+  // Members only see their own groups, so a match is the one the lost reply made.
+  const { data: existing, error: lookupError } = await client
+    .from('groups')
+    .select('*')
+    .eq('invite_code', creation.inviteCode)
+    .maybeSingle();
+  if (lookupError) throw lookupError;
+  if (existing) return mapGroup(existing as Record<string, unknown>);
+
+  creation.inviteCode = generateInviteCode();
+  return createGroup(client, group, creation);
 }
 
 /** `join_group_by_code` raises this for a code no group has. */
