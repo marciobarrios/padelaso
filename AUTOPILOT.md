@@ -19,7 +19,7 @@ commit): `.env.local`.
 
 Mobile: reuse the installed `Padelaso Dev` dev client (scheme
 `padelaso-dev`) for JS-only changes and run only Metro from the worktree
-(`pnpm --filter @padelaso/mobile dev -- --port <free port>`). Rebuild with
+(`pnpm --filter @padelaso/mobile dev --port <free port>`). Rebuild with
 `pnpm mobile:ios` only when the change touches `app.config.ts`, `plugins/`,
 `modules/`, `targets/`, `eas.json`, or native dependencies. Watch changes
 (`targets/`, Swift) always need a native build.
@@ -81,7 +81,7 @@ hosted project never show it.
    Metro command for this stack.
 3. Start Metro from the worktree with the local values in the environment
    (they override `apps/mobile/.env.local`; don't edit the main checkout's):
-   `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY from supabase status -o env> pnpm --filter @padelaso/mobile dev -- --localhost --port <free port>`.
+   `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY from supabase status -o env> pnpm --filter @padelaso/mobile dev --localhost --port <free port>`.
    Don't set `CI=1`: Metro then stops watching and serves stale code.
 4. Open the installed dev client at that Metro URL
    (`padelaso-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A<port>`),

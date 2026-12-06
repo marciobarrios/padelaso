@@ -658,7 +658,7 @@
       "spokenSeasonPoints": "{count, plural, one {# punto de temporada} other {# puntos de temporada}}",
       "spokenCalibrating": "{name}, nivel en calibración",
       "spokenMove": "Nivel Elo de {before} a {after}",
-      "move": "Nivel Elo {before} → {after}"
+      "move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
     },
     "groupForm": {
       "joinFailed": "No pudimos unirte al grupo. Revisa la conexión e inténtalo de nuevo.",
