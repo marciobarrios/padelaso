@@ -58,6 +58,7 @@ const config: ExpoConfig = {
   // changes with native code, the Watch target, plugins and app config; see
   // fingerprint.config.js and RELEASE.md.
   runtimeVersion: { policy: "fingerprint" },
+  // The opaque 1024px icon also feeds the Watch target and Android's legacy icon.
   icon: "./assets/app-icon.png",
   scheme: variant.scheme,
   orientation: "portrait",
@@ -76,6 +77,12 @@ const config: ExpoConfig = {
       : {}),
     buildNumber,
     bundleIdentifier: variant.id,
+    // iOS 18+ home-screen styles: dark and tinted use the ball on transparency.
+    icon: {
+      light: "./assets/app-icon.png",
+      dark: "./assets/app-icon-dark.png",
+      tinted: "./assets/app-icon-tinted.png",
+    },
     ...(variant.webHost ? { associatedDomains: [`applinks:${variant.webHost}`] } : {}),
     supportsTablet: true,
     usesAppleSignIn: true,
@@ -88,6 +95,13 @@ const config: ExpoConfig = {
   android: {
     package: variant.id,
     versionCode: Number(buildNumber),
+    // The ball sits inside the adaptive icon's 66% safe zone. The monochrome
+    // layer is the themed icon on Android 13+.
+    adaptiveIcon: {
+      foregroundImage: "./assets/adaptive-icon-foreground.png",
+      monochromeImage: "./assets/adaptive-icon-monochrome.png",
+      backgroundColor: "#121410",
+    },
     permissions: [],
     // The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath).
     // Only that path, so other web links stay in the browser.
