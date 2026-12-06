@@ -78,7 +78,9 @@ by the installed Xcode before building; this Watch target requires watchOS 10+.
   `assets/adaptive-icon-*.png` variants come from one rendered ball image, so
   replace them together. `app-icon.png` and `adaptive-icon-background.png`
   share a dark diagonal gradient (`#2c3326` top-left to `#0a0b09`
-  bottom-right). Target asset catalogs are generated and ignored.
+  bottom-right); on Android it spans the visible inner two thirds of the
+  layer, and the ball is scaled to 80% so the gradient shows around it as on
+  iOS. Target asset catalogs are generated and ignored.
 
 | Variant | Phone bundle ID | Embedded Watch bundle ID |
 | --- | --- | --- |
