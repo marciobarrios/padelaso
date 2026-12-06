@@ -24,7 +24,7 @@ test("test backend accepts only an HTTPS origin and publishable key", () => {
     },
   );
 });
-test("only a development build may use plain HTTP, and only to a local stack", () => {
+test("only a debug development build may use plain HTTP, and only to a local stack", () => {
   for (const url of [
     "http://127.0.0.1:54321",
     "http://localhost:54321",
@@ -33,7 +33,7 @@ test("only a development build may use plain HTTP, and only to a local stack", (
     "http://172.20.0.5:54321",
   ])
     assert.deepEqual(
-      parsePublicSettings({ url, publishableKey: "sb_publishable_example" }),
+      parsePublicSettings({ url, publishableKey: "sb_publishable_example", debug: true }),
       {
         status: "configured",
         environment: "development",
@@ -43,7 +43,8 @@ test("only a development build may use plain HTTP, and only to a local stack", (
       },
       url,
     );
-  for (const [environment, url] of [
+  for (const [environment, url, debug = true] of [
+    ["development", "http://127.0.0.1:54321", false],
     ["test", "http://127.0.0.1:54321"],
     ["production", "http://127.0.0.1:54321"],
     ["development", "http://172.32.0.1:54321"],
@@ -51,7 +52,7 @@ test("only a development build may use plain HTTP, and only to a local stack", (
     ["development", "http://localhost.example.com"],
   ])
     assert.deepEqual(
-      parsePublicSettings({ environment, url, publishableKey: "sb_publishable_example" }),
+      parsePublicSettings({ environment, url, publishableKey: "sb_publishable_example", debug }),
       { status: "invalid" },
       `${environment} ${url}`,
     );

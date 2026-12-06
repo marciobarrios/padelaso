@@ -5,6 +5,7 @@ export const settings = parsePublicSettings({
   environment: process.env.EXPO_PUBLIC_APP_ENV,
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  debug: __DEV__,
 });
 
 /** The web app shared links point to, or null when this build shares none. */

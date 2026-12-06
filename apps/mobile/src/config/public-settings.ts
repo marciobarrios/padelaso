@@ -48,6 +48,8 @@ export function parsePublicSettings(input: {
   environment?: string;
   url?: string;
   publishableKey?: string;
+  /** `__DEV__`: only a debug build may reach a local stack over plain HTTP. */
+  debug?: boolean;
 }): PublicSettings {
   const environment = input.environment ?? "development";
   if (!isAppEnvironment(environment)) return { status: "invalid" };
@@ -64,10 +66,13 @@ export function parsePublicSettings(input: {
     const parsed = new URL(url);
     const local = isLocalHost(parsed.hostname);
     // Use HTTPS for device-accessible development/test backends. Only a
-    // development build may use plain HTTP, and only to a local stack.
+    // debug development build may use plain HTTP, and only to a local stack.
     const secure =
       parsed.protocol === "https:" ||
-      (parsed.protocol === "http:" && local && environment === "development");
+      (parsed.protocol === "http:" &&
+        local &&
+        environment === "development" &&
+        input.debug === true);
     if (
       !secure ||
       parsed.username ||

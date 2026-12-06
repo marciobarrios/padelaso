@@ -136,7 +136,7 @@ Only these public names are supported in `apps/mobile/.env.local`:
 | Name | Values |
 | --- | --- |
 | `EXPO_PUBLIC_APP_ENV` | `development` (default) or `test` |
-| `EXPO_PUBLIC_SUPABASE_URL` | HTTPS origin of the selected backend, or blank. Development builds also accept `http://` to a local stack (localhost or a private LAN address) |
+| `EXPO_PUBLIC_SUPABASE_URL` | HTTPS origin of the selected backend, or blank. Debug development builds also accept `http://` to a local stack (localhost or a private LAN address) |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Corresponding `sb_publishable_…` client key, or blank |
 
 Set both backend fields or neither. To sign in against the local Supabase
