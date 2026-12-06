@@ -99,6 +99,8 @@ const config: ExpoConfig = {
     // layer is the themed icon on Android 13+.
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon-foreground.png",
+      // The same dark diagonal gradient as the iOS icon's background.
+      backgroundImage: "./assets/adaptive-icon-background.png",
       monochromeImage: "./assets/adaptive-icon-monochrome.png",
       backgroundColor: "#121410",
     },

@@ -76,7 +76,9 @@ by the installed Xcode before building; this Watch target requires watchOS 10+.
 - `assets/app-icon.png` is the opaque 1024px icon source, shared by the phone
   and Watch targets. It and the other `assets/app-icon-*.png` and
   `assets/adaptive-icon-*.png` variants come from one rendered ball image, so
-  replace them together. Target asset catalogs are generated and ignored.
+  replace them together. `app-icon.png` and `adaptive-icon-background.png`
+  share a dark diagonal gradient (`#2c3326` top-left to `#0a0b09`
+  bottom-right). Target asset catalogs are generated and ignored.
 
 | Variant | Phone bundle ID | Embedded Watch bundle ID |
 | --- | --- | --- |
