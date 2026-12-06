@@ -73,9 +73,10 @@ by the installed Xcode before building; this Watch target requires watchOS 10+.
 - `plugins/with-watch-build-number.js` aligns the phone Xcode project version
   with `ios.buildNumber`; Expo otherwise only updates the phone plist while
   the target generator uses the configured number for the Watch build setting.
-- `assets/app-icon.png` is the opaque 1024px icon source. Recreate it with
-  `swift scripts/generate-app-icon.swift` from this directory. Target asset
-  catalogs are generated and ignored.
+- `assets/app-icon.png` is the opaque 1024px icon source, shared by the phone
+  and Watch targets. It and the other `assets/app-icon-*.png` and
+  `assets/adaptive-icon-*.png` variants come from one rendered ball image, so
+  replace them together. Target asset catalogs are generated and ignored.
 
 | Variant | Phone bundle ID | Embedded Watch bundle ID |
 | --- | --- | --- |
