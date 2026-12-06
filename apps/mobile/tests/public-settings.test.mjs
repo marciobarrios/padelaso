@@ -20,8 +20,41 @@ test("test backend accepts only an HTTPS origin and publishable key", () => {
       environment: "test",
       url: "https://example.supabase.co",
       publishableKey: "sb_publishable_example",
+      local: false,
     },
   );
+});
+test("only a development build may use plain HTTP, and only to a local stack", () => {
+  for (const url of [
+    "http://127.0.0.1:54321",
+    "http://localhost:54321",
+    "http://192.168.1.20:54321",
+    "http://10.0.2.2:54321",
+    "http://172.20.0.5:54321",
+  ])
+    assert.deepEqual(
+      parsePublicSettings({ url, publishableKey: "sb_publishable_example" }),
+      {
+        status: "configured",
+        environment: "development",
+        url,
+        publishableKey: "sb_publishable_example",
+        local: true,
+      },
+      url,
+    );
+  for (const [environment, url] of [
+    ["test", "http://127.0.0.1:54321"],
+    ["production", "http://127.0.0.1:54321"],
+    ["development", "http://172.32.0.1:54321"],
+    ["development", "http://8.8.8.8"],
+    ["development", "http://localhost.example.com"],
+  ])
+    assert.deepEqual(
+      parsePublicSettings({ environment, url, publishableKey: "sb_publishable_example" }),
+      { status: "invalid" },
+      `${environment} ${url}`,
+    );
 });
 test("unsafe and incomplete settings fail without echoing values", () => {
   for (const input of [

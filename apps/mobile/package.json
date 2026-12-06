@@ -13,6 +13,7 @@
     "doctor": "expo install --check",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "native:generate": "expo prebuild",
+    "seed:local": "node scripts/seed-local.mjs",
     "watch:verify-project": "node scripts/verify-watch-project.cjs",
     "watch:test": "swift test"
   },

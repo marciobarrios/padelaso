@@ -18,7 +18,9 @@ export type AuthMessage =
   | "linking"
   | "signedOutLocally"
   | "providerLinked"
-  | "appleLinked";
+  | "appleLinked"
+  | "wrongPassword"
+  | "localStackDown";
 
 export type AuthState = {
   status: "loading" | "ready" | "signedOut" | "error";
@@ -431,6 +433,40 @@ export class AuthController {
       }
     } finally {
       this.interactive = false;
+      this.update({ busy: false });
+    }
+  }
+  /**
+   * Development only: signs in to a seeded account on a local Supabase stack
+   * (MAR-404). The screen offers it only when `passwordSignIn` is true.
+   */
+  async signInWithPassword(email: string, password: string) {
+    if (this.state.busy || this.state.status !== "signedOut") return;
+    this.update({ busy: true, message: null });
+    try {
+      if (this.validating) await this.validating;
+      if (this.state.status !== "signedOut") return;
+      await this.clearAttempt();
+      await this.storage.removeItem(`${this.key}.signed-out`);
+      const { data, error } = await this.client.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error || !data.session) throw error ?? new Error("Missing session");
+      await this.validate();
+    } catch (error) {
+      const code =
+        error && typeof error === "object" && "code" in error ? error.code : null;
+      this.update({
+        message:
+          code === "invalid_credentials"
+            ? "wrongPassword"
+            : // auth-js's name for no answer, or a 502–504 from the gateway.
+              error instanceof Error && error.name === "AuthRetryableFetchError"
+              ? "localStackDown"
+              : "failed",
+      });
+    } finally {
       this.update({ busy: false });
     }
   }

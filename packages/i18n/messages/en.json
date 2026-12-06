@@ -561,6 +561,13 @@
       "linkGoogle": "Link Google",
       "linkApple": "Link Apple to this account",
       "recovery": "Already used Padelaso? Sign in with your original provider (Google if you used it on the web). You can link Apple in Settings afterwards. Hiding your email with Apple doesn't recover a Google account on its own. If your groups don't show up, sign out and sign in again with your original account; don't create another group to get them back.",
+      "password": {
+        "title": "Development sign-in",
+        "hint": "Only in this development build, with the local Supabase. Sign in with a seeded test account.",
+        "email": "Email",
+        "password": "Password",
+        "submit": "Sign in with password"
+      },
       "messages": {
         "cancelled": "Sign-in canceled. You can try again.",
         "callback": "This sign-in link has expired or isn't valid. Sign in again.",
@@ -571,7 +578,9 @@
         "linking": "We couldn't link the provider. If it already belongs to another account, sign in again with your original provider to get your groups back. No history was merged.",
         "signedOutLocally": "Signed out on this device. We couldn't confirm the session was revoked on the server.",
         "providerLinked": "Provider linked to your account.",
-        "appleLinked": "Apple linked to your account."
+        "appleLinked": "Apple linked to your account.",
+        "wrongPassword": "The email or password isn't right.",
+        "localStackDown": "We couldn't reach the local Supabase. Check that it's running and try again."
       }
     },
     "account": {
@@ -649,7 +658,7 @@
       "spokenSeasonPoints": "{count, plural, one {# season point} other {# season points}}",
       "spokenCalibrating": "{name}, rating still calibrating",
       "spokenMove": "Elo rating from {before} to {after}",
-      "move": "Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Elo {before} → {after}"
     },
     "groupForm": {
       "joinFailed": "We couldn't add you to the group. Check your connection and try again.",

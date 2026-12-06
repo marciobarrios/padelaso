@@ -67,6 +67,30 @@ pnpm build
   release the device with `device_close` (and stop Metro) when done.
 - Web UI: run the app and check a phone-sized viewport first, then desktop.
 
+### Signing in on the iOS Simulator (local stack)
+
+Debug builds pointed at a local Supabase stack show a **Development sign-in**
+form (email and password) under Google and Apple. Release builds and the
+hosted project never show it.
+
+1. Start the stack: `pnpm exec supabase start`.
+2. Seed the test accounts (safe to run again; it resets their passwords):
+   `pnpm --filter @padelaso/mobile seed:local`. It creates
+   `admin@padelaso.test` (admin) and `member@padelaso.test` (member) of
+   «🎾 Grupo de prueba», both with password `padelaso-local`, and prints the
+   Metro command for this stack.
+3. Start Metro from the worktree with the local values in the environment
+   (they override `apps/mobile/.env.local`; don't edit the main checkout's):
+   `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY from supabase status -o env> pnpm --filter @padelaso/mobile dev -- --localhost --port <free port>`.
+   Don't set `CI=1`: Metro then stops watching and serves stale code.
+4. Open the installed dev client at that Metro URL
+   (`padelaso-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A<port>`),
+   scroll to **Development sign-in**, and sign in. iOS then offers to save
+   the password: tap **Not Now**. If the home screen says the groups couldn't
+   load, tap **Try again**.
+5. Sign out from **Account settings** to switch between the admin and the
+   member.
+
 ## Evidence
 
 - Mobile UI: Simulator screenshots before/after (iPhone size); recording for
