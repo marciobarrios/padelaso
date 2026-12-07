@@ -74,7 +74,10 @@ test("only production claims the web app's shared links, on the host its share u
       {
         action: "VIEW",
         autoVerify: true,
-        data: [{ scheme: "https", host, path: "/temporada" }],
+        data: [
+          { scheme: "https", host, path: "/temporada" },
+          { scheme: "https", host, pathPrefix: "/join/" },
+        ],
         category: ["BROWSABLE", "DEFAULT"],
       },
     ]);

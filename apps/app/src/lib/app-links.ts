@@ -1,7 +1,8 @@
 /**
  * Universal Links (iOS) and App Links (Android) for the production app.
  * The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath),
- * opens in the app when it's installed; on the web it redirects to the season. Keep in sync with the
+ * and group invites, /join/CODE (invitePath), open in the app when it's
+ * installed; without it they open on the web. Keep in sync with the
  * production entry in apps/mobile/app.config.ts.
  */
 const APP_ID = "com.padelaso.mobile";
@@ -22,7 +23,10 @@ export function appleAppSiteAssociation(teamId = APPLE_TEAM_ID) {
       details: [
         {
           appIDs: [`${teamId}.${APP_ID}`],
-          components: [{ "/": "/temporada", comment: "A shared season" }],
+          components: [
+            { "/": "/temporada", comment: "A shared season" },
+            { "/": "/join/*", comment: "A group invite" },
+          ],
         },
       ],
     },
