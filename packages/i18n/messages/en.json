@@ -593,7 +593,8 @@
     },
     "invite": {
       "loading": "Looking up the invite…",
-      "loadFailed": "We couldn't open the invite. Check your connection and try again."
+      "loadFailed": "We couldn't open the invite. Check your connection and try again.",
+      "stepFailed": "We couldn't load the invite link. Check your connection and try again."
     },
     "season": {
       "loading": "Loading the season…",

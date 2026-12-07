@@ -37,7 +37,8 @@ export default function CreateGroupScreen() {
       // Seasons follow the creator's calendar, like on the web.
       creation.current ??= newGroupCreation();
       const group = await createGroup(supabase, { name: trimmed, emoji, timezone: deviceTimeZone() }, creation.current);
-      if (mounted.current) router.replace(`/groups/${group.id}`);
+      // Next, as on the web: invite friends, or skip to the group.
+      if (mounted.current) router.replace(`/groups/${group.id}/invite`);
     } catch {
       if (!mounted.current) return;
       setError("createFailed");
