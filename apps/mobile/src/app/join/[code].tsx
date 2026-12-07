@@ -2,8 +2,20 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslations } from "use-intl";
-import { inviteCodeFailure, memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
-import { getGroupInvitePreview, joinGroupByCode, type GroupInvitePreview } from "@padelaso/data/queries";
+import {
+  inviteCodeFailure,
+  memberCountLabel,
+  normalizeInviteCode,
+  normalizePlayerInviteToken,
+} from "@padelaso/domain/invites";
+import {
+  getGroupInvitePreview,
+  getPlayerInvite,
+  joinGroupByCode,
+  joinGroupByPlayerInvite,
+  type GroupInvitePreview,
+  type PlayerInvite,
+} from "@padelaso/data/queries";
 import { Action, Body, ErrorText, Heading, Screen } from "../../components/ui";
 import { supabase } from "../../auth/client";
 import { useAuth } from "../../auth/provider";
@@ -18,16 +30,19 @@ type Load =
   | { kind: "tooManyAttempts" }
   | { kind: "failed" }
   | { kind: "member" }
-  | { kind: "ready"; preview: GroupInvitePreview };
+  /** personal: the personal invite behind `?p=` while it still links its player (MAR-309). */
+  | { kind: "ready"; preview: GroupInvitePreview; personal: PlayerInvite | null };
 
 /**
  * An invite link (`/join/CODE`), as on the web: the group's emoji, name and
- * member count, then one «Unirme al grupo». Only signed-in people reach it;
- * opening the link never joins anyone by itself.
+ * member count, then one «Unirme al grupo». A personal invite (`?p=TOKEN`)
+ * names the player and joins already linked to them. Only signed-in people
+ * reach it; opening the link never joins anyone by itself.
  */
 export default function InviteScreen() {
-  const { code: raw } = useLocalSearchParams<{ code: string }>();
+  const { code: raw, p } = useLocalSearchParams<{ code: string; p?: string }>();
   const code = normalizeInviteCode(raw ?? "");
+  const playerToken = normalizePlayerInviteToken(typeof p === "string" ? p : null);
   const { controller } = useAuth();
   const t = useTranslations("join");
   const native = useTranslations("native");
@@ -61,15 +76,17 @@ export default function InviteScreen() {
       getGroupInvitePreview(client, code),
       // RLS returns a group's row only to its members: a row means "already joined".
       client.from("groups").select("id").eq("invite_code", code).abortSignal(abort.signal).maybeSingle(),
+      // A token that no longer links anyone leaves a plain group invite.
+      playerToken ? getPlayerInvite(client, code, playerToken) : null,
     ])
-      .then(([preview, membership]) => {
+      .then(([preview, membership, personal]) => {
         if (abort.signal.aborted) return;
         if (membership.error) throw membership.error;
         const memberGroupId = (membership.data?.id as string | undefined) ?? null;
         if (memberGroupId) {
           setLoad({ kind: "member" });
           void openGroup(memberGroupId);
-        } else setLoad(preview ? { kind: "ready", preview } : { kind: "invalid" });
+        } else setLoad(preview ? { kind: "ready", preview, personal } : { kind: "invalid" });
       })
       .catch((e) => {
         if (abort.signal.aborted) return;
@@ -78,15 +95,19 @@ export default function InviteScreen() {
     return () => abort.abort();
     // openGroup only reads refs and the stable controller.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, attempt]);
+  }, [code, playerToken, attempt]);
 
   async function join() {
     if (!supabase || !code || joining) return;
     setJoining(true);
     setError(null);
     try {
-      // The server adds the caller as a member, never an admin.
-      const group = await joinGroupByCode(supabase, code);
+      // The server adds the caller as a member, never an admin, and links the
+      // personal invite's player while nobody else has taken it.
+      const personal = load.kind === "ready" && load.personal && playerToken;
+      const group = personal
+        ? (await joinGroupByPlayerInvite(supabase, code, playerToken))?.group
+        : await joinGroupByCode(supabase, code);
       if (!mounted.current) return;
       if (group) {
         await openGroup(group.id);
@@ -153,18 +174,30 @@ export default function InviteScreen() {
     );
   }
 
-  const { preview } = load;
+  const { preview, personal } = load;
   return (
     <Screen>
       <Text style={styles.emoji} accessible={false}>
         {preview.emoji}
       </Text>
-      <Body muted>{t("invited")}</Body>
+      <Body muted>
+        {personal
+          ? personal.inviterName
+            ? t("invitedAs", { inviter: personal.inviterName, group: preview.name, player: personal.playerName })
+            : t("invitedAsNoInviter", { group: preview.name, player: personal.playerName })
+          : t("invited")}
+      </Body>
       <Heading>{preview.name}</Heading>
       <Body muted>{t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}</Body>
       {error && <ErrorText>{error === "tooManyAttempts" ? invites("tooManyAttempts") : t(error)}</ErrorText>}
       <Action
-        label={joining ? t("button.joining") : t("button.idle")}
+        label={
+          joining
+            ? t("button.joining")
+            : personal
+              ? t("button.idleAs", { player: personal.playerName })
+              : t("button.idle")
+        }
         disabled={joining}
         onPress={() => void join()}
       />
