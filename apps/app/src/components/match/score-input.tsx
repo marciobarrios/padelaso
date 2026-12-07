@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { MatchSet } from "@padelaso/domain/types";
+import { MAX_SET_SCORE } from "@padelaso/domain/matches";
 import { Button } from "@/components/ui/button";
 import { Minus, Plus, Trash2 } from "lucide-react";
 
@@ -68,6 +69,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
                 size="icon"
                 className="size-11 rounded-full touch-manipulation"
                 onClick={() => updateSet(i, "team1Score", 1)}
+                disabled={set.team1Score >= MAX_SET_SCORE}
               >
                 <Plus className="size-4" />
               </Button>
@@ -94,6 +96,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
                 size="icon"
                 className="size-11 rounded-full touch-manipulation"
                 onClick={() => updateSet(i, "team2Score", 1)}
+                disabled={set.team2Score >= MAX_SET_SCORE}
               >
                 <Plus className="size-4" />
               </Button>

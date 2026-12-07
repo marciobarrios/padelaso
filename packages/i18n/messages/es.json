@@ -1051,6 +1051,7 @@
       "saveEventFailed": "Error al guardar el evento.",
       "scoreFailed": "No pude actualizar el marcador.",
       "scoreMatchNotFound": "No encuentro el partido activo.",
+      "scoreTooHigh": "Un set no puede pasar de 99 juegos.",
       "somePlayer": "el jugador",
       "unavailable": "El servicio no está disponible. Inténtalo de nuevo.",
       "unknownEvent": "Tipo de evento desconocido.",

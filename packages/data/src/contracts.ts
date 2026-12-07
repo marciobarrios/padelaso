@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { EVENT_CONFIGS, EVENT_MAP } from '@padelaso/domain/events';
+import { MAX_SET_SCORE } from '@padelaso/domain/matches';
 import { locales, type Locale } from '@padelaso/i18n';
 
 const id = z.string().min(1).max(128);
 const integer = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const timestamp = z.iso.datetime();
 export const setSchema = z.object({ team1Score: integer, team2Score: integer });
+const setScore = z.number().int().min(0).max(MAX_SET_SCORE);
 // A resource limit, not a padel rule: leave room for long scoring sessions.
 // Zod >=4.6.6 rejects an oversized array before validating its elements.
 export const MAX_MATCH_SETS = 100;
@@ -41,7 +43,8 @@ const commandBase = { ...envelope, commandId: z.uuid(), clientId: id,
 export const commandSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...commandBase, kind: z.literal('score.delta'), setId: id,
     team: z.union([z.literal(1), z.literal(2)]), delta: z.union([z.literal(-1), z.literal(1)]) }),
-  z.strictObject({ ...commandBase, kind: z.literal('score.correct'), setId: id, score: setSchema.strict() }),
+  z.strictObject({ ...commandBase, kind: z.literal('score.correct'), setId: id,
+    score: z.strictObject({ team1Score: setScore, team2Score: setScore }) }),
   z.strictObject({ ...commandBase, kind: z.literal('set.create'), afterSetId: id.nullable(), setId: id }),
   z.strictObject({ ...commandBase, kind: z.literal('event.create'), eventId: id, playerId: id, type: eventType }),
   z.strictObject({ ...commandBase, kind: z.literal('event.undo'), eventId: id }),

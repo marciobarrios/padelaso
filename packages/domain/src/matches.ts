@@ -64,7 +64,9 @@ export function applyScoreDelta(
 // The create_match and update_match database functions enforce the same rules,
 // so keep supabase/migrations/*_create_match.sql and *_update_match.sql in step
 // with these values, and the user-facing rules on padelaso.com/assistants
-// (apps/marketing/src/app/assistants/page.tsx).
+// (apps/marketing/src/app/assistants/page.tsx). MAX_SET_SCORE also caps every
+// other write: the matches table, live scoring and native commands
+// (supabase/migrations/*_cap_set_scores.sql, MAR-259).
 export const MAX_RECORDED_SETS = 5;
 export const MAX_SET_SCORE = 99;
 export const MAX_RECORDED_EVENTS = 50;

@@ -38,6 +38,9 @@ export async function POST(request: NextRequest) {
     p_delta: delta,
     p_new_set: body.newSet ?? false,
   });
+  if (error?.code === "22003") {
+    return shortcutFailure(language, 400, error.message, "scoreTooHigh");
+  }
   if (error) {
     const status = error.code === "P0002" ? 404 : 500;
     return shortcutFailure(
