@@ -2,7 +2,8 @@ import { router } from "expo-router";
 import { Action, Body, Heading, Screen } from "../components/ui";
 import { AccountActions } from "../auth/account-actions";
 import { useAuth } from "../auth/provider";
-import { settings } from "../config/settings";
+import { PasswordSignIn } from "../auth/password-sign-in";
+import { passwordSignIn, settings } from "../config/settings";
 import { useTranslations } from "use-intl";
 
 export default function SignInScreen() {
@@ -51,7 +52,10 @@ export default function SignInScreen() {
               />
             </>
           ) : (
-            <AccountActions />
+            <>
+              <AccountActions />
+              {passwordSignIn && <PasswordSignIn />}
+            </>
           )}
         </>
       )}

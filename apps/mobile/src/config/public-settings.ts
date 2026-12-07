@@ -20,8 +20,25 @@ export type PublicSettings =
       environment: AppEnvironment;
       url: string;
       publishableKey: string;
+      /** A Supabase stack on this computer or its network (`supabase start`). */
+      local: boolean;
     }
   | { status: "invalid" };
+
+/** localhost, loopback, or a private LAN address (a phone reaching the Mac). */
+function isLocalHost(host: string) {
+  if (host === "localhost" || host === "[::1]") return true;
+  const parts = host.split(".");
+  if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part)))
+    return false;
+  const [a, b] = parts.map(Number);
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b >= 16 && b <= 31)
+  );
+}
 
 function isAppEnvironment(value: string): value is AppEnvironment {
   return Object.hasOwn(appSchemes, value);
@@ -31,6 +48,8 @@ export function parsePublicSettings(input: {
   environment?: string;
   url?: string;
   publishableKey?: string;
+  /** `__DEV__`: only a debug build may reach a local stack over plain HTTP. */
+  debug?: boolean;
 }): PublicSettings {
   const environment = input.environment ?? "development";
   if (!isAppEnvironment(environment)) return { status: "invalid" };
@@ -45,9 +64,17 @@ export function parsePublicSettings(input: {
     return { status: "invalid" };
   try {
     const parsed = new URL(url);
-    // Use HTTPS for device-accessible development/test backends.
+    const local = isLocalHost(parsed.hostname);
+    // Use HTTPS for device-accessible development/test backends. Only a
+    // debug development build may use plain HTTP, and only to a local stack.
+    const secure =
+      parsed.protocol === "https:" ||
+      (parsed.protocol === "http:" &&
+        local &&
+        environment === "development" &&
+        input.debug === true);
     if (
-      parsed.protocol !== "https:" ||
+      !secure ||
       parsed.username ||
       parsed.password ||
       parsed.search ||
@@ -60,6 +87,7 @@ export function parsePublicSettings(input: {
       environment,
       url: parsed.origin,
       publishableKey,
+      local,
     };
   } catch {
     return { status: "invalid" };

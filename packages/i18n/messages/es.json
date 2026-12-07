@@ -565,6 +565,13 @@
       "linkGoogle": "Vincular Google",
       "linkApple": "Vincular Apple a esta cuenta",
       "recovery": "¿Ya usabas Padelaso? Entra con tu proveedor original (Google si lo usabas en la web). Después puedes vincular Apple en Configuración. Ocultar tu correo con Apple no recupera por sí solo una cuenta de Google. Si tus grupos no aparecen, cierra sesión y vuelve a entrar con tu cuenta original; no crees otro grupo para recuperarlos.",
+      "password": {
+        "title": "Acceso de desarrollo",
+        "hint": "Solo en esta compilación de desarrollo, con el Supabase local. Entra con una cuenta de prueba de las semillas.",
+        "email": "Correo",
+        "password": "Contraseña",
+        "submit": "Entrar con contraseña"
+      },
       "messages": {
         "cancelled": "Has cancelado el acceso. Puedes volver a intentarlo.",
         "callback": "Este enlace de acceso ha caducado o no es válido. Vuelve a iniciar sesión.",
@@ -575,7 +582,9 @@
         "linking": "No se pudo vincular el proveedor. Si ya pertenece a otra cuenta, vuelve a entrar con el proveedor original para recuperar tus grupos. No se ha combinado ningún historial.",
         "signedOutLocally": "Sesión cerrada en este dispositivo. No se pudo confirmar la revocación remota.",
         "providerLinked": "Proveedor vinculado a tu cuenta.",
-        "appleLinked": "Apple vinculado a tu cuenta."
+        "appleLinked": "Apple vinculado a tu cuenta.",
+        "wrongPassword": "El correo o la contraseña no son correctos.",
+        "localStackDown": "No pudimos conectar con el Supabase local. Comprueba que está en marcha y vuelve a intentarlo."
       }
     },
     "account": {

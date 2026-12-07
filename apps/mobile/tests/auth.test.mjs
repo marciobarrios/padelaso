@@ -189,6 +189,30 @@ test("storage serializes overlapping refresh reads and writes", async () => {
   assert.equal(raw.values.size, 0);
 });
 
+test("password sign-in names a wrong password and a stopped local stack apart", async () => {
+  const { AuthRetryableFetchError, AuthApiError } = await import("@supabase/supabase-js");
+  for (const [error, message] of [
+    [new AuthApiError("Invalid login credentials", 400, "invalid_credentials"), "wrongPassword"],
+    [new AuthRetryableFetchError("fetch failed", 0), "localStackDown"],
+  ]) {
+    const { controller, auth } = fixture();
+    auth.signInWithPassword = async () => ({ data: { session: null }, error });
+    await controller.start(null);
+    await controller.signInWithPassword("admin@padelaso.test", "nope");
+    const state = controller.getSnapshot();
+    assert.equal(state.message, message);
+    assert.equal(state.status, "signedOut");
+    assert.equal(state.busy, false);
+  }
+  const { controller, auth, setSession } = fixture();
+  auth.signInWithPassword = async ({ email }) => {
+    setSession(session(email));
+    return { data: { session: session(email) }, error: null };
+  };
+  await controller.start(null);
+  await controller.signInWithPassword(" admin@padelaso.test ", "padelaso-local");
+  assert.equal(controller.getSnapshot().session?.user.id, "admin@padelaso.test");
+});
 test("Google uses PKCE exchange and preserves the existing user ID", async () => {
   const f = fixture();
   await f.controller.start(null);

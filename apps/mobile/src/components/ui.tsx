@@ -122,6 +122,10 @@ export function Field({
   | "autoFocus"
   | "editable"
   | "returnKeyType"
+  | "secureTextEntry"
+  | "keyboardType"
+  | "autoComplete"
+  | "textContentType"
 >) {
   return (
     <View style={styles.field}>

@@ -140,10 +140,13 @@ Only these public names are supported in `apps/mobile/.env.local`:
 | Name | Values |
 | --- | --- |
 | `EXPO_PUBLIC_APP_ENV` | `development` (default) or `test` |
-| `EXPO_PUBLIC_SUPABASE_URL` | HTTPS origin of the selected backend, or blank |
+| `EXPO_PUBLIC_SUPABASE_URL` | HTTPS origin of the selected backend, or blank. Debug development builds also accept `http://` to a local stack (localhost or a private LAN address) |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Corresponding `sb_publishable_…` client key, or blank |
 
-Set both backend fields or neither. Use a separate test project for shared
+Set both backend fields or neither. To sign in against the local Supabase
+stack, seed its test accounts with `pnpm --filter @padelaso/mobile seed:local`
+and use the **Development sign-in** form that debug builds show for a local
+URL (see "Signing in on the iOS Simulator" in `AUTOPILOT.md`). Use a separate test project for shared
 QA; prefer a development project for developer work. For MAR-47 the user explicitly
 selected the existing Padelaso project to preserve and test existing identities.
 Settings checks URL/key
