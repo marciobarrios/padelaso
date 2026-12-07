@@ -25,6 +25,7 @@ export const routing = defineRouting({
     "/asistentes/claude": { es: "/asistentes/claude", en: "/assistants/claude" },
     "/asistentes/grok": { es: "/asistentes/grok", en: "/assistants/grok" },
     "/privacidad": { es: "/privacidad", en: "/privacy" },
+    "/terminos": { es: "/terminos", en: "/terms" },
   },
 });
 

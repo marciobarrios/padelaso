@@ -5,7 +5,7 @@ import type { Locale } from "@padelaso/i18n";
 import { LanguageSuggestion } from "@/components/language-suggestion";
 import { LanguageSwitch } from "@/components/language-switch";
 import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
-import { Link } from "@/i18n/navigation";
+import { richTags } from "@/components/rich-text";
 import { DashboardPreview, StatsPreview } from "./phone-previews";
 import { ThemeSwitcher } from "./theme-switcher";
 
@@ -283,13 +283,7 @@ export default async function Home({ params }: LocaleParams) {
       >
         <Brand />
         <p className="text-center max-[560px]:m-0">
-          {t.rich("footer", {
-            privacy: (chunks) => (
-              <Link href="/privacidad" className="underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus">
-                {chunks}
-              </Link>
-            ),
-          })}
+          {t.rich("footer", { privacy: richTags.privacy, terms: richTags.terms })}
         </p>
         <div className="flex items-center justify-end gap-4 max-[560px]:flex-col max-[560px]:gap-3">
           <LanguageSwitch />

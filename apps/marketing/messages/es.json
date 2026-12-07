@@ -98,7 +98,7 @@
       "copy": "Crea el grupo, apunta el resultado y deja que Padelaso recuerde el resto.",
       "button": "Entrar en Padelaso"
     },
-    "footer": "Hecho para grupos que se toman el pádel lo justo. <privacy>Privacidad</privacy>"
+    "footer": "Hecho para grupos que se toman el pádel lo justo. <privacy>Privacidad</privacy> · <terms>Condiciones</terms>"
   },
   "previews": {
     "group": "Los del jueves",
@@ -293,11 +293,67 @@
     }
   },
   "privacy": {
-    "metaTitle": "Privacidad · Padelaso",
-    "metaDescription": "Cómo funcionan los datos, los permisos y los registros de las conexiones con asistentes de IA en Padelaso.",
-    "title": "Privacidad",
-    "updated": "Actualizado el 18 de noviembre de 2026",
-    "intro": "Esta primera sección de privacidad explica las conexiones de Padelaso con asistentes de inteligencia artificial mediante MCP (Model Context Protocol).",
+    "metaTitle": "Política de privacidad · Padelaso",
+    "metaDescription": "Qué datos trata Padelaso, para qué, con quién los compartimos y cómo ejercer tus derechos, incluidas las conexiones con asistentes de IA.",
+    "title": "Política de privacidad",
+    "updated": "Actualizado el 7 de diciembre de 2026",
+    "intro": "Padelaso es una app para seguir los partidos de pádel de tu grupo de amigos. Esta política explica qué datos tratamos cuando usas padelaso.com, la app web, la app móvil o las conexiones con asistentes de IA, y qué puedes hacer con ellos.",
+    "controller": {
+      "heading": "Quién es responsable",
+      "body": "El responsable del tratamiento de tus datos es Padelaso. Para cualquier pregunta sobre privacidad, o para ejercer tus derechos, escribe a <email>privacidad@padelaso.com</email>."
+    },
+    "data": {
+      "heading": "Qué datos tratamos",
+      "account": "Tu cuenta: al entrar con Apple o Google recibimos tu correo, tu nombre y tu foto de perfil, si el proveedor los comparte. Con Apple puedes ocultar tu correo real.",
+      "groups": "Tus grupos: los grupos que creas o a los que te unes, sus jugadores (nombre y emoji), los partidos con sus equipos, marcadores, fecha, pista y eventos, los votos de cada partido y las invitaciones.",
+      "players": "Un jugador puede aparecer en un grupo aunque no tenga cuenta: lo añade otro miembro con el nombre que usa el grupo. Si vinculas ese jugador a tu cuenta, sus partidos pasan a formar parte de tu historial.",
+      "preferences": "Tus preferencias, como el idioma de la app.",
+      "technical": "Datos técnicos: los registros del servidor (dirección IP, navegador, fecha y página solicitada) que hacen falta para servir la web y protegerla de abusos.",
+      "errors": "Informes de errores: cuando algo falla en la app web, enviamos a Sentry un informe con el error y el navegador. Puede incluir una grabación de los momentos anteriores al fallo, con todo el texto enmascarado y sin imágenes. No adjuntamos tu nombre ni tu correo.",
+      "analytics": "Estadísticas de visitas: Vercel Web Analytics cuenta las visitas de forma agregada, sin cookies y sin seguirte entre sitios web."
+    },
+    "uses": {
+      "heading": "Para qué los usamos",
+      "service": "Para prestarte el servicio: crear tu cuenta, mostrarte tus grupos y calcular resultados, estadísticas, temporadas y niveles Elo. La base legal es el contrato que aceptas al usar Padelaso.",
+      "operate": "Para mantener Padelaso funcionando y seguro: detectar errores y abusos y entender, de forma agregada, qué partes se usan. La base legal es nuestro interés legítimo en ofrecer un servicio que funcione.",
+      "assistants": "Para atender las conexiones con asistentes de IA que tú autorizas. La base legal es tu consentimiento, que puedes retirar cuando quieras.",
+      "never": "No vendemos tus datos, no mostramos publicidad y no creamos perfiles comerciales."
+    },
+    "visibility": {
+      "heading": "Quién ve tus datos",
+      "groups": "Los miembros de un grupo ven sus jugadores, partidos, estadísticas y clasificaciones. Tu nombre y tu foto de perfil son visibles para los miembros de los grupos en los que estás.",
+      "private": "Lo que registras no es público: solo lo ven los miembros de tus grupos y los clientes que autorices."
+    },
+    "providers": {
+      "heading": "Proveedores",
+      "list": "Usamos proveedores que tratan datos por cuenta nuestra y solo para prestar el servicio: Supabase (base de datos e inicio de sesión), Vercel (alojamiento y estadísticas de visitas), Sentry (informes de errores) y Apple y Google (inicio de sesión).",
+      "transfers": "Algunos pueden tratar datos fuera del Espacio Económico Europeo. En ese caso lo hacen con garantías adecuadas, como las cláusulas contractuales tipo de la Comisión Europea."
+    },
+    "retention": {
+      "heading": "Cuánto tiempo los guardamos",
+      "account": "Guardamos tus datos mientras tengas la cuenta. Si la eliminas, borramos tu cuenta, tu perfil y tus preferencias.",
+      "history": "Los partidos que jugaste siguen en el historial de tus grupos, porque también son de los demás jugadores, pero tu jugador deja de estar vinculado a ti. Si quieres que cambiemos su nombre, escríbenos.",
+      "logs": "Los registros técnicos y los informes de errores se borran automáticamente según los plazos de cada proveedor, normalmente en 90 días o menos."
+    },
+    "rights": {
+      "heading": "Tus derechos",
+      "list": "Puedes acceder a tus datos, corregirlos, eliminarlos, pedir una copia para llevártelos, oponerte a su tratamiento o pedir que lo limitemos.",
+      "delete": "Para eliminar tu cuenta, usa la opción Eliminar cuenta en los ajustes de la app.",
+      "contact": "Para todo lo demás, escribe a <email>privacidad@padelaso.com</email>. Respondemos en un plazo máximo de un mes.",
+      "complaint": "Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es)."
+    },
+    "cookies": {
+      "heading": "Cookies y almacenamiento local",
+      "body": "La app solo usa las cookies necesarias para mantener tu sesión iniciada. padelaso.com no usa cookies: guarda en tu navegador el tema de color y si cerraste el aviso de idioma. No usamos cookies de publicidad ni de seguimiento."
+    },
+    "minors": {
+      "heading": "Menores",
+      "body": "Padelaso no está pensado para menores de 14 años. Si crees que un menor nos ha dado datos sin permiso de sus padres, escríbenos y los borraremos."
+    },
+    "assistants": {
+      "heading": "Asistentes de IA",
+      "intro": "Si conectas un asistente de IA a Padelaso mediante MCP (Model Context Protocol), también se aplica lo siguiente."
+    },
     "clients": {
       "heading": "Asistentes y clientes conectados",
       "intro": "Conectar un cliente, como ChatGPT, es opcional. Al autorizarlo, le permites solicitar datos de Padelaso en tu nombre. Conecta solo aplicaciones de confianza. Consulta <chatgpt>cómo conectar ChatGPT</chatgpt>.",
@@ -325,6 +381,70 @@
       "what": "Para supervisar el funcionamiento y detectar errores o abusos, registramos el identificador del usuario y del cliente, el nombre de la herramienta, el resultado de la llamada (correcto, denegado o error) y su duración.",
       "notIncluded": "El registro específico de llamadas a herramientas no incluye los argumentos ni las respuestas, los marcadores, los nombres de jugadores, las conversaciones ni los tokens de acceso. Los nombres de herramientas desconocidas se registran como desconocidos.",
       "sentry": "Los fallos inesperados de ejecución o validación de respuestas se notifican a Sentry con la herramienta y el identificador del cliente, sin el error original, los argumentos, las respuestas, los tokens ni el contexto de la petición. Los rechazos esperados de entrada o permisos no se notifican como errores a Sentry."
+    },
+    "changes": {
+      "heading": "Cambios en esta política",
+      "body": "Si cambiamos esta política, actualizaremos la fecha de arriba y, si el cambio es importante, te avisaremos en la app."
+    }
+  },
+  "terms": {
+    "metaTitle": "Condiciones de uso · Padelaso",
+    "metaDescription": "Las reglas para usar Padelaso: tu cuenta, lo que registras en tus grupos y qué puedes esperar del servicio.",
+    "title": "Condiciones de uso",
+    "updated": "Actualizado el 7 de diciembre de 2026",
+    "intro": "Estas condiciones regulan el uso de Padelaso: padelaso.com, la app web y la app móvil. Al crear una cuenta o usar Padelaso, las aceptas. Si no estás de acuerdo, no uses el servicio.",
+    "service": {
+      "heading": "El servicio",
+      "body": "Padelaso te permite registrar los partidos de pádel de tu grupo de amigos y ver resultados, estadísticas, temporadas y niveles Elo.",
+      "price": "Ahora mismo es gratis. Si algún día añadimos funciones de pago, te lo diremos antes y nunca te cobraremos nada que no hayas aceptado."
+    },
+    "account": {
+      "heading": "Tu cuenta",
+      "body": "Entras con tu cuenta de Apple o de Google. Eres responsable de lo que se haga desde tu cuenta; si crees que alguien la usa sin permiso, escríbenos.",
+      "age": "Para usar Padelaso necesitas tener al menos 14 años."
+    },
+    "content": {
+      "heading": "Lo que registras",
+      "responsibility": "Eres responsable de lo que añades: jugadores, partidos, marcadores y eventos. Añade a otras personas solo si saben que aparecen en un grupo de Padelaso y les parece bien.",
+      "ownership": "Lo que registras sigue siendo tuyo y de tu grupo. Nos das permiso para guardarlo, procesarlo y mostrarlo a los miembros de tus grupos, solo para prestar el servicio.",
+      "shared": "Los miembros de un grupo pueden ver lo que se registra en él y, según sus permisos, editarlo."
+    },
+    "rules": {
+      "heading": "Normas de uso",
+      "intro": "No uses Padelaso para:",
+      "illegal": "publicar contenido ilegal u ofensivo, o acosar a otras personas;",
+      "impersonate": "suplantar a otra persona o entrar en cuentas o grupos ajenos;",
+      "abuse": "saltarte los límites de acceso, sobrecargar el servicio o extraer datos de forma automatizada fuera de las integraciones que ofrecemos."
+    },
+    "assistants": {
+      "heading": "Asistentes de IA e integraciones",
+      "body": "Puedes conectar asistentes de IA y otras integraciones a tu cuenta. Actúan en tu nombre: lo que registren o cambien cuenta como hecho por ti. También se rigen por las condiciones de su proveedor. Tienes los detalles en la <privacy>política de privacidad</privacy>."
+    },
+    "availability": {
+      "heading": "Disponibilidad y cambios",
+      "body": "Hacemos Padelaso con cariño, pero se ofrece tal cual: puede tener errores o dejar de estar disponible durante un tiempo. Podemos cambiar, añadir o quitar funciones.",
+      "shutdown": "Si cerramos el servicio, te avisaremos con antelación suficiente para que puedas pedir una copia de tus datos."
+    },
+    "liability": {
+      "heading": "Responsabilidad",
+      "body": "En la medida en que la ley lo permita, Padelaso no responde de daños indirectos ni de pérdidas derivadas del uso del servicio, como datos perdidos. Nada en estas condiciones limita los derechos que la ley te reconoce como consumidor."
+    },
+    "termination": {
+      "heading": "Cierre de la cuenta",
+      "body": "Puedes dejar de usar Padelaso y eliminar tu cuenta cuando quieras desde los ajustes de la app. Podemos suspender o cerrar una cuenta que incumpla estas condiciones; salvo en casos graves, te avisaremos antes."
+    },
+    "privacy": {
+      "heading": "Privacidad",
+      "body": "Cómo tratamos tus datos se explica en la <privacy>política de privacidad</privacy>."
+    },
+    "changes": {
+      "heading": "Cambios en estas condiciones",
+      "body": "Si cambiamos estas condiciones, actualizaremos la fecha de arriba y, si el cambio es importante, te avisaremos en la app. Si sigues usando Padelaso después, aceptas las nuevas condiciones."
+    },
+    "law": {
+      "heading": "Ley aplicable y contacto",
+      "body": "Estas condiciones se rigen por la ley española. Si eres consumidor, también te protegen las normas de tu país de residencia y puedes acudir a los tribunales de tu domicilio.",
+      "contact": "Para cualquier duda, escribe a <email>privacidad@padelaso.com</email>."
     }
   }
 }

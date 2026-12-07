@@ -4,6 +4,7 @@ import { routing, type Pathname } from "@/i18n/routing";
 
 const pages: { pathname: Pathname; priority: number }[] = [
   { pathname: "/privacidad", priority: 0.3 },
+  { pathname: "/terminos", priority: 0.3 },
   { pathname: "/asistentes", priority: 0.5 },
   { pathname: "/asistentes/chatgpt", priority: 0.5 },
   { pathname: "/asistentes/claude", priority: 0.5 },
