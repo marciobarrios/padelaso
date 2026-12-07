@@ -31,7 +31,7 @@ test("the App Store listing has Spanish and English text within Apple's limits",
       assert.match(info[field], /^https:\/\/padelaso\.com(\/|$)/, `${locale} ${field}`);
   }
   // Each language links to its own page on padelaso.com.
-  assert.equal(store.apple.info["es-ES"].privacyPolicyUrl, "https://padelaso.com/privacidad");
+  assert.equal(store.apple.info["es-ES"].privacyPolicyUrl, "https://padelaso.com/privacy");
   assert.equal(store.apple.info["en-US"].privacyPolicyUrl, "https://padelaso.com/en/privacy");
 });
 

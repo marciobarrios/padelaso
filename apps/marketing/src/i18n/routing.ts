@@ -2,8 +2,10 @@ import { defaultLocale, locales } from "@padelaso/i18n";
 import { defineRouting } from "next-intl/routing";
 
 /**
- * Spanish keeps the unprefixed URLs it always had (`/`, `/privacidad`);
- * English lives under `/en` with English slugs (`/en/privacy`).
+ * Paths are in English in every language, like the app's (`/players`,
+ * `/stats`). Spanish is unprefixed (`/privacy`); English lives under `/en`
+ * (`/en/privacy`). The old Spanish paths (`/privacidad`, `/asistentes`)
+ * redirect permanently (next.config.ts).
  *
  * The site never redirects by language: no cookie, no Accept-Language
  * detection, so shared links and search results stay stable. English browsers
@@ -20,11 +22,12 @@ export const routing = defineRouting({
   alternateLinks: false,
   pathnames: {
     "/": "/",
-    "/asistentes": { es: "/asistentes", en: "/assistants" },
-    "/asistentes/chatgpt": { es: "/asistentes/chatgpt", en: "/assistants/chatgpt" },
-    "/asistentes/claude": { es: "/asistentes/claude", en: "/assistants/claude" },
-    "/asistentes/grok": { es: "/asistentes/grok", en: "/assistants/grok" },
-    "/privacidad": { es: "/privacidad", en: "/privacy" },
+    "/assistants": "/assistants",
+    "/assistants/chatgpt": "/assistants/chatgpt",
+    "/assistants/claude": "/assistants/claude",
+    "/assistants/grok": "/assistants/grok",
+    "/privacy": "/privacy",
+    "/terms": "/terms",
   },
 });
 

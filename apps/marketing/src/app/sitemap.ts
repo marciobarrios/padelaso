@@ -3,11 +3,12 @@ import { localizedPath, siteUrl } from "@/i18n/metadata";
 import { routing, type Pathname } from "@/i18n/routing";
 
 const pages: { pathname: Pathname; priority: number }[] = [
-  { pathname: "/privacidad", priority: 0.3 },
-  { pathname: "/asistentes", priority: 0.5 },
-  { pathname: "/asistentes/chatgpt", priority: 0.5 },
-  { pathname: "/asistentes/claude", priority: 0.5 },
-  { pathname: "/asistentes/grok", priority: 0.5 },
+  { pathname: "/privacy", priority: 0.3 },
+  { pathname: "/terms", priority: 0.3 },
+  { pathname: "/assistants", priority: 0.5 },
+  { pathname: "/assistants/chatgpt", priority: 0.5 },
+  { pathname: "/assistants/claude", priority: 0.5 },
+  { pathname: "/assistants/grok", priority: 0.5 },
   { pathname: "/", priority: 1 },
 ];
 

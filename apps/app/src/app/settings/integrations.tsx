@@ -8,9 +8,9 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import type { OAuthGrant } from "@supabase/supabase-js";
 
-// `from=app` makes the guides' back link return here (apps/marketing/src/app/asistentes/from-app.tsx).
-const CONNECT_GUIDES_URL = "https://padelaso.com/asistentes?from=app#conectar";
-const ASSISTANTS_HELP_URL = "https://padelaso.com/asistentes?from=app";
+// `from=app` makes the guides' back link return here (apps/marketing/src/app/assistants/from-app.tsx).
+const CONNECT_GUIDES_URL = "https://padelaso.com/assistants?from=app#conectar";
+const ASSISTANTS_HELP_URL = "https://padelaso.com/assistants?from=app";
 
 export function Integrations() {
   const t = useTranslations("settings.integrations");

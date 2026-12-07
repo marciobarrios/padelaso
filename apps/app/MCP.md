@@ -305,8 +305,8 @@ everything again and saves the match and its events in one transaction:
   failure leaves nothing. Refused requests save no receipt, so a fixed request can reuse the
   key.
 
-The rules above are explained to users on [padelaso.com/asistentes](https://padelaso.com/asistentes)
-(`apps/marketing/src/app/asistentes/page.tsx`, MAR-136), together with what assistants can do and
+The rules above are explained to users on [padelaso.com/assistants](https://padelaso.com/assistants)
+(`apps/marketing/src/app/assistants/page.tsx`, MAR-136), together with what assistants can do and
 how they confirm before saving. Update that page in the same PR when the rules or tools change.
 
 Created matches are ordinary rows: the web, mobile, native scoring state and stats see them
@@ -575,8 +575,8 @@ a revoked grant requires reconnecting. Automated tests cover manual admission du
 
 ## Connecting ChatGPT
 
-The public, user-facing guide is [padelaso.com/asistentes/chatgpt](https://padelaso.com/asistentes/chatgpt)
-(`apps/marketing/src/app/asistentes/chatgpt/page.tsx`, MAR-108). Keep it in sync with this section
+The public, user-facing guide is [padelaso.com/assistants/chatgpt](https://padelaso.com/assistants/chatgpt)
+(`apps/marketing/src/app/assistants/chatgpt/page.tsx`, MAR-108). Keep it in sync with this section
 when the ChatGPT flow, plan requirements or consent copy change.
 
 As of 16 November 2026, OpenAI's
@@ -615,8 +615,8 @@ Never expose credentials, bearer/refresh tokens, authorization codes, or user em
 
 ## Connecting Grok Bot
 
-The public, user-facing guide is [padelaso.com/asistentes/grok](https://padelaso.com/asistentes/grok)
-(`apps/marketing/src/app/asistentes/grok/page.tsx`, MAR-136). Keep it in sync with this section.
+The public, user-facing guide is [padelaso.com/assistants/grok](https://padelaso.com/assistants/grok)
+(`apps/marketing/src/app/assistants/grok/page.tsx`, MAR-136). Keep it in sync with this section.
 Connected URL-only by the owner on 27 November 2026.
 
 With the Cursor policy deployed (MAR-156): in Grok Bot, add a custom connector → **Remote HTTPS**,
@@ -627,8 +627,8 @@ retired.
 
 ## Connecting Claude
 
-The public, user-facing guide is [padelaso.com/asistentes/claude](https://padelaso.com/asistentes/claude)
-(`apps/marketing/src/app/asistentes/claude/page.tsx`, MAR-136). Keep it in sync with this section.
+The public, user-facing guide is [padelaso.com/assistants/claude](https://padelaso.com/assistants/claude)
+(`apps/marketing/src/app/assistants/claude/page.tsx`, MAR-136). Keep it in sync with this section.
 Connected URL-only by the owner on 27 November 2026.
 
 With the Claude policy deployed (MAR-200): in Claude, **Customize → Connectors → + Add → Add custom

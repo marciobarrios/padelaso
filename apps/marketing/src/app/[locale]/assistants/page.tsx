@@ -8,7 +8,7 @@ export async function generateMetadata({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
   const t = await getTranslations({ locale, namespace: "assistants" });
   return pageMetadata({
-    pathname: "/asistentes",
+    pathname: "/assistants",
     locale,
     title: t("metaTitle"),
     description: t("metaDescription"),
@@ -21,9 +21,9 @@ export async function generateMetadata({ params }: LocaleParams) {
  * and those live in each client's own guide.
  */
 const clients = [
-  { key: "chatgpt", name: "ChatGPT", href: "/asistentes/chatgpt" },
-  { key: "claude", name: "Claude", href: "/asistentes/claude" },
-  { key: "grok", name: "Grok Bot", href: "/asistentes/grok" },
+  { key: "chatgpt", name: "ChatGPT", href: "/assistants/chatgpt" },
+  { key: "claude", name: "Claude", href: "/assistants/claude" },
+  { key: "grok", name: "Grok Bot", href: "/assistants/grok" },
 ] as const;
 
 const exampleKeys = ["record", "recent", "playerStats", "ranking", "season", "elo", "events", "fix"] as const;

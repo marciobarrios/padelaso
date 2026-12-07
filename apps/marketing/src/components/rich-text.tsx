@@ -17,6 +17,8 @@ export const richTags = {
   strong: (chunks: ReactNode) => <strong>{chunks}</strong>,
   app: externalLink("https://app.padelaso.com"),
   settings: externalLink("https://app.padelaso.com/settings"),
-  privacy: (chunks: ReactNode) => <Link href="/privacidad" className={linkClass}>{chunks}</Link>,
-  chatgpt: (chunks: ReactNode) => <Link href="/asistentes/chatgpt" className={linkClass}>{chunks}</Link>,
+  privacy: (chunks: ReactNode) => <Link href="/privacy" className={linkClass}>{chunks}</Link>,
+  terms: (chunks: ReactNode) => <Link href="/terms" className={linkClass}>{chunks}</Link>,
+  chatgpt: (chunks: ReactNode) => <Link href="/assistants/chatgpt" className={linkClass}>{chunks}</Link>,
+  email: externalLink("mailto:privacidad@padelaso.com"),
 };

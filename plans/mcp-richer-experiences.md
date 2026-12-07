@@ -19,7 +19,7 @@ and recommends an order. Each item becomes its own sub-issue.
   `structuredContent` plus a JSON text copy, so any client can use it.
 - Supabase Auth's OAuth 2.1 server issues the tokens. ChatGPT, Claude and
   Grok Bot are the tested clients; the guides live at
-  `padelaso.com/asistentes`, and the app's Settings → Integrations lists and
+  `padelaso.com/assistants`, and the app's Settings → Integrations lists and
   revokes connections.
 - `@padelaso/domain` already computes everything the web stats page shows:
   `getRankedPlayerStats`, `getPairStats`, `getHeadToHeadStats`,
@@ -229,7 +229,7 @@ must be checked from time to time because they are undocumented.
   entry point a product-UI change; the MCP server and its instructions stay
   as they are.
 - Each button links straight to its own guide
-  (`padelaso.com/asistentes/chatgpt`, `/asistentes/claude`), not the
+  (`padelaso.com/assistants/chatgpt`, `/assistants/claude`), not the
   generic list.
 - Mobile app: the same links may open the ChatGPT or Claude apps through
   universal links; unverified, check on device.
