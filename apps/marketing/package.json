@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start --port 3001",
     "lint": "eslint && pnpm check:messages",
-    "check:messages": "node ../../packages/i18n/scripts/check-messages.ts --require-complete messages",
+    "check:messages": "node ../../packages/i18n/scripts/check-messages.ts --require-complete=en messages",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

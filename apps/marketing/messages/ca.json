@@ -1,0 +1,157 @@
+{
+  "privacy": {
+    "metaTitle": "Política de privacitat · Padelaso",
+    "metaDescription": "Quines dades tracta Padelaso, per a què, amb qui les compartim i com exercir els teus drets, incloses les connexions amb assistents d'IA.",
+    "title": "Política de privacitat",
+    "updated": "Actualitzat el 7 de desembre de 2026",
+    "intro": "Padelaso és una app per seguir els partits de pàdel del teu grup d'amics. Aquesta política explica quines dades tractem quan fas servir padelaso.com, l'app web, l'app mòbil o les connexions amb assistents d'IA, i què pots fer-ne.",
+    "controller": {
+      "heading": "Qui n'és responsable",
+      "body": "El responsable del tractament de les teves dades és Padelaso. Per a qualsevol pregunta sobre privacitat, o per exercir els teus drets, escriu a <email>privacidad@padelaso.com</email>."
+    },
+    "data": {
+      "heading": "Quines dades tractem",
+      "account": "El teu compte: quan entres amb Apple o Google rebem el teu correu, el teu nom i la teva foto de perfil, si el proveïdor els comparteix. Amb Apple pots amagar el teu correu real.",
+      "groups": "Els teus grups: els grups que crees o als quals t'uneixes, els seus jugadors (nom i emoji), els partits amb els seus equips, marcadors, data, pista i esdeveniments, els vots de cada partit i les invitacions.",
+      "players": "Un jugador pot aparèixer en un grup encara que no tingui compte: l'afegeix un altre membre amb el nom que fa servir el grup. Si vincules aquest jugador al teu compte, els seus partits passen a formar part del teu historial.",
+      "preferences": "Les teves preferències, com l'idioma de l'app.",
+      "technical": "Dades tècniques: els registres del servidor (adreça IP, navegador, data i pàgina sol·licitada) que calen per servir el web i protegir-lo d'abusos.",
+      "errors": "Informes d'errors: quan alguna cosa falla a l'app web, enviem a Sentry un informe amb l'error i el navegador. Pot incloure un enregistrament dels moments anteriors a l'error, amb tot el text emmascarat i sense imatges. No hi adjuntem el teu nom ni el teu correu.",
+      "analytics": "Estadístiques de visites: Vercel Web Analytics compta les visites de manera agregada, sense galetes i sense seguir-te entre llocs web."
+    },
+    "uses": {
+      "heading": "Per a què les fem servir",
+      "service": "Per oferir-te el servei: crear el teu compte, mostrar-te els teus grups i calcular resultats, estadístiques, temporades i nivells Elo. La base legal és el contracte que acceptes quan fas servir Padelaso.",
+      "operate": "Per mantenir Padelaso en funcionament i segur: detectar errors i abusos i entendre, de manera agregada, quines parts es fan servir. La base legal és el nostre interès legítim a oferir un servei que funcioni.",
+      "assistants": "Per atendre les connexions amb assistents d'IA que tu autoritzes. La base legal és el teu consentiment, que pots retirar quan vulguis.",
+      "never": "No venem les teves dades, no mostrem publicitat i no creem perfils comercials."
+    },
+    "visibility": {
+      "heading": "Qui veu les teves dades",
+      "groups": "Els membres d'un grup en veuen els jugadors, partits, estadístiques i classificacions. El teu nom i la teva foto de perfil són visibles per als membres dels grups on ets.",
+      "private": "El que registres no és públic: només ho veuen els membres dels teus grups i els clients que autoritzis."
+    },
+    "providers": {
+      "heading": "Proveïdors",
+      "list": "Fem servir proveïdors que tracten dades per compte nostre i només per oferir el servei: Supabase (base de dades i inici de sessió), Vercel (allotjament i estadístiques de visites), Sentry (informes d'errors) i Apple i Google (inici de sessió).",
+      "transfers": "Alguns poden tractar dades fora de l'Espai Econòmic Europeu. En aquest cas ho fan amb garanties adequades, com les clàusules contractuals tipus de la Comissió Europea."
+    },
+    "retention": {
+      "heading": "Quant de temps les guardem",
+      "account": "Guardem les teves dades mentre tinguis el compte. Si l'elimines, esborrem el teu compte, el teu perfil i les teves preferències.",
+      "history": "Els partits que vas jugar es queden a l'historial dels teus grups, perquè també són dels altres jugadors, però el teu jugador deixa d'estar vinculat a tu. Si vols que en canviem el nom, escriu-nos.",
+      "logs": "Els registres tècnics i els informes d'errors s'esborren automàticament segons els terminis de cada proveïdor, normalment en 90 dies o menys."
+    },
+    "rights": {
+      "heading": "Els teus drets",
+      "list": "Pots accedir a les teves dades, corregir-les, eliminar-les, demanar-ne una còpia per endur-te-les, oposar-te al seu tractament o demanar que el limitem.",
+      "delete": "Per eliminar el teu compte, fes servir l'opció Eliminar compte a la configuració de l'app.",
+      "contact": "Per a tota la resta, escriu a <email>privacidad@padelaso.com</email>. Responem en un termini màxim d'un mes.",
+      "complaint": "Si creus que no hem tractat bé les teves dades, pots reclamar davant l'Agència Espanyola de Protecció de Dades (aepd.es) o l'Autoritat Catalana de Protecció de Dades (apdcat.cat)."
+    },
+    "cookies": {
+      "heading": "Galetes i emmagatzematge local",
+      "body": "L'app només fa servir les galetes necessàries per mantenir la teva sessió iniciada. padelaso.com no fa servir galetes: guarda al teu navegador el tema de color i si has tancat l'avís d'idioma. No fem servir galetes de publicitat ni de seguiment."
+    },
+    "minors": {
+      "heading": "Menors",
+      "body": "Padelaso no està pensat per a menors de 14 anys. Si creus que un menor ens ha donat dades sense permís dels seus pares, escriu-nos i les esborrarem."
+    },
+    "assistants": {
+      "heading": "Assistents d'IA",
+      "intro": "Si connectes un assistent d'IA a Padelaso mitjançant MCP (Model Context Protocol), també s'aplica el següent."
+    },
+    "clients": {
+      "heading": "Assistents i clients connectats",
+      "intro": "Connectar un client, com ChatGPT, és opcional. Quan l'autoritzes, li permets sol·licitar dades de Padelaso en nom teu. Connecta només aplicacions de confiança. Consulta <chatgpt>com connectar ChatGPT</chatgpt>.",
+      "read": "Pot consultar els grups dels quals formes part, els seus jugadors, l'historial de partits i les seves estadístiques. Això inclou dades d'altres jugadors d'aquests grups, com noms i resultats.",
+      "record": "Pot registrar partits nous amb els seus equips, marcadors, data, pista i esdeveniments. Revisa i confirma els detalls al client abans de desar-los. Els partits registrats apareixen a Padelaso i afecten les estadístiques del grup.",
+      "addEvents": "Pot afegir esdeveniments a partits ja registrats. Revisa i confirma els esdeveniments al client abans de desar-los. Apareixen al partit i a les estadístiques del grup.",
+      "removeEvent": "Pot treure un esdeveniment registrat per error, d'un en un. Revisa i confirma l'esdeveniment al client abans de treure'l. Desapareix del partit i de les estadístiques del grup.",
+      "fix": "Pot corregir la data, la pista, els equips o el resultat d'un partit ja registrat. Revisa i confirma el canvi al client abans de desar-lo. Els esdeveniments del partit no canvien, i les estadístiques del grup reflecteixen la correcció.",
+      "limits": "Les eines actuals no permeten esborrar partits, ni canviar o esborrar jugadors o grups. L'accés està limitat als grups dels quals ets membre.",
+      "identity": "La pantalla d'autorització també indica si es comparteixen dades d'identitat, com el teu correu o el teu perfil, segons els permisos sol·licitats."
+    },
+    "provider": {
+      "heading": "Què rep el proveïdor d'IA",
+      "responses": "Les respostes a les consultes s'envien al client que has autoritzat. El seu proveïdor les pot conservar juntament amb les teves converses i tractar-les segons la seva pròpia política de privacitat i configuració. Consulta aquestes condicions abans de connectar, incloses les seves opcions de conservació, eliminació i ús per entrenar models.",
+      "revoke": "Revocar l'accés a Padelaso no elimina les dades que el client ja hagi rebut. Per eliminar-les, fes servir les opcions del proveïdor o contacta-hi."
+    },
+    "revoke": {
+      "heading": "Com deixar de compartir dades",
+      "client": "Pots desconnectar Padelaso des de la configuració de connectors o integracions del teu assistent. Això deixa de fer servir la connexió en aquest client; no garanteix que s'hagi revocat el permís a Padelaso.",
+      "padelaso": "Per revocar el permís a Padelaso, obre la <settings>configuració de Padelaso</settings>, busca el client a la secció Integracions, prem Desconnectar i confirma la desconnexió.",
+      "effect": "Quan revoques el permís, el client deixa de poder renovar el seu accés. Un accés ja emès pot continuar funcionant fins a una hora, fins que caduqui. Per tornar a connectar després l'hauràs d'autoritzar de nou."
+    },
+    "logs": {
+      "heading": "Què registrem de les crides MCP",
+      "what": "Per supervisar el funcionament i detectar errors o abusos, registrem l'identificador de l'usuari i del client, el nom de l'eina, el resultat de la crida (correcte, denegat o error) i la seva durada.",
+      "notIncluded": "El registre específic de crides a eines no inclou els arguments ni les respostes, els marcadors, els noms de jugadors, les converses ni els tokens d'accés. Els noms d'eines desconegudes es registren com a desconeguts.",
+      "sentry": "Els errors inesperats d'execució o de validació de respostes es notifiquen a Sentry amb l'eina i l'identificador del client, sense l'error original, els arguments, les respostes, els tokens ni el context de la petició. Els rebutjos esperats d'entrada o de permisos no es notifiquen com a errors a Sentry."
+    },
+    "changes": {
+      "heading": "Canvis en aquesta política",
+      "body": "Si canviem aquesta política, actualitzarem la data de dalt i, si el canvi és important, t'avisarem a l'app."
+    }
+  },
+  "terms": {
+    "metaTitle": "Condicions d'ús · Padelaso",
+    "metaDescription": "Les normes per fer servir Padelaso: el teu compte, el que registres als teus grups i què pots esperar del servei.",
+    "title": "Condicions d'ús",
+    "updated": "Actualitzat el 7 de desembre de 2026",
+    "intro": "Aquestes condicions regulen l'ús de Padelaso: padelaso.com, l'app web i l'app mòbil. Quan crees un compte o fas servir Padelaso, les acceptes. Si no hi estàs d'acord, no facis servir el servei.",
+    "service": {
+      "heading": "El servei",
+      "body": "Padelaso et permet registrar els partits de pàdel del teu grup d'amics i veure'n resultats, estadístiques, temporades i nivells Elo.",
+      "price": "Ara mateix és gratuït. Si algun dia hi afegim funcions de pagament, t'ho direm abans i mai no et cobrarem res que no hagis acceptat."
+    },
+    "account": {
+      "heading": "El teu compte",
+      "body": "Entres amb el teu compte d'Apple o de Google. Ets responsable del que es faci des del teu compte; si creus que algú el fa servir sense permís, escriu-nos.",
+      "age": "Per fer servir Padelaso has de tenir com a mínim 14 anys."
+    },
+    "content": {
+      "heading": "El que registres",
+      "responsibility": "Ets responsable del que hi afegeixes: jugadors, partits, marcadors i esdeveniments. Afegeix-hi altres persones només si saben que apareixen en un grup de Padelaso i els sembla bé.",
+      "ownership": "El que registres continua sent teu i del teu grup. Ens dones permís per guardar-ho, processar-ho i mostrar-ho als membres dels teus grups, només per oferir el servei.",
+      "shared": "Els membres d'un grup poden veure el que s'hi registra i, segons els seus permisos, editar-ho."
+    },
+    "rules": {
+      "heading": "Normes d'ús",
+      "intro": "No facis servir Padelaso per:",
+      "illegal": "publicar contingut il·legal o ofensiu, o assetjar altres persones;",
+      "impersonate": "fer-te passar per una altra persona o entrar en comptes o grups d'altri;",
+      "abuse": "saltar-te els límits d'accés, sobrecarregar el servei o extreure dades de manera automatitzada fora de les integracions que oferim."
+    },
+    "assistants": {
+      "heading": "Assistents d'IA i integracions",
+      "body": "Pots connectar assistents d'IA i altres integracions al teu compte. Actuen en nom teu: el que registrin o canviïn compta com a fet per tu. També es regeixen per les condicions del seu proveïdor. Tens els detalls a la <privacy>política de privacitat</privacy>."
+    },
+    "availability": {
+      "heading": "Disponibilitat i canvis",
+      "body": "Fem Padelaso amb estima, però s'ofereix tal com és: pot tenir errors o deixar d'estar disponible durant un temps. Podem canviar, afegir o treure funcions.",
+      "shutdown": "Si tanquem el servei, t'avisarem amb prou antelació perquè puguis demanar una còpia de les teves dades."
+    },
+    "liability": {
+      "heading": "Responsabilitat",
+      "body": "En la mesura que la llei ho permeti, Padelaso no respon de danys indirectes ni de pèrdues derivades de l'ús del servei, com dades perdudes. Res d'aquestes condicions limita els drets que la llei et reconeix com a consumidor."
+    },
+    "termination": {
+      "heading": "Tancament del compte",
+      "body": "Pots deixar de fer servir Padelaso i eliminar el teu compte quan vulguis des de la configuració de l'app. Podem suspendre o tancar un compte que incompleixi aquestes condicions; llevat de casos greus, t'avisarem abans."
+    },
+    "privacy": {
+      "heading": "Privacitat",
+      "body": "Com tractem les teves dades s'explica a la <privacy>política de privacitat</privacy>."
+    },
+    "changes": {
+      "heading": "Canvis en aquestes condicions",
+      "body": "Si canviem aquestes condicions, actualitzarem la data de dalt i, si el canvi és important, t'avisarem a l'app. Si continues fent servir Padelaso després, acceptes les noves condicions."
+    },
+    "law": {
+      "heading": "Llei aplicable i contacte",
+      "body": "Aquestes condicions es regeixen per la llei espanyola. Si ets consumidor, també et protegeixen les normes del teu país de residència i pots acudir als tribunals del teu domicili.",
+      "contact": "Per a qualsevol dubte, escriu a <email>privacidad@padelaso.com</email>."
+    }
+  }
+}
