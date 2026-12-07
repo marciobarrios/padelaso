@@ -6,13 +6,14 @@
 -- that player in the same transaction, without the «¿Quién eres?» step.
 --
 --   * private.player_invites holds the tokens: random, made here, one open
---     token per player, group code and sender (each sender's link names them). Members never read the table; they get
---     a token from create_player_invite and use it through the two functions
---     below.
+--     token per player, group code and sender (each sender's link names
+--     them). Members never read the table; they get a token from
+--     create_player_invite and use it through the two functions below.
 --   * A token links once. It stops linking when it was used, when the player
---     has an account (linked another way), when the player is deleted, or when the group's code is regenerated (the token
---     remembers the code it was made for). In every case the link still works
---     as the plain group invite, while the code is current.
+--     has an account (linked another way), when the player is deleted, or
+--     when the group's code is regenerated (the token remembers the code it
+--     was made for). In every case the link still works as the plain group
+--     invite, while the code is current.
 
 create table private.player_invites (
   token text primary key,
@@ -41,8 +42,8 @@ revoke all on table private.player_invites from public, anon, authenticated;
 -- ------------------------------------------------------------
 
 -- Any member of the player's group, for a player no account has. Returns the
--- caller's open token for the group's current code, or a new one, with that code:
--- {"token": ..., "invite_code": ...}. The client builds the link from both,
+-- caller's open token for the group's current code, or a new one, with that
+-- code: {"token": ..., "invite_code": ...}. The client builds the link from both,
 -- so a code regenerated since it loaded the group can't end up in the link.
 create function public.create_player_invite(target_player_id uuid)
 returns jsonb
