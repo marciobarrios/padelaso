@@ -5,8 +5,8 @@
   "main": "src/entry.ts",
   "scripts": {
     "dev": "expo start --dev-client",
-    "ios": "expo run:ios",
-    "android": "expo run:android",
+    "ios": "node scripts/run-native.mjs ios",
+    "android": "node scripts/run-native.mjs android",
     "build": "expo export --platform ios --platform android --output-dir dist",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

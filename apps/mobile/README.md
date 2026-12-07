@@ -67,7 +67,11 @@ pnpm dev:mobile
 ```
 
 Select an installed iOS simulator in the device picker. The first build
-creates the native project and installs Pods. Open the installed **Padelaso
+creates the native project and installs Pods. `mobile:ios` and
+`mobile:android` regenerate `ios/` or `android/` (a clean prebuild) whenever
+the native fingerprint changed since the last one: app config, `.env.local`
+values it reads, icons, plugins, the Watch target or native dependencies.
+JS-only changes skip it. Open the installed **Padelaso
 Dev** client and connect to Metro. To build a physical iPhone, connect and
 trust it over USB, enable Developer Mode in iOS Settings, add your Apple
 account in Xcode, then use the same `--device` picker and select the phone.
@@ -200,8 +204,7 @@ modules under `./modules`. Native changes require a new development client.
 ```bash
 # From repository root. --no-install validates generation without native tools.
 pnpm --filter @padelaso/mobile native:generate --no-install
-# After native config/dependency changes, once hand-written sources are protected:
-pnpm --filter @padelaso/mobile native:generate --clean
+# Regenerates first when native config or dependencies changed:
 pnpm mobile:ios --device
 pnpm mobile:android --device
 ```
