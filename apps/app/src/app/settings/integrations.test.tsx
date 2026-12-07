@@ -19,8 +19,8 @@ function mount() { renderWithIntl(<SWRConfig value={{ provider: () => new Map(),
 it("shows the empty state", async () => {
   listGrants.mockResolvedValue({ data: [], error: null }); mount();
   expect(await screen.findByText("Sin aplicaciones conectadas")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Cómo conectar un asistente" }).getAttribute("href")).toBe("https://padelaso.com/asistentes?from=app#conectar");
-  expect(screen.getByRole("link", { name: "Qué puedes pedirle a un asistente" }).getAttribute("href")).toBe("https://padelaso.com/asistentes?from=app");
+  expect(screen.getByRole("link", { name: "Cómo conectar un asistente" }).getAttribute("href")).toBe("https://padelaso.com/assistants?from=app#conectar");
+  expect(screen.getByRole("link", { name: "Qué puedes pedirle a un asistente" }).getAttribute("href")).toBe("https://padelaso.com/assistants?from=app");
 });
 it("keeps the grant on cancel and removes it only after confirmed success", async () => {
   listGrants.mockResolvedValue({ data: [grant], error: null }); revokeGrant.mockResolvedValue({ error: null }); mount();

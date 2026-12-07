@@ -12,7 +12,7 @@ export const mcpUrl = "https://app.padelaso.com/api/mcp";
 export const link = linkClass;
 export const heading = "font-pixel text-2xl leading-tight tracking-tight";
 
-/** Title, description, canonical and alternates for a client's guide (`/asistentes/chatgpt`). */
+/** Title, description, canonical and alternates for a client's guide (`/assistants/chatgpt`). */
 export async function guideMetadata(pathname: Pathname, locale: Locale, client: string) {
   const t = await getTranslations({ locale, namespace: "guides" });
   return pageMetadata({
@@ -83,7 +83,7 @@ export function ExamplesSection({ prefix = "" }: { prefix?: string }) {
       </ul>
       <p className="text-sm text-ink-soft">
         {t.rich("note", {
-          assistants: (chunks) => <GuideLink href="/asistentes" className={link}>{chunks}</GuideLink>,
+          assistants: (chunks) => <GuideLink href="/assistants" className={link}>{chunks}</GuideLink>,
         })}
       </p>
     </section>

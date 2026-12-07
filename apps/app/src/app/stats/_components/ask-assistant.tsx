@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 // below keeps the entry point useful if they do. The app can't tell which
 // assistant is connected, so each link sits next to its own connection guide.
 const ASSISTANTS = [
-  { name: "ChatGPT", prefill: "https://chatgpt.com/?q=", guide: "https://padelaso.com/asistentes/chatgpt" },
-  { name: "Claude", prefill: "https://claude.ai/new?q=", guide: "https://padelaso.com/asistentes/claude" },
+  { name: "ChatGPT", prefill: "https://chatgpt.com/?q=", guide: "https://padelaso.com/assistants/chatgpt" },
+  { name: "Claude", prefill: "https://claude.ai/new?q=", guide: "https://padelaso.com/assistants/claude" },
 ];
 
 export function AskAssistant() {

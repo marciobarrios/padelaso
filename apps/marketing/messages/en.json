@@ -98,7 +98,7 @@
       "copy": "Create the group, log the score and let Padelaso remember the rest.",
       "button": "Jump into Padelaso"
     },
-    "footer": "Made for groups who take padel just seriously enough. <privacy>Privacy</privacy>"
+    "footer": "Made for groups who take padel just seriously enough. <privacy>Privacy</privacy> · <terms>Terms</terms>"
   },
   "previews": {
     "group": "Thursday crew",
@@ -293,11 +293,67 @@
     }
   },
   "privacy": {
-    "metaTitle": "Privacy · Padelaso",
-    "metaDescription": "How data, permissions and logs work for connections to AI assistants in Padelaso.",
-    "title": "Privacy",
-    "updated": "Updated November 18, 2026",
-    "intro": "This first privacy section explains Padelaso's connections to artificial intelligence assistants through MCP (Model Context Protocol).",
+    "metaTitle": "Privacy policy · Padelaso",
+    "metaDescription": "What data Padelaso handles, why, who we share it with and how to use your rights, including connections to AI assistants.",
+    "title": "Privacy policy",
+    "updated": "Updated December 7, 2026",
+    "intro": "Padelaso is an app for following your friends' padel matches. This policy explains what data we handle when you use padelaso.com, the web app, the mobile app or connections to AI assistants, and what you can do about it.",
+    "controller": {
+      "heading": "Who's responsible",
+      "body": "Padelaso is the controller of your data. For any privacy question, or to use your rights, write to <email>privacidad@padelaso.com</email>."
+    },
+    "data": {
+      "heading": "What data we handle",
+      "account": "Your account: when you sign in with Apple or Google, we receive your email, name and profile photo, if the provider shares them. With Apple you can hide your real email.",
+      "groups": "Your groups: the groups you create or join, their players (name and emoji), matches with their teams, scores, date, court and events, the votes for each match and invites.",
+      "players": "A player can appear in a group without having an account: another member adds them under the name the group uses. If you link that player to your account, their matches become part of your history.",
+      "preferences": "Your preferences, such as the app language.",
+      "technical": "Technical data: the server logs (IP address, browser, date and requested page) needed to serve the site and protect it from abuse.",
+      "errors": "Error reports: when something breaks in the web app, we send Sentry a report with the error and the browser. It can include a recording of the moments before the error, with all text masked and no images. We don't attach your name or email.",
+      "analytics": "Visit stats: Vercel Web Analytics counts visits in aggregate, without cookies and without tracking you across websites."
+    },
+    "uses": {
+      "heading": "What we use it for",
+      "service": "To provide the service: create your account, show your groups and work out scores, stats, seasons and Elo ratings. The legal basis is the contract you accept when you use Padelaso.",
+      "operate": "To keep Padelaso running and safe: spot errors and abuse and understand, in aggregate, which parts get used. The legal basis is our legitimate interest in offering a service that works.",
+      "assistants": "To handle the AI assistant connections you authorize. The legal basis is your consent, which you can withdraw at any time.",
+      "never": "We don't sell your data, show ads or build commercial profiles."
+    },
+    "visibility": {
+      "heading": "Who sees your data",
+      "groups": "Members of a group see its players, matches, stats and standings. Your name and profile photo are visible to members of the groups you're in.",
+      "private": "What you log isn't public: only members of your groups and the clients you authorize can see it."
+    },
+    "providers": {
+      "heading": "Providers",
+      "list": "We use providers that handle data on our behalf and only to provide the service: Supabase (database and sign-in), Vercel (hosting and visit stats), Sentry (error reports) and Apple and Google (sign-in).",
+      "transfers": "Some may handle data outside the European Economic Area. When they do, they use appropriate safeguards, such as the European Commission's standard contractual clauses."
+    },
+    "retention": {
+      "heading": "How long we keep it",
+      "account": "We keep your data while you have an account. If you delete it, we delete your account, profile and preferences.",
+      "history": "The matches you played stay in your groups' history, because they also belong to the other players, but your player is no longer linked to you. If you'd like us to change its name, write to us.",
+      "logs": "Technical logs and error reports are deleted automatically on each provider's schedule, usually within 90 days."
+    },
+    "rights": {
+      "heading": "Your rights",
+      "list": "You can access your data, correct it, delete it, ask for a copy to take with you, object to how we handle it or ask us to restrict it.",
+      "delete": "To delete your account, use the Delete account option in the app settings.",
+      "contact": "For anything else, write to <email>privacidad@padelaso.com</email>. We reply within one month.",
+      "complaint": "If you think we haven't handled your data properly, you can complain to the Spanish Data Protection Agency (aepd.es) or the authority where you live."
+    },
+    "cookies": {
+      "heading": "Cookies and local storage",
+      "body": "The app only uses the cookies it needs to keep you signed in. padelaso.com uses no cookies: it saves your color theme and whether you closed the language notice in your browser. We don't use advertising or tracking cookies."
+    },
+    "minors": {
+      "heading": "Children",
+      "body": "Padelaso isn't meant for children under 14. If you think a child gave us data without their parents' permission, write to us and we'll delete it."
+    },
+    "assistants": {
+      "heading": "AI assistants",
+      "intro": "If you connect an AI assistant to Padelaso through MCP (Model Context Protocol), the following also applies."
+    },
     "clients": {
       "heading": "Connected assistants and clients",
       "intro": "Connecting a client, such as ChatGPT, is optional. By authorizing it, you allow it to request Padelaso data on your behalf. Only connect apps you trust. See <chatgpt>how to connect ChatGPT</chatgpt>.",
@@ -325,6 +381,70 @@
       "what": "To monitor how it works and detect errors or abuse, we log the user and client identifiers, the tool name, the result of the call (success, denied or error) and its duration.",
       "notIncluded": "The dedicated tool-call log doesn't include the arguments or responses, scores, player names, conversations or access tokens. Names of unknown tools are logged as unknown.",
       "sentry": "Unexpected failures in running a tool or validating its response are reported to Sentry with the tool and the client identifier, without the original error, the arguments, the responses, the tokens or the request context. Expected rejections of input or permissions aren't reported to Sentry as errors."
+    },
+    "changes": {
+      "heading": "Changes to this policy",
+      "body": "If we change this policy, we'll update the date at the top and, if the change matters, let you know in the app."
+    }
+  },
+  "terms": {
+    "metaTitle": "Terms of service · Padelaso",
+    "metaDescription": "The rules for using Padelaso: your account, what you log in your groups and what you can expect from the service.",
+    "title": "Terms of service",
+    "updated": "Updated December 7, 2026",
+    "intro": "These terms cover your use of Padelaso: padelaso.com, the web app and the mobile app. By creating an account or using Padelaso, you accept them. If you don't agree, don't use the service.",
+    "service": {
+      "heading": "The service",
+      "body": "Padelaso lets you log your friends' padel matches and see scores, stats, seasons and Elo ratings.",
+      "price": "It's free for now. If we ever add paid features, we'll tell you first and never charge you for anything you haven't agreed to."
+    },
+    "account": {
+      "heading": "Your account",
+      "body": "You sign in with your Apple or Google account. You're responsible for what happens from your account; if you think someone is using it without permission, write to us.",
+      "age": "You must be at least 14 to use Padelaso."
+    },
+    "content": {
+      "heading": "What you log",
+      "responsibility": "You're responsible for what you add: players, matches, scores and events. Only add other people if they know they appear in a Padelaso group and are fine with it.",
+      "ownership": "What you log stays yours and your group's. You give us permission to store, process and show it to members of your groups, only to provide the service.",
+      "shared": "Members of a group can see what's logged in it and, depending on their permissions, edit it."
+    },
+    "rules": {
+      "heading": "Rules of use",
+      "intro": "Don't use Padelaso to:",
+      "illegal": "post illegal or offensive content, or harass other people;",
+      "impersonate": "pretend to be someone else or get into other people's accounts or groups;",
+      "abuse": "get around access limits, overload the service or scrape data outside the integrations we offer."
+    },
+    "assistants": {
+      "heading": "AI assistants and integrations",
+      "body": "You can connect AI assistants and other integrations to your account. They act on your behalf: what they log or change counts as done by you. Their provider's terms also apply. The details are in the <privacy>privacy policy</privacy>."
+    },
+    "availability": {
+      "heading": "Availability and changes",
+      "body": "We build Padelaso with care, but it's offered as is: it can have bugs or be unavailable for a while. We can change, add or remove features.",
+      "shutdown": "If we shut the service down, we'll give you enough notice to ask for a copy of your data."
+    },
+    "liability": {
+      "heading": "Liability",
+      "body": "To the extent the law allows, Padelaso isn't liable for indirect damage or losses from using the service, such as lost data. Nothing in these terms limits your rights as a consumer under the law."
+    },
+    "termination": {
+      "heading": "Closing your account",
+      "body": "You can stop using Padelaso and delete your account at any time from the app settings. We can suspend or close an account that breaks these terms; except in serious cases, we'll warn you first."
+    },
+    "privacy": {
+      "heading": "Privacy",
+      "body": "How we handle your data is explained in the <privacy>privacy policy</privacy>."
+    },
+    "changes": {
+      "heading": "Changes to these terms",
+      "body": "If we change these terms, we'll update the date at the top and, if the change matters, let you know in the app. If you keep using Padelaso afterwards, you accept the new terms."
+    },
+    "law": {
+      "heading": "Governing law and contact",
+      "body": "These terms are governed by Spanish law. If you're a consumer, the rules of your country of residence also protect you and you can go to the courts where you live.",
+      "contact": "For any questions, write to <email>privacidad@padelaso.com</email>."
     }
   }
 }
