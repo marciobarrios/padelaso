@@ -6,15 +6,18 @@ import {
   invitePath,
   memberCountLabel,
   normalizeInviteCode,
+  normalizePlayerInviteToken,
 } from "@padelaso/domain/invites";
 import { messageWriter } from "@padelaso/i18n/message";
 import { getServerAuth } from "@/lib/server-auth";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
-import { readInvitePreview } from "./_lib/invite-preview";
+import { readInvitePreview, readPlayerInvite } from "./_lib/invite-preview";
 import { InviteContent, InvalidInvite } from "./content";
 
 interface Props {
   params: Promise<{ code: string }>;
+  /** `p`: a personal invite's token (MAR-309). */
+  searchParams: Promise<{ p?: string | string[] }>;
 }
 
 async function loadInvite(params: Props["params"]) {
@@ -64,12 +67,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function JoinPage({ params }: Props) {
+export default async function JoinPage({ params, searchParams }: Props) {
   const invite = await loadInvite(params);
   if (!invite || invite.lookup === "unknown") return <InvalidInvite />;
   if (invite.lookup === "too-many-attempts") return <InvalidInvite tooManyAttempts />;
+  const { p } = await searchParams;
+  const playerToken = normalizePlayerInviteToken(typeof p === "string" ? p : null);
   // One canonical link per group, whatever casing was typed or pasted.
-  if ((await params).code !== invite.code) redirect(invitePath(invite.code));
+  if ((await params).code !== invite.code) redirect(invitePath(invite.code, playerToken));
 
   const { user } = await getServerAuth();
   let memberGroupId: string | null = null;
@@ -85,10 +90,14 @@ export default async function JoinPage({ params }: Props) {
     memberGroupId = (data?.id as string | undefined) ?? null;
   }
 
+  // A token that no longer links anyone leaves a plain group invite.
+  const personal = memberGroupId ? null : await readPlayerInvite(invite.code, playerToken);
+
   return (
     <InviteContent
       code={invite.code}
       preview={invite.lookup}
+      personal={personal && playerToken ? { ...personal, token: playerToken } : null}
       signedIn={!!user}
       memberGroupId={memberGroupId}
     />

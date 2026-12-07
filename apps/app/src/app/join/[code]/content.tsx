@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { inviteCodeFailure, invitePath, memberCountLabel } from "@padelaso/domain/invites";
-import type { GroupInvitePreview } from "@padelaso/data/queries";
+import type { GroupInvitePreview, PlayerInvite } from "@padelaso/data/queries";
 import { useMessage } from "@/i18n/message";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { invalidate, keys } from "@/lib/db-hooks";
-import { joinGroupByCode } from "@/lib/supabase-mutations";
+import { joinGroupByCode, joinGroupByPlayerInvite } from "@/lib/supabase-mutations";
 import { cn, whoAreYouPath } from "@/lib/utils";
 
 /**
@@ -47,9 +47,11 @@ interface InviteContentProps {
   signedIn: boolean;
   /** Set when the signed-in visitor already belongs to this group. */
   memberGroupId: string | null;
+  /** A personal invite that still links its player (MAR-309), or null. */
+  personal?: (PlayerInvite & { token: string }) | null;
 }
 
-export function InviteContent({ code, preview, signedIn, memberGroupId }: InviteContentProps) {
+export function InviteContent({ code, preview, signedIn, memberGroupId, personal = null }: InviteContentProps) {
   const t = useTranslations("join");
   const tInvites = useTranslations("invites");
   const m = useMessage();
@@ -64,6 +66,14 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
     setStatus("joining");
     setError(null);
     try {
+      if (personal) {
+        const { group, linkedPlayerId } = await joinGroupByPlayerInvite(code, personal.token);
+        invalidate(keys.groups());
+        setActiveGroup(group);
+        // Linked already: no «¿Quién eres?». Fell back (used meanwhile): ask.
+        router.replace(linkedPlayerId ? "/" : whoAreYouPath(group.id));
+        return;
+      }
       const group = await joinGroupByCode(code);
       invalidate(keys.groups());
       setActiveGroup(group);
@@ -104,7 +114,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
     setStatus("signing-in");
     rememberJoinIntent(code);
     try {
-      await signInWithGoogle(invitePath(code));
+      await signInWithGoogle(invitePath(code, personal?.token));
     } catch {
       setError(t("signInFailed"));
       setStatus("idle");
@@ -113,7 +123,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
 
   const busy = status !== "idle";
   const label = {
-    idle: t("button.idle"),
+    idle: personal ? t("button.idleAs", { player: personal.playerName }) : t("button.idle"),
     joining: t("button.joining"),
     "signing-in": t("button.signingIn"),
     opening: t("button.opening"),
@@ -126,9 +136,17 @@ export function InviteContent({ code, preview, signedIn, memberGroupId }: Invite
           <p className="text-7xl leading-none mb-6" aria-hidden="true">
             {preview.emoji}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {memberGroupId ? t("alreadyMember") : t("invited")}
-          </p>
+          {personal ? (
+            <p className="text-sm text-muted-foreground text-balance">
+              {personal.inviterName
+                ? t("invitedAs", { inviter: personal.inviterName, group: preview.name, player: personal.playerName })
+                : t("invitedAsNoInviter", { group: preview.name, player: personal.playerName })}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {memberGroupId ? t("alreadyMember") : t("invited")}
+            </p>
+          )}
           <h1 className="text-3xl font-bold font-heading text-balance break-words">
             {preview.name}
           </h1>

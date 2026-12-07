@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { headers } from "next/headers";
-import { getGroupInvitePreview, type GroupInvitePreview } from "@padelaso/data/queries";
+import { getGroupInvitePreview, getPlayerInvite, type GroupInvitePreview, type PlayerInvite } from "@padelaso/data/queries";
 import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { getServerAuth } from "@/lib/server-auth";
@@ -37,3 +37,16 @@ export const readInvitePreview = cache(async (code: string): Promise<InviteLooku
     throw error;
   }
 });
+
+/**
+ * The personal invite behind `?p=` (MAR-309), or null when the link is a plain
+ * group invite: no token, or one that no longer links anyone. Read like the
+ * preview: with the visitor's session, or the service role when signed out.
+ * The token is 128 random bits, so this read isn't rate limited.
+ */
+export async function readPlayerInvite(code: string, token: string | null): Promise<PlayerInvite | null> {
+  if (!token) return null;
+  const { user } = await getServerAuth();
+  const client = user ? await createServerSupabaseClient() : createAdminSupabaseClient();
+  return getPlayerInvite(client, code, token);
+}

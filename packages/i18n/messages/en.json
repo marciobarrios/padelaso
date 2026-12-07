@@ -331,7 +331,8 @@
   "invites": {
     "shareText": "Join {name} {emoji} on Padelaso to log our matches!",
     "memberCount": "{count, plural, one {# member} other {# members}}",
-    "tooManyAttempts": "Too many attempts. Try again later."
+    "tooManyAttempts": "Too many attempts. Try again later.",
+    "personalShareText": "{player}, join {name} {emoji} on Padelaso! This link is just for you: you'll join as {player}."
   },
   "join": {
     "alreadyMember": "You're already in",
@@ -339,7 +340,8 @@
       "idle": "Join the group",
       "joining": "Joining…",
       "opening": "Opening the group…",
-      "signingIn": "Opening Google…"
+      "signingIn": "Opening Google…",
+      "idleAs": "Join as {player}"
     },
     "goToApp": "Go to Padelaso",
     "googleAccount": "You'll sign in with your Google account.",
@@ -376,7 +378,9 @@
       "notListed": "I'm not on the list",
       "taken": "Someone else just picked {name}. Pick another player.",
       "title": "Who are you?"
-    }
+    },
+    "invitedAs": "{inviter} invites you to {group} as {player}",
+    "invitedAsNoInviter": "You're invited to {group} as {player}"
   },
   "matches": {
     "title": "Matches",
@@ -764,6 +768,10 @@
       "allTime": "All time",
       "footnote": "Attributes = positive, negative and fun events logged. The signature move is the most repeated event.",
       "thisSeason": "This season"
+    },
+    "invite": {
+      "whatsapp": "Invite {name} on WhatsApp",
+      "failed": "Couldn't create the invite. Try again."
     }
   },
   "scorekeeper": {

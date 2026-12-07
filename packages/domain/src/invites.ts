@@ -18,13 +18,28 @@ export function normalizeInviteCode(raw: string): string | null {
   return INVITE_CODE.test(code) ? code : null;
 }
 
-export function invitePath(code: string): string {
-  return `/join/${code}`;
+/**
+ * The invite link's path. With a personal invite's token (MAR-309) it also
+ * links whoever joins to that player; apps that don't know `p` join plainly.
+ */
+export function invitePath(code: string, playerToken?: string | null): string {
+  return playerToken ? `/join/${code}?p=${playerToken}` : `/join/${code}`;
+}
+
+/** Personal invite tokens are 128 random bits in hex; null for anything else. */
+export function normalizePlayerInviteToken(raw: string | null | undefined): string | null {
+  const token = raw?.trim().toLowerCase();
+  return token && /^[0-9a-f]{32}$/.test(token) ? token : null;
 }
 
 /** The message sent with an invite link (WhatsApp shows it above the preview). */
 export function inviteShareText(group: { name: string; emoji: string }): Message {
   return message("invites.shareText", { name: group.name, emoji: group.emoji });
+}
+
+/** The message sent with a personal invite: the group and the player it is for. */
+export function personalInviteShareText(group: { name: string; emoji: string }, playerName: string): Message {
+  return message("invites.personalShareText", { name: group.name, emoji: group.emoji, player: playerName });
 }
 
 /**

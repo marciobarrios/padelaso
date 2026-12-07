@@ -872,5 +872,11 @@
   "stats.timeRange.all": "Todo",
   "stats.timeRange.label": "Rango de tiempo",
   "stats.timeRange.lastDays": "{days} días",
-  "stats.title": "Stats"
+  "stats.title": "Stats",
+  "invites.personalShareText": "¡{player}, únete a {name} {emoji} en Padelaso! Este enlace es para ti: entrarás ya como {player}.",
+  "join.button.idleAs": "Unirme como {player}",
+  "join.invitedAs": "{inviter} te invita a {group} como {player}",
+  "join.invitedAsNoInviter": "Te invitan a {group} como {player}",
+  "players.invite.whatsapp": "Invitar a {name} por WhatsApp",
+  "players.invite.failed": "No pudimos crear la invitación. Inténtalo de nuevo."
 }

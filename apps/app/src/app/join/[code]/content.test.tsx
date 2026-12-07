@@ -9,6 +9,7 @@ const { calls } = vi.hoisted(() => ({
   calls: {
     signIn: [] as (string | undefined)[],
     join: [] as string[],
+    personalJoin: [] as [string, string][],
     replace: [] as string[],
     activeGroup: [] as string[],
     joinError: null as unknown,
@@ -43,6 +44,10 @@ vi.mock("@/lib/supabase-mutations", () => ({
     if (calls.joinError) throw calls.joinError;
     return joined;
   },
+  joinGroupByPlayerInvite: async (code: string, token: string) => {
+    calls.personalJoin.push([code, token]);
+    return { group: joined, linkedPlayerId: "p-juan" };
+  },
 }));
 
 const preview = { name: "Los del jueves", emoji: "🎾", memberCount: 5 };
@@ -51,6 +56,7 @@ describe("InviteContent", () => {
   beforeEach(() => {
     calls.signIn = [];
     calls.join = [];
+    calls.personalJoin = [];
     calls.replace = [];
     calls.activeGroup = [];
     calls.joinError = null;
@@ -65,6 +71,24 @@ describe("InviteContent", () => {
 
     await user.click(screen.getByRole("button", { name: "Unirme al grupo" }));
     expect(calls.signIn).toEqual(["/join/ABC123"]);
+    expect(calls.join).toEqual([]);
+  });
+
+  it("keeps a personal invite through sign-in, then joins linked and skips «¿Quién eres?»", async () => {
+    const token = "0123456789abcdef0123456789abcdef";
+    const personal = { playerName: "Juan", playerEmoji: "🦊", inviterName: "Marcio", token };
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(
+      <InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null} personal={personal} />,
+    );
+    expect(screen.getByText("Marcio te invita a Los del jueves como Juan")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Unirme como Juan" }));
+    expect(calls.signIn).toEqual([`/join/ABC123?p=${token}`]);
+    unmount();
+
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} personal={personal} />);
+    await waitFor(() => expect(calls.replace).toEqual(["/"]));
+    expect(calls.personalJoin).toEqual([["ABC123", token]]);
     expect(calls.join).toEqual([]);
   });
 

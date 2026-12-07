@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   invitePath,
   normalizeInviteCode,
+  normalizePlayerInviteToken,
   whatsAppShareUrl,
 } from "../src/invites";
 
@@ -28,6 +29,26 @@ describe("normalizeInviteCode", () => {
 describe("invitePath", () => {
   it("is the same /join path the native app routes", () => {
     expect(invitePath("ABC123")).toBe("/join/ABC123");
+  });
+
+  it("adds a personal invite's token as p", () => {
+    expect(invitePath("ABC123", "0123456789abcdef0123456789abcdef")).toBe(
+      "/join/ABC123?p=0123456789abcdef0123456789abcdef",
+    );
+  });
+});
+
+describe("normalizePlayerInviteToken", () => {
+  it.each([
+    [" 0123456789ABCDEF0123456789abcdef ", "0123456789abcdef0123456789abcdef"],
+    ["", null],
+    [null, null],
+    ["0123456789abcdef", null],
+    ["0123456789abcdef0123456789abcdef0", null],
+    ["0123456789abcdeg0123456789abcdef", null],
+    ["../0123456789abcdef0123456789abc", null],
+  ])("%j → %j", (raw, expected) => {
+    expect(normalizePlayerInviteToken(raw)).toBe(expected);
   });
 });
 
