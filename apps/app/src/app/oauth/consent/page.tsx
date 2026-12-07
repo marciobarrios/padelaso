@@ -147,7 +147,7 @@ export default async function ConsentPage({
       <p className="text-xs text-muted-foreground">
         {t.rich("privacy", {
           link: (chunks) => (
-            <a href="https://padelaso.com/privacidad" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+            <a href="https://padelaso.com/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
               {chunks}
             </a>
           ),

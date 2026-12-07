@@ -1,5 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { richTags } from "@/components/rich-text";
+import { externalLink, richTags } from "@/components/rich-text";
 import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
 import { CopyUrl } from "../copy-url";
 import {
@@ -13,19 +13,17 @@ import {
   PermissionSection,
 } from "../guide-parts";
 
-const client = "Grok Bot";
+const client = "Claude";
 
 export async function generateMetadata({ params }: LocaleParams) {
-  return guideMetadata("/asistentes/grok", await resolveLocale(params), client);
+  return guideMetadata("/assistants/claude", await resolveLocale(params), client);
 }
 
-// Keep in sync with "Connecting Grok Bot" and the Cursor callback policy in apps/app/MCP.md (MAR-156).
-// Grok Bot connects through Cursor's connector backend, so Padelaso's consent page and
-// Integraciones settings may show it as "Cursor".
-export default async function GrokGuidePage({ params }: LocaleParams) {
+// Keep in sync with "Connecting Claude" and the Claude callback policy in apps/app/MCP.md (MAR-200).
+export default async function ClaudeGuidePage({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
   setRequestLocale(locale);
-  const t = await getTranslations("grok");
+  const t = await getTranslations("claude");
   const guides = await getTranslations("guides");
   const { strong, settings } = richTags;
 
@@ -36,7 +34,14 @@ export default async function GrokGuidePage({ params }: LocaleParams) {
         <GuideIntro
           client={client}
           updated={t("updated")}
-          requirements={[t("requirements.noSecret"), t.rich("requirements.cursor", { strong })]}
+          requirements={[
+            t.rich("requirements.where", {
+              requirements: externalLink(
+                "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
+              ),
+            }),
+            t("requirements.noSecret"),
+          ]}
         />
 
         <section aria-labelledby="pasos" className="space-y-5">
@@ -48,11 +53,13 @@ export default async function GrokGuidePage({ params }: LocaleParams) {
               <p>{t.rich("steps.url", { strong })}</p>
               <CopyUrl url={mcpUrl} />
             </li>
-            <li>{t.rich("steps.empty", { strong })}</li>
+            <li>{t.rich("steps.signIn", { strong })}</li>
+            <li>{t.rich("steps.oauth", { strong })}</li>
             <li>{t.rich("steps.connect", { strong })}</li>
-            <li>{t("steps.use")}</li>
+            <li>{t.rich("steps.use", { strong })}</li>
           </ol>
-          <p>{guides("connectOnce")}</p>
+          <p>{t("after")}</p>
+          <p>{t.rich("organizations", { strong })}</p>
         </section>
 
         <PermissionSection client={client} />
@@ -61,7 +68,12 @@ export default async function GrokGuidePage({ params }: LocaleParams) {
 
         <GuideOutro
           disconnect={t.rich("disconnect", { strong, settings })}
-          trouble={[t.rich("trouble.cannotConnect", { strong }), t.rich("trouble.staleTools", { strong })]}
+          trouble={[
+            t.rich("trouble.noOption", { strong }),
+            t.rich("trouble.clientId", { strong }),
+            t.rich("trouble.staleTools", { strong }),
+            t.rich("trouble.noAnswer", { strong }),
+          ]}
         />
       </article>
     </main>

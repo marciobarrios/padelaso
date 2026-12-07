@@ -7,7 +7,7 @@ export async function generateMetadata({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
   const t = await getTranslations({ locale, namespace: "terms" });
   return pageMetadata({
-    pathname: "/terminos",
+    pathname: "/terms",
     locale,
     title: t("metaTitle"),
     description: t("metaDescription"),

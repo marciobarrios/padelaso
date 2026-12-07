@@ -21,9 +21,9 @@ describe("AskAssistant", () => {
     expect(claude.getAttribute("href")).toBe(`https://claude.ai/new?q=${query}`);
 
     expect(screen.getByRole("link", { name: /Cómo conectar ChatGPT/ }).getAttribute("href"))
-      .toBe("https://padelaso.com/asistentes/chatgpt");
+      .toBe("https://padelaso.com/assistants/chatgpt");
     expect(screen.getByRole("link", { name: /Cómo conectar Claude/ }).getAttribute("href"))
-      .toBe("https://padelaso.com/asistentes/claude");
+      .toBe("https://padelaso.com/assistants/claude");
   });
 
   it("shows the prompt and copies it", async () => {

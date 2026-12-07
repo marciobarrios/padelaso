@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { GuideTopBar } from "@/app/[locale]/asistentes/guide-parts";
+import { GuideTopBar } from "@/app/[locale]/assistants/guide-parts";
 
 const headings = {
   2: "font-pixel text-2xl leading-tight tracking-tight",

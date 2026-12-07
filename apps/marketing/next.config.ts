@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     return [
       // The share image moved under the locale when the site became bilingual.
       { source: "/opengraph-image", destination: "/es/opengraph-image/share", permanent: false },
+      // Paths used to be in Spanish; links to them live in app stores, emails and chats.
+      { source: "/privacidad", destination: "/privacy", permanent: true },
+      { source: "/asistentes", destination: "/assistants", permanent: true },
+      { source: "/asistentes/:path*", destination: "/assistants/:path*", permanent: true },
       { source: "/login", destination: `${appOrigin}/login`, permanent: false },
       {
         source: "/matches/:path*",

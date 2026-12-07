@@ -20,7 +20,7 @@ export async function resolveLocale(params: LocaleParams["params"]): Promise<Loc
   return locale;
 }
 
-/** The public path of a page in a language: `/privacidad`, `/en/privacy`. */
+/** The public path of a page in a language: `/privacy`, `/en/privacy`. */
 export function localizedPath(pathname: Pathname, locale: Locale) {
   return getPathname({ href: pathname, locale });
 }
