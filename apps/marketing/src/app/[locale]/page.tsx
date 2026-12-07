@@ -279,7 +279,7 @@ export default async function Home({ params }: LocaleParams) {
       </section>
 
       <footer
-        className={`${shell} grid min-h-[100px] grid-cols-3 items-center border-t border-line py-6 text-[13px] text-ink-soft max-[560px]:grid-cols-1 max-[560px]:gap-4 max-[560px]:text-center`}
+        className={`${shell} grid min-h-[100px] grid-cols-[1fr_auto_1fr] items-center gap-x-6 border-t border-line py-6 text-[13px] text-ink-soft max-[560px]:grid-cols-1 max-[560px]:gap-4 max-[560px]:text-center`}
       >
         <Brand />
         <p className="text-center max-[560px]:m-0">
