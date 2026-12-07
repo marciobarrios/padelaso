@@ -6,7 +6,7 @@ import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@pade
 import { mapGroup, mapMatch } from './mappers';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
-import { normalizeInviteCode } from '@padelaso/domain/invites';
+import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
 import type { Group } from '@padelaso/domain/types';
 
 /**
@@ -778,6 +778,66 @@ export async function getGroupInvitePreview(client: SupabaseClient, rawCode: str
   if (error) throw error;
   const [row] = invitePreviewRows.parse(data);
   return row ? { name: row.name, emoji: row.emoji, memberCount: row.member_count } : null;
+}
+
+/**
+ * A personal invite for a player no account has (MAR-309): the token and the
+ * group's current code, for the invite link. Any member of the player's group may make one; sending
+ * it twice gives the same token while the group's code stays the same.
+ */
+export async function createPlayerInvite(client: SupabaseClient, playerId: string): Promise<{ token: string; inviteCode: string }> {
+  const { data, error } = await client.rpc('create_player_invite', { target_player_id: playerId });
+  if (error) throw error;
+  const row = z.object({ token: z.string(), invite_code: z.string() }).parse(data);
+  return { token: row.token, inviteCode: row.invite_code };
+}
+
+/** Who a personal invite is for and who sent it (inviterName null when unknown). */
+export interface PlayerInvite {
+  playerName: string;
+  inviterName: string | null;
+}
+
+const playerInviteRows = z.array(z.object({
+  player_name: z.string(),
+  inviter_name: z.string().nullable(),
+})).max(1);
+
+/**
+ * The personal invite behind a link, or null when it no longer links anyone
+ * (used, player linked or deleted, code regenerated): then the link is a plain
+ * group invite. Signed-in callers read with their own client; signed-out
+ * visitors through the web server's service-role client.
+ */
+export async function getPlayerInvite(client: SupabaseClient, rawCode: string, rawToken: string): Promise<PlayerInvite | null> {
+  const code = normalizeInviteCode(rawCode);
+  const token = normalizePlayerInviteToken(rawToken);
+  if (!code || !token) return null;
+  const { data, error } = await client.rpc('get_player_invite', { code, token });
+  if (error) throw error;
+  const [row] = playerInviteRows.parse(data);
+  return row ? { playerName: row.player_name, inviterName: row.inviter_name } : null;
+}
+
+/**
+ * Joins like joinGroupByCode, and links the invite's player to the caller
+ * when the token still links and they have no player in the group yet.
+ * linkedPlayerId is null when it fell back to a plain join. Null for an
+ * unknown code.
+ */
+export async function joinGroupByPlayerInvite(client: SupabaseClient, rawCode: string, rawToken: string): Promise<{ group: Group; linkedPlayerId: string | null } | null> {
+  const code = normalizeInviteCode(rawCode);
+  const token = normalizePlayerInviteToken(rawToken);
+  if (!code) return null;
+  if (!token) {
+    const group = await joinGroupByCode(client, code);
+    return group && { group, linkedPlayerId: null };
+  }
+  const { data, error } = await client.rpc('join_group_by_player_invite', { code, token });
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as Record<string, unknown>;
+  return { group: mapGroup(row), linkedPlayerId: (row.linked_player_id as string | null) ?? null };
 }
 
 /**

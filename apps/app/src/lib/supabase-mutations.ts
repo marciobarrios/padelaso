@@ -1,4 +1,4 @@
-import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, setGroupSeasonsEnabled } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -23,6 +23,17 @@ export async function joinGroupByCode(code: string): Promise<Group> {
   // inviteCodeFailure() reads this code as "unknown-code".
   if (!group) throw Object.assign(new Error("Unknown invite code"), { code: "P0002" });
   return group;
+}
+
+/** Joins with a personal invite; linkedPlayerId is null when it fell back to a plain join. */
+export async function joinGroupByPlayerInvite(code: string, token: string) {
+  const joined = await joinGroupByPlayerInviteQuery(supabase(), code, token);
+  if (!joined) throw Object.assign(new Error("Unknown invite code"), { code: "P0002" });
+  return joined;
+}
+
+export function createPlayerInvite(playerId: PlayerId) {
+  return createPlayerInviteQuery(supabase(), playerId);
 }
 
 export async function deleteGroup(groupId: GroupId) {

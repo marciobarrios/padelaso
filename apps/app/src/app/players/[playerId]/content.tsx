@@ -9,6 +9,7 @@ import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerTradingCard } from "@/components/players/player-trading-card";
+import { PlayerInviteButton } from "@/components/players/player-invite-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -211,6 +212,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
                 {t("profile.itsMe")}
               </Button>
             )}
+
+            {!player.userId && <PlayerInviteButton player={player} />}
 
             {isOwnPlayer && (
               <Button

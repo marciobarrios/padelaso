@@ -331,7 +331,8 @@
   "invites": {
     "shareText": "¡Únete a {name} {emoji} en Padelaso para apuntar nuestros partidos!",
     "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
-    "tooManyAttempts": "Demasiados intentos. Prueba más tarde."
+    "tooManyAttempts": "Demasiados intentos. Prueba más tarde.",
+    "personalShareText": "¡{player}, únete a {name} {emoji} en Padelaso! Este enlace es para ti: entrarás ya como {player}."
   },
   "join": {
     "alreadyMember": "Ya formas parte de",
@@ -339,7 +340,8 @@
       "idle": "Unirme al grupo",
       "joining": "Uniéndote…",
       "opening": "Abriendo el grupo…",
-      "signingIn": "Abriendo Google…"
+      "signingIn": "Abriendo Google…",
+      "idleAs": "Unirme como {player}"
     },
     "goToApp": "Ir a Padelaso",
     "googleAccount": "Entrarás con tu cuenta de Google.",
@@ -376,7 +378,9 @@
       "notListed": "No estoy en la lista",
       "taken": "Otra persona acaba de elegir a {name}. Elige otro jugador.",
       "title": "¿Quién eres?"
-    }
+    },
+    "invitedAs": "{inviter} te invita a {group} como {player}",
+    "invitedAsNoInviter": "Te invitan a {group} como {player}"
   },
   "matches": {
     "title": "Partidos",
@@ -764,6 +768,10 @@
       "allTime": "Todo el historial",
       "footnote": "Atributos = eventos positivos, negativos y divertidos registrados. El sello es el evento más repetido.",
       "thisSeason": "Esta temporada"
+    },
+    "invite": {
+      "whatsapp": "Invitar a {name} por WhatsApp",
+      "failed": "No pudimos crear la invitación. Inténtalo de nuevo."
     }
   },
   "scorekeeper": {
