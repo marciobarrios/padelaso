@@ -602,7 +602,7 @@ function TeamPanel({
           size="icon"
           className="size-8"
           onClick={onIncrement}
-          disabled={busy}
+          disabled={busy || score >= MAX_SET_SCORE}
           aria-label={t("addPoint")}
         >
           <Plus className="size-4" />
