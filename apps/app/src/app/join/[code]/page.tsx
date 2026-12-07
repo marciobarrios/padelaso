@@ -97,7 +97,8 @@ export default async function JoinPage({ params, searchParams }: Props) {
     <InviteContent
       code={invite.code}
       preview={invite.lookup}
-      personal={personal && playerToken ? { ...personal, token: playerToken } : null}
+      playerToken={playerToken}
+      personal={personal}
       signedIn={!!user}
       memberGroupId={memberGroupId}
     />

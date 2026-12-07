@@ -3,7 +3,7 @@
 -- tokens fall back to a plain group join.
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(22);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -12,7 +12,8 @@ VALUES
   ('10000000-0000-0000-0000-000000000393', 'second@example.com'),
   ('10000000-0000-0000-0000-000000000394', 'outsider@example.com'),
   ('10000000-0000-0000-0000-000000000395', 'other-way@example.com'),
-  ('10000000-0000-0000-0000-000000000396', 'late@example.com');
+  ('10000000-0000-0000-0000-000000000396', 'late@example.com'),
+  ('10000000-0000-0000-0000-000000000397', 'lucia@example.com');
 
 INSERT INTO public.profiles (id, display_name)
 VALUES
@@ -27,6 +28,7 @@ VALUES
 INSERT INTO public.group_members (group_id, user_id, role)
 VALUES
   ('20000000-0000-0000-0000-000000000391', '10000000-0000-0000-0000-000000000391', 'admin'),
+  ('20000000-0000-0000-0000-000000000391', '10000000-0000-0000-0000-000000000397', 'member'),
   ('20000000-0000-0000-0000-000000000392', '10000000-0000-0000-0000-000000000394', 'admin');
 
 INSERT INTO public.players (id, name, emoji, user_id, created_by, group_id)
@@ -35,7 +37,8 @@ VALUES
   ('30000000-0000-0000-0000-000000000392', 'Juan', 'J', null, '10000000-0000-0000-0000-000000000391', '20000000-0000-0000-0000-000000000391'),
   ('30000000-0000-0000-0000-000000000393', 'Linked later', 'L', null, '10000000-0000-0000-0000-000000000391', '20000000-0000-0000-0000-000000000391'),
   ('30000000-0000-0000-0000-000000000394', 'Deleted', 'D', null, '10000000-0000-0000-0000-000000000391', '20000000-0000-0000-0000-000000000391'),
-  ('30000000-0000-0000-0000-000000000395', 'Code changes', 'C', null, '10000000-0000-0000-0000-000000000391', '20000000-0000-0000-0000-000000000391');
+  ('30000000-0000-0000-0000-000000000395', 'Code changes', 'C', null, '10000000-0000-0000-0000-000000000391', '20000000-0000-0000-0000-000000000391'),
+  ('30000000-0000-0000-0000-000000000397', 'Lucía', 'L', '10000000-0000-0000-0000-000000000397', '10000000-0000-0000-0000-000000000397', '20000000-0000-0000-0000-000000000391');
 
 CREATE FUNCTION pg_temp.as_user(uid uuid) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claim.sub', uid::text, true);
@@ -72,6 +75,17 @@ SELECT throws_ok(
   'a player that already has an account gets no personal invite'
 );
 
+SELECT pg_temp.as_user('10000000-0000-0000-0000-000000000397');
+INSERT INTO tokens VALUES
+  ('juan_from_lucia', public.create_player_invite('30000000-0000-0000-0000-000000000392') ->> 'token');
+SELECT results_eq(
+  $$ SELECT invite.player_name, invite.inviter_name,
+            (SELECT token FROM tokens WHERE player = 'juan_from_lucia') <> (SELECT token FROM tokens WHERE player = 'juan')
+     FROM public.get_player_invite('PIN391', (SELECT token FROM tokens WHERE player = 'juan_from_lucia')) AS invite $$,
+  $$ VALUES ('Juan', 'Lucía', true) $$,
+  'another member''s invite for the same player is their own link and names them'
+);
+
 SELECT pg_temp.as_user('10000000-0000-0000-0000-000000000394');
 SELECT throws_ok(
   $$ SELECT public.create_player_invite('30000000-0000-0000-0000-000000000392') $$,
@@ -88,9 +102,9 @@ SELECT throws_ok(
 -- What the link shows
 -- ------------------------------------------------------------
 SELECT results_eq(
-  $$ SELECT player_name, player_emoji, inviter_name
+  $$ SELECT player_name, inviter_name
      FROM public.get_player_invite('pin391', (SELECT token FROM tokens WHERE player = 'juan')) $$,
-  $$ VALUES ('Juan', 'J', 'Marcio') $$,
+  $$ VALUES ('Juan', 'Marcio') $$,
   'the personal invite names the player and the inviter''s player'
 );
 SELECT is_empty(

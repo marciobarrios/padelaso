@@ -795,13 +795,11 @@ export async function createPlayerInvite(client: SupabaseClient, playerId: strin
 /** Who a personal invite is for and who sent it (inviterName null when unknown). */
 export interface PlayerInvite {
   playerName: string;
-  playerEmoji: string;
   inviterName: string | null;
 }
 
 const playerInviteRows = z.array(z.object({
   player_name: z.string(),
-  player_emoji: z.string(),
   inviter_name: z.string().nullable(),
 })).max(1);
 
@@ -818,7 +816,7 @@ export async function getPlayerInvite(client: SupabaseClient, rawCode: string, r
   const { data, error } = await client.rpc('get_player_invite', { code, token });
   if (error) throw error;
   const [row] = playerInviteRows.parse(data);
-  return row ? { playerName: row.player_name, playerEmoji: row.player_emoji, inviterName: row.inviter_name } : null;
+  return row ? { playerName: row.player_name, inviterName: row.inviter_name } : null;
 }
 
 /**

@@ -76,19 +76,38 @@ describe("InviteContent", () => {
 
   it("keeps a personal invite through sign-in, then joins linked and skips «¿Quién eres?»", async () => {
     const token = "0123456789abcdef0123456789abcdef";
-    const personal = { playerName: "Juan", playerEmoji: "🦊", inviterName: "Marcio", token };
+    const personal = { playerName: "Juan", inviterName: "Marcio" };
     const user = userEvent.setup();
     const { unmount } = renderWithIntl(
-      <InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null} personal={personal} />,
+      <InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null} playerToken={token} personal={personal} />,
     );
     expect(screen.getByText("Marcio te invita a Los del jueves como Juan")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Unirme como Juan" }));
     expect(calls.signIn).toEqual([`/join/ABC123?p=${token}`]);
     unmount();
 
-    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} personal={personal} />);
+    renderWithIntl(<InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null} playerToken={token} personal={personal} />);
     await waitFor(() => expect(calls.replace).toEqual(["/"]));
     expect(calls.personalJoin).toEqual([["ABC123", token]]);
+    expect(calls.join).toEqual([]);
+  });
+
+  it("never joins with another personal link than the one tapped before sign-in", async () => {
+    const user = userEvent.setup();
+    const personal = { playerName: "Juan", inviterName: "Marcio" };
+    const { unmount } = renderWithIntl(
+      <InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null}
+        playerToken={"a".repeat(32)} personal={personal} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Unirme como Juan" }));
+    unmount();
+
+    renderWithIntl(
+      <InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null}
+        playerToken={"b".repeat(32)} personal={{ playerName: "Lucía", inviterName: "Marcio" }} />,
+    );
+    await screen.findByRole("button", { name: "Unirme como Lucía" });
+    expect(calls.personalJoin).toEqual([]);
     expect(calls.join).toEqual([]);
   });
 

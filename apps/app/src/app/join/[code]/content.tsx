@@ -21,19 +21,20 @@ import { cn, whoAreYouPath } from "@/lib/utils";
  */
 const JOIN_INTENT_KEY = "padelaso:join-intent";
 
-function rememberJoinIntent(code: string) {
+/** Keyed by the exact link, token included, so another personal link never joins by itself. */
+function rememberJoinIntent(link: string) {
   try {
-    sessionStorage.setItem(JOIN_INTENT_KEY, code);
+    sessionStorage.setItem(JOIN_INTENT_KEY, link);
   } catch {
     // Without storage the visitor taps «Unirme» once more after signing in.
   }
 }
 
-function takeJoinIntent(code: string): boolean {
+function takeJoinIntent(link: string): boolean {
   try {
     const stored = sessionStorage.getItem(JOIN_INTENT_KEY);
     sessionStorage.removeItem(JOIN_INTENT_KEY);
-    return stored === code;
+    return stored === link;
   } catch {
     return false;
   }
@@ -47,11 +48,13 @@ interface InviteContentProps {
   signedIn: boolean;
   /** Set when the signed-in visitor already belongs to this group. */
   memberGroupId: string | null;
-  /** A personal invite that still links its player (MAR-309), or null. */
-  personal?: (PlayerInvite & { token: string }) | null;
+  /** The link's personal invite token (`?p=`), whether or not it still links. */
+  playerToken?: string | null;
+  /** The personal invite behind playerToken while it still links its player (MAR-309). */
+  personal?: PlayerInvite | null;
 }
 
-export function InviteContent({ code, preview, signedIn, memberGroupId, personal = null }: InviteContentProps) {
+export function InviteContent({ code, preview, signedIn, memberGroupId, playerToken = null, personal = null }: InviteContentProps) {
   const t = useTranslations("join");
   const tInvites = useTranslations("invites");
   const m = useMessage();
@@ -61,13 +64,14 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, personal
   const [status, setStatus] = useState<Status>(memberGroupId ? "opening" : "idle");
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
+  const link = invitePath(code, playerToken);
 
   async function join() {
     setStatus("joining");
     setError(null);
     try {
-      if (personal) {
-        const { group, linkedPlayerId } = await joinGroupByPlayerInvite(code, personal.token);
+      if (personal && playerToken) {
+        const { group, linkedPlayerId } = await joinGroupByPlayerInvite(code, playerToken);
         invalidate(keys.groups());
         setActiveGroup(group);
         // Linked already: no «¿Quién eres?». Fell back (used meanwhile): ask.
@@ -95,10 +99,10 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, personal
     if (started.current) return;
     if (memberGroupId) {
       started.current = true;
-      takeJoinIntent(code);
+      takeJoinIntent(link);
       setActiveGroupId(memberGroupId);
       router.replace("/");
-    } else if (signedIn && takeJoinIntent(code)) {
+    } else if (signedIn && takeJoinIntent(link)) {
       started.current = true;
       void join();
     }
@@ -112,9 +116,9 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, personal
       return;
     }
     setStatus("signing-in");
-    rememberJoinIntent(code);
+    rememberJoinIntent(link);
     try {
-      await signInWithGoogle(invitePath(code, personal?.token));
+      await signInWithGoogle(link);
     } catch {
       setError(t("signInFailed"));
       setStatus("idle");

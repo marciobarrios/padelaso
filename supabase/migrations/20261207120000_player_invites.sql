@@ -6,7 +6,7 @@
 -- that player in the same transaction, without the «¿Quién eres?» step.
 --
 --   * private.player_invites holds the tokens: random, made here, one open
---     token per player and group code. Members never read the table; they get
+--     token per player, group code and sender (each sender's link names them). Members never read the table; they get
 --     a token from create_player_invite and use it through the two functions
 --     below.
 --   * A token links once. It stops linking when it was used, when the player
@@ -26,10 +26,10 @@ create table private.player_invites (
   used_by uuid references auth.users (id) on delete set null
 );
 
--- One open token per player and code, so sending the invite twice sends the
--- same link.
+-- One open token per player, code and sender, so sending the invite twice
+-- sends the same link.
 create unique index player_invites_open_idx
-  on private.player_invites (player_id, invite_code)
+  on private.player_invites (player_id, invite_code, created_by)
   where used_at is null;
 create index player_invites_group_id_idx on private.player_invites (group_id);
 
@@ -41,7 +41,7 @@ revoke all on table private.player_invites from public, anon, authenticated;
 -- ------------------------------------------------------------
 
 -- Any member of the player's group, for a player no account has. Returns the
--- open token for the group's current code, or a new one, with that code:
+-- caller's open token for the group's current code, or a new one, with that code:
 -- {"token": ..., "invite_code": ...}. The client builds the link from both,
 -- so a code regenerated since it loaded the group can't end up in the link.
 create function public.create_player_invite(target_player_id uuid)
@@ -89,6 +89,7 @@ begin
   from private.player_invites as invite
   where invite.player_id = target.id
     and invite.invite_code = current_code
+    and invite.created_by = request_user_id
     and invite.used_at is null;
 
   if not found then
@@ -115,7 +116,7 @@ grant execute on function public.create_player_invite(uuid) to authenticated;
 -- the web server with the service role, as for get_group_invite_preview.
 -- The inviter is named as their player in the group, else their profile name.
 create function public.get_player_invite(code text, token text)
-returns table (player_name text, player_emoji text, inviter_name text)
+returns table (player_name text, inviter_name text)
 language sql
 stable
 security definer
@@ -123,7 +124,6 @@ set search_path = ''
 as $$
   select
     player.name,
-    player.emoji,
     coalesce(
       (
         select inviter_player.name
