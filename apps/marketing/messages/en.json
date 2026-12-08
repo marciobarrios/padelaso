@@ -6,7 +6,8 @@
     "language": {
       "label": "Language",
       "es": "Español",
-      "en": "English"
+      "en": "English",
+      "ca": "Català"
     },
     "languageSuggestion": {
       "text": "Looks like your browser speaks English.",

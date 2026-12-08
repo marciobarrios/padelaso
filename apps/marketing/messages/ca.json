@@ -1,4 +1,298 @@
 {
+  "common": {
+    "backHome": "← Torna a Padelaso",
+    "aiAssistants": "Assistents d'IA",
+    "notFound": "Aquesta pàgina no existeix.",
+    "language": {
+      "label": "Idioma",
+      "es": "Español",
+      "en": "English",
+      "ca": "Català"
+    },
+    "languageSuggestion": {
+      "text": "Sembla que el teu navegador està en català.",
+      "action": "Mostra Padelaso en català",
+      "dismiss": "Tanca l'avís"
+    },
+    "theme": {
+      "label": "Tema de color",
+      "system": "Fes servir el tema del sistema",
+      "light": "Fes servir el tema clar",
+      "dark": "Fes servir el tema fosc"
+    },
+    "copyUrl": {
+      "copy": "Copia l'URL",
+      "copied": "Copiada",
+      "copiedStatus": "URL copiada al porta-retalls.",
+      "failed": "No s'ha pogut copiar. Selecciona l'URL i copia-la a mà."
+    }
+  },
+  "site": {
+    "title": "Padelaso — El tercer set comença aquí",
+    "description": "Desa els teus partits de pàdel, celebra cada puntàs i descobreix qui mana de veritat al teu grup.",
+    "shareDescription": "Partits, moments èpics i estadístiques per a grups d'amics que juguen a pàdel.",
+    "shareTitleLine1": "El tercer set",
+    "shareTitleLine2": "comença aquí.",
+    "shareTagline": "Partits, moments èpics i estadístiques entre amics.",
+    "appDescription": "Aplicació per registrar partits de pàdel, moments èpics i estadístiques entre amics."
+  },
+  "home": {
+    "navLabel": "Navegació principal",
+    "brandLabel": "Padelaso, inici",
+    "openApp": "Obre l'app",
+    "hero": {
+      "eyebrow": "L'app per al teu grup de pàdel",
+      "titleLine1": "El tercer set",
+      "titleLine2": "comença aquí.",
+      "lead": "Desa els partits, segueix les estadístiques i reviu els moments èpics del teu grup de pàdel.",
+      "start": "Comença a jugar",
+      "howItWorks": "Mira com funciona",
+      "perks": "Gratis · Sense fulls de càlcul · Fet per al mòbil",
+      "stickerShot": "Puntàs!",
+      "stickerStreak": "🔥 4 seguides",
+      "dashboardLabel": "Pantalla principal de Padelaso amb els últims partits del grup"
+    },
+    "ticker": {
+      "matches": "PARTITS",
+      "shots": "PUNTASSOS",
+      "rivalries": "PIQUES",
+      "comebacks": "REMUNTADES",
+      "stats": "ESTADÍSTIQUES",
+      "achievements": "ASSOLIMENTS",
+      "standings": "CLASSIFICACIÓ",
+      "streaks": "RATXES"
+    },
+    "features": {
+      "eyebrow": "EL JOC CONTINUA",
+      "titleLine1": "Tot el que passa",
+      "titleLine2": "fora de la pista.",
+      "group": {
+        "eyebrow": "El teu grup, les teves regles",
+        "title": "Tots els partits en un mateix lloc",
+        "copy": "Creeu el vostre grup, afegiu jugadors i deixeu de buscar resultats perduts al xat."
+      },
+      "moments": {
+        "eyebrow": "Molt més que el marcador",
+        "title": "Que no es perdi cap moment èpic",
+        "copy": "Afegeix punts i esdeveniments en temps real des de l'Apple Watch: aces, caigudes èpiques, remuntades i cops impossibles."
+      },
+      "stats": {
+        "eyebrow": "Pique sa",
+        "title": "Estadístiques amb memòria",
+        "copy": "Ratxes, parelles, rivals i assoliments, alguns força divertits, que apareixen en combinar diversos esdeveniments."
+      }
+    },
+    "showcase": {
+      "eyebrow": "LES DADES PARLEN",
+      "titleLine1": "La memòria del grup,",
+      "titleLine2": "partit a partit.",
+      "copy": "Padelaso converteix cada resultat en històries que donen per a setmanes: la parella invencible, la remuntada de l'any o aquella ratxa que ningú vol esmentar.",
+      "ranking": "Classificació ajustada per experiència",
+      "history": "Historial de parelles i rivals",
+      "moments": "Assoliments i moments èpics del grup",
+      "statsLabel": "Estadístiques de jugadors i classificació dins de Padelaso"
+    },
+    "cta": {
+      "eyebrow": "A JUGAR",
+      "titleLine1": "El teu proper partit",
+      "titleLine2": "es mereix un postpartit.",
+      "copy": "Crea el grup, apunta el resultat i deixa que Padelaso recordi la resta.",
+      "button": "Entra a Padelaso"
+    },
+    "footer": "Fet per a grups que es prenen el pàdel en la justa mesura. <privacy>Privacitat</privacy> · <terms>Condicions</terms>"
+  },
+  "previews": {
+    "group": "Els del dijous",
+    "groupSummary": "24 partits · 8 jugadors",
+    "addMatch": "+ Afegeix un partit",
+    "recentMatches": "Últims partits",
+    "seeAll": "Mostra'ls tots",
+    "versus": "vs",
+    "yesterday": "Ahir",
+    "august12": "12 d'ag.",
+    "august7": "7 d'ag.",
+    "comeback": "🔄 Remuntada èpica",
+    "vibora": "🐍 Víbora letal",
+    "fall": "🤸 Caiguda èpica",
+    "rankingDetail": "{matches} partits · ratxa {streak}",
+    "nav": {
+      "home": "Inici",
+      "matches": "Partits",
+      "new": "Afegeix",
+      "players": "Jugadors",
+      "stats": "Stats"
+    },
+    "statsTitle": "Estadístiques",
+    "statsSubtitle": "La classificació no menteix (gairebé mai).",
+    "overall": "General",
+    "pairs": "Parelles",
+    "events": "Esdeveniments",
+    "hotStreak": "Jugador en ratxa",
+    "streakWins": "🔥 4 victòries",
+    "groupRanking": "Rànquing del grup",
+    "minMatches": "mín. 10 partits",
+    "wins": "victòries",
+    "mostAccurate": "🎯 Més precís",
+    "mostAccurateValue": "Pau · 9 aces",
+    "showman": "🤸 Showman",
+    "showmanValue": "Javi · 7 caigudes"
+  },
+  "assistants": {
+    "metaTitle": "Padelaso al teu assistent d'IA · Padelaso",
+    "metaDescription": "Què pots demanar a ChatGPT, Claude, Grok Bot i altres assistents connectats a Padelaso, com registren un partit i quins límits tenen.",
+    "title": "Padelaso al teu assistent d'IA",
+    "lead": "Connecta el teu compte a un assistent d'IA i demana-li els teus partits, estadístiques, rànquings, la classificació de la temporada o el teu nivell Elo, o que registri el partit d'avui, sense obrir l'app.",
+    "updated": "Actualitzat el 2 de desembre de 2026",
+    "connect": {
+      "heading": "Connecta el teu assistent",
+      "intro": "Necessites un compte de Padelaso i formar part com a mínim d'un grup. Només l'has de connectar una vegada.",
+      "link": "Connecta {client}",
+      "chatgpt": "Només necessites l'URL de Padelaso i el teu compte. Sense ID ni secret de client.",
+      "claude": "Al web o a l'app d'escriptori, amb l'URL de Padelaso i el teu compte. Sense ID ni secret de client.",
+      "grok": "Un connector Remote HTTPS amb l'URL de Padelaso. Sense ID, secret ni capçaleres.",
+      "more": "Hi anirem afegint més assistents. El que poden fer i els seus límits són iguals en tots."
+    },
+    "examples": {
+      "heading": "Què li pots demanar",
+      "record": "Desa el partit d'avui a Els del dijous: l'Ana i el Pablo van guanyar la Lucía i la Marta 6-4, 3-6, 7-5.",
+      "recent": "Ensenya'm els meus últims cinc partits.",
+      "playerStats": "Quines estadístiques té el Pablo?",
+      "ranking": "Qui va primer al rànquing del grup?",
+      "season": "Com va la classificació de la temporada?",
+      "elo": "Quin és el meu nivell Elo i quant ha canviat en els últims partits?",
+      "events": "Afegeix dos aces de l'Ana al partit d'ahir.",
+      "fix": "Corregeix el partit d'ahir: el segon set va ser 6-3, no 6-4.",
+      "note": "Si formes part de diversos grups, digues-li de quin. L'assistent només veu els grups dels quals ets membre."
+    },
+    "record": {
+      "heading": "Com registra un partit",
+      "find": "Busca el grup i els quatre jugadors. Si un nom coincideix amb diversos jugadors o amb cap, t'ho pregunta: mai no endevina.",
+      "confirm": "Padelaso li demana que et repeteixi els equips, els sets i la data, i que et demani confirmació abans de desar. El teu assistent també et pot mostrar el seu propi avís d'aprovació abans de desar dades.",
+      "link": "Et respon amb un enllaç al partit desat. Compta a les estadístiques i els rànquings des d'aquell moment."
+    },
+    "rules": {
+      "heading": "Regles d'un partit",
+      "teams": "Cada equip té dos jugadors del grup, i els quatre són diferents.",
+      "sets": "D'1 a 5 sets, amb jocs de 0 a 99 per equip. Un set 0-0 no compta: no l'incloguis.",
+      "date": "La data és la d'ara si no en dius una altra. No pot ser futura ni de fa més d'un any.",
+      "optional": "La pista (d'1 a 99) i els esdeveniments (aces, dobles faltes, jugades del partit…) són opcionals. Fins a 50 esdeveniments per partit, sempre d'algun dels quatre jugadors.",
+      "duplicates": "Si en els últims 15 minuts ja s'ha desat un partit igual (mateix grup, mateixos equips i resultat, i una data de fins a 12 hores de diferència), Padelaso retorna aquell partit en lloc de crear-ne un de repetit."
+    },
+    "fix": {
+      "heading": "Corregir un partit",
+      "intro": "Si alguna cosa ha sortit malament, demana-ho a l'assistent. Padelaso li demana que t'ensenyi el que canviarà i que et demani confirmació abans. Pot:",
+      "events": "Afegir esdeveniments a un partit ja registrat.",
+      "removeEvent": "Treure un esdeveniment registrat per error, d'un en un.",
+      "details": "Corregir la data, la pista, els equips o el resultat. Per canviar un jugador que té esdeveniments al partit, primer cal treure'n els esdeveniments.",
+      "limits": "No pot esborrar partits, ni canviar o esborrar jugadors o grups. Per a això, fes servir <app>l'app</app>."
+    },
+    "trouble": {
+      "heading": "Si alguna cosa falla",
+      "staleTools": "Si l'assistent diu que no pot registrar o corregir partits, potser té desada una llista antiga d'eines. Comença un xat nou o actualitza la connexió de Padelaso a la configuració del teu assistent. Els passos exactes són a la guia de cadascun.",
+      "disconnect": "Per desconnectar un assistent, obre la <settings>Configuració de Padelaso</settings> i busca'l a <strong>Integracions</strong>. Més detalls sobre les teves dades a <privacy>Privacitat</privacy>."
+    }
+  },
+  "guides": {
+    "metaTitle": "Connecta {client} · Padelaso",
+    "metaDescription": "Com connectar el teu compte de Padelaso a {client} per consultar partits i estadístiques, i registrar partits des del xat.",
+    "title": "Padelaso a {client}",
+    "lead": "Pregunta pels teus partits, ratxes i rànquings, o registra un partit nou, sense sortir de {client}.",
+    "before": "Abans de començar",
+    "needAccount": "Necessites un compte de Padelaso i formar part com a mínim d'un grup.",
+    "howToConnect": "Com connectar-lo",
+    "connectOnce": "Només l'has de connectar una vegada.",
+    "howToDisconnect": "Com desconnectar-lo",
+    "trouble": "Si alguna cosa falla",
+    "permission": {
+      "heading": "Quin permís dones",
+      "intro": "Padelaso demana un únic permís: <strong>llegir i registrar partits</strong>. Amb aquest permís, {client} pot:",
+      "groups": "Veure els grups dels quals formes part.",
+      "read": "Consultar els jugadors, l'historial de partits i les estadístiques d'aquests grups.",
+      "write": "Registrar partits nous en aquests grups, afegir esdeveniments a partits ja registrats i corregir-ne la data, la pista, els equips o el resultat. {client} et demana que confirmis els detalls abans de desar-los.",
+      "removeEvent": "Treure un esdeveniment registrat per error, d'un en un. {client} et demana que confirmis quin abans de treure'l.",
+      "limits": "Les eines actuals no permeten esborrar partits, ni canviar o esborrar jugadors o grups. L'accés està limitat als grups dels quals ets membre. Més detalls a <privacy>Privacitat</privacy>."
+    },
+    "examples": {
+      "heading": "Prova de demanar-li",
+      "recent": "Ensenya'm els últims partits del meu grup.",
+      "myStats": "Quines són les meves estadístiques aquest any? Amb qui guanyo més?",
+      "ranking": "Qui va primer al rànquing del grup?",
+      "record": "Registra un partit: l'Ana i jo vam guanyar el Luis i la Marta 6-4, 3-6, 7-5.",
+      "events": "Afegeix dos aces de l'Ana al partit d'ahir.",
+      "removeEvent": "Treu la doble falta del Luis de l'últim partit, va ser un error.",
+      "fix": "Corregeix el partit d'ahir: el segon set va ser 6-3, no 6-4.",
+      "note": "Si formes part de diversos grups, digues-li quin vols consultar o on vols registrar. Com registra un partit i quines regles segueix: <assistants>Padelaso al teu assistent d'IA</assistants>."
+    }
+  },
+  "chatgpt": {
+    "updated": "Actualitzat el 17 de novembre de 2026",
+    "requirements": {
+      "where": "El pots afegir des de ChatGPT al web o a l'app de Mac. Funciona amb els plans Plus, Business, Enterprise i Edu; a Business, Enterprise i Edu, el teu administrador el pot limitar. Consulta els <requirements>requisits actuals d'OpenAI</requirements>.",
+      "noSecret": "No necessites cap ID de client ni contrasenya d'aplicació: només l'URL de Padelaso i el teu propi compte."
+    },
+    "buttonsNote": "Els noms dels botons apareixen en anglès, tal com els mostra ChatGPT; si el fas servir en català, poden estar traduïts.",
+    "steps": {
+      "open": "Obre <strong>Plugins</strong> a ChatGPT (al web, <plugins>chatgpt.com/plugins</plugins>), prem <strong>+</strong> (o <strong>Add</strong>) a dalt a la dreta i tria <strong>Add custom MCP server</strong>. No facis servir la pestanya <strong>MCPs</strong>: afegeix servidors locals i no funciona amb Padelaso.",
+      "url": "Escriu <strong>Padelaso</strong> com a nom i enganxa aquest URL a <strong>Server URL</strong>, dins de <strong>Connection</strong>:",
+      "oauth": "A l'autenticació, tria <strong>OAuth</strong>. Deixa buits l'ID i el secret de client (<strong>Advanced OAuth settings</strong>): ChatGPT es registra sol.",
+      "risk": "Llegeix l'avís de risc de ChatGPT, marca <strong>I understand and want to continue</strong> i prem <strong>Create as a plugin</strong>.",
+      "connect": "Prem <strong>Connect</strong> per instal·lar-lo. S'obrirà Padelaso: inicia la sessió amb el teu compte, revisa el permís i prem <strong>Permet l'accés</strong>.",
+      "use": "En un xat nou, escriu <strong>@</strong> i tria <strong>Padelaso</strong>."
+    },
+    "after": "Només l'has de connectar una vegada. Després el podràs fer servir als teus xats de ChatGPT amb el mateix compte.",
+    "disconnect": "Obre la <settings>Configuració de Padelaso</settings>, busca ChatGPT a <strong>Integracions</strong>, prem <strong>Desconnecta</strong> i confirma-ho. Un accés ja emès pot continuar funcionant fins a una hora. També pots treure el plugin a ChatGPT, però això no revoca el permís a Padelaso.",
+    "trouble": {
+      "noOption": "<strong>No veus Add custom MCP server:</strong> el teu pla o el teu espai de treball no ho permet. Pregunta-ho al teu administrador.",
+      "clientId": "<strong>ChatGPT et demana un ID o secret de client:</strong> no els necessites. Esborra el plugin i torna'l a crear amb l'URL i OAuth.",
+      "staleTools": "<strong>ChatGPT diu que no pot registrar o corregir partits:</strong> potser té desada una llista antiga d'eines. Comença un xat nou; si continua igual, desconnecta'l i torna'l a connectar.",
+      "noAnswer": "<strong>Padelaso no respon al xat:</strong> escriu @ i torna a triar Padelaso, o desconnecta'l i torna'l a connectar."
+    }
+  },
+  "claude": {
+    "updated": "Actualitzat el 27 de novembre de 2026",
+    "requirements": {
+      "where": "El pots afegir des de Claude al web (claude.ai) o a l'app d'escriptori. Funciona en tots els plans; al pla gratuït només pots tenir un connector personalitzat. A Team i Enterprise, l'afegeix primer un administrador. Consulta els <requirements>requisits actuals d'Anthropic</requirements>.",
+      "noSecret": "No necessites cap ID de client ni contrasenya d'aplicació: només l'URL de Padelaso i el teu propi compte."
+    },
+    "buttonsNote": "Els noms dels botons apareixen en anglès, tal com els mostra Claude; si el fas servir en català, poden estar traduïts.",
+    "steps": {
+      "open": "Obre <strong>Customize → Connectors</strong> a Claude, prem <strong>+ Add</strong> i tria <strong>Add custom connector</strong>.",
+      "url": "Escriu <strong>Padelaso</strong> com a nom, enganxa aquest URL i prem <strong>Continue</strong>:",
+      "signIn": "Claude detecta que Padelaso fa servir inici de sessió. Prem <strong>Continue</strong> una altra vegada.",
+      "oauth": "A <strong>OAuth client</strong>, tria <strong>Register automatically</strong>: Claude es registra sol, sense ID ni secret de client. L'opció recomanada per Claude (<strong>Use Claude's published identity</strong>) no funciona amb Padelaso. No afegeixis res a <strong>Request headers</strong> i prem <strong>Add</strong>.",
+      "connect": "Prem <strong>Connect</strong> si Claude no l'obre sol. S'obrirà Padelaso: inicia la sessió amb el teu compte, revisa el permís i prem <strong>Permet l'accés</strong>.",
+      "use": "En un xat nou, demana-li alguna cosa de Padelaso. Si no el fa servir, obre el menú <strong>+</strong> del xat, entra a <strong>Connectors</strong> i comprova que Padelaso està activat."
+    },
+    "after": "Només l'has de connectar una vegada. Després el podràs fer servir als teus xats de Claude amb el mateix compte. Abans de desar o canviar dades, Claude et demana permís per fer servir l'eina: ho pots permetre una vegada o sempre.",
+    "organizations": "<strong>A Claude Team o Enterprise</strong>, un administrador l'afegeix primer a <strong>Organization settings → Connectors → Add → Custom → Web</strong>, amb els mateixos passos des del 2. Després, cada membre obre <strong>Customize → Connectors</strong>, busca Padelaso i prem <strong>Connect</strong>.",
+    "disconnect": "Obre la <settings>Configuració de Padelaso</settings>, busca Claude a <strong>Integracions</strong>, prem <strong>Desconnecta</strong> i confirma-ho. Si Claude hi apareix més d'una vegada, desconnecta-les totes. Un accés ja emès pot continuar funcionant fins a una hora. També pots treure el connector a Claude, però això no revoca el permís a Padelaso.",
+    "trouble": {
+      "noOption": "<strong>No veus Add custom connector:</strong> a Team o Enterprise, demana al teu administrador que afegeixi Padelaso a l'organització; després el podràs connectar tu.",
+      "clientId": "<strong>Padelaso diu que l'aplicació encara no es pot connectar, o Claude et demana un ID o secret de client:</strong> no els necessites. Treu el connector i torna'l a afegir triant <strong>Register automatically</strong>.",
+      "staleTools": "<strong>Claude diu que no pot registrar o corregir partits:</strong> potser té desada una llista antiga d'eines. Comença un xat nou; si continua igual, treu el connector i torna'l a afegir.",
+      "noAnswer": "<strong>Padelaso no respon al xat:</strong> comprova al menú <strong>+</strong> → <strong>Connectors</strong> que està activat, o desconnecta'l i torna'l a connectar."
+    }
+  },
+  "grok": {
+    "updated": "Actualitzat el 27 de novembre de 2026",
+    "requirements": {
+      "noSecret": "No necessites cap ID de client, contrasenya d'aplicació ni capçalera: només l'URL de Padelaso i el teu propi compte.",
+      "cursor": "Grok Bot es connecta a través de Cursor, així que Padelaso el pot mostrar amb el nom <strong>Cursor</strong>."
+    },
+    "buttonsNote": "Els noms dels botons apareixen en anglès, tal com els mostra Grok Bot.",
+    "steps": {
+      "open": "A Grok Bot, afegeix un connector personalitzat i tria <strong>Remote HTTPS</strong>.",
+      "url": "Escriu <strong>Padelaso</strong> com a nom i enganxa aquest URL:",
+      "empty": "Deixa buits <strong>Client ID</strong> i <strong>Client Secret</strong>, i no afegeixis <strong>HTTP headers</strong>: Grok Bot es registra sol.",
+      "connect": "Desa el connector i connecta'l. S'obrirà Padelaso (pot dir que <strong>Cursor</strong> vol accedir al teu compte): inicia la sessió amb el teu compte, revisa el permís i prem <strong>Permet l'accés</strong>.",
+      "use": "En un xat nou, demana-li alguna cosa de Padelaso."
+    },
+    "disconnect": "Obre la <settings>Configuració de Padelaso</settings>, busca <strong>Cursor</strong> a <strong>Integracions</strong>, prem <strong>Desconnecta</strong> i confirma-ho. Un accés ja emès pot continuar funcionant fins a una hora. També pots treure el connector a Grok Bot, però això no revoca el permís a Padelaso.",
+    "trouble": {
+      "cannotConnect": "<strong>Padelaso diu que l'aplicació encara no es pot connectar:</strong> revisa que l'URL és exactament la de dalt i que has deixat buits l'ID i el secret de client. Esborra el connector i torna'l a crear.",
+      "staleTools": "<strong>Grok Bot diu que no pot registrar o corregir partits:</strong> potser té desada una llista antiga d'eines. Comença un xat nou; si continua igual, esborra el connector i torna'l a crear."
+    }
+  },
   "privacy": {
     "metaTitle": "Política de privacitat · Padelaso",
     "metaDescription": "Quines dades tracta Padelaso, per a què, amb qui les compartim i com exercir els teus drets, incloses les connexions amb assistents d'IA.",
