@@ -147,17 +147,17 @@ hosted project never show it.
   MCP `query_logs` (API, auth, Postgres) and `get_advisors` (security) for
   the production project.
 - PostgREST's «Warp server error: Thread killed by timeout manager» lines
-  alone don't mean a request failed (MAR-443). They most likely come from
-  Warp's timeout manager closing keep-alive connections from Supabase's API
-  gateway after 30–60 s without a request: the logs don't say which
-  connection each line belongs to, but the lines fall on the manager's
-  30-second tick and rise and fall with traffic. In the 24 hours to 23:30
-  UTC on 8 December 2026 there were 229 of them, while all 2,117 `/rest/`
-  requests in `edge_logs` returned 200 (slowest 979 ms) and Postgres logged
-  no cancelled statement. In quiet hours each line came about 50 s after the
-  last request: a burst of `rpc/hit_mcp_rate_limit` calls ended 02:01:47
-  and the line followed at 02:02:38; another ended 17:01:30, line at
-  17:02:20.
+  alone don't mean a request failed (MAR-443). In the sample below they most
+  likely came from Warp's timeout manager closing keep-alive connections
+  from Supabase's API gateway after 30–60 s without a request: the logs
+  don't say which connection each line belongs to, but the lines fall on the
+  manager's 30-second tick and rise and fall with traffic. In the 24 hours
+  to 23:30 UTC on 8 December 2026 there were 229 of them, while all 2,117
+  `/rest/` requests in `edge_logs` returned 200 (slowest 979 ms), Postgres
+  logged no cancelled statement, and no route or RPC turned up as affected.
+  In two quiet periods a line came about 50 s after the last request: a
+  burst of `rpc/hit_mcp_rate_limit` calls ended 02:01:47 and the line
+  followed at 02:02:38; another ended 17:01:30, line at 17:02:20.
 - So don't count these lines; look for the failures themselves. A stalled
   upload or a response cut off midway can also end in this line, and the
   gateway may still log it as 200. Check `edge_logs` for 5xx on `/rest/`
