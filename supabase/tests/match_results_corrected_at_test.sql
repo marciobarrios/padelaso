@@ -3,7 +3,7 @@ BEGIN;
 -- MAR-269: matches.results_corrected_at records when a finished match's
 -- teams, score or date were last edited. Only the trigger writes it.
 
-SELECT plan(10);
+SELECT plan(12);
 
 INSERT INTO auth.users (id, email) VALUES
   ('10000000-0000-0000-0000-000000000269', 'corrected-member@example.com'),
@@ -20,17 +20,18 @@ SELECT ('50000000-0000-0000-0000-00000000026' || n)::uuid, 'Player ' || n, 'P',
   '20000000-0000-0000-0000-000000000269', '10000000-0000-0000-0000-000000000269'
 FROM generate_series(1, 5) AS n;
 
--- Four finished matches (one per edited field, one left alone) and one live.
+-- Four finished matches (one per edited field, one left alone), one live,
+-- and one finished at 0-0 (it doesn't count yet).
 -- The insert tries to set the column: it still starts at null.
 INSERT INTO public.matches (id, team1, team2, sets, created_by, group_id, finished_at, results_corrected_at)
 SELECT ('30000000-0000-0000-0000-00000000026' || n)::uuid,
   ARRAY['50000000-0000-0000-0000-000000000261', '50000000-0000-0000-0000-000000000262']::uuid[],
   ARRAY['50000000-0000-0000-0000-000000000263', '50000000-0000-0000-0000-000000000264']::uuid[],
-  '[{"team1Score": 6, "team2Score": 4}]',
+  CASE WHEN n = 6 THEN '[{"team1Score": 0, "team2Score": 0}]' ELSE '[{"team1Score": 6, "team2Score": 4}]' END::jsonb,
   '10000000-0000-0000-0000-000000000269', '20000000-0000-0000-0000-000000000269',
   CASE WHEN n = 5 THEN NULL ELSE now() END,
   now()
-FROM generate_series(1, 5) AS n;
+FROM generate_series(1, 6) AS n;
 
 CREATE FUNCTION pg_temp.corrected(p_n integer) RETURNS timestamptz
 LANGUAGE sql AS $$
@@ -56,6 +57,11 @@ SELECT is(pg_temp.corrected(5), NULL, 'live scoring is not a correction');
 UPDATE public.matches SET sets = '[{"team1Score": 6, "team2Score": 2}]', finished_at = now()
 WHERE id = '30000000-0000-0000-0000-000000000265';
 SELECT is(pg_temp.corrected(5), NULL, 'finishing a live match is not a correction');
+
+-- A match finished at 0-0 counts only once its first score is entered.
+UPDATE public.matches SET sets = '[{"team1Score": 6, "team2Score": 3}]'
+WHERE id = '30000000-0000-0000-0000-000000000266';
+SELECT is(pg_temp.corrected(6), NULL, 'entering the first score of a 0-0 match is not a correction');
 
 -- Edits that leave the result alone, and a client writing the column.
 UPDATE public.matches SET court_number = 3, results_corrected_at = now()
@@ -86,6 +92,10 @@ SELECT is(pg_temp.corrected(1), now(), 'a later edit that leaves the result alon
 
 -- A non-member can neither see nor change the match.
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000270';
+SELECT is_empty(
+  $$ SELECT results_corrected_at FROM public.matches WHERE id = '30000000-0000-0000-0000-000000000261' $$,
+  'a non-member cannot read when a match was corrected'
+);
 UPDATE public.matches SET sets = '[{"team1Score": 0, "team2Score": 6}]'
 WHERE id = '30000000-0000-0000-0000-000000000264';
 RESET ROLE;
