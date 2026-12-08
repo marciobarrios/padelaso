@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(52);
+SELECT plan(57);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member of one group and an outsider.
@@ -298,6 +298,33 @@ WITH u AS (
 )
 INSERT INTO affected SELECT 'session update match', count(*) FROM u;
 SELECT is((SELECT rows FROM affected WHERE name = 'session update match'), 1, 'ordinary session still updates matches');
+
+-- ------------------------------------------------------------
+-- MAR-432: a token whose account was deleted is refused with 401, by app
+-- sessions and OAuth clients alike, before its expiry. No such user exists.
+-- ------------------------------------------------------------
+SELECT pg_temp.request('GET', '/profiles');
+SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000049');
+SELECT throws_like('SELECT mcp_private.check_request()', '%ACCOUNT_DELETED%', 'guard refuses an app session of a deleted account');
+
+SELECT pg_temp.request('POST', '/rpc/hit_mcp_rate_limit');
+SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000049', 'mcp-client');
+SELECT throws_like('SELECT mcp_private.check_request()', '%ACCOUNT_DELETED%', 'guard refuses an OAuth token of a deleted account');
+
+SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000041', 'mcp-client');
+SELECT lives_ok('SELECT mcp_private.check_request()', 'guard still accepts an OAuth token of an existing account');
+
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
+SELECT pg_temp.request('GET', '/groups');
+SELECT lives_ok('SELECT mcp_private.check_request()', 'guard lets requests without a user through');
+
+RESET ROLE;
+SELECT ok(
+  NOT has_function_privilege('anon', 'mcp_private.caller_account_exists()', 'execute'),
+  'anonymous callers cannot ask whether an account exists'
+);
 
 SELECT * FROM finish();
 ROLLBACK;
