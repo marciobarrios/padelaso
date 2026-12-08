@@ -1,0 +1,451 @@
+{
+  "common": {
+    "backHome": "← Voltar ao Padelaso",
+    "aiAssistants": "Assistentes de IA",
+    "notFound": "Esta página não existe.",
+    "language": {
+      "label": "Idioma",
+      "es": "Español",
+      "en": "English",
+      "ca": "Català"
+    },
+    "languageSuggestion": {
+      "text": "Parece que o teu navegador está em português.",
+      "action": "Ver o Padelaso em português",
+      "dismiss": "Fechar aviso"
+    },
+    "theme": {
+      "label": "Tema de cores",
+      "system": "Usar tema do sistema",
+      "light": "Usar tema claro",
+      "dark": "Usar tema escuro"
+    },
+    "copyUrl": {
+      "copy": "Copiar URL",
+      "copied": "Copiado",
+      "copiedStatus": "URL copiado para a área de transferência.",
+      "failed": "Não foi possível copiar. Seleciona o URL e copia-o à mão."
+    }
+  },
+  "site": {
+    "title": "Padelaso — O terceiro set começa aqui",
+    "description": "Guarda as tuas partidas de padel, celebra cada pontaço e descobre quem manda mesmo no teu grupo.",
+    "shareDescription": "Partidas, grandes momentos e estatísticas para grupos de amigos que jogam padel.",
+    "shareTitleLine1": "O terceiro set",
+    "shareTitleLine2": "começa aqui.",
+    "shareTagline": "Partidas, grandes momentos e estatísticas entre amigos.",
+    "appDescription": "Aplicação para registar partidas de padel, grandes momentos e estatísticas entre amigos."
+  },
+  "home": {
+    "navLabel": "Navegação principal",
+    "brandLabel": "Padelaso, início",
+    "openApp": "Abrir a app",
+    "hero": {
+      "eyebrow": "A app para o teu grupo de padel",
+      "titleLine1": "O terceiro set",
+      "titleLine2": "começa aqui.",
+      "lead": "Guarda as partidas, acompanha as estatísticas e revive os grandes momentos do teu grupo de padel.",
+      "start": "Começar a jogar",
+      "howItWorks": "Ver como funciona",
+      "perks": "Grátis · Sem folhas de cálculo · Feito para o telemóvel",
+      "stickerShot": "Pontaço!",
+      "stickerStreak": "🔥 4 seguidas",
+      "dashboardLabel": "Ecrã principal do Padelaso com as últimas partidas do grupo"
+    },
+    "ticker": {
+      "matches": "PARTIDAS",
+      "shots": "PONTAÇOS",
+      "rivalries": "PICARDIAS",
+      "comebacks": "REVIRAVOLTAS",
+      "stats": "ESTATÍSTICAS",
+      "achievements": "CONQUISTAS",
+      "standings": "CLASSIFICAÇÃO",
+      "streaks": "SÉRIES"
+    },
+    "features": {
+      "eyebrow": "O JOGO CONTINUA",
+      "titleLine1": "Tudo o que acontece",
+      "titleLine2": "fora do campo.",
+      "group": {
+        "eyebrow": "O teu grupo, as tuas regras",
+        "title": "Todas as partidas no mesmo sítio",
+        "copy": "Criem o vosso grupo, adicionem jogadores e deixem de procurar resultados perdidos no chat."
+      },
+      "moments": {
+        "eyebrow": "Muito mais do que o marcador",
+        "title": "Que nenhum grande momento se perca",
+        "copy": "Adiciona pontos e eventos em tempo real a partir do Apple Watch: ases, quedas épicas, reviravoltas e pancadas impossíveis."
+      },
+      "stats": {
+        "eyebrow": "Picardia saudável",
+        "title": "Estatísticas com memória",
+        "copy": "Séries, duplas, adversários e conquistas, algumas bem divertidas, que aparecem ao combinar vários eventos."
+      }
+    },
+    "showcase": {
+      "eyebrow": "OS DADOS FALAM",
+      "titleLine1": "A memória do grupo,",
+      "titleLine2": "partida a partida.",
+      "copy": "O Padelaso transforma cada resultado em histórias que dão conversa para semanas: a dupla invencível, a reviravolta do ano ou aquela série de que ninguém quer falar.",
+      "ranking": "Classificação ajustada pela experiência",
+      "history": "Histórico de duplas e adversários",
+      "moments": "Conquistas e grandes momentos do grupo",
+      "statsLabel": "Estatísticas de jogadores e classificação dentro do Padelaso"
+    },
+    "cta": {
+      "eyebrow": "A JOGAR",
+      "titleLine1": "A tua próxima partida",
+      "titleLine2": "merece um pós-jogo.",
+      "copy": "Cria o grupo, regista o resultado e deixa o Padelaso lembrar-se do resto.",
+      "button": "Entrar no Padelaso"
+    },
+    "footer": "Feito para grupos que levam o padel a sério, q.b. <privacy>Privacidade</privacy> · <terms>Termos</terms>"
+  },
+  "previews": {
+    "group": "Os de quinta",
+    "groupSummary": "24 partidas · 8 jogadores",
+    "addMatch": "+ Adicionar partida",
+    "recentMatches": "Últimas partidas",
+    "seeAll": "Ver todas",
+    "versus": "vs",
+    "yesterday": "Ontem",
+    "august12": "12 ago",
+    "august7": "7 ago",
+    "comeback": "🔄 Reviravolta épica",
+    "vibora": "🐍 Víbora letal",
+    "fall": "🤸 Queda épica",
+    "rankingDetail": "{matches} partidas · série {streak}",
+    "nav": {
+      "home": "Início",
+      "matches": "Partidas",
+      "new": "Adicionar",
+      "players": "Jogadores",
+      "stats": "Stats"
+    },
+    "statsTitle": "Estatísticas",
+    "statsSubtitle": "A classificação não mente (quase nunca).",
+    "overall": "Geral",
+    "pairs": "Duplas",
+    "events": "Eventos",
+    "hotStreak": "Jogador em série",
+    "streakWins": "🔥 4 vitórias",
+    "groupRanking": "Ranking do grupo",
+    "minMatches": "mín. 10 partidas",
+    "wins": "vitórias",
+    "mostAccurate": "🎯 Mais certeiro",
+    "mostAccurateValue": "Pau · 9 ases",
+    "showman": "🤸 Showman",
+    "showmanValue": "Javi · 7 quedas"
+  },
+  "assistants": {
+    "metaTitle": "O Padelaso no teu assistente de IA · Padelaso",
+    "metaDescription": "O que podes pedir ao ChatGPT, ao Claude, ao Grok Bot e a outros assistentes ligados ao Padelaso, como registam uma partida e que limites têm.",
+    "title": "O Padelaso no teu assistente de IA",
+    "lead": "Liga a tua conta a um assistente de IA e pede-lhe as tuas partidas, estatísticas, rankings, a classificação da temporada ou o teu nível Elo, ou que registe a partida de hoje, sem abrir a app.",
+    "updated": "Atualizado a 2 de dezembro de 2026",
+    "connect": {
+      "heading": "Liga o teu assistente",
+      "intro": "Precisas de uma conta Padelaso e de pertencer a pelo menos um grupo. Só tens de o ligar uma vez.",
+      "link": "Ligar {client}",
+      "chatgpt": "Só precisas do URL do Padelaso e da tua conta. Sem ID nem segredo de cliente.",
+      "claude": "Na web ou na app de computador, com o URL do Padelaso e a tua conta. Sem ID nem segredo de cliente.",
+      "grok": "Um conector Remote HTTPS com o URL do Padelaso. Sem ID, segredo nem cabeçalhos.",
+      "more": "Vamos adicionar aqui mais assistentes. O que podem fazer e os seus limites são iguais em todos."
+    },
+    "examples": {
+      "heading": "O que lhe podes pedir",
+      "record": "Guarda a partida de hoje em Os de quinta: a Ana e o Pablo ganharam à Lucía e à Marta 6-4, 3-6, 7-5.",
+      "recent": "Mostra-me as minhas últimas cinco partidas.",
+      "playerStats": "Que estatísticas tem o Pablo?",
+      "ranking": "Quem vai em primeiro no ranking do grupo?",
+      "season": "Como está a classificação da temporada?",
+      "elo": "Qual é o meu nível Elo e quanto mudou nas últimas partidas?",
+      "events": "Adiciona dois ases da Ana à partida de ontem.",
+      "fix": "Corrige a partida de ontem: o segundo set foi 6-3, não 6-4.",
+      "note": "Se pertences a vários grupos, diz-lhe qual. O assistente só vê os grupos de que és membro."
+    },
+    "record": {
+      "heading": "Como regista uma partida",
+      "find": "Procura o grupo e os quatro jogadores. Se um nome corresponder a vários jogadores ou a nenhum, pergunta-te: nunca adivinha.",
+      "confirm": "O Padelaso pede-lhe que te repita as equipas, os sets e a data, e que te peça confirmação antes de guardar. O teu assistente também pode mostrar-te o seu próprio aviso de aprovação antes de guardar dados.",
+      "link": "Responde-te com um link para a partida guardada. Conta para as estatísticas e os rankings a partir desse momento."
+    },
+    "rules": {
+      "heading": "Regras de uma partida",
+      "teams": "Cada equipa tem dois jogadores do grupo, e os quatro são diferentes.",
+      "sets": "De 1 a 5 sets, com jogos de 0 a 99 por equipa. Um set 0-0 não conta: não o incluas.",
+      "date": "A data é a de agora se não disseres outra. Não pode ser futura nem de há mais de um ano.",
+      "optional": "O campo (de 1 a 99) e os eventos (ases, duplas faltas, jogadas da partida…) são opcionais. Até 50 eventos por partida, sempre de algum dos quatro jogadores.",
+      "duplicates": "Se nos últimos 15 minutos já foi guardada uma partida igual (mesmo grupo, mesmas equipas e resultado, e uma data com até 12 horas de diferença), o Padelaso devolve essa partida em vez de criar uma repetida."
+    },
+    "fix": {
+      "heading": "Corrigir uma partida",
+      "intro": "Se alguma coisa correu mal, pede ao assistente. O Padelaso pede-lhe que te mostre o que vai mudar e que te peça confirmação antes. Pode:",
+      "events": "Adicionar eventos a uma partida já registada.",
+      "removeEvent": "Remover um evento registado por engano, um de cada vez.",
+      "details": "Corrigir a data, o campo, as equipas ou o resultado. Para trocar um jogador que tem eventos na partida, primeiro é preciso remover os eventos dele.",
+      "limits": "Não pode apagar partidas, nem alterar ou apagar jogadores ou grupos. Para isso, usa <app>a app</app>."
+    },
+    "trouble": {
+      "heading": "Se algo falhar",
+      "staleTools": "Se o assistente disser que não pode registar ou corrigir partidas, pode ter guardada uma lista antiga de ferramentas. Começa um chat novo ou atualiza a ligação do Padelaso nas definições do teu assistente. Os passos exatos estão no guia de cada um.",
+      "disconnect": "Para desligar um assistente, abre as <settings>Definições do Padelaso</settings> e procura-o em <strong>Integrações</strong>. Mais detalhes sobre os teus dados em <privacy>Privacidade</privacy>."
+    }
+  },
+  "guides": {
+    "metaTitle": "Ligar {client} · Padelaso",
+    "metaDescription": "Como ligar a tua conta Padelaso a {client} para consultar partidas e estatísticas, e registar partidas a partir do chat.",
+    "title": "O Padelaso em {client}",
+    "lead": "Pergunta pelas tuas partidas, séries e rankings, ou regista uma partida nova, sem saíres de {client}.",
+    "before": "Antes de começar",
+    "needAccount": "Precisas de uma conta Padelaso e de pertencer a pelo menos um grupo.",
+    "howToConnect": "Como o ligar",
+    "connectOnce": "Só tens de o ligar uma vez.",
+    "howToDisconnect": "Como o desligar",
+    "trouble": "Se algo falhar",
+    "permission": {
+      "heading": "Que permissão dás",
+      "intro": "O Padelaso pede uma única permissão: <strong>ler e registar partidas</strong>. Com ela, {client} pode:",
+      "groups": "Ver os grupos a que pertences.",
+      "read": "Consultar os jogadores, o histórico de partidas e as estatísticas desses grupos.",
+      "write": "Registar partidas novas nesses grupos, adicionar eventos a partidas já registadas e corrigir a data, o campo, as equipas ou o resultado. {client} pede-te que confirmes os detalhes antes de os guardar.",
+      "removeEvent": "Remover um evento registado por engano, um de cada vez. {client} pede-te que confirmes qual antes de o remover.",
+      "limits": "As ferramentas atuais não permitem apagar partidas, nem alterar ou apagar jogadores ou grupos. O acesso está limitado aos grupos de que és membro. Mais detalhes em <privacy>Privacidade</privacy>."
+    },
+    "examples": {
+      "heading": "Experimenta pedir-lhe",
+      "recent": "Mostra-me as últimas partidas do meu grupo.",
+      "myStats": "Quais são as minhas estatísticas este ano? Com quem ganho mais?",
+      "ranking": "Quem vai em primeiro no ranking do grupo?",
+      "record": "Regista uma partida: eu e a Ana ganhámos ao Luis e à Marta 6-4, 3-6, 7-5.",
+      "events": "Adiciona dois ases da Ana à partida de ontem.",
+      "removeEvent": "Remove a dupla falta do Luis da última partida, foi um engano.",
+      "fix": "Corrige a partida de ontem: o segundo set foi 6-3, não 6-4.",
+      "note": "Se pertences a vários grupos, diz-lhe qual queres consultar ou onde queres registar. Como regista uma partida e que regras segue: <assistants>O Padelaso no teu assistente de IA</assistants>."
+    }
+  },
+  "chatgpt": {
+    "updated": "Atualizado a 17 de novembro de 2026",
+    "requirements": {
+      "where": "Podes adicioná-lo a partir do ChatGPT na web ou na app para Mac. Funciona com os planos Plus, Business, Enterprise e Edu; nos planos Business, Enterprise e Edu, o teu administrador pode limitá-lo. Consulta os <requirements>requisitos atuais da OpenAI</requirements>.",
+      "noSecret": "Não precisas de nenhum ID de cliente nem palavra-passe de aplicação: só do URL do Padelaso e da tua própria conta."
+    },
+    "buttonsNote": "Os nomes dos botões aparecem em inglês, tal como o ChatGPT os mostra; se o usares em português, podem estar traduzidos.",
+    "steps": {
+      "open": "Abre <strong>Plugins</strong> no ChatGPT (na web, <plugins>chatgpt.com/plugins</plugins>), carrega em <strong>+</strong> (ou <strong>Add</strong>) no canto superior direito e escolhe <strong>Add custom MCP server</strong>. Não uses o separador <strong>MCPs</strong>: adiciona servidores locais e não funciona com o Padelaso.",
+      "url": "Escreve <strong>Padelaso</strong> como nome e cola este URL em <strong>Server URL</strong>, dentro de <strong>Connection</strong>:",
+      "oauth": "Na autenticação, escolhe <strong>OAuth</strong>. Deixa vazios o ID e o segredo de cliente (<strong>Advanced OAuth settings</strong>): o ChatGPT regista-se sozinho.",
+      "risk": "Lê o aviso de risco do ChatGPT, marca <strong>I understand and want to continue</strong> e carrega em <strong>Create as a plugin</strong>.",
+      "connect": "Carrega em <strong>Connect</strong> para o instalar. O Padelaso vai abrir-se: inicia sessão com a tua conta, revê a permissão e carrega em <strong>Permitir acesso</strong>.",
+      "use": "Num chat novo, escreve <strong>@</strong> e escolhe <strong>Padelaso</strong>."
+    },
+    "after": "Só tens de o ligar uma vez. Depois, podes usá-lo nos teus chats do ChatGPT com a mesma conta.",
+    "disconnect": "Abre as <settings>Definições do Padelaso</settings>, procura o ChatGPT em <strong>Integrações</strong>, carrega em <strong>Desligar</strong> e confirma. Um acesso já emitido pode continuar a funcionar até uma hora. Também podes remover o plugin no ChatGPT, mas isso não revoga a permissão no Padelaso.",
+    "trouble": {
+      "noOption": "<strong>Não vês Add custom MCP server:</strong> o teu plano ou o teu espaço de trabalho não o permite. Pergunta ao teu administrador.",
+      "clientId": "<strong>O ChatGPT pede-te um ID ou segredo de cliente:</strong> não precisas deles. Apaga o plugin e volta a criá-lo com o URL e OAuth.",
+      "staleTools": "<strong>O ChatGPT diz que não pode registar ou corrigir partidas:</strong> pode ter guardada uma lista antiga de ferramentas. Começa um chat novo; se continuar igual, desliga-o e volta a ligá-lo.",
+      "noAnswer": "<strong>O Padelaso não responde no chat:</strong> escreve @ e escolhe Padelaso outra vez, ou desliga-o e volta a ligá-lo."
+    }
+  },
+  "claude": {
+    "updated": "Atualizado a 27 de novembro de 2026",
+    "requirements": {
+      "where": "Podes adicioná-lo a partir do Claude na web (claude.ai) ou na app de computador. Funciona em todos os planos; no plano gratuito só podes ter um conector personalizado. Nos planos Team e Enterprise, é primeiro um administrador que o adiciona. Consulta os <requirements>requisitos atuais da Anthropic</requirements>.",
+      "noSecret": "Não precisas de nenhum ID de cliente nem palavra-passe de aplicação: só do URL do Padelaso e da tua própria conta."
+    },
+    "buttonsNote": "Os nomes dos botões aparecem em inglês, tal como o Claude os mostra; se o usares em português, podem estar traduzidos.",
+    "steps": {
+      "open": "Abre <strong>Customize → Connectors</strong> no Claude, carrega em <strong>+ Add</strong> e escolhe <strong>Add custom connector</strong>.",
+      "url": "Escreve <strong>Padelaso</strong> como nome, cola este URL e carrega em <strong>Continue</strong>:",
+      "signIn": "O Claude deteta que o Padelaso usa início de sessão. Carrega em <strong>Continue</strong> outra vez.",
+      "oauth": "Em <strong>OAuth client</strong>, escolhe <strong>Register automatically</strong>: o Claude regista-se sozinho, sem ID nem segredo de cliente. A opção recomendada pelo Claude (<strong>Use Claude's published identity</strong>) não funciona com o Padelaso. Não adiciones nada em <strong>Request headers</strong> e carrega em <strong>Add</strong>.",
+      "connect": "Carrega em <strong>Connect</strong> se o Claude não o abrir sozinho. O Padelaso vai abrir-se: inicia sessão com a tua conta, revê a permissão e carrega em <strong>Permitir acesso</strong>.",
+      "use": "Num chat novo, pede-lhe alguma coisa do Padelaso. Se não o usar, abre o menu <strong>+</strong> do chat, entra em <strong>Connectors</strong> e confirma que o Padelaso está ativado."
+    },
+    "after": "Só tens de o ligar uma vez. Depois, podes usá-lo nos teus chats do Claude com a mesma conta. Antes de guardar ou alterar dados, o Claude pede-te permissão para usar a ferramenta: podes permitir uma vez ou sempre.",
+    "organizations": "<strong>No Claude Team ou Enterprise</strong>, um administrador adiciona-o primeiro em <strong>Organization settings → Connectors → Add → Custom → Web</strong>, com os mesmos passos a partir do 2. Depois, cada membro abre <strong>Customize → Connectors</strong>, procura o Padelaso e carrega em <strong>Connect</strong>.",
+    "disconnect": "Abre as <settings>Definições do Padelaso</settings>, procura o Claude em <strong>Integrações</strong>, carrega em <strong>Desligar</strong> e confirma. Se o Claude aparecer mais de uma vez, desliga todas as entradas. Um acesso já emitido pode continuar a funcionar até uma hora. Também podes remover o conector no Claude, mas isso não revoga a permissão no Padelaso.",
+    "trouble": {
+      "noOption": "<strong>Não vês Add custom connector:</strong> no Team ou Enterprise, pede ao teu administrador que adicione o Padelaso à organização; depois, já o podes ligar tu.",
+      "clientId": "<strong>O Padelaso diz que a aplicação ainda não se pode ligar, ou o Claude pede-te um ID ou segredo de cliente:</strong> não precisas deles. Remove o conector e volta a adicioná-lo escolhendo <strong>Register automatically</strong>.",
+      "staleTools": "<strong>O Claude diz que não pode registar ou corrigir partidas:</strong> pode ter guardada uma lista antiga de ferramentas. Começa um chat novo; se continuar igual, remove o conector e volta a adicioná-lo.",
+      "noAnswer": "<strong>O Padelaso não responde no chat:</strong> confirma no menu <strong>+</strong> → <strong>Connectors</strong> que está ativado, ou desliga-o e volta a ligá-lo."
+    }
+  },
+  "grok": {
+    "updated": "Atualizado a 27 de novembro de 2026",
+    "requirements": {
+      "noSecret": "Não precisas de nenhum ID de cliente, palavra-passe de aplicação nem cabeçalho: só do URL do Padelaso e da tua própria conta.",
+      "cursor": "O Grok Bot liga-se através do Cursor, por isso o Padelaso pode mostrá-lo com o nome <strong>Cursor</strong>."
+    },
+    "buttonsNote": "Os nomes dos botões aparecem em inglês, tal como o Grok Bot os mostra.",
+    "steps": {
+      "open": "No Grok Bot, adiciona um conector personalizado e escolhe <strong>Remote HTTPS</strong>.",
+      "url": "Escreve <strong>Padelaso</strong> como nome e cola este URL:",
+      "empty": "Deixa vazios <strong>Client ID</strong> e <strong>Client Secret</strong>, e não adiciones <strong>HTTP headers</strong>: o Grok Bot regista-se sozinho.",
+      "connect": "Guarda o conector e liga-o. O Padelaso vai abrir-se (pode dizer que o <strong>Cursor</strong> quer aceder à tua conta): inicia sessão com a tua conta, revê a permissão e carrega em <strong>Permitir acesso</strong>.",
+      "use": "Num chat novo, pede-lhe alguma coisa do Padelaso."
+    },
+    "disconnect": "Abre as <settings>Definições do Padelaso</settings>, procura <strong>Cursor</strong> em <strong>Integrações</strong>, carrega em <strong>Desligar</strong> e confirma. Um acesso já emitido pode continuar a funcionar até uma hora. Também podes remover o conector no Grok Bot, mas isso não revoga a permissão no Padelaso.",
+    "trouble": {
+      "cannotConnect": "<strong>O Padelaso diz que a aplicação ainda não se pode ligar:</strong> confirma que o URL é exatamente o de cima e que deixaste vazios o ID e o segredo de cliente. Apaga o conector e volta a criá-lo.",
+      "staleTools": "<strong>O Grok Bot diz que não pode registar ou corrigir partidas:</strong> pode ter guardada uma lista antiga de ferramentas. Começa um chat novo; se continuar igual, apaga o conector e volta a criá-lo."
+    }
+  },
+  "privacy": {
+    "metaTitle": "Política de privacidade · Padelaso",
+    "metaDescription": "Que dados o Padelaso trata, para quê, com quem os partilhamos e como exercer os teus direitos, incluindo as ligações a assistentes de IA.",
+    "title": "Política de privacidade",
+    "updated": "Atualizado a 7 de dezembro de 2026",
+    "intro": "O Padelaso é uma app para acompanhar as partidas de padel do teu grupo de amigos. Esta política explica que dados tratamos quando usas o padelaso.com, a app web, a app móvel ou as ligações a assistentes de IA, e o que podes fazer com eles.",
+    "controller": {
+      "heading": "Quem é o responsável",
+      "body": "O responsável pelo tratamento dos teus dados é o Padelaso. Para qualquer pergunta sobre privacidade, ou para exercer os teus direitos, escreve para <email>privacidad@padelaso.com</email>."
+    },
+    "data": {
+      "heading": "Que dados tratamos",
+      "account": "A tua conta: quando entras com a Apple ou a Google, recebemos o teu e-mail, o teu nome e a tua foto de perfil, se o fornecedor os partilhar. Com a Apple, podes ocultar o teu e-mail real.",
+      "groups": "Os teus grupos: os grupos que crias ou em que entras, os respetivos jogadores (nome e emoji), as partidas com as equipas, resultados, data, campo e eventos, os votos de cada partida e os convites.",
+      "players": "Um jogador pode aparecer num grupo mesmo sem ter conta: é adicionado por outro membro com o nome que o grupo usa. Se associares esse jogador à tua conta, as partidas dele passam a fazer parte do teu histórico.",
+      "preferences": "As tuas preferências, como o idioma da app.",
+      "technical": "Dados técnicos: os registos do servidor (endereço IP, navegador, data e página pedida) necessários para servir o site e protegê-lo de abusos.",
+      "errors": "Relatórios de erros: quando algo falha na app web, enviamos ao Sentry um relatório com o erro e o navegador. Pode incluir uma gravação dos momentos anteriores à falha, com todo o texto mascarado e sem imagens. Não anexamos o teu nome nem o teu e-mail.",
+      "analytics": "Estatísticas de visitas: o Vercel Web Analytics conta as visitas de forma agregada, sem cookies e sem te seguir entre sites."
+    },
+    "uses": {
+      "heading": "Para que os usamos",
+      "service": "Para te prestar o serviço: criar a tua conta, mostrar-te os teus grupos e calcular resultados, estatísticas, temporadas e níveis Elo. A base legal é o contrato que aceitas ao usar o Padelaso.",
+      "operate": "Para manter o Padelaso a funcionar e seguro: detetar erros e abusos e perceber, de forma agregada, que partes são usadas. A base legal é o nosso interesse legítimo em oferecer um serviço que funcione.",
+      "assistants": "Para atender as ligações a assistentes de IA que tu autorizas. A base legal é o teu consentimento, que podes retirar quando quiseres.",
+      "never": "Não vendemos os teus dados, não mostramos publicidade e não criamos perfis comerciais."
+    },
+    "visibility": {
+      "heading": "Quem vê os teus dados",
+      "groups": "Os membros de um grupo veem os respetivos jogadores, partidas, estatísticas e classificações. O teu nome e a tua foto de perfil são visíveis para os membros dos grupos em que estás.",
+      "private": "O que registas não é público: só o veem os membros dos teus grupos e os clientes que autorizares."
+    },
+    "providers": {
+      "heading": "Fornecedores",
+      "list": "Usamos fornecedores que tratam dados por nossa conta e apenas para prestar o serviço: Supabase (base de dados e início de sessão), Vercel (alojamento e estatísticas de visitas), Sentry (relatórios de erros) e Apple e Google (início de sessão).",
+      "transfers": "Alguns podem tratar dados fora do Espaço Económico Europeu. Nesse caso, fazem-no com garantias adequadas, como as cláusulas contratuais-tipo da Comissão Europeia."
+    },
+    "retention": {
+      "heading": "Durante quanto tempo os guardamos",
+      "account": "Guardamos os teus dados enquanto tiveres conta. Se a eliminares, apagamos a tua conta, o teu perfil e as tuas preferências.",
+      "history": "As partidas que jogaste continuam no histórico dos teus grupos, porque também pertencem aos outros jogadores, mas o teu jogador deixa de estar associado a ti. Se quiseres que mudemos o nome dele, escreve-nos.",
+      "logs": "Os registos técnicos e os relatórios de erros são apagados automaticamente segundo os prazos de cada fornecedor, normalmente em 90 dias ou menos."
+    },
+    "rights": {
+      "heading": "Os teus direitos",
+      "list": "Podes aceder aos teus dados, corrigi-los, eliminá-los, pedir uma cópia para os levares contigo, opor-te ao seu tratamento ou pedir que o limitemos.",
+      "delete": "Para eliminar a tua conta, usa a opção Eliminar conta nas definições da app.",
+      "contact": "Para tudo o resto, escreve para <email>privacidad@padelaso.com</email>. Respondemos no prazo máximo de um mês.",
+      "complaint": "Se achares que não tratámos bem os teus dados, podes apresentar reclamação à Agencia Española de Protección de Datos (aepd.es)."
+    },
+    "cookies": {
+      "heading": "Cookies e armazenamento local",
+      "body": "A app só usa os cookies necessários para manter a tua sessão iniciada. O padelaso.com não usa cookies: guarda no teu navegador o tema de cores e se fechaste o aviso de idioma. Não usamos cookies de publicidade nem de rastreio."
+    },
+    "minors": {
+      "heading": "Menores",
+      "body": "O Padelaso não se destina a menores de 14 anos. Se achares que um menor nos deu dados sem autorização dos pais, escreve-nos e apagá-los-emos."
+    },
+    "assistants": {
+      "heading": "Assistentes de IA",
+      "intro": "Se ligares um assistente de IA ao Padelaso através de MCP (Model Context Protocol), aplica-se também o seguinte."
+    },
+    "clients": {
+      "heading": "Assistentes e clientes ligados",
+      "intro": "Ligar um cliente, como o ChatGPT, é opcional. Ao autorizá-lo, permites que peça dados do Padelaso em teu nome. Liga apenas aplicações de confiança. Vê <chatgpt>como ligar o ChatGPT</chatgpt>.",
+      "read": "Pode consultar os grupos a que pertences, os respetivos jogadores, o histórico de partidas e as estatísticas. Isto inclui dados de outros jogadores desses grupos, como nomes e resultados.",
+      "record": "Pode registar partidas novas com as equipas, resultados, data, campo e eventos. Revê e confirma os detalhes no cliente antes de os guardar. As partidas registadas aparecem no Padelaso e afetam as estatísticas do grupo.",
+      "addEvents": "Pode adicionar eventos a partidas já registadas. Revê e confirma os eventos no cliente antes de os guardar. Aparecem na partida e nas estatísticas do grupo.",
+      "removeEvent": "Pode remover um evento registado por engano, um de cada vez. Revê e confirma o evento no cliente antes de o remover. Desaparece da partida e das estatísticas do grupo.",
+      "fix": "Pode corrigir a data, o campo, as equipas ou o resultado de uma partida já registada. Revê e confirma a alteração no cliente antes de a guardar. Os eventos da partida não mudam, e as estatísticas do grupo refletem a correção.",
+      "limits": "As ferramentas atuais não permitem apagar partidas, nem alterar ou apagar jogadores ou grupos. O acesso está limitado aos grupos de que és membro.",
+      "identity": "O ecrã de autorização indica também se são partilhados dados de identidade, como o teu e-mail ou o teu perfil, de acordo com as permissões pedidas."
+    },
+    "provider": {
+      "heading": "O que recebe o fornecedor de IA",
+      "responses": "As respostas às consultas são enviadas para o cliente que autorizaste. O respetivo fornecedor pode conservá-las juntamente com as tuas conversas e tratá-las de acordo com a sua própria política de privacidade e configuração. Consulta essas condições antes de ligar, incluindo as opções de conservação, eliminação e utilização para treinar modelos.",
+      "revoke": "Revogar o acesso no Padelaso não elimina os dados que o cliente já tenha recebido. Para os eliminar, usa as opções do fornecedor ou contacta-o."
+    },
+    "revoke": {
+      "heading": "Como deixar de partilhar dados",
+      "client": "Podes desligar o Padelaso nas definições de conectores ou integrações do teu assistente. Isto deixa de usar a ligação nesse cliente; não garante que a permissão tenha sido revogada no Padelaso.",
+      "padelaso": "Para revogar a permissão no Padelaso, abre as <settings>Definições do Padelaso</settings>, procura o cliente na secção Integrações, carrega em Desligar e confirma.",
+      "effect": "Ao revogar a permissão, o cliente deixa de poder renovar o acesso. Um acesso já emitido pode continuar a funcionar até uma hora, até expirar. Para voltar a ligar depois, vais ter de o autorizar novamente."
+    },
+    "logs": {
+      "heading": "O que registamos das chamadas MCP",
+      "what": "Para supervisionar o funcionamento e detetar erros ou abusos, registamos o identificador do utilizador e do cliente, o nome da ferramenta, o resultado da chamada (correto, recusado ou erro) e a sua duração.",
+      "notIncluded": "O registo específico de chamadas a ferramentas não inclui os argumentos nem as respostas, os resultados, os nomes de jogadores, as conversas nem os tokens de acesso. Os nomes de ferramentas desconhecidas são registados como desconhecidos.",
+      "sentry": "As falhas inesperadas de execução ou de validação de respostas são comunicadas ao Sentry com a ferramenta e o identificador do cliente, sem o erro original, os argumentos, as respostas, os tokens nem o contexto do pedido. As recusas esperadas de entrada ou de permissões não são comunicadas como erros ao Sentry."
+    },
+    "changes": {
+      "heading": "Alterações a esta política",
+      "body": "Se alterarmos esta política, vamos atualizar a data acima e, se a alteração for importante, avisamos-te na app."
+    }
+  },
+  "terms": {
+    "metaTitle": "Termos de utilização · Padelaso",
+    "metaDescription": "As regras para usar o Padelaso: a tua conta, o que registas nos teus grupos e o que podes esperar do serviço.",
+    "title": "Termos de utilização",
+    "updated": "Atualizado a 7 de dezembro de 2026",
+    "intro": "Estes termos regulam a utilização do Padelaso: padelaso.com, a app web e a app móvel. Ao criar uma conta ou usar o Padelaso, aceita-los. Se não concordares, não uses o serviço.",
+    "service": {
+      "heading": "O serviço",
+      "body": "O Padelaso permite-te registar as partidas de padel do teu grupo de amigos e ver resultados, estatísticas, temporadas e níveis Elo.",
+      "price": "Neste momento é grátis. Se um dia adicionarmos funcionalidades pagas, vamos avisar-te antes e nunca te cobraremos nada que não tenhas aceitado."
+    },
+    "account": {
+      "heading": "A tua conta",
+      "body": "Entras com a tua conta Apple ou Google. És responsável pelo que for feito a partir da tua conta; se achares que alguém a está a usar sem autorização, escreve-nos.",
+      "age": "Para usar o Padelaso, precisas de ter pelo menos 14 anos."
+    },
+    "content": {
+      "heading": "O que registas",
+      "responsibility": "És responsável pelo que adicionas: jogadores, partidas, resultados e eventos. Só adiciones outras pessoas se elas souberem que aparecem num grupo do Padelaso e concordarem.",
+      "ownership": "O que registas continua a ser teu e do teu grupo. Dás-nos autorização para o guardar, processar e mostrar aos membros dos teus grupos, apenas para prestar o serviço.",
+      "shared": "Os membros de um grupo podem ver o que nele é registado e, consoante as suas permissões, editá-lo."
+    },
+    "rules": {
+      "heading": "Regras de utilização",
+      "intro": "Não uses o Padelaso para:",
+      "illegal": "publicar conteúdo ilegal ou ofensivo, ou assediar outras pessoas;",
+      "impersonate": "fazer-te passar por outra pessoa ou entrar em contas ou grupos alheios;",
+      "abuse": "contornar os limites de acesso, sobrecarregar o serviço ou extrair dados de forma automatizada fora das integrações que oferecemos."
+    },
+    "assistants": {
+      "heading": "Assistentes de IA e integrações",
+      "body": "Podes ligar assistentes de IA e outras integrações à tua conta. Atuam em teu nome: o que registarem ou alterarem conta como feito por ti. Também se regem pelos termos do respetivo fornecedor. Tens os detalhes na <privacy>política de privacidade</privacy>."
+    },
+    "availability": {
+      "heading": "Disponibilidade e alterações",
+      "body": "Fazemos o Padelaso com carinho, mas é oferecido tal como está: pode ter erros ou deixar de estar disponível durante algum tempo. Podemos alterar, adicionar ou remover funcionalidades.",
+      "shutdown": "Se encerrarmos o serviço, vamos avisar-te com antecedência suficiente para que possas pedir uma cópia dos teus dados."
+    },
+    "liability": {
+      "heading": "Responsabilidade",
+      "body": "Na medida em que a lei o permita, o Padelaso não responde por danos indiretos nem por perdas resultantes da utilização do serviço, como dados perdidos. Nada nestes termos limita os direitos que a lei te reconhece enquanto consumidor."
+    },
+    "termination": {
+      "heading": "Encerramento da conta",
+      "body": "Podes deixar de usar o Padelaso e eliminar a tua conta quando quiseres nas definições da app. Podemos suspender ou encerrar uma conta que não cumpra estes termos; salvo em casos graves, vamos avisar-te antes."
+    },
+    "privacy": {
+      "heading": "Privacidade",
+      "body": "A forma como tratamos os teus dados é explicada na <privacy>política de privacidade</privacy>."
+    },
+    "changes": {
+      "heading": "Alterações a estes termos",
+      "body": "Se alterarmos estes termos, vamos atualizar a data acima e, se a alteração for importante, avisamos-te na app. Se continuares a usar o Padelaso depois disso, aceitas os novos termos."
+    },
+    "law": {
+      "heading": "Lei aplicável e contacto",
+      "body": "Estes termos regem-se pela lei espanhola. Se fores consumidor, também estás protegido pelas normas do teu país de residência e podes recorrer aos tribunais do teu domicílio.",
+      "contact": "Para qualquer dúvida, escreve para <email>privacidad@padelaso.com</email>."
+    }
+  }
+}
