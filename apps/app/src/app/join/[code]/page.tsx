@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: new URL(invitePath(code), await requestOrigin()).toString(),
       siteName: "Padelaso",
       type: "website",
-      locale: locale === "en" ? "en_GB" : "es_ES",
+      locale: { es: "es_ES", en: "en_GB", ca: "ca_ES" }[locale],
     },
     twitter: { card: "summary_large_image", title, description },
   };

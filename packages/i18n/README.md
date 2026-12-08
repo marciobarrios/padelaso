@@ -9,8 +9,8 @@ One message catalog for the web app, the marketing site and the native app
 | --- | --- |
 | `messages/es.json` | Spanish, the source. Every key starts here. |
 | `messages/en.json` | English, drafted by `scripts/translate.ts` and reviewed. |
-| `messages/ca.json` | Catalan, being translated. Checked, but not offered yet (see `draftLocales`). |
-| `translated-from/en.json` | The Spanish each English message was drafted from, so the script knows what changed |
+| `messages/ca.json` | Catalan (MAR-355), reviewed like English. |
+| `translated-from/<locale>.json` | The Spanish each translation was drafted from, so the script knows what changed |
 | `GLOSSARY.md` | How padel and Padelaso terms read in each language, and the tone |
 | `src/locales.ts` | `locales`, `draftLocales`, `defaultLocale`, `isLocale`, `isCatalogLocale`, `matchLocale`, `localeNames`, `completeLocales` (the package root, `@padelaso/i18n`) |
 | `src/types.ts` | `Locale` and `Messages` types (`@padelaso/i18n/types`) |
@@ -22,12 +22,12 @@ One message catalog for the web app, the marketing site and the native app
 ```ts
 import { defaultLocale, isLocale, locales, matchLocale } from "@padelaso/i18n";
 
-locales; // ["es", "en"]
-draftLocales; // ["ca"]
+locales; // ["es", "en", "ca"]
+draftLocales; // []
 defaultLocale; // "es"
 isLocale("en"); // true; use it to validate a stored setting or cookie
 matchLocale(["en-GB", "es"]); // "en"
-matchLocale(["ca-ES", "es"]); // "es": Catalan isn't offered yet
+matchLocale(["ca-ES", "es"]); // "ca"
 matchLocale(["fr-FR"]); // "es"
 matchLocale([]); // "es"
 ```
@@ -38,12 +38,13 @@ the first one whose language is supported. Only the language counts: `en-GB`,
 account setting, then the browser's or phone's languages; Spanish is the
 fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
 
-Locales are language-only tags (`es`, `en`) for now. To add a language, add
+Locales are language-only tags (`es`, `en`, `ca`) for now. To add a language, add
 its tag to `draftLocales` and an empty `messages/<tag>.json`. The catalog check
 covers it from then on, but the apps don't offer or match it. Once it's
 translated, add it to `--require-complete=` in `check:messages`, then move the
 tag from `draftLocales` to `locales` and add it to `localeNames` and the
-loaders below. Catalan (`ca`) is a draft locale today.
+loaders below. No language is a draft today; Catalan went through these steps
+in MAR-355.
 
 The language picker in settings (MAR-324) lists `localeNames` (each language
 written in its own language) for the languages `completeLocales` returns:
@@ -143,12 +144,12 @@ Change a term in `GLOSSARY.md` before redrafting the messages that use it.
   message,
 - a translation is missing a message `es.json` has (`--require-complete`).
 
-`pnpm lint` runs it with `--require-complete=en`, so every new Spanish message
-needs its English in the same PR: run `translate` (or write it by hand and run
-`translate --accept`) before pushing. Missing messages in a draft locale such as
-Catalan are only listed. `--require-complete=<locales>` makes those languages
+`pnpm lint` runs it with `--require-complete=en,ca`, so every new Spanish
+message needs its English and Catalan in the same PR: run `translate` (or write
+them by hand and run `translate --accept`) before pushing. Missing messages in a
+draft locale are only listed. `--require-complete=<locales>` makes those languages
 strict, and `--require-complete` alone makes every translation strict.
 
 ```bash
-node packages/i18n/scripts/check-messages.ts --require-complete=en
+node packages/i18n/scripts/check-messages.ts --require-complete=en,ca
 ```

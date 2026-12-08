@@ -5,6 +5,7 @@ import type { Locale, Messages } from "@padelaso/i18n/types";
 const catalogs = {
   es: () => import("@padelaso/i18n/messages/es.json"),
   en: () => import("@padelaso/i18n/messages/en.json"),
+  ca: () => import("@padelaso/i18n/messages/ca.json"),
 } satisfies Record<Locale, () => Promise<{ default: object }>>;
 
 /**

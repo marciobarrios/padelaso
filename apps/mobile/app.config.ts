@@ -70,6 +70,7 @@ const config: ExpoConfig = {
   locales: {
     es: "./locales/es.json",
     en: "./locales/en.json",
+    ca: "./locales/ca.json",
   },
   ios: {
     ...(process.env.APPLE_TEAM_ID
@@ -132,7 +133,7 @@ const config: ExpoConfig = {
     "expo-apple-authentication",
     // Padelaso's languages (@padelaso/i18n `locales`), so iOS Settings and Android 13+
     // list them as per-app languages. Android applies a change without restarting.
-    ["expo-localization", { supportedLocales: ["es", "en"], allowDynamicLocaleChangesAndroid: true }],
+    ["expo-localization", { supportedLocales: ["es", "en", "ca"], allowDynamicLocaleChangesAndroid: true }],
     ["expo-splash-screen", { backgroundColor: "#121410" }],
     "@bacons/apple-targets",
     "./plugins/with-watch-build-number",

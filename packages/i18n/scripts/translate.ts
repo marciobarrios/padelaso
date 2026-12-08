@@ -40,7 +40,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const messagesPath = (locale: string) => join(root, "messages", `${locale}.json`);
 const snapshotPath = (locale: string) => join(root, "translated-from", `${locale}.json`);
 
-const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", en: "English" };
+const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", en: "English", ca: "Catalan" };
 const BATCH_SIZE = 60;
 
 const OUTPUT_SCHEMA = {
