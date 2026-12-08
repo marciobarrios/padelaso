@@ -55,7 +55,7 @@ export function integrationFixtures(prefix: string) {
   /** A group created by `ownerId`, who joins it with `role`. */
   async function createGroup(name: string, ownerId: string, role: "admin" | "member" = "admin"): Promise<string> {
     const group = must(await admin.from("groups")
-      .insert({ name, emoji: "P", invite_code: randomUUID().slice(0, 8),created_by: ownerId })
+      .insert({ name, emoji: "P", invite_code: randomUUID().slice(0, 8), created_by: ownerId })
       .select("id").single()) as { id: string };
     groups.push(group.id);
     must(await admin.from("group_members").insert({ group_id: group.id, user_id: ownerId, role }));
