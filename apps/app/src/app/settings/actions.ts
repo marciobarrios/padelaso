@@ -1,9 +1,12 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
 import { setMyLocalePreference } from "@padelaso/data/queries";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/locale";
+import { ACTIVE_GROUP_COOKIE } from "@/lib/active-group-cookie";
+import { deleteAccount } from "@/lib/delete-account";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { parseLanguageChoice, type LanguageSaveState } from "./language-choice";
 
@@ -39,4 +42,26 @@ export async function saveLanguage(
     secure: process.env.NODE_ENV === "production",
   });
   return "saved";
+}
+
+/**
+ * Deletes the signed-in account (MAR-409) and leaves the browser signed out
+ * on the login page. Auth ends the account's other sessions.
+ */
+export async function deleteMyAccount(_previous: "failed" | null): Promise<"failed"> {
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  try {
+    await deleteAccount(user.id);
+  } catch (error) {
+    Sentry.captureException(error, { tags: { operation: "delete-account" } });
+    return "failed";
+  }
+
+  // The session is gone on the server; this clears its cookies here.
+  await supabase.auth.signOut({ scope: "local" });
+  (await cookies()).delete(ACTIVE_GROUP_COOKIE);
+  redirect("/login");
 }
