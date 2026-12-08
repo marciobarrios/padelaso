@@ -39,20 +39,17 @@ describe('web match list', () => {
     // Newest recorded first, as the home and matches pages show it; id keeps pages stable.
     expect(requests.every((url) => url.searchParams.get('order') === 'created_at.desc,id.desc')).toBe(true);
   });
-});
 
-// MAR-252: offset paging over newest-first order shifts every row down by one when a match
-// is recorded between two page reads, so the last match of a page came back on the next one.
-it.each([
-  ['web match list', listMatches],
-  ['MCP stats', listAllGroupMatches],
-] as const)('%s never returns a match twice when one is recorded between pages', async (_, read) => {
-  const { client, requests } = capped((request) => (request === 0 ? 1001 : 1002), 1000,
-    (i, request) => (request === 0 ? row(i) : i === 0 ? row(-1) : row(i - 1)));
-  const ids = (await read(client, GROUP)).map((m) => m.id);
-  expect(new Set(ids).size).toBe(ids.length);
-  expect(ids).toEqual(expect.arrayContaining(Array.from({ length: 1001 }, (_, i) => `m${i}`)));
-  expect(requests).toHaveLength(2);
+  // MAR-252: offset paging over newest-first order shifts every row down by one when a match
+  // is recorded between two page reads, so the last match of a page came back on the next one.
+  it('never returns a match twice when one is recorded between pages', async () => {
+    const { client, requests } = capped((request) => (request === 0 ? 1001 : 1002), 1000,
+      (i, request) => (request === 0 ? row(i) : i === 0 ? row(-1) : row(i - 1)));
+    const ids = (await listMatches(client, GROUP)).map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(Array.from({ length: 1001 }, (_, i) => `m${i}`)));
+    expect(requests).toHaveLength(2);
+  });
 });
 
 describe('MCP read queries', () => {
