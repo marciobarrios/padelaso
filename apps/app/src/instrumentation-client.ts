@@ -1,9 +1,9 @@
 import * as Sentry from "@sentry/nextjs";
-import { scrubEnvelopeText, sentryOptions } from "@/lib/sentry-options";
+import { scrubEnvelope, sentryOptions } from "@/lib/sentry-options";
 
 const scrubbingTransport: typeof Sentry.makeFetchTransport = (options) => {
   const transport = Sentry.makeFetchTransport(options);
-  return { ...transport, send: (envelope) => transport.send(scrubEnvelopeText(envelope)) };
+  return { ...transport, send: (envelope) => transport.send(scrubEnvelope(envelope)) };
 };
 
 if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
@@ -14,8 +14,8 @@ if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
       Sentry.replayIntegration({
         maskAllText: true,
         blockAllMedia: true,
-        // Recordings skip event processors and reach the transport as one
-        // blob, so they must stay plain text for scrubEnvelopeText to clean.
+        // Recordings skip every SDK hook and reach the transport as one
+        // blob, so they must stay plain text for scrubEnvelope to clean.
         useCompression: false,
       }),
     ],
