@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(27);
+SELECT plan(28);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -95,6 +95,11 @@ SELECT is(
 -- ------------------------------------------------------------
 -- Only supported codes.
 -- ------------------------------------------------------------
+SELECT lives_ok(
+  $$ UPDATE public.user_preferences SET locale = 'ca' $$,
+  'Catalan is a supported code'
+);
+
 SELECT throws_ok(
   $$ UPDATE public.user_preferences SET locale = 'fr' $$,
   '23514', NULL, 'an unsupported code is rejected'
