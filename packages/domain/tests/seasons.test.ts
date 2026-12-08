@@ -318,6 +318,14 @@ describe("computeSeasonStandings", () => {
     const table = q4([later, earlier]);
     expect(table.matches.map((match) => match.matchId)).toEqual(["y", "z"]);
   });
+
+  it("orders by the microseconds Postgres stores, as Elo does (MAR-251)", () => {
+    const date = "2026-10-05T20:00:00Z";
+    const later = m(date, "c,d", "a,b", "6-0", { id: "a-first-by-id", createdAt: "2026-10-05T21:00:00.123456+00:00" });
+    const earlier = m(date, "a,b", "c,d", "6-0", { id: "b-second-by-id", createdAt: "2026-10-05T21:00:00.123455+00:00" });
+    const table = q4([later, earlier]);
+    expect(table.matches.map((match) => match.matchId)).toEqual(["b-second-by-id", "a-first-by-id"]);
+  });
 });
 
 describe("computeSeasons", () => {
