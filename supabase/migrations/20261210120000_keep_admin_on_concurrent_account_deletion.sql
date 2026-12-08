@@ -9,9 +9,12 @@
 -- This trigger checks again inside the Auth delete itself. When an account's
 -- deletion removes the last admin of a group that still has members, the
 -- longest-standing member becomes admin and the handover is recorded, as
--- prepare_account_deletion does. A lock on the group row makes concurrent
--- deletions in the same group take turns, so the second one sees the first
--- one's membership gone.
+-- prepare_account_deletion does. Concurrent deletions in the same group take
+-- turns on a per-group advisory lock, so the second one sees the first one's
+-- membership gone. It runs once per statement and takes every lock it needs
+-- in group order before changing anything: the Auth delete already holds
+-- row locks on the groups the account founded (created_by is set to null),
+-- and waiting on those could deadlock two co-founders.
 --
 -- It acts only on an admin membership whose account no longer exists, which
 -- is what deleting the account leaves behind. Someone leaving a group still
@@ -19,7 +22,7 @@
 --
 -- Security definer: Auth deletes the account as supabase_auth_admin, and the
 -- trigger fires as that role, which can't read or update group_members. The
--- function takes no input but the deleted row, and nobody can call it.
+-- function takes no input but the deleted rows, and nobody can call it.
 
 create function private.keep_group_admin_after_account_deletion()
 returns trigger
@@ -29,42 +32,52 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_groups uuid[];
+  v_group uuid;
   v_successor uuid;
 begin
-  if exists (select 1 from auth.users as u where u.id = old.user_id) then
-    return old;
-  end if;
+  select coalesce(pg_catalog.array_agg(distinct o.group_id order by o.group_id), '{}')
+  into v_groups
+  from removed_members as o
+  where o.role = 'admin'
+    and not exists (select 1 from auth.users as u where u.id = o.user_id);
 
-  -- Concurrent deletions in this group wait here for each other. Not found:
-  -- the whole group is going (its deletion cascades here too).
-  perform 1 from public.groups as g where g.id = old.group_id for no key update;
-  if not found then
-    return old;
-  end if;
+  foreach v_group in array v_groups loop
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('keep_group_admin:' || v_group::text, 0));
+  end loop;
 
-  if exists (select 1 from public.group_members as gm where gm.group_id = old.group_id and gm.role = 'admin') then
-    return old;
-  end if;
+  foreach v_group in array v_groups loop
+    -- Skip a group that is going (its deletion cascades here too) or that
+    -- still has an admin.
+    continue when not exists (select 1 from public.groups as g where g.id = v_group);
+    continue when exists (
+      select 1 from public.group_members as gm where gm.group_id = v_group and gm.role = 'admin'
+    );
 
-  select gm.user_id
-  into v_successor
-  from public.group_members as gm
-  where gm.group_id = old.group_id
-  order by gm.joined_at, gm.user_id
-  limit 1;
+    -- If the member picked leaves meanwhile, the update finds no row: pick again.
+    loop
+      select gm.user_id
+      into v_successor
+      from public.group_members as gm
+      where gm.group_id = v_group
+      order by gm.joined_at, gm.user_id
+      limit 1;
 
-  if v_successor is null then
-    return old;
-  end if;
+      exit when v_successor is null;
 
-  update public.group_members as gm
-  set role = 'admin'
-  where gm.group_id = old.group_id and gm.user_id = v_successor;
+      update public.group_members as gm
+      set role = 'admin'
+      where gm.group_id = v_group and gm.user_id = v_successor;
 
-  insert into account_private.group_admin_handovers (group_id, new_admin_id)
-  values (old.group_id, v_successor);
+      if found then
+        insert into account_private.group_admin_handovers (group_id, new_admin_id)
+        values (v_group, v_successor);
+        exit;
+      end if;
+    end loop;
+  end loop;
 
-  return old;
+  return null;
 end;
 $$;
 
@@ -75,6 +88,6 @@ revoke all on function private.keep_group_admin_after_account_deletion() from pu
 
 create trigger keep_group_admin_after_account_deletion
   after delete on public.group_members
-  for each row
-  when (old.role = 'admin')
+  referencing old table as removed_members
+  for each statement
   execute function private.keep_group_admin_after_account_deletion();
