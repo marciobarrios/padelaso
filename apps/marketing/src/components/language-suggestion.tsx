@@ -55,24 +55,25 @@ function subscribe(listener: () => void) {
  */
 export function LanguageSuggestion({
   pageLocale,
-  target,
-  text,
-  action,
-  dismiss: dismissLabel,
+  suggestions,
 }: {
   pageLocale: Locale;
-  target: Locale;
-  text: string;
-  action: string;
-  dismiss: string;
+  /** The note in each language other than the page's. */
+  suggestions: Partial<Record<Locale, { text: string; action: string; dismiss: string }>>;
 }) {
-  const visible = useSyncExternalStore(
+  const target = useSyncExternalStore(
     subscribe,
-    () => !hiddenForThisView && !isDismissed() && browserLocale() === target && target !== pageLocale,
-    () => false,
+    () => {
+      if (hiddenForThisView || isDismissed()) return undefined;
+      const language = browserLocale();
+      return language !== pageLocale ? language : undefined;
+    },
+    () => undefined,
   );
 
-  if (!visible) return null;
+  const suggestion = target && suggestions[target];
+  if (!target || !suggestion) return null;
+  const { text, action, dismiss: dismissLabel } = suggestion;
 
   return (
     <aside

@@ -1,1 +1,1181 @@
-{}
+{
+  "auth": {
+    "signInWithGoogle": "Inicia sessió amb Google",
+    "signOut": "Tanca la sessió"
+  },
+  "awards": {
+    "names": {
+      "champion": "Campió de la temporada",
+      "podium": "Podi",
+      "mostImproved": "Pujada més gran",
+      "bestWinRate": "Millor percentatge de victòries",
+      "onFire": "En ratxa",
+      "giantKiller": "Matagegants",
+      "dreamTeam": "Parella d'or",
+      "unbeatenWeek": "Setmana invicta",
+      "mostMatches": "Incombustible"
+    },
+    "podium": {
+      "final": "Podi final",
+      "provisional": "Podi provisional"
+    },
+    "vacantPlace": {
+      "final": "Desert",
+      "provisional": "Sense ocupar"
+    },
+    "title": {
+      "final": "Trofeus",
+      "live": "Assoliments de la temporada"
+    },
+    "liveChip": "en joc",
+    "liveExplainer": "Poden canviar de mans fins que es tanqui la temporada. En tancar-la es converteixen en trofeus.",
+    "holderNow": "Ara mateix:",
+    "weekState": {
+      "final": "Aconseguit",
+      "live": "En joc"
+    },
+    "notFinalYet": "El resum final d'aquesta temporada encara no està a punt. Torna a carregar d'aquí a un moment.",
+    "share": "Comparteix el resum",
+    "shareCopied": "Enllaç copiat. Només l'obren els membres del grup.",
+    "historyLink": "Campions i saló de la fama",
+    "hallOfFame": "Saló de la fama",
+    "championsBySeason": "Campions per temporada",
+    "noTrophiesYet": "Encara no ha guanyat trofeus ningú.",
+    "recapLine": "{matches, plural, one {# partit} other {# partits}} · {players, plural, one {# jugador} other {# jugadors}}",
+    "championLine": {
+      "nobodyYet": "Encara no arriba ningú a {matches} partits per al títol",
+      "leader": "Va primer: {names}",
+      "leaders": "Van primers: {names}",
+      "none": "Sense campió aquesta temporada",
+      "champion": "Campió: {names}",
+      "champions": "Campions (empat): {names}"
+    },
+    "evidence": {
+      "points": "{points} pts · {matches, plural, one {# partit} other {# partits}}",
+      "matches": "{matches, plural, one {# partit} other {# partits}}",
+      "winRate": "{percent} % de victòries · {wins} de {matches}",
+      "improved": "+{gain} de nivell Elo · de {from} a {to}",
+      "streak": "{streak} victòries seguides",
+      "upset": "Va guanyar amb un {percent} % d'opcions",
+      "together": "{wins, plural, one {# victòria} other {# victòries}} en {matches, plural, one {# partit} other {# partits}} junts",
+      "withPartner": "Amb {name}: {record}",
+      "partners": "{first} · {second}",
+      "unbeatenWeek": "Setmana del {week} · {matches} de {matches} guanyats"
+    },
+    "vacant": {
+      "final": "Desert: {reason}",
+      "live": "Encara ningú: {reason}"
+    },
+    "vacantReason": {
+      "champion": {
+        "final": "ningú no va arribar a {matches} partits",
+        "live": "calen {matches} partits"
+      },
+      "podium": {
+        "final": "ningú no va arribar a {matches} partits",
+        "live": "calen {matches} partits"
+      },
+      "mostImproved": {
+        "final": "ningú no va pujar de nivell amb {matches} partits o més",
+        "live": "calen {matches} partits i pujar de nivell"
+      },
+      "bestWinRate": {
+        "final": "ningú no va arribar a {matches} partits",
+        "live": "calen {matches} partits"
+      },
+      "onFire": {
+        "final": "ningú no va encadenar {streak} victòries",
+        "live": "calen {streak} victòries seguides"
+      },
+      "giantKiller": {
+        "final": "cap victòria contra pronòstic",
+        "live": "cal guanyar contra pronòstic, sense jugadors en calibratge"
+      },
+      "dreamTeam": {
+        "final": "cap parella no va guanyar en {matches} partits junts",
+        "live": "calen {matches} partits junts amb alguna victòria"
+      },
+      "unbeatenWeek": {
+        "final": "ningú no va guanyar els seus {matches} partits o més d'una setmana",
+        "live": "cal guanyar tots els partits d'una setmana, amb {matches} com a mínim"
+      },
+      "mostMatches": {
+        "final": "sense partits",
+        "live": "sense partits"
+      }
+    },
+    "vacantPlaceNote": {
+      "final": "Desert: qui ocupa aquesta posició no va arribar a {matches} partits, i ningú no puja al seu lloc.",
+      "live": "Sense ocupar: qui ocupa aquesta posició encara no arriba a {matches} partits."
+    },
+    "progress": "{award}: portes {matches} de {required} partits"
+  },
+  "common": {
+    "appName": "Padelaso",
+    "back": "Torna",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "delete": "Elimina",
+    "loading": "Carregant...",
+    "retry": "Torna-ho a provar",
+    "tagline": "Gamifica els teus partits de pàdel amb amics",
+    "deletedPlayer": "[Jugador eliminat]"
+  },
+  "elo": {
+    "title": "Nivell Elo",
+    "help": {
+      "open": "Com funciona el nivell Elo?",
+      "description": "Què mesura el nivell Elo i en què es diferencia dels punts de temporada.",
+      "eloHeading": "Nivell Elo",
+      "pointsHeading": "Punts de temporada",
+      "whichNumberHeading": "Quin número miro?"
+    },
+    "changes": {
+      "player": "Jugador",
+      "points": "Punts",
+      "rating": "Nivell Elo",
+      "change": "Variació",
+      "calibrating": "Nivell en calibratge",
+      "fromTo": "De {before} a {after}"
+    },
+    "trendPeriod": "Període de la tendència",
+    "explainer": "El nivell Elo estima com jugues. Puja si guanyes i baixa si perds, i es mou més quan el resultat sorprèn: guanyar una parella més forta suma més que guanyar-ne una de més feble. No es reinicia entre temporades.",
+    "calibration": "Durant els teus primers deu partits, el teu nivell Elo s'ajusta més de pressa per trobar el teu nivell de joc.",
+    "factorHelp": "El factor d'ajust decideix quant es mou el teu nivell a cada partit. És més gran durant el calibratge i després s'estabilitza.",
+    "pointsExplainer": "Cada partit acabat de dos contra dos suma: 3 punts per victòria, 2 per empat i 1 per derrota. Els partits sense acabar, anul·lats o amb jugadors incomplets no compten. No hi ha límit: com més partits jugues, més punts sumes. Cada temporada comença de zero.",
+    "compare": "Els punts de temporada premien jugar i guanyar aquest trimestre. El nivell Elo estima el teu nivell de joc a llarg termini: és el número per comparar nivells. El % de victòries només compta resultats, sense mirar amb qui ni contra qui jugues.",
+    "expected": "El resultat esperat compta l'empat com a mig partit guanyat, així que no és exactament la probabilitat de guanyar.",
+    "noForecast": "Hi ha jugadors en calibratge: encara no hi ha prou dades per a un pronòstic fiable.",
+    "notCounted": "Aquest partit no compta per a la temporada ni per al nivell Elo.",
+    "noRatedMatches": "Encara no hi ha partits acabats que comptin per al nivell Elo.",
+    "rankingIntro": "Estima com jugues. No es reinicia. Compta tot l'historial; la xifra petita és la variació de l'últim partit.",
+    "noPlayerRating": "Encara no té partits acabats que comptin per al nivell Elo.",
+    "noSeasonMatches": "Sense partits aquesta temporada.",
+    "highest": "Màxim assolit",
+    "helpTitle": "Com funciona?",
+    "noPointsForMoments": "Els moments destacats i els vots MVP no sumen punts.",
+    "changeLabel": {
+      "none": "Variació d'Elo: sense canvis",
+      "up": "Variació d'Elo: més {points}",
+      "down": "Variació d'Elo: menys {points}"
+    },
+    "calibrationBadge": "Nivell en calibratge · {matches}/{total}",
+    "provisionalChangeNote": "Variació més gran: {name} està en calibratge.",
+    "reasons": {
+      "upsetWin": "Van guanyar una parella amb més nivell Elo, així que pugen més.",
+      "expectedWin": "Eren favorits, així que guanyar suma menys.",
+      "upsetLoss": "Eren favorits, així que perdre resta més.",
+      "expectedLoss": "Van perdre contra una parella amb més nivell Elo, així que resten menys.",
+      "drawGain": "Van empatar contra una parella amb més nivell Elo, així que pugen.",
+      "drawLoss": "Eren favorits i van empatar, així que baixen.",
+      "even": "Les parelles tenien el mateix nivell Elo."
+    },
+    "trendSummary": "Nivell Elo de {name}: de {from} a {to} {period} (mínim {min}, màxim {max})",
+    "trendRange": {
+      "season": "a la temporada {season}",
+      "last": "en els últims {count} partits",
+      "matches": "en {count, plural, one {# partit} other {# partits}}"
+    },
+    "periods": {
+      "recent": "Últims {count}",
+      "all": "Tot"
+    },
+    "matchTitle": {
+      "seasons": "Punts i nivell Elo",
+      "elo": "Nivell Elo"
+    },
+    "countsFor": {
+      "seasonAndElo": "la temporada i el nivell Elo",
+      "elo": "el nivell Elo"
+    },
+    "liveNote": {
+      "scored": "Compta per a {target} quan el finalitzis.",
+      "noScore": "Encara no té resultat: si el finalitzes així, no comptarà per a {target}."
+    },
+    "expectedResult": "Resultat esperat abans del partit: {teams}. {note}",
+    "expectedTeam": "{team} {percent} %",
+    "expectedTeams": "{first} · {second}",
+    "footer": {
+      "seasons": "Els punts de temporada premien jugar: sempre sumen. El nivell Elo estima com jugues: puja o baixa segons el resultat.",
+      "elo": "El nivell Elo estima com jugues: puja o baixa segons el resultat."
+    }
+  },
+  "events": {
+    "types": {
+      "bolaFuera": "Bola fora",
+      "bolaPerdida": "Bola perduda",
+      "vibora": "Víbora letal",
+      "bajadaMuro": "Baixada de mur",
+      "caidaEpica": "Caiguda èpica",
+      "raquetazoCristal": "Raquetada al vidre",
+      "chiquita": "Chiquita letal",
+      "remontada": "Remuntada èpica",
+      "raquetazoCompanero": "Raquetada al company",
+      "globo": "Globus perfecte",
+      "magic": "Punt màgic",
+      "cano": "Túnel",
+      "setPerfecto": "Set perfecte",
+      "remateRed": "Rematada a la xarxa",
+      "ace": "Ace",
+      "dobleFalta": "Doble falta",
+      "remate": "Rematada imparable",
+      "dejadaImposible": "Deixada impossible",
+      "tomahawk": "Míssil al vidre",
+      "salvadaTop": "Salvada top",
+      "por4Metros": "Per 4 metres",
+      "por3Metros": "Per 3 metres",
+      "gritoGuerra": "Crit de guerra",
+      "cinta": "Beneïda xarxa",
+      "pelotazo": "Pilotada al rival",
+      "porDebajoPiernas": "Entre les cames",
+      "tocasteTecho": "Al sostre",
+      "porLaPuerta": "Per la porta"
+    },
+    "votes": {
+      "mvp": "MVP",
+      "jugadaDelPartido": "Jugada del partit"
+    },
+    "funAwards": {
+      "muro": "Mur",
+      "showman": "Showman",
+      "manosDeMantequilla": "Mans de Mantega",
+      "sniper": "Sniper",
+      "tapia": "Tapia",
+      "vikingo": "Víking",
+      "suertudo": "Sortós",
+      "ronaldinho": "Ronaldinho",
+      "killer": "Killer",
+      "francotirador": "Franctirador",
+      "falton": "Faltaire",
+      "tripleCastigo": "Triple Càstig",
+      "acrobata": "Acròbata",
+      "destructivo": "Destructiu",
+      "mago": "Mag",
+      "suicida": "Suïcida",
+      "laParedHumana": "La Paret Humana",
+      "laVibora": "La Víbora",
+      "reyDelAire": "Rei de l'aire",
+      "despegueVertical": "Enlairament vertical",
+      "artilleriaPesada": "Artilleria pesant",
+      "canonero": "Canoner",
+      "laRuleta": "La Ruleta",
+      "desastre": "Desastre",
+      "techo": "Sostre",
+      "griton": "Cridaner",
+      "cirujano": "Cirurgià",
+      "bombardero": "Bombarder",
+      "impecable": "Impecable",
+      "incombustible": "Incombustible",
+      "controladorAereo": "Controlador Aeri",
+      "sigiloso": "Sigil·lós",
+      "ilusionista": "Il·lusionista",
+      "imanDelCristal": "Imant del Vidre",
+      "agujeroNegro": "Forat Negre",
+      "coleccionistaDeRed": "Col·leccionista de Xarxa",
+      "cerrajero": "Manyà",
+      "fuegoAmigo": "Foc Amic"
+    }
+  },
+  "groups": {
+    "admin": "Admin",
+    "back": "Enrere",
+    "codePlaceholder": "Ex.: ABC123",
+    "create": "Crea",
+    "createError": "No s'ha pogut crear el grup",
+    "createGroup": "Crea un grup",
+    "creating": "Creant...",
+    "deleteAction": "Elimina",
+    "deleteConfirm": "Segur que vols eliminar \"{name}\"? S'esborraran tots els jugadors, partits i esdeveniments del grup. Aquesta acció no es pot desfer.",
+    "deleteGroup": "Elimina el grup",
+    "enterCode": "Introdueix el codi d'invitació",
+    "enterCodeLength": "Introdueix el codi d'invitació de 6 caràcters",
+    "group": "Grup",
+    "icon": "Icona",
+    "invite": {
+      "copyLink": "Copia l'enllaç",
+      "dismiss": "Amaga",
+      "intro": "Comparteix l'enllaç amb els teus amics i apunteu els partits junts.",
+      "linkCopied": "Enllaç copiat",
+      "moreOptions": "Més opcions",
+      "notNow": "Ara no",
+      "prompt": "De moment només hi ets tu al grup. Convida els teus amics per apuntar els partits junts.",
+      "shareTitle": "Uneix-te a {name} a Padelaso",
+      "title": "Convida el teu grup",
+      "whatsapp": "Envia per WhatsApp",
+      "whatsappShort": "WhatsApp"
+    },
+    "inviteCode": "Codi d'invitació",
+    "join": "Uneix-t'hi",
+    "joinError": "Codi no vàlid o grup no trobat",
+    "joinGroup": "Uneix-te a un grup",
+    "joining": "Unint...",
+    "leaveAction": "Surt",
+    "leaveConfirm": "Segur que vols sortir de \"{name}\"? Podràs tornar-t'hi a unir amb el codi d'invitació.",
+    "leaveGroup": "Surt del grup",
+    "memberCount": "{count, plural, one {# membre} other {# membres}}",
+    "members": "Membres",
+    "namePlaceholder": "Nom del grup",
+    "notFound": "Grup no trobat",
+    "onboarding": {
+      "intro": "Crea un grup per jugar amb els teus amics o uneix-te a un que ja existeixi",
+      "joinWithCode": "Uneix-t'hi amb un codi",
+      "welcome": "Benvingut a Padelaso"
+    },
+    "regenerateCode": "Regenera el codi",
+    "save": "Desa",
+    "settings": "Configuració del grup",
+    "unknownMember": "Usuari",
+    "you": "(tu)",
+    "yourGroups": "Els teus grups"
+  },
+  "invites": {
+    "shareText": "Uneix-te a {name} {emoji} a Padelaso per apuntar els nostres partits!",
+    "memberCount": "{count, plural, one {# membre} other {# membres}}",
+    "tooManyAttempts": "Massa intents. Prova-ho més tard.",
+    "personalShareText": "{player}, uneix-te a {name} {emoji} a Padelaso! Aquest enllaç és per a tu: entraràs directament com a {player}."
+  },
+  "join": {
+    "alreadyMember": "Ja formes part de",
+    "button": {
+      "idle": "Uneix-me al grup",
+      "joining": "Unint-te…",
+      "opening": "Obrint el grup…",
+      "signingIn": "Obrint Google…",
+      "idleAs": "Uneix-me com a {player}"
+    },
+    "goToApp": "Ves a Padelaso",
+    "googleAccount": "Entraràs amb el teu compte de Google.",
+    "image": {
+      "invalid": "Invitació no vàlida",
+      "requestNewLink": "Demana un enllaç nou",
+      "tagline": "· Partits, estadístiques i rànquings amb els teus amics"
+    },
+    "invalid": {
+      "body": "Potser l'enllaç està incomplet o el grup ha canviat el codi. Demana un enllaç nou a qui et va convidar.",
+      "title": "Aquesta invitació no és vàlida"
+    },
+    "invited": "T'han convidat a",
+    "joinFailed": "No t'hem pogut unir al grup. Comprova la connexió i torna-ho a provar.",
+    "membersOnPadelaso": "{members} a Padelaso",
+    "metadata": {
+      "description": "{emoji} {name} · {members}. Apunteu els vostres partits de pàdel, estadístiques i rànquings.",
+      "invalidTitle": "Invitació no vàlida · Padelaso",
+      "title": "Uneix-te a {name} a Padelaso"
+    },
+    "noLongerValid": "Aquesta invitació ja no és vàlida. Demana un enllaç nou a qui et va convidar.",
+    "signInFailed": "No hem pogut obrir l'inici de sessió. Torna-ho a provar.",
+    "who": {
+      "back": "Enrere",
+      "create": "Crea i vincula",
+      "createIntro": "Crea el teu jugador. Podràs canviar el nom i l'emoji quan vulguis.",
+      "creating": "Creant…",
+      "failed": "No hem pogut vincular el teu jugador. Comprova la connexió i torna-ho a provar.",
+      "intro": "Tria el teu jugador perquè els teus partits i estadístiques comptin com a teus.",
+      "later": "Més tard",
+      "linking": "Vinculant…",
+      "namePlaceholder": "El teu nom",
+      "noneFree": "Tots els jugadors del grup ja tenen compte.",
+      "notListed": "No soc a la llista",
+      "taken": "Una altra persona acaba de triar {name}. Tria un altre jugador.",
+      "title": "Qui ets?"
+    },
+    "invitedAs": "{inviter} et convida a {group} com a {player}",
+    "invitedAsNoInviter": "Et conviden a {group} com a {player}"
+  },
+  "matches": {
+    "title": "Partits",
+    "match": "Partit",
+    "newMatch": "Nou partit",
+    "notFound": "Partit no trobat",
+    "team1": "Equip 1",
+    "team2": "Equip 2",
+    "set": "Set {number}",
+    "addSet": "+ Afegeix un set",
+    "saveChanges": "Desa els canvis",
+    "who": "Qui?",
+    "home": {
+      "summary": "{matches, plural, one {# partit} other {# partits}} · {players, plural, one {# jugador} other {# jugadors}}",
+      "refresh": "Actualitza l'inici",
+      "pulling": "Llisca per actualitzar",
+      "ready": "Deixa anar per actualitzar",
+      "refreshing": "Actualitzant…",
+      "refreshed": "Inici actualitzat",
+      "refreshFailed": "No s'ha pogut actualitzar. Torna-ho a provar.",
+      "empty": "Encara no hi ha partits.",
+      "createFirst": "Crea el teu primer partit!"
+    },
+    "list": {
+      "empty": "Encara no hi ha partits"
+    },
+    "card": {
+      "createdBy": "{date}. Creat per {name}",
+      "court": "Pista {number}",
+      "setScore": "Set {number}: {team1}-{team2}"
+    },
+    "new": {
+      "needPlayers": "Necessites com a mínim 4 jugadors",
+      "addMore": "Ves a Jugadors i afegeix-ne {count} més"
+    },
+    "wizard": {
+      "steps": {
+        "players": "Jugadors",
+        "teams": "Equips",
+        "score": "Resultat",
+        "events": "Esdeveniments",
+        "confirm": "Confirma"
+      },
+      "pickPlayers": "Tria 4 jugadors ({selected}/4)",
+      "currentOdds": "<muted>Amb aquestes parelles: </muted><team1>Equip 1 {team1Percent}%</team1><muted> · </muted><team2>Equip 2 {team2Percent}%</team2>",
+      "versus": "vs",
+      "startLive": "Comença el partit en directe",
+      "startLiveHint": "Salta directament a l'scorer en pantalla gran i apunta els punts mentre jugueu.",
+      "setUpWatch": "⌚ Configura l'Apple Watch i Siri",
+      "setUpWatchHint": "Crea el partit i et porta a l'scorekeeper, on podràs generar el token i copiar l'URL per a la teva drecera.",
+      "eventsOptional": "Opcional: registra moments del partit",
+      "eventsRecorded": "{count, plural, one {# esdeveniment registrat} other {# esdeveniments registrats}}",
+      "tapToRemove": "Toca per eliminar",
+      "setLabel": "Set {number}:",
+      "eventCount": "{count, plural, one {# esdeveniment} other {# esdeveniments}}",
+      "back": "Enrere",
+      "next": "Següent",
+      "save": "Desa el partit"
+    },
+    "teamPicker": {
+      "hint": "Toca un jugador per canviar-lo d'equip"
+    },
+    "pairing": {
+      "title": "Suggeriment: parelles equilibrades",
+      "odds": "<team1Names>{team1}</team1Names> <percent>{team1Percent}%</percent><muted> contra </muted><team2Names>{team2}</team2Names> <percent>{team2Percent}%</percent>",
+      "oddsHint": "Opcions de cada parella segons el nivell Elo (un empat compta com a mitja victòria).",
+      "inUse": "Esteu fent servir el suggeriment",
+      "use": "Fes servir aquestes parelles",
+      "disclaimer": "Segons el nivell Elo del grup, és el repartiment més igualat. És només una idea: jugueu amb qui vulgueu. No canvia el nivell Elo ni dona avantatge a ningú.",
+      "calibrating": "{names} {count, plural, one {està} other {estan}} en calibratge",
+      "newcomers": "{names} encara no {count, plural, one {té} other {tenen}} partits",
+      "roughEstimate": "Estimació aproximada: {caveats}.",
+      "newPlayer": "Nou · sense partits",
+      "elo": "Elo {rating}",
+      "eloCalibrating": "Elo {rating} · {calibration}"
+    },
+    "detail": {
+      "live": "🔴 Partit en joc.",
+      "finish": "Finalitza el partit",
+      "deletedPlayer": "Jugador eliminat",
+      "pair": "{first} i {second}",
+      "events": "Esdeveniments del partit",
+      "done": "Fet",
+      "add": "Afegeix",
+      "deleteTitle": "Elimina el partit",
+      "deleteDescription": "Segur que vols eliminar aquest partit? També s'esborraran tots els seus esdeveniments.",
+      "otherGroup": "Aquest partit pertany a un altre grup.",
+      "switchGroup": "Canvia a {emoji} {name}"
+    },
+    "edit": {
+      "title": "Edita el resultat"
+    },
+    "voting": {
+      "pickMvp": "Tria l'MVP",
+      "mvp": "MVP",
+      "progress": "{count}/4 {count, plural, one {vot} other {vots}}",
+      "votes": "{count, plural, one {# vot} other {# vots}}",
+      "change": "Canvia el vot",
+      "needed": "Calen {count} vots per declarar un guanyador"
+    },
+    "events": {
+      "empty": "Cap esdeveniment registrat"
+    }
+  },
+  "native": {
+    "app": {
+      "loading": "Preparant la pista…",
+      "error": "No hem pogut obrir aquesta pantalla.",
+      "errorHint": "Torna-ho a provar per continuar.",
+      "missingMatch": "Aquest partit no està disponible.",
+      "backToMatches": "Torna als partits",
+      "backToAccount": "Torna al meu compte"
+    },
+    "titles": {
+      "matches": "Partits",
+      "match": "Partit",
+      "group": "Grup",
+      "champions": "Campions",
+      "elo": "Nivell Elo",
+      "player": "Jugador",
+      "invite": "Invitació",
+      "settings": "Configuració",
+      "signIn": "Entra a Padelaso",
+      "authCallback": "Accés",
+      "createGroup": "Crea un grup",
+      "joinGroup": "Uneix-te a un grup"
+    },
+    "sample": {
+      "subtitle": "La pista és vostra.",
+      "hint": "Explora un partit de mostra. Els teus partits reals arribaran quan connectis el teu compte.",
+      "label": "Dades d'exemple",
+      "result": "Resultat per sets",
+      "events": "Moments del partit",
+      "versus": "contra {team}"
+    },
+    "match": {
+      "open": "Mostra el partit",
+      "court": "Pista {number}",
+      "set": "Set {number}: {team1} – {team2}",
+      "pair": "{first} i {second}",
+      "teams": "{team1} contra {team2}",
+      "checking": "Comprovant l'accés al partit…",
+      "missing": "El partit no existeix o el teu compte no hi té accés.",
+      "checkFailed": "No hem pogut comprovar el partit.",
+      "noScore": "El partit encara no té resultat.",
+      "scoreStale": "Partit finalitzat, però no hem pogut actualitzar el resultat: potser hi falta algun set.",
+      "live": "🔴 Partit en joc.",
+      "finish": "Finalitza el partit",
+      "finishing": "Finalitzant…",
+      "finishFailed": "No hem pogut finalitzar el partit. Revisa la connexió i torna-ho a provar.",
+      "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat."
+    },
+    "settings": {
+      "accountFallback": "Compte de Padelaso",
+      "providers": "Proveïdors: {providers}",
+      "signOut": "Tanca la sessió",
+      "environment": "Entorn: {name}",
+      "environments": {
+        "development": "Desenvolupament",
+        "test": "Proves",
+        "production": "Producció"
+      },
+      "backendReady": "Backend configurat",
+      "backendSample": "Mode d'exemple sense connexió",
+      "backendInvalid": "Revisa la configuració pública de l'entorn.",
+      "hint": "La sessió pertany a aquest dispositiu. La prova independent del Watch només està disponible en mode d'exemple.",
+      "watchTitle": "Prova de l'Apple Watch · MAR-44",
+      "watchHint": "Configura un partit de prova al formulari natiu.",
+      "watchAction": "Prepara la prova del Watch",
+      "watchFailed": "No s'ha pogut obrir la prova. Instal·la una compilació nativa amb el mòdul del Watch."
+    },
+    "auth": {
+      "title": "El teu compte, els teus partits.",
+      "sampleOnly": "Ets en el mode d'exemple. Configura un backend per iniciar la sessió.",
+      "exploreSample": "Explora l'exemple",
+      "restoring": "Recuperant la teva sessió…",
+      "linkSaved": "Hem desat el teu enllaç. Podràs continuar després d'entrar amb el teu compte.",
+      "checkSession": "Comprova la sessió",
+      "signOutDevice": "Tanca la sessió en aquest dispositiu",
+      "checking": "Comprovant l'accés…",
+      "continueWithGoogle": "Continua amb Google",
+      "linkGoogle": "Vincula Google",
+      "linkApple": "Vincula Apple a aquest compte",
+      "recovery": "Ja feies servir Padelaso? Entra amb el teu proveïdor original (Google si el feies servir al web). Després pots vincular Apple a Configuració. Amagar el teu correu amb Apple no recupera per si sol un compte de Google. Si els teus grups no apareixen, tanca la sessió i torna a entrar amb el teu compte original; no creïs un altre grup per recuperar-los.",
+      "password": {
+        "title": "Accés de desenvolupament",
+        "hint": "Només en aquesta compilació de desenvolupament, amb el Supabase local. Entra amb un compte de prova de les llavors.",
+        "email": "Correu",
+        "password": "Contrasenya",
+        "submit": "Entra amb contrasenya"
+      },
+      "messages": {
+        "cancelled": "Has cancel·lat l'accés. Pots tornar-ho a provar.",
+        "callback": "Aquest enllaç d'accés ha caducat o no és vàlid. Torna a iniciar la sessió.",
+        "unavailable": "No hem pogut comprovar la teva sessió. Revisa la connexió i torna-ho a provar.",
+        "expired": "La teva sessió ha caducat. Torna a iniciar la sessió per continuar.",
+        "failed": "No s'ha pogut completar l'accés. Revisa la connexió i torna-ho a provar.",
+        "storage": "No hem pogut desar o esborrar la sessió de manera segura. Desbloqueja el dispositiu i torna-ho a provar.",
+        "linking": "No s'ha pogut vincular el proveïdor. Si ja pertany a un altre compte, torna a entrar amb el proveïdor original per recuperar els teus grups. No s'ha combinat cap historial.",
+        "signedOutLocally": "Sessió tancada en aquest dispositiu. No s'ha pogut confirmar la revocació remota.",
+        "providerLinked": "Proveïdor vinculat al teu compte.",
+        "appleLinked": "Apple vinculat al teu compte.",
+        "wrongPassword": "El correu o la contrasenya no són correctes.",
+        "localStackDown": "No hem pogut connectar amb el Supabase local. Comprova que està en marxa i torna-ho a provar."
+      }
+    },
+    "account": {
+      "title": "El teu compte de Padelaso",
+      "signedIn": "Sessió iniciada",
+      "groupsFailed": "No hem pogut carregar els teus grups. Revisa la connexió.",
+      "loadingGroups": "Carregant els teus grups…",
+      "noGroups": "Encara no hi ha grups en aquest compte. Crea'n un o uneix-te amb el codi que et passin.",
+      "activeGroup": "Grup actiu",
+      "otherGroups": "Els teus altres grups",
+      "switchTo": "Canvia a {emoji} {name}",
+      "noPlayer": "Encara no tens cap jugador associat en aquest grup.",
+      "openGroup": "Mostra la temporada",
+      "settings": "Configuració del compte"
+    },
+    "invite": {
+      "loading": "Buscant la invitació…",
+      "loadFailed": "No hem pogut obrir la invitació. Comprova la connexió i torna-ho a provar.",
+      "stepFailed": "No hem pogut carregar l'enllaç d'invitació. Comprova la connexió i torna-ho a provar."
+    },
+    "season": {
+      "loading": "Carregant la temporada…",
+      "missingGroup": "El grup no existeix o el teu compte no hi té accés.",
+      "failed": "No hem pogut carregar la temporada. Revisa la connexió.",
+      "stale": "No hem pogut actualitzar. Veus les últimes dades carregades; llisca cap avall per tornar-ho a provar.",
+      "view": "Mostra la {season}",
+      "dates": "Del {start} al {end}",
+      "daysLeft": "{count, plural, one {Queda # dia} other {Queden # dies}}",
+      "you": "Tu",
+      "points": "{points} pts",
+      "pointsUnit": "pts",
+      "tiebreakTag": "desempat",
+      "spokenRank": "Lloc {rank}",
+      "spokenRankShared": "Lloc {rank}, empatat",
+      "spokenMe": "{name}, tu",
+      "spokenRecord": "{wins, plural, one {# victòria} other {# victòries}}, {draws, plural, one {# empat} other {# empats}}, {losses, plural, one {# derrota} other {# derrotes}}",
+      "spokenGamesUp": "Diferència de jocs: més {value}",
+      "spokenGamesDown": "Diferència de jocs: menys {value}",
+      "spokenGamesEven": "Diferència de jocs: 0",
+      "spokenTiebreak": "Decideix el desempat",
+      "spokenUnranked": "Sense lloc. {name}. 0 {pointsName}",
+      "spokenPlace": "{place}: {who}",
+      "spokenPlacePoints": "{place}: {who}, {points} punts",
+      "shareTitle": "Resum de la {season}",
+      "shareText": "{title} a Padelaso ({status})",
+      "awardProgress": "El teu camí cap als trofeus",
+      "historyFailed": "No s'ha pogut carregar l'historial de temporades.",
+      "noneClosed": "Encara no s'ha tancat cap temporada.",
+      "firstChampion": "El primer campió sortirà en tancar la {season}.",
+      "closedCount": "Títols i trofeus de {count, plural, one {# temporada tancada} other {# temporades tancades}}.",
+      "titles": "{count, plural, one {# títol} other {# títols}}",
+      "trophies": "{count, plural, one {# trofeu} other {# trofeus}}",
+      "awardTimes": "{award}: {count, plural, one {# vegada} other {# vegades}}",
+      "corrected": "Corregida",
+      "openSeason": "Mostra la temporada"
+    },
+    "elo": {
+      "loading": "Carregant el nivell Elo…",
+      "failed": "No hem pogut carregar el nivell Elo. Revisa la connexió.",
+      "missingPlayer": "Aquest jugador no és al grup.",
+      "open": "Mostra el nivell Elo",
+      "openHint": "Rànquing de tot l'historial; no es reinicia",
+      "playerHint": "Obre el seu nivell Elo",
+      "calibrating": "Nivell en calibratge",
+      "rating": "Nivell Elo {rating}",
+      "matches": "{count, plural, one {# partit} other {# partits}}",
+      "lastMatch": "{change} en l'últim partit",
+      "trendPeriod": "Període de la tendència",
+      "helpTopics": "Nivell Elo",
+      "helpTopicsWithSeasons": "Nivell Elo i punts de temporada",
+      "seasonPoints": "Punts de temporada",
+      "whichNumber": "Quin número miro?",
+      "columnPlayer": "Jugador",
+      "columnChange": "Variació d'Elo",
+      "pointsGained": "+{count, plural, one {# punt de temporada} other {# punts de temporada}}",
+      "spokenSeasonPoints": "{count, plural, one {# punt de temporada} other {# punts de temporada}}",
+      "spokenCalibrating": "{name}, nivell en calibratge",
+      "spokenMove": "Nivell Elo de {before} a {after}",
+      "move": "Nivell\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+    },
+    "groupForm": {
+      "joinFailed": "No t'hem pogut unir al grup. Revisa la connexió i torna-ho a provar.",
+      "createFailed": "No s'ha pogut crear el grup. Revisa la connexió i torna-ho a provar.",
+      "nameRequired": "Escriu un nom per al grup."
+    },
+    "groupSettings": {
+      "loading": "Carregant el grup…",
+      "failed": "No hem pogut carregar el grup. Revisa la connexió.",
+      "open": "Configuració del grup",
+      "openHint": "Obre el nom, el codi d'invitació i els membres del grup",
+      "edit": "Canvia el nom i la icona",
+      "saving": "Desant…",
+      "adminOnly": "Només els admins poden canviar el nom, la icona i el codi d'invitació.",
+      "shareInvite": "Comparteix la invitació",
+      "shareCode": "{text} Codi d'invitació: {code}",
+      "regenerateConfirm": "El codi actual i els enllaços que ja has enviat deixaran de funcionar.",
+      "leaving": "Sortint…",
+      "saveFailed": "No s'han pogut desar els canvis. Revisa la connexió i torna-ho a provar.",
+      "regenerateFailed": "No s'ha pogut canviar el codi. Revisa la connexió i torna-ho a provar.",
+      "leaveFailed": "No s'ha pogut sortir del grup. Revisa la connexió i torna-ho a provar.",
+      "notAdmin": "Només els admins del grup poden fer aquest canvi."
+    }
+  },
+  "nav": {
+    "home": "Inici",
+    "players": "Jugadors",
+    "settings": "Configuració",
+    "signOut": "Surt",
+    "stats": "Stats"
+  },
+  "oauth": {
+    "alsoReceives": "També rebrà: {scopes}.",
+    "back": "Torna",
+    "can": {
+      "groups": "Veure els grups dels quals formes part",
+      "read": "Consultar els jugadors, l'historial de partits i les estadístiques d'aquests grups",
+      "record": "Registrar partits nous en aquests grups, afegir esdeveniments a partits ja registrats i corregir-ne la data, la pista, els equips o el resultat, després que confirmis els detalls",
+      "removeEvent": "Treure un esdeveniment registrat per error, d'un en un, després que confirmis quin"
+    },
+    "connecting": "Connectant…",
+    "expired": {
+      "body": "Torna a iniciar la connexió des de l'aplicació que vols connectar.",
+      "title": "La sol·licitud ha caducat",
+      "usedBody": "Aquesta sol·licitud ja no és vàlida o ja s'ha fet servir. Torna a iniciar la connexió des de l'aplicació que vols connectar."
+    },
+    "goToApp": "Ves a Padelaso",
+    "invalid": {
+      "body": "Aquest enllaç d'autorització no és vàlid. Torna a iniciar la connexió des de l'aplicació que vols connectar.",
+      "title": "Enllaç no vàlid"
+    },
+    "metaTitle": "Autoritza l'accés · Padelaso",
+    "notAllowed": "Aquesta aplicació encara no es pot connectar a Padelaso.",
+    "notOffered": "No inclou eines per esborrar partits, ni per canviar o esborrar jugadors o grups",
+    "permission": "Permís: llegir i registrar partits",
+    "permit": "Permet l'accés",
+    "privacy": "Consulta com es comparteixen les teves dades i com revocar l'accés a la <link>política de privacitat (s'obre en una altra pestanya)</link>.",
+    "returnTo": "En continuar tornaràs a <strong>{host}</strong>. Permet l'accés només si has iniciat tu aquesta connexió.",
+    "revokeDelay": "Si es revoca el permís, un accés ja emès pot continuar funcionant fins a una hora.",
+    "scopes": {
+      "email": "la teva adreça electrònica",
+      "offline_access": "accés continuat sense que hagis de tornar a iniciar la sessió",
+      "openid": "la teva identitat a Padelaso",
+      "phone": "el teu número de telèfon",
+      "profile": "el teu nom i la teva foto de perfil"
+    },
+    "signedInAs": "Has iniciat la sessió com a <strong>{email}</strong>.",
+    "summary": "Aquesta connexió permet llegir les dades dels teus grups, registrar partits, afegir-hi esdeveniments, treure esdeveniments i corregir-los.",
+    "title": "{client} vol accedir al teu compte",
+    "unknownClient": "Una aplicació"
+  },
+  "players": {
+    "title": "Jugadors",
+    "player": "Jugador",
+    "empty": "Encara no hi ha jugadors. Afegeix el primer!",
+    "notFound": "Jugador no trobat",
+    "create": {
+      "title": "Nou jugador",
+      "submit": "Crea el jugador"
+    },
+    "edit": {
+      "title": "Edita el jugador",
+      "save": "Desa els canvis"
+    },
+    "namePlaceholder": "Nom",
+    "pickAvatar": "Tria un avatar",
+    "profile": {
+      "deleteFailed": "No s'ha pogut eliminar el jugador. Torna-ho a provar.",
+      "linkFailed": "No s'ha pogut vincular el compte. Torna-ho a provar.",
+      "unlinkFailed": "No s'ha pogut desvincular el compte. Torna-ho a provar.",
+      "linked": "Compte vinculat",
+      "itsMe": "Soc jo",
+      "unlink": "Desvincula el compte",
+      "linkedToSomeoneElse": "Aquest jugador ja té un compte vinculat",
+      "alreadyLinked": "Ja estàs vinculat a {name}",
+      "matches": "Partits",
+      "wins": "Victòries",
+      "losses": "Derrotes",
+      "winRate": "Win rate",
+      "topPartner": "Parella preferida",
+      "timesTogether": "{count}x",
+      "events": "Esdeveniments",
+      "deleteTitle": "Elimina el jugador",
+      "deleteDescription": "Segur que vols eliminar {name}? S'esborraran els seus esdeveniments. Els partits en què va participar es mantindran.",
+      "unlinkTitle": "Desvincula el compte",
+      "unlinkDescription": "Segur que vols desvincular el teu compte de {name}? Podràs tornar-lo a vincular després.",
+      "unlinkConfirm": "Desvincula"
+    },
+    "card": {
+      "label": "Cromo de {name}",
+      "open": "Mostra el cromo de {name}",
+      "description": "Atributs i ratxes de {name}. {period}.",
+      "fullProfile": "Mostra el perfil complet",
+      "sport": "PÀDEL",
+      "matches": "{count, plural, one {# partit} other {# partits}}",
+      "debut": "Per debutar",
+      "onCourt": "A la pista",
+      "record": "{wins}V · {losses}D",
+      "aciertos": "Encerts",
+      "fallos": "Errors",
+      "espectaculo": "Espectacle",
+      "currentStreak": "Ratxa actual",
+      "noStreak": "Sense ratxa",
+      "wins": "{count, plural, one {# victòria} other {# victòries}}",
+      "losses": "{count, plural, one {# derrota} other {# derrotes}}",
+      "bestStreak": "Millor ratxa",
+      "signature": "Segell personal",
+      "noSignature": "La teva llegenda està per escriure. Registra esdeveniments en un partit.",
+      "allTime": "Tot l'historial",
+      "footnote": "Atributs = esdeveniments positius, negatius i divertits registrats. El segell és l'esdeveniment més repetit.",
+      "thisSeason": "Aquesta temporada"
+    },
+    "invite": {
+      "whatsapp": "Convida {name} per WhatsApp",
+      "failed": "No hem pogut crear la invitació. Torna-ho a provar."
+    }
+  },
+  "scorekeeper": {
+    "title": "Scorekeeper",
+    "thisMatch": "Aquest partit",
+    "teams": "{team1} vs {team2}",
+    "pinned": {
+      "title": "📟 Mode pinned",
+      "description": "Col·loca el mòbil fix a prop de la pista i prem botons grans per sumar punts. Els espectadors veuen els canvis en directe.",
+      "open": "Obre l'scorer en pantalla gran"
+    },
+    "watch": {
+      "title": "⌚ Drecera per a l'Apple Watch",
+      "description": "Suma punts i registra esdeveniments des del rellotge, sense Siri ni dictat. Afegeix la drecera ja preparada i connecta el teu token una sola vegada."
+    },
+    "loading": "Carregant…",
+    "createToken": "Crea un token permanent",
+    "pointHere": "Apunta a aquest partit",
+    "finishLive": "Finalitza el partit en directe",
+    "manageToken": "Gestiona el token",
+    "tokenLastUsed": "No caduca. No cal regenerar-lo entre partits. Últim ús: {date}.",
+    "tokenUnused": "No caduca. No cal regenerar-lo entre partits. Encara sense ús.",
+    "tokenHelp": "Si el regeneres, enganxa el token nou al principi de la drecera. Si el revoques, la drecera deixarà de funcionar.",
+    "rotate": "Regenera el token",
+    "revoke": "Revoca el token",
+    "confirmRotate": "El token actual deixarà de funcionar. Hauràs d'enganxar el nou a la teva drecera. Vols regenerar el token?",
+    "confirmRevoke": "La teva drecera deixarà de funcionar fins que creïs un altre token i el configuris. Vols revocar el token?",
+    "status": {
+      "here": "Drecera activa per a aquest partit",
+      "elsewhere": "La teva drecera apunta ara a un altre partit. Prem <em>“Apunta a aquest partit”</em> per redirigir-la.",
+      "none": "La teva drecera no apunta a cap partit. Comença un partit en directe des de l'assistent o prem <em>“Apunta a aquest partit”</em>."
+    },
+    "scorer": {
+      "set": "Set {number}",
+      "addSet": "+ Set",
+      "done": "Fet",
+      "addPoint": "Suma un punt",
+      "removePoint": "Resta un punt"
+    },
+    "shortcut": {
+      "copied": "Copiat",
+      "copyFailed": "No s'ha pogut copiar. Selecciona el text i copia'l manualment.",
+      "readyToPaste": "A punt per enganxar a Dreceres.",
+      "copyUrl": "Copia l'URL",
+      "step1": "1 · Copia el teu token",
+      "tokenHint": "És la teva clau personal per connectar la drecera. No la comparteixis.",
+      "tokenLabel": "Token de Padelaso",
+      "copyToken": "Copia el token",
+      "step2": "2 · Afegeix la drecera al teu iPhone",
+      "add": "Afegeix la drecera",
+      "addHint": "Obre el fitxer baixat i enganxa el teu token quan Dreceres te'l demani. El menú, els URL i els avisos d'error ja estan configurats.",
+      "once": "Només l'has de configurar una vegada. El mateix token serveix per als propers partits i la drecera està preparada per a l'Apple Watch.",
+      "help": "Ajuda i configuració manual",
+      "updateTitle": "Ja tens una drecera instal·lada?",
+      "updateHint": "Afegeix aquesta versió per tenir els avisos d'error. La teva drecera anterior no s'actualitza sola. La pots conservar fins que comprovis que la nova funciona, amb el mateix token.",
+      "watchTitle": "A l'Apple Watch",
+      "watchHint": "Obre Dreceres al rellotge i tria <em>Padelaso</em>. Si no hi apareix, revisa a l'iPhone que la seva configuració tingui activat <strong>Mostrar a l'Apple Watch</strong>. També la pots afegir a l'esfera.",
+      "manual": {
+        "title": "Crea la drecera manualment (opcional)",
+        "create": "iPhone → <strong>Dreceres</strong> → <strong>+</strong> nova → anomena-la <em>“Padelaso”</em>.",
+        "menu": "Afegeix l'acció <strong>Seleccionar del menú</strong> amb tres opcions: <code>🔵 Punt blau</code>, <code>🔴 Punt vermell</code> i <code>⭐ Esdeveniment</code>.",
+        "branches": "L'acció crea una <strong>branca per a cada opció</strong> (hi veuràs a sota les etiquetes <em>Punt blau</em>, <em>Punt vermell</em>, <em>Esdeveniment</em> i <em>Finalitzar menú</em>). Les accions que posis <strong>sota cada etiqueta</strong> només s'executen si tries aquella opció: no cal comprovar res, el menú dirigeix el flux tot sol. Afegeix les accions de cada apartat de sota tocant dins de la seva etiqueta.",
+        "blueTitle": "2 · Sota l'etiqueta 🔵 Punt blau",
+        "blueRequest": "<strong>Obtenir el contingut de l'URL</strong> — enganxa l'URL del marcador (a sota). Toca <strong>Mostrar més</strong>:",
+        "blueMethod": "<code>Mètode</code> = <code>POST</code>.",
+        "blueHeaders": "<code>Capçaleres</code> → <code>Content-Type</code> = <code>application/json</code>.",
+        "blueBody": "<code>Cos de la sol·licitud</code> de tipus <em>JSON</em>, amb un camp: <code>Clau</code> = <code>team</code>; <code>Valor</code> = <code>1</code> (Número).",
+        "blueValue": "<strong>Obtenir el valor del diccionari</strong> amb la clau <code>spoken</code> i diccionari = sortida <strong>Contingut de l'URL</strong> d'aquesta petició.",
+        "blueShow": "Fes servir <strong>Mostrar el contingut</strong> amb aquest valor. Conté el marcador actualitzat o el missatge d'error; no necessites cap condició.",
+        "scoreUrl": "URL del marcador (branques blava i vermella)",
+        "redTitle": "3 · Sota l'etiqueta 🔴 Punt vermell",
+        "redHint": "Duplica les accions de la branca blava. Canvia només <code>team</code> a <code>2</code>.",
+        "eventTitle": "4 · Sota l'etiqueta ⭐ Esdeveniment (sense dictat)",
+        "eventHint": "Registrar un esdeveniment són 3 tocs: menú → esdeveniment → jugador. Les llistes vénen del servidor amb els esdeveniments més fets servir primer. No calen passos de conversió, però cal comprovar tant la baixada de les opcions com el desament final.",
+        "eventOptions": "<strong>Obtenir el contingut de l'URL</strong> — enganxa l'URL d'opcions (a sota). Mètode <code>GET</code> (el valor per defecte), sense capçaleres ni cos.",
+        "eventOptionsCheck": "Desa la sortida com a variable <code>respuestaOpciones</code>, obtén-ne la clau <code>error</code> i afegeix <strong>Si no té cap valor</strong>. Posa els passos 3 a 8 dins d'aquesta branca. A <strong>Si no</strong>, obtén <code>spoken</code> de <code>respuestaOpciones</code> i fes servir <strong>Mostrar una alerta</strong>.",
+        "eventPick": "Dins de <strong>Si</strong>, obtén <code>eventOptions</code> de <code>respuestaOpciones</code> i fes servir <strong>Seleccionar de la llista</strong>. Al Watch veuràs els esdeveniments amb el seu emoji.",
+        "eventVariable": "<strong>Definir la variable</strong> <code>evento</code> amb l'<strong>Element seleccionat</strong>. L'API convertirà aquest nom visible al codi intern.",
+        "playerPick": "Obtén <code>playerOptions</code> de <code>respuestaOpciones</code> i fes servir <strong>Seleccionar de la llista</strong>.",
+        "playerVariable": "<strong>Definir la variable</strong> <code>jugador</code> amb l'<strong>Element seleccionat</strong>. L'API resoldrà l'identificador sense mostrar-lo.",
+        "eventRequest": "<strong>Obtenir el contingut de l'URL</strong> — enganxa l'URL d'esdeveniments (a sota). <code>Mètode</code> = <code>POST</code>; <code>Content-Type</code> = <code>application/json</code>; <code>Cos de la sol·licitud</code> de tipus <em>JSON</em> amb dos camps: <code>eventOption</code> = variable <code>evento</code> i <code>playerOption</code> = variable <code>jugador</code>. Escriu les dues claus respectant exactament les majúscules.",
+        "eventResult": "Desa aquesta sortida com a <code>respuestaEvento</code>, obtén-ne la clau <code>error</code> i afegeix <strong>Si té algun valor</strong>. A dins, obtén <code>spoken</code> de <code>respuestaEvento</code> i fes servir <strong>Mostrar una alerta</strong>. Si no hi ha error, no cal afegir cap acció: l'èxit és silenciós.",
+        "optionsUrl": "URL d'opcions → pas 1",
+        "eventsUrl": "URL d'esdeveniments → petició final",
+        "watchTitle": "5 · A l'Apple Watch",
+        "watchShow": "A la configuració de la drecera (icona de la capçalera), activa <strong>Mostrar a l'Apple Watch</strong>.",
+        "watchComplication": "Al Watch: afegeix la complicació de <strong>Dreceres</strong> a l'esfera i tria <em>Padelaso</em>, o obre-la des de l'app Dreceres del rellotge. Un toc obre el menú directament.",
+        "watchFinish": "Quan acabi el partit, torna a l'scorekeeper i prem <strong>Finalitza el partit en directe</strong>. El token permanent es conserva, però queda inactiu fins que comencis un altre partit.",
+        "extras": "<strong>Extres opcionals</strong>: al cos JSON del marcador, <code>delta = -1</code> desfà un punt i <code>newSet = true</code> obre un set nou (els pots afegir com a opcions extra del menú). L'URL d'esdeveniments també accepta veu amb un camp <code>query</code> (p. ex. <em>“víbora Marcio”</em>) si prefereixes una drecera per dictat."
+      }
+    }
+  },
+  "seasons": {
+    "awardCount": "{award} ×{count}",
+    "awardProgress": "El teu camí cap als trofeus",
+    "corrected": "Corregida",
+    "dates": "Del {start} al {end}",
+    "daysLeft": "{count, plural, one {Queda # dia} other {Queden # dies}}",
+    "history": {
+      "closedSeasons": "Títols i trofeus de {count, plural, one {# temporada tancada} other {# temporades tancades}}.",
+      "firstChampion": "El primer campió sortirà en tancar la {season}.",
+      "loadError": "No s'ha pogut carregar l'historial de temporades.",
+      "loading": "Carregant l'historial",
+      "noneClosed": "Encara no s'ha tancat cap temporada.",
+      "playerTrophies": "Trofeus de {name}",
+      "title": "Campions",
+      "titles": "{count, plural, one {# títol} other {# títols}}",
+      "trophies": "{count, plural, one {# trofeu} other {# trofeus}}",
+      "viewRecap": "Mostra el resum"
+    },
+    "noRank": "Sense lloc",
+    "podium": "Podi",
+    "pointsHelp": "Com funcionen els punts de temporada",
+    "pointsUnit": "pts",
+    "rank": "Lloc {rank}{tied, select, true {, empatat} other {}}",
+    "setting": {
+      "adminsOnly": "Només els administradors del grup ho poden canviar.",
+      "disable": "Desactiva",
+      "saveError": "No s'ha pogut desar el canvi. Torna-ho a provar.",
+      "timeZone": "Zona horària: {zone} · les temporades canvien a la mitjanit d'aquesta zona",
+      "title": "Temporades trimestrals"
+    },
+    "share": {
+      "copyLink": "Copia l'enllaç: {url}",
+      "text": "{title} a Padelaso ({status})",
+      "title": "Resum de la {season}"
+    },
+    "tiebreak": "desempat",
+    "tiebreakHelp": "Per què decideix el desempat",
+    "viewMatch": "Mostra el partit",
+    "viewSeason": "Mostra la {season}",
+    "you": "Tu",
+    "pointsShort": "Victòria 3 · Empat 2 · Derrota 1",
+    "tiebreakExplainer": "Empat a punts: decideix qui té més victòries i, després, millor diferència de jocs. Si continuen empatats, comparteixen lloc.",
+    "highlightsDontCount": "Els moments destacats i els vots MVP no sumen punts.",
+    "lowData": "Encara no hi ha partits aquesta temporada. El primer suma punts per als quatre!",
+    "disabledNotice": "Les temporades estan desactivades en aquest grup. El nivell Elo i les estadístiques continuen funcionant.",
+    "settingDescription": "Classificació per trimestres amb punts de temporada i trofeus. El nivell Elo funciona sempre.",
+    "disableTitle": "Vols desactivar les temporades?",
+    "disableDescription": "S'amagaran la classificació i els trofeus. No s'esborra res i les pots tornar a activar quan vulguis.",
+    "oneWinGap": "Una victòria suma 3 pts",
+    "pointsName": "punts de temporada",
+    "picker": {
+      "older": "Temporada anterior",
+      "newer": "Temporada següent",
+      "history": "Historial de temporades",
+      "noMatches": "Sense partits",
+      "retroactive": "Retroactiva"
+    },
+    "pickerLabel": "{season}, {status}. Canvia de temporada",
+    "status": {
+      "active": "En curs",
+      "closing": "En tancament",
+      "closed": "Tancada"
+    },
+    "standingsHeading": {
+      "current": "Classificació de la temporada",
+      "provisional": "Podi provisional i classificació",
+      "final": "Classificació final"
+    },
+    "shortName": "T{quarter} {year}",
+    "name": "Temporada {season}",
+    "ordinal": "{rank, selectordinal, one {#r} two {#n} few {#t} other {#è}}",
+    "graceBanner": "La temporada {season} està en tancament fins al {lastDay}. Els partits d'aquestes dates que es registrin ara encara compten.",
+    "correctedOn": "Corregit el {date}",
+    "retroactiveOn": "Atorgat amb caràcter retroactiu el {date}",
+    "namePair": "{first} i {second}",
+    "nameList": "{names} i {last}",
+    "next": {
+      "leader": "Vas primer",
+      "players": "{count} jugadors",
+      "tied": "Empatat amb {others}",
+      "tiedAtTop": "Empatat amb {others} al capdavant",
+      "tiebreak": "Mateixos punts que {names}: decideix el desempat",
+      "gap": "A {points} pts del {rank} lloc",
+      "leaderOther": "Va primer"
+    },
+    "regions": {
+      "europe": "Europa",
+      "america": "Amèrica",
+      "africa": "Àfrica",
+      "atlantic": "Atlàntic",
+      "pacific": "Pacífic",
+      "indian": "Índic"
+    },
+    "timeZone": "{region}/{place}",
+    "rankUp": "Puja {places, plural, one {# lloc} other {# llocs}} en l'última jornada",
+    "rankDown": "Baixa {places, plural, one {# lloc} other {# llocs}} en l'última jornada",
+    "recordLine": "{wins}V {draws}E {losses}D · {matches, plural, one {# partit} other {# partits}} · {games} jocs",
+    "recordLineWithElo": "{record} · Nivell Elo {rating}",
+    "home": {
+      "daysLeftShort": "Queden {count} d",
+      "viewStandings": "Mostra la classificació",
+      "topThree": "Els tres primers"
+    },
+    "notices": {
+      "retroactive": "Hem calculat les temporades anteriors amb els partits ja jugats. Els teus partits i estadístiques no canvien.",
+      "reenabled": "Les temporades tornen a estar actives. Hem calculat les que es van tancar mentre estaven desactivades.",
+      "viewHistory": "Mostra l'historial",
+      "dismiss": "Tanca l'avís"
+    }
+  },
+  "settings": {
+    "integrations": {
+      "connectGuide": "Com connectar un assistent",
+      "disconnect": "Desconnecta",
+      "disconnectError": "No s'ha pogut desconnectar. Torna-ho a provar.",
+      "disconnectTitle": "Vols desconnectar {name}?",
+      "disconnected": "{name} desconnectada. El seu accés pot durar fins a 1 hora.",
+      "disconnecting": "Desconnectant…",
+      "emptyBody": "Quan connectis una aplicació d'IA, apareixerà aquí.",
+      "emptyTitle": "Cap aplicació connectada",
+      "intro": "Aplicacions d'IA connectades al teu compte de Padelaso.",
+      "loadError": "No s'han pogut carregar les connexions.",
+      "loading": "Carregant connexions…",
+      "revocationNote": "En desconnectar-la, l'aplicació no podrà renovar el seu accés. L'accés que ja té pot durar fins a 1 hora.",
+      "title": "Integracions",
+      "unknownApp": "Aplicació",
+      "unknownAppLower": "aplicació",
+      "whatToAsk": "Què pots demanar a un assistent"
+    },
+    "language": {
+      "automatic": "Automàtic ({language})",
+      "browserHint": "Automàtic fa servir l'idioma del navegador. La teva tria es desa al teu compte i s'aplica al web i a l'app.",
+      "deviceHint": "Automàtic fa servir l'idioma del telèfon. La teva tria es desa al teu compte i té prioritat sobre l'idioma de la configuració del telèfon.",
+      "save": "Desa l'idioma",
+      "saveFailed": "No s'ha pogut desar l'idioma. Torna-ho a provar.",
+      "saved": "Idioma desat.",
+      "saving": "Desant…",
+      "systemSettings": "Obre la configuració del telèfon",
+      "title": "Idioma"
+    },
+    "theme": {
+      "change": "Canvia el tema",
+      "families": {
+        "default": "Default",
+        "gameboy": "Gameboy",
+        "sega": "Sega",
+        "zelda": "Zelda"
+      },
+      "modes": {
+        "dark": "Dark",
+        "light": "Light"
+      },
+      "option": "{family} · {mode}",
+      "system": "System",
+      "systemHint": "Tema Default segons el teu sistema",
+      "title": "Tema"
+    },
+    "title": "Configuració"
+  },
+  "shortcut": {
+    "spoken": {
+      "ambiguousEvent": "Hi ha diversos esdeveniments possibles, sigues més específic.",
+      "ambiguousPlayer": "Hi ha diversos jugadors possibles, digues-ho amb el cognom.",
+      "eventSaved": "{event} per a {player}",
+      "invalidBody": "Cos de la petició no vàlid.",
+      "invalidDelta": "El canvi de puntuació no és vàlid.",
+      "invalidTeam": "L'equip no és vàlid. Revisa el cos de la drecera.",
+      "invalidToken": "Token no vàlid.",
+      "matchNotFound": "Partit no trobat.",
+      "missingEvent": "Falten dades de l'esdeveniment.",
+      "noActiveMatch": "No hi ha cap partit actiu.",
+      "noEvent": "No he reconegut cap esdeveniment. Repeteix la frase.",
+      "noPlayer": "No he trobat el jugador en aquest partit.",
+      "playerNotInMatch": "El jugador no és en aquest partit.",
+      "rateLimited": "Massa peticions. Espera un minut.",
+      "saveEventFailed": "Error en desar l'esdeveniment.",
+      "scoreFailed": "No he pogut actualitzar el marcador.",
+      "scoreMatchNotFound": "No trobo el partit actiu.",
+      "scoreTooHigh": "Un set no pot passar de 99 jocs.",
+      "somePlayer": "el jugador",
+      "unavailable": "El servei no està disponible. Torna-ho a provar.",
+      "unknownEvent": "Tipus d'esdeveniment desconegut.",
+      "unreadableBody": "No he pogut llegir les dades enviades per la drecera."
+    }
+  },
+  "stats": {
+    "askAssistant": {
+      "analyzeWith": "Analitza amb {assistant}",
+      "copied": "Copiada",
+      "copiedStatus": "Pregunta copiada. Enganxa-la al teu assistent.",
+      "copy": "Copia la pregunta",
+      "copyFailed": "No s'ha pogut copiar. Selecciona la pregunta i copia-la a mà.",
+      "copyHint": "Si no s'omple sola, copia la pregunta i enganxa-la al xat:",
+      "howToConnect": "Com connectar {assistant}",
+      "intro": "Si has connectat Padelaso a ChatGPT o Claude, demana-li que analitzi el teu grup: ratxes, parelles, rivals i més.",
+      "newTab": "(s'obre en una altra pestanya)",
+      "prompt": "Fes servir Padelaso per analitzar el meu grup de pàdel. Si tinc més d'un grup, pregunta'm quin.",
+      "title": "Pregunta-ho al teu assistent"
+    },
+    "counters": {
+      "events": "Esdeveniments",
+      "matches": "Partits"
+    },
+    "elo": {
+      "calibrating": "Nivell en calibratge",
+      "matches": "{count} partits",
+      "title": "Nivell Elo"
+    },
+    "empty": {
+      "recordMatch": "Registra un partit per començar la temporada",
+      "title": "Juga partits per veure estadístiques"
+    },
+    "events": {
+      "empty": "No hi ha esdeveniments registrats",
+      "leaderboard": "Classificació de {event}",
+      "perMatch": "{value}/p",
+      "record": "Rècord: <player>{name}</player> · {count} en un partit ({date})",
+      "total": "{count} en total"
+    },
+    "general": {
+      "achievements": "Assoliments",
+      "loadingElo": "Carregant el nivell Elo",
+      "losses": "Derrotes",
+      "matches": "Partits",
+      "noResults": "Sense partits en aquest període.",
+      "personalStats": "Estadístiques personals",
+      "record": "{wins}V {losses}D · {matches, plural, one {# partit} other {# partits}}",
+      "results": "Resultats",
+      "resultsIntro": "{period}, de més a menys partits. Per comparar nivells, mira el nivell Elo.",
+      "streak": "{result, select, win {Ratxa de {count} victòries} other {Ratxa de {count} derrotes}}",
+      "times": "{count, plural, one {# vegada} other {# vegades}}",
+      "votes": "{count, plural, one {# vot} other {# vots}}",
+      "winRate": "{percent}% de victòries",
+      "winRateShort": "{percent}%V",
+      "wins": "Victòries"
+    },
+    "howItWorks": {
+      "compare": "Quin número miro?",
+      "elo": "Nivell Elo",
+      "eloMeasures": "El teu nivell de joc estimat",
+      "eloResets": "Mai",
+      "measures": "Mesura",
+      "number": "Número",
+      "points": "Punts de temporada",
+      "pointsMeasures": "Jugar i guanyar aquest trimestre",
+      "pointsResets": "Cada trimestre",
+      "resets": "Es reinicia",
+      "title": "Com funciona?",
+      "winRate": "% de victòries",
+      "winRateMeasures": "Resultats en el període triat",
+      "winRateResets": "Segons el filtre"
+    },
+    "loadingStandings": "Carregant la classificació",
+    "pairs": {
+      "empty": "Encara no hi ha dades de parelles",
+      "ranking": "Rànquing de parelles",
+      "record": "{wins}V {losses}D · {matches} partits",
+      "rivalries": "Rivalitats",
+      "streak": "{count} ratxa"
+    },
+    "period": {
+      "all": "Tot l'historial",
+      "lastDays": "Últims {days} dies"
+    },
+    "playerFilter": {
+      "all": "Tots",
+      "title": "Filtra per jugador"
+    },
+    "seasonLink": {
+      "noAccess": "No pots veure aquesta temporada: només la veuen els membres del seu grup.",
+      "otherGroup": "Aquest resum és d'un altre dels teus grups: {emoji} {name}.",
+      "viewIn": "Mostra a {name}"
+    },
+    "standingsError": "No s'ha pogut carregar la classificació.",
+    "tabs": {
+      "events": "Esdeveniments",
+      "general": "General",
+      "pairs": "Parelles",
+      "season": "Temporada"
+    },
+    "timeRange": {
+      "all": "Tot",
+      "label": "Interval de temps",
+      "lastDays": "{days} dies"
+    },
+    "title": "Stats"
+  }
+}

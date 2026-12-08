@@ -6,6 +6,7 @@ import { routing } from "./routing";
 const catalogs = {
   es: () => import("../../messages/es.json"),
   en: () => import("../../messages/en.json"),
+  ca: () => import("../../messages/ca.json"),
 };
 
 export default getRequestConfig(async ({ requestLocale }) => {

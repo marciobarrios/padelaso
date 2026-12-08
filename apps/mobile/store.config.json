@@ -69,6 +69,28 @@
         "marketingUrl": "https://padelaso.com/en",
         "supportUrl": "https://padelaso.com/en",
         "privacyPolicyUrl": "https://padelaso.com/en/privacy"
+      },
+      "ca": {
+        "title": "Padelaso",
+        "subtitle": "Partits de pàdel entre amics",
+        "promoText": "El tercer set comença aquí: els partits, les temporades i el nivell Elo del teu grup, per saber qui mana de veritat.",
+        "description": "El tercer set comença aquí.\n\nPadelaso és l'app per al teu grup de pàdel: segueix els partits, les temporades i el nivell Elo de tothom, i descobreix qui mana de veritat.\n\nTOTS ELS PARTITS EN UN MATEIX LLOC\nResultats set a set i parelles de cada partit. S'ha acabat buscar resultats perduts al xat.\n\nTEMPORADES AMB PIQUE SA\nCada trimestre comença una temporada nova, amb la seva classificació, els seus punts de temporada i els seus premis. Els campions es queden per sempre al saló de la fama.\n\nUN NIVELL ELO AMB MEMÒRIA\nCada jugador té el seu nivell Elo, que es mou partit a partit. Mira quant va valer aquella remuntada i en quin lloc acaba cadascú la temporada.\n\nEL TEU GRUP, AL MOMENT\nEntra amb Apple o Google i veuràs els grups on ja jugues.\n\nFet per a grups que es prenen el pàdel en la justa mesura.",
+        "keywords": [
+          "estadístiques",
+          "resultats",
+          "marcador",
+          "rànquing",
+          "classificació",
+          "lliga",
+          "temporada",
+          "elo",
+          "nivell",
+          "grup",
+          "pala"
+        ],
+        "marketingUrl": "https://padelaso.com/ca",
+        "supportUrl": "https://padelaso.com/ca",
+        "privacyPolicyUrl": "https://padelaso.com/ca/privacy"
       }
     }
   }

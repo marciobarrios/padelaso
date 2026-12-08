@@ -17,11 +17,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it("lists Automático with the language it resolves to, then each language in its own language", () => {
-  renderWithIntl(<LanguageSetting choices={["es", "en"]} current={null} automatic="en" />);
+  renderWithIntl(<LanguageSetting choices={["es", "en", "ca"]} current={null} automatic="en" />);
   const group = screen.getByRole("group", { name: "Idioma" });
   expect(group.getAttribute("aria-describedby")).toBe("language-hint");
   const radios = screen.getAllByRole("radio");
-  expect(radios.map((radio) => radio.closest("label")?.textContent)).toEqual(["Automático (English)", "Español", "English"]);
+  expect(radios.map((radio) => radio.closest("label")?.textContent)).toEqual(["Automático (English)", "Español", "English", "Català"]);
   expect(screen.getByRole("radio", { name: "Automático (English)" })).toHaveProperty("checked", true);
   expect(screen.getByText("English").getAttribute("lang")).toBe("en");
 });

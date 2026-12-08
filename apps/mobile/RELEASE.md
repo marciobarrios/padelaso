@@ -129,8 +129,8 @@ creating the app in App Store Connect (primary language) and the Play Console
 
 | Store | Languages | Files |
 | --- | --- | --- |
-| App Store | `es-ES`, `en-US`, `en-GB` | `store.config.json` ([EAS Metadata](https://docs.expo.dev/eas/metadata/)): title, subtitle, promotional text, description, keywords and the padelaso.com links per language |
-| Google Play | `es-ES`, `en-US`, `en-GB` | `fastlane/metadata/android/<locale>/`: `title.txt`, `short_description.txt`, `full_description.txt` ([fastlane supply](https://docs.fastlane.tools/actions/supply/) layout) |
+| App Store | `es-ES`, `en-US`, `en-GB`, `ca` | `store.config.json` ([EAS Metadata](https://docs.expo.dev/eas/metadata/)): title, subtitle, promotional text, description, keywords and the padelaso.com links per language |
+| Google Play | `es-ES`, `en-US`, `en-GB`, `ca` | `fastlane/metadata/android/<locale>/`: `title.txt`, `short_description.txt`, `full_description.txt` ([fastlane supply](https://docs.fastlane.tools/actions/supply/) layout) |
 
 `pnpm --filter @padelaso/mobile test` checks the store limits: title and
 subtitle 30 characters, keywords 100 (joined with commas), promotional text 170,

@@ -44,6 +44,12 @@
         "MCP_RATE_LIMIT_PER_USER"
       ]
     },
+    "@padelaso/app#typecheck": {
+      "dependsOn": ["^typecheck", "transit", "build"]
+    },
+    "@padelaso/marketing#typecheck": {
+      "dependsOn": ["^typecheck", "transit", "build"]
+    },
     "@padelaso/mobile#build": {
       "dependsOn": ["^build", "transit"],
       "outputs": ["dist/**"],

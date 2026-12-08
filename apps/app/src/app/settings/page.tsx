@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { completeLocales } from "@padelaso/i18n";
 import spanish from "@padelaso/i18n/messages/es.json";
 import english from "@padelaso/i18n/messages/en.json";
+import catalan from "@padelaso/i18n/messages/ca.json";
 import { getServerAuth } from "@/lib/server-auth";
 import { PageHeader } from "@/components/layout/page-header";
 import { resolveLocale } from "@/i18n/locale";
@@ -12,7 +13,7 @@ import { Integrations } from "./integrations";
 import { LanguageSetting } from "./language";
 
 // Settings offer a language once its catalog is complete (MAR-324).
-const languageChoices = completeLocales({ es: spanish, en: english });
+const languageChoices = completeLocales({ es: spanish, en: english, ca: catalan });
 
 export default async function SettingsPage() {
   const { user } = await getServerAuth();

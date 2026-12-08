@@ -7,8 +7,8 @@ import { routing, type Pathname } from "./routing";
 
 export const siteUrl = "https://padelaso.com";
 
-/** Open Graph wants a territory; Spanish is written for Spain, English for everyone else. */
-export const ogLocales = { es: "es_ES", en: "en_US" } as const satisfies Record<Locale, string>;
+/** Open Graph wants a territory; Spanish and Catalan are written for Spain, English for everyone else. */
+export const ogLocales = { es: "es_ES", en: "en_US", ca: "ca_ES" } as const satisfies Record<Locale, string>;
 
 /** Props of every page and layout under `[locale]`. */
 export type LocaleParams = { params: Promise<{ locale: string }> };
