@@ -10,8 +10,10 @@
 -- server deletes the user (product decisions on MAR-409, 8 Dec 2026):
 --
 --   * A group where the account is the only member is deleted, with its
---     matches and players: nobody else could reach them. Settings warns about
---     it before the person confirms.
+--     matches and players: nobody else could reach them. Settings lists those
+--     groups before the person confirms and sends the list back; if another
+--     group would be deleted now (its last other member left meanwhile), the
+--     function refuses and nothing changes, so they can confirm again.
 --   * A group where the account is the only admin gets a new admin: the
 --     member who has been in the group longest. Each handover is recorded in
 --     account_private.group_admin_handovers so the new admin can be told
@@ -45,7 +47,8 @@ revoke all on table account_private.group_admin_handovers from public, anon, aut
 grant select, insert on table account_private.group_admin_handovers to service_role;
 
 -- Returns {"deleted_groups": [ids], "handed_over": [{"group_id", "new_admin_id"}]}.
-create function public.prepare_account_deletion(p_user_id uuid)
+-- Raises P0409 when it would delete a group not in p_confirmed_group_ids.
+create function public.prepare_account_deletion(p_user_id uuid, p_confirmed_group_ids uuid[])
 returns jsonb
 language plpgsql
 volatile
@@ -76,6 +79,11 @@ begin
       select 1 from public.group_members as other
       where other.group_id = own.group_id and other.user_id <> p_user_id
     );
+
+  if not v_deleted <@ coalesce(p_confirmed_group_ids, '{}') then
+    raise exception 'The groups this account deletion would delete changed since they were confirmed'
+      using errcode = 'P0409';
+  end if;
 
   -- Matches and players don't cascade from their group. Match events, votes
   -- and receipts cascade from them; seasons, projections and invites from
@@ -125,8 +133,8 @@ begin
 end;
 $$;
 
-comment on function public.prepare_account_deletion(uuid) is
+comment on function public.prepare_account_deletion(uuid, uuid[]) is
   'MAR-409: run by the server right before deleting an account. Deletes the groups where it is the only member and hands groups where it is the only admin to the longest-standing member.';
 
-revoke all on function public.prepare_account_deletion(uuid) from public, anon, authenticated;
-grant execute on function public.prepare_account_deletion(uuid) to service_role;
+revoke all on function public.prepare_account_deletion(uuid, uuid[]) from public, anon, authenticated;
+grant execute on function public.prepare_account_deletion(uuid, uuid[]) to service_role;

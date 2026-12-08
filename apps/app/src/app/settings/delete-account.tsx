@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { GroupSummary } from "@padelaso/data/queries";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -20,6 +21,12 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
   const { signOut } = useAuth();
   const [state, remove, pending] = useActionState(deleteMyAccount, "idle");
   const deleted = state === "deleted";
+  const router = useRouter();
+
+  // The groups to delete changed: reload the list, so they confirm it again.
+  useEffect(() => {
+    if (state === "groupsChanged") router.refresh();
+  }, [state, router]);
 
   const signedOut = useRef(false);
 
@@ -59,7 +66,9 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
           <p className="font-bold text-foreground">{t("irreversible")}</p>
         </div>
         {state === "failed" && !pending && <p role="alert" className="text-sm mb-4">{t("failed")}</p>}
+        {state === "groupsChanged" && !pending && <p role="alert" className="text-sm mb-4">{t("groupsChanged")}</p>}
         <form action={remove} className="flex flex-wrap justify-end gap-2">
+          {groupsDeleted.map((group) => <input key={group.id} type="hidden" name="group" value={group.id} />)}
           <Button type="button" autoFocus variant="outline" className="min-h-11" disabled={pending || deleted} onClick={() => dialog.current?.close()}>{tCommon("cancel")}</Button>
           <Button type="submit" variant="destructive" className="min-h-11" disabled={pending || deleted}>{pending || deleted ? t("deleting") : t("confirm")}</Button>
         </form>

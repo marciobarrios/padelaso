@@ -1061,7 +1061,8 @@
       "irreversible": "This can't be undone.",
       "confirm": "Delete my account",
       "deleting": "Deleting…",
-      "failed": "Couldn't delete your account. Try again."
+      "failed": "Couldn't delete your account. Try again.",
+      "groupsChanged": "Your groups have changed. Check the list and confirm again."
     }
   },
   "shortcut": {

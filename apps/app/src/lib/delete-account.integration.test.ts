@@ -12,6 +12,7 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
 let admin: SupabaseClient;
 const userIds: string[] = [];
+const groupIds: string[] = [];
 
 async function signedInUser(name: string) {
   const email = `delete-${name}-${run}@example.com`;
@@ -32,6 +33,7 @@ async function createGroup(client: SupabaseClient, name: string) {
     group_creation_key: randomUUID(),
   });
   if (error) throw error;
+  groupIds.push((data as { id: string }).id);
   return data as { id: string; invite_code: string };
 }
 
@@ -41,6 +43,7 @@ beforeAll(() => {
 
 afterAll(async () => {
   for (const id of userIds) await admin.auth.admin.deleteUser(id);
+  await admin.from("groups").delete().in("id", groupIds);
 });
 
 it("deletes the account, its solo groups and its sessions, and hands shared groups over", async () => {
@@ -53,7 +56,8 @@ it("deletes the account, its solo groups and its sessions, and hands shared grou
 
   expect((await listGroupsOnlyMine(leaver.client, leaver.id)).map((group) => group.id)).toEqual([solo.id]);
 
-  await deleteAccount(leaver.id);
+  expect(await deleteAccount(leaver.id, [])).toBe("groupsChanged");
+  expect(await deleteAccount(leaver.id, [solo.id])).toBe("deleted");
 
   expect((await admin.auth.admin.getUserById(leaver.id)).error).not.toBeNull();
   expect((await leaver.client.auth.refreshSession()).error).not.toBeNull();

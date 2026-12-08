@@ -1061,7 +1061,8 @@
       "irreversible": "No es pot desfer.",
       "confirm": "Eliminar el meu compte",
       "deleting": "Eliminant…",
-      "failed": "No s'ha pogut eliminar el compte. Torna-ho a provar."
+      "failed": "No s'ha pogut eliminar el compte. Torna-ho a provar.",
+      "groupsChanged": "Els teus grups han canviat. Revisa la llista i torna a confirmar."
     }
   },
   "shortcut": {

@@ -8,7 +8,7 @@ import { deleteAccount } from "@/lib/delete-account";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { parseLanguageChoice, type LanguageSaveState } from "./language-choice";
 
-export type DeleteAccountState = "idle" | "failed" | "deleted";
+export type DeleteAccountState = "idle" | "failed" | "groupsChanged" | "deleted";
 
 /**
  * Saves the language picked in settings to the account (MAR-324) and mirrors
@@ -50,17 +50,19 @@ export async function saveLanguage(
  * re-render settings and leave the login page before the browser's client,
  * which still holds the session, knows it's gone.
  */
-export async function deleteMyAccount(): Promise<DeleteAccountState> {
+export async function deleteMyAccount(
+  _previous: DeleteAccountState,
+  formData: FormData,
+): Promise<DeleteAccountState> {
+  const confirmedGroupIds = formData.getAll("group").filter((id): id is string => typeof id === "string");
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return "failed";
 
   try {
-    await deleteAccount(user.id);
+    return await deleteAccount(user.id, confirmedGroupIds);
   } catch (error) {
     Sentry.captureException(error, { tags: { operation: "delete-account" } });
     return "failed";
   }
-
-  return "deleted";
 }

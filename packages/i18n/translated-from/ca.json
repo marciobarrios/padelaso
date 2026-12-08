@@ -933,5 +933,6 @@
   "settings.deleteAccount.irreversible": "No se puede deshacer.",
   "settings.deleteAccount.confirm": "Eliminar mi cuenta",
   "settings.deleteAccount.deleting": "Eliminando…",
-  "settings.deleteAccount.failed": "No se pudo eliminar la cuenta. Inténtalo de nuevo."
+  "settings.deleteAccount.failed": "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
+  "settings.deleteAccount.groupsChanged": "Tus grupos han cambiado. Revisa la lista y vuelve a confirmar."
 }

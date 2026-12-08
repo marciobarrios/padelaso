@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(23);
+SELECT plan(25);
 
 -- ------------------------------------------------------------
 -- Fixtures. Leaver (…4091) is:
@@ -84,13 +84,13 @@ $function$;
 -- Only the service role can run it, and nobody else reads the handovers.
 -- ------------------------------------------------------------
 SELECT ok(
-  NOT has_function_privilege('authenticated', 'public.prepare_account_deletion(uuid)', 'EXECUTE')
-    AND NOT has_function_privilege('anon', 'public.prepare_account_deletion(uuid)', 'EXECUTE'),
+  NOT has_function_privilege('authenticated', 'public.prepare_account_deletion(uuid, uuid[])', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.prepare_account_deletion(uuid, uuid[])', 'EXECUTE'),
   'Signed-in and anonymous clients cannot run prepare_account_deletion'
 );
 
 SELECT ok(
-  has_function_privilege('service_role', 'public.prepare_account_deletion(uuid)', 'EXECUTE'),
+  has_function_privilege('service_role', 'public.prepare_account_deletion(uuid, uuid[])', 'EXECUTE'),
   'The service role can run prepare_account_deletion'
 );
 
@@ -103,7 +103,7 @@ SELECT ok(
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('10000000-0000-0000-0000-000000004091');
 SELECT throws_ok(
-  $$SELECT public.prepare_account_deletion('10000000-0000-0000-0000-000000004092')$$,
+  $$SELECT public.prepare_account_deletion('10000000-0000-0000-0000-000000004092', '{}')$$,
   '42501',
   NULL,
   'A member cannot run it for another account'
@@ -114,8 +114,27 @@ RESET ROLE;
 -- Preparing the deletion.
 -- ------------------------------------------------------------
 SET LOCAL ROLE service_role;
+SELECT throws_ok(
+  $$SELECT public.prepare_account_deletion('10000000-0000-0000-0000-000000004091', '{}')$$,
+  'P0409',
+  NULL,
+  'It refuses when it would delete a group the person did not confirm'
+);
+RESET ROLE;
+
+SELECT ok(
+  EXISTS (SELECT 1 FROM public.groups WHERE id = '20000000-0000-0000-0000-000000004091')
+    AND (SELECT role FROM public.group_members
+         WHERE group_id = '20000000-0000-0000-0000-000000004092' AND user_id = '10000000-0000-0000-0000-000000004092') = 'member',
+  'and changes nothing'
+);
+
+SET LOCAL ROLE service_role;
 CREATE TEMP TABLE prepared AS
-SELECT public.prepare_account_deletion('10000000-0000-0000-0000-000000004091') AS result;
+SELECT public.prepare_account_deletion(
+  '10000000-0000-0000-0000-000000004091',
+  ARRAY['20000000-0000-0000-0000-000000004091']::uuid[]
+) AS result;
 RESET ROLE;
 
 SELECT is(

@@ -1061,7 +1061,8 @@
       "irreversible": "No se puede deshacer.",
       "confirm": "Eliminar mi cuenta",
       "deleting": "Eliminando…",
-      "failed": "No se pudo eliminar la cuenta. Inténtalo de nuevo."
+      "failed": "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
+      "groupsChanged": "Tus grupos han cambiado. Revisa la lista y vuelve a confirmar."
     }
   },
   "shortcut": {
