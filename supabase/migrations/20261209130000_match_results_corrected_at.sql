@@ -50,15 +50,17 @@ begin
           select count(distinct player) = 4 and count(player) = 4
           from pg_catalog.unnest(old.team1 || old.team2) as player
         )
-        and pg_catalog.jsonb_typeof(old.sets) = 'array'
-        and exists (
-          select 1
-          from pg_catalog.jsonb_array_elements(old.sets) as item(value)
-          where pg_catalog.jsonb_typeof(item.value) = 'object'
-            and pg_catalog.jsonb_typeof(item.value -> 'team1Score') = 'number'
-            and pg_catalog.jsonb_typeof(item.value -> 'team2Score') = 'number'
-            and (item.value ->> 'team1Score')::numeric + (item.value ->> 'team2Score')::numeric > 0
-        )
+        and case
+          when pg_catalog.jsonb_typeof(old.sets) <> 'array' then false
+          else exists (
+            select 1
+            from pg_catalog.jsonb_array_elements(old.sets) as item(value)
+            where pg_catalog.jsonb_typeof(item.value) = 'object'
+              and pg_catalog.jsonb_typeof(item.value -> 'team1Score') = 'number'
+              and pg_catalog.jsonb_typeof(item.value -> 'team2Score') = 'number'
+              and (item.value ->> 'team1Score')::numeric + (item.value ->> 'team2Score')::numeric > 0
+          )
+        end
       )
     ) then
     new.results_corrected_at := pg_catalog.now();
