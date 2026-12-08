@@ -36,6 +36,11 @@ pnpm check          # lint, typecheck, build, test, test:db, test:integration
 
 For a fast loop, scope with Turbo/pnpm filters, e.g.
 `pnpm --filter @padelaso/domain test`, `pnpm --filter @padelaso/app test`.
+The web apps' Turbo `typecheck` waits for their own `build`, so `tsc` reads
+finished route types in `.next/types` instead of files `next build` is
+rewriting. Root `pnpm typecheck` therefore builds `apps/app` and
+`apps/marketing` first; `pnpm --filter @padelaso/app typecheck` skips that
+and checks against whatever `.next/types` is already there.
 Without Supabase env vars, `build` needs the CI placeholders:
 
 ```bash

@@ -58,7 +58,7 @@ pnpm dev:mobile          # Metro for an installed native development client
 pnpm mobile:ios          # Compile/install an iOS development client
 pnpm mobile:android      # Compile/install an Android development client
 pnpm lint                # Lint every relevant workspace
-pnpm typecheck           # Type-check the dependency graph
+pnpm typecheck           # Type-check the dependency graph (builds the web apps first)
 pnpm build               # Build every workspace
 pnpm test                # Run domain and component behavior tests
 pnpm test:db             # Run pgTAP against the local Supabase stack
