@@ -24,7 +24,8 @@ describe("isCatalogLocale", () => {
   it("accepts the languages the apps offer and any still being translated", () => {
     expect(isCatalogLocale("ca")).toBe(true);
     expect(isCatalogLocale("en")).toBe(true);
-    expect(isCatalogLocale("fr")).toBe(false);
+    expect(isCatalogLocale("fr")).toBe(true);
+    expect(isCatalogLocale("nl")).toBe(false);
   });
 });
 
