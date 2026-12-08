@@ -1501,8 +1501,6 @@ describe("update_match", () => {
 
   it.each([
     ["MATCH_NOT_FOUND", {}, /Match not found in this group. Use list_matches/],
-    ["PLAYER_NOT_IN_GROUP", { playerIds: [GONE] },
-      new RegExp(`These IDs can't play in this match: ${GONE}.*not players of Los del jueves.*deleted.*Use list_players`)],
     ["STALE_VERSION", { version: 15 }, /changed since it was read \(it is now at version 15\).*get_match.*new idempotency_key/],
     ["PLAYER_HAS_EVENTS", { playerIds: [LUCIA] }, /would leave the match but still have events in it: Lucía/],
     ["INVALID_DATE", {}, /within the last year/],

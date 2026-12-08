@@ -767,7 +767,7 @@ function updateRejection(result: UpdateRejection, names: Map<string, string>, gr
   const who = (ids: string[] = []) => ids.map((id) => names.get(id) ?? id).join(", ");
   switch (result.code) {
     case "PLAYER_NOT_IN_GROUP":
-      return `These IDs can't play in this match: ${who(result.playerIds)}. They are not players of ${groupName}, ` +
+      return `These IDs can't play in this match: ${result.playerIds?.join(", ")}. They are not players of ${groupName}, ` +
         "or they are deleted players, who can only stay on the team they played for. " +
         "Use list_players to find player IDs, and ask the user when a name matches several players or none.";
     case "STALE_VERSION":
@@ -1511,7 +1511,9 @@ export function registerTools(server: McpServer) {
         "The version get_match returned. If the match changed since, nothing is saved and you must read it again."),
       patch: z.object({
         team1: z.array(playerId).length(2).optional()
-          .describe("The two players of team 1. Give team1 and team2 together, even if one stays the same."),
+          .describe("The two players of team 1. Give team1 and team2 together, even if one stays the same. " +
+            "Players who stay keep the IDs get_match shows, deleted players included; a deleted player can only " +
+            "stay on the team they played for."),
         team2: z.array(playerId).length(2).optional().describe("The two players of team 2."),
         sets: z.array(z.object({ team1: score, team2: score })).min(1).max(MAX_RECORDED_SETS).optional()
           .describe("Every played set, in order: replaces the whole score. team1 is the games of team 1."),
