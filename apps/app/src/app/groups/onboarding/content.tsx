@@ -37,6 +37,8 @@ export function GroupOnboardingContent() {
   const leaving = useRef(false);
   // Kept across failed tries, so a retry after a lost reply finds its group.
   const creation = useRef<GroupCreation | null>(null);
+  // Set synchronously, so a second Enter before the re-render can't create again.
+  const creating = useRef(false);
 
   useEffect(() => {
     if (loading) return;
@@ -52,7 +54,8 @@ export function GroupOnboardingContent() {
   }, [loading, groupLoading, user, groups.length, router]);
 
   async function handleCreate() {
-    if (!name.trim() || !user) return;
+    if (!name.trim() || !user || creating.current) return;
+    creating.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -65,6 +68,7 @@ export function GroupOnboardingContent() {
     } catch {
       setError(t("createError"));
       setSaving(false);
+      creating.current = false;
     }
   }
 
