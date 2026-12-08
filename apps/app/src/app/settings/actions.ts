@@ -50,7 +50,7 @@ export async function saveLanguage(
  * re-render settings and leave the login page before the browser's client,
  * which still holds the session, knows it's gone.
  */
-export async function deleteMyAccount(_previous: DeleteAccountState): Promise<DeleteAccountState> {
+export async function deleteMyAccount(): Promise<DeleteAccountState> {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return "failed";
