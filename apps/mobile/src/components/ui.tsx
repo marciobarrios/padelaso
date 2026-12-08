@@ -75,12 +75,15 @@ export function Action({
   onPress,
   disabled = false,
   outline = false,
+  destructive = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   /** A secondary action inside a card, like the web's outline button. */
   outline?: boolean;
+  /** An action that deletes something for good, like the web's destructive button. */
+  destructive?: boolean;
 }) {
   return (
     <Pressable
@@ -91,6 +94,7 @@ export function Action({
       style={({ pressed }) => [
         styles.action,
         outline && styles.outline,
+        destructive && styles.destructive,
         (pressed || disabled) && styles.pressed,
       ]}
     >
@@ -98,6 +102,7 @@ export function Action({
         style={[
           styles.actionText,
           outline && styles.outlineText,
+          destructive && styles.destructiveText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
         ]}
       >
@@ -212,5 +217,7 @@ export const styles = StyleSheet.create({
   },
   outline: { backgroundColor: "transparent", borderColor: theme.color.border, borderWidth: 1 },
   outlineText: { color: theme.color.text },
+  destructive: { backgroundColor: "transparent", borderColor: theme.color.danger, borderWidth: 1 },
+  destructiveText: { color: theme.color.danger },
   pressed: { opacity: 0.75 },
 });

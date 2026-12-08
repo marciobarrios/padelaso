@@ -93,3 +93,42 @@ export function parsePublicSettings(input: {
     return { status: "invalid" };
   }
 }
+/**
+ * The web app whose server routes this build calls, such as account deletion
+ * (MAR-421). Production always uses app.padelaso.com. Development and test
+ * builds use `EXPO_PUBLIC_WEB_URL` when it is set: an HTTPS origin, or, only in
+ * a debug development build, plain HTTP to this computer or its network (a
+ * local `next dev`). Null when this build has no server.
+ */
+export function parseServerOrigin(input: {
+  environment?: string;
+  url?: string;
+  debug?: boolean;
+}): string | null {
+  const environment = input.environment ?? "development";
+  if (!isAppEnvironment(environment)) return null;
+  if (environment === "production") return webOrigins.production;
+  const url = input.url?.trim();
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const secure =
+      parsed.protocol === "https:" ||
+      (parsed.protocol === "http:" &&
+        isLocalHost(parsed.hostname) &&
+        environment === "development" &&
+        input.debug === true);
+    if (
+      !secure ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash ||
+      parsed.pathname !== "/"
+    )
+      return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
