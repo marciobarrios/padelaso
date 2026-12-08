@@ -131,7 +131,9 @@ describe("SeasonTab", () => {
     renderWithIntl(<Harness seasons={groupSeasons([season(2026, 4, "closed"), season(2027, 1, "active")])} />);
     expect(screen.getByRole("heading", { name: "Temporada T1 2027" })).toBeTruthy();
     expect(screen.getByText(/Aún no hay partidos esta temporada/)).toBeTruthy();
-    expect(screen.getAllByLabelText("Sin puesto")).toHaveLength(players.length);
+    expect(screen.getAllByText("Sin puesto")).toHaveLength(players.length);
+    // Each 0-pts row opens that player's card, like the standings.
+    expect(screen.getAllByRole("button", { name: /^Ver cromo de / })).toHaveLength(players.length);
   });
 
   it("explains a tie-break from its own control, not the player card", async () => {
