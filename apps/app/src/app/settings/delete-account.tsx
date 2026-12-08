@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { GroupSummary } from "@padelaso/data/queries";
+import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { deleteMyAccount } from "./actions";
 
@@ -16,7 +17,18 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
   const t = useTranslations("settings.deleteAccount");
   const tCommon = useTranslations("common");
   const dialog = useRef<HTMLDialogElement>(null);
-  const [state, remove, pending] = useActionState(deleteMyAccount, null);
+  const { signOut } = useAuth();
+  const [state, remove, pending] = useActionState(deleteMyAccount, "idle");
+  const deleted = state === "deleted";
+
+  const signedOut = useRef(false);
+
+  // Signing out fires SIGNED_OUT, and the auth provider goes to the login page.
+  useEffect(() => {
+    if (!deleted || signedOut.current) return;
+    signedOut.current = true;
+    void signOut();
+  }, [deleted, signOut]);
 
   return (
     <section aria-labelledby="delete-account-title" className="space-y-4">
@@ -28,7 +40,7 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
       <dialog
         ref={dialog}
         aria-labelledby="delete-account-confirm-title"
-        onCancel={(event) => { if (pending) event.preventDefault(); }}
+        onCancel={(event) => { if (pending || deleted) event.preventDefault(); }}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-background text-foreground p-5 backdrop:bg-black/50"
       >
         <h2 id="delete-account-confirm-title" className="text-lg font-bold">{t("confirmTitle")}</h2>
@@ -48,8 +60,8 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
         </div>
         {state === "failed" && !pending && <p role="alert" className="text-sm mb-4">{t("failed")}</p>}
         <form action={remove} className="flex flex-wrap justify-end gap-2">
-          <Button type="button" autoFocus variant="outline" className="min-h-11" disabled={pending} onClick={() => dialog.current?.close()}>{tCommon("cancel")}</Button>
-          <Button type="submit" variant="destructive" className="min-h-11" disabled={pending}>{pending ? t("deleting") : t("confirm")}</Button>
+          <Button type="button" autoFocus variant="outline" className="min-h-11" disabled={pending || deleted} onClick={() => dialog.current?.close()}>{tCommon("cancel")}</Button>
+          <Button type="submit" variant="destructive" className="min-h-11" disabled={pending || deleted}>{pending || deleted ? t("deleting") : t("confirm")}</Button>
         </form>
       </dialog>
     </section>
