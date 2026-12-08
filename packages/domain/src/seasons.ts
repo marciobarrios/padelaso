@@ -308,8 +308,10 @@ const excludedIn = (season: string, deleted: ReturnType<typeof deletionSeasons>)
   new Set(deleted.filter((entry) => entry.season <= season).map((entry) => entry.playerId));
 
 /**
- * Every season with at least one eligible match, oldest first. Each starts at
- * zero. Pass the group's full match history: the engine never pages.
+ * Every season with at least one standing, oldest first. Each starts at zero.
+ * A quarter whose eligible matches were all played by players deleted in it or
+ * earlier has no standings and is left out, as the stored projection has no
+ * rows for it (MAR-263). Pass the group's full match history: the engine never pages.
  */
 export function computeSeasons(matches: readonly SeasonMatch[], options: SeasonOptions): SeasonTable[] {
   const deleted = deletionSeasons(options);
@@ -323,7 +325,7 @@ export function computeSeasons(matches: readonly SeasonMatch[], options: SeasonO
   return [...bySeason]
     .sort(([a], [b]) => compareIds(a, b))
     .map(([season, seasonMatches]) => buildTable(season, seasonMatches, excludedIn(season, deleted)))
-    .filter((table) => table.metrics.matches > 0);
+    .filter((table) => table.standings.length > 0);
 }
 
 /** Standings for one season (e.g. "2026-Q4"); matches from other quarters are ignored. */
