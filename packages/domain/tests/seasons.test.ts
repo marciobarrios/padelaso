@@ -412,6 +412,23 @@ describe("computeSeasons", () => {
     );
     expect(seasons.map((season) => season.season)).toEqual(["2026-Q2"]);
   });
+
+  // MAR-263: the stored projection has no rows for such a quarter, so the read omits it too.
+  it("skips quarters whose every player was deleted in them or earlier", () => {
+    const seasons = computeSeasons(
+      [m("2026-04-07T20:00:00Z", "a,b", "c,d", "6-4"), m("2026-07-07T20:00:00Z", "a,b", "c,d", "6-4"),
+        m("2026-10-07T20:00:00Z", "a,b", "c,d", "6-4")],
+      {
+        timeZone: TZ,
+        deletedPlayers: new Map([
+          ["a", "2026-05-01T10:00:00Z"], ["b", "2026-06-01T10:00:00Z"],
+          ["c", "2026-07-08T10:00:00Z"], ["d", "2026-08-01T10:00:00Z"],
+        ]),
+      },
+    );
+    expect(seasons.map((season) => season.season)).toEqual(["2026-Q2"]);
+    expect(seasons[0].standings.map((standing) => standing.playerId).sort()).toEqual(["c", "d"]);
+  });
 });
 
 describe("getNextPosition", () => {
