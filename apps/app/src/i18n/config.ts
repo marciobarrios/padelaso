@@ -5,7 +5,6 @@ import { IntlErrorCode, type IntlError } from "next-intl";
 import type { DateTimeFormatOptions } from "next-intl";
 import { TIME_ZONE } from "@padelaso/i18n";
 
-
 /** A match's day, as in "jueves, 3 de diciembre": `format.dateTime(date, matchDay)`. */
 export const matchDay = {
   weekday: "long",
