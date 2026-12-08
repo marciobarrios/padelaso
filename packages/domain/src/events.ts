@@ -41,6 +41,7 @@ const LEGACY_EVENT_CONFIGS: EventConfig[] = ([
   { type: "magic", emoji: "✨", sentiment: "fun" },
   { type: "cano", emoji: "⚽", sentiment: "fun" },
   { type: "set_perfecto", emoji: "💎", sentiment: "positive" },
+  { type: "bandeja", emoji: "🍳", sentiment: "positive" },
 ] as const).map(withLabel);
 
 // Picker order: descending production usage as of 2026-11-16, excluding test
