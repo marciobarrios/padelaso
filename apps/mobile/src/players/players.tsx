@@ -127,7 +127,7 @@ export function PlayerFormScreen({ id, playerId }: { id: string; playerId?: stri
   const userId = useAuth().state.session?.user.id;
   if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
   const { players } = state.data;
-  if (!playerId) return <PlayerForm groupId={id} players={players} />;
+  if (!playerId) return <PlayerForm groupId={id} />;
   const player = players.find((candidate) => candidate.id === playerId);
   if (!player)
     return (
@@ -141,7 +141,7 @@ export function PlayerFormScreen({ id, playerId }: { id: string; playerId?: stri
         <Body>{t("players.notAllowed")}</Body>
       </Screen>
     );
-  return <PlayerForm groupId={id} players={players} player={player} />;
+  return <PlayerForm groupId={id} player={player} />;
 }
 
 type Failure =
@@ -158,7 +158,7 @@ const NAME_FAILURES = { required: "nameRequired", tooLong: "nameTooLong", duplic
 const CREATE_FAILURES = { refused: "notMember", other: "createFailed" } as const;
 const EDIT_FAILURES = { refused: "notAllowed", other: "saveFailed" } as const;
 
-function PlayerForm({ groupId, players, player }: { groupId: string; players: GroupPlayer[]; player?: GroupPlayer }) {
+function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer }) {
   const t = useTranslations("native.players");
   const copy = useTranslations("players");
   const common = useTranslations("common");
@@ -172,9 +172,10 @@ function PlayerForm({ groupId, players, player }: { groupId: string; players: Gr
   async function submit() {
     if (busy || !supabase || !userId) return;
     const cleanName = cleanPlayerName(name);
-    const nameChanged = cleanName !== player?.name;
-    // The database allows the same name twice, so the form checks it.
-    const problem = nameChanged ? playerNameProblem(name, players, player?.id) : null;
+    // An old name with extra spaces isn't a change, so an avatar edit leaves it alone.
+    const nameChanged = !player || cleanName !== cleanPlayerName(player.name);
+    // Empty or too long here; duplicates against the latest players below.
+    const problem = nameChanged ? playerNameProblem(name, [], player?.id) : null;
     if (problem) {
       setError(NAME_FAILURES[problem]);
       return;
@@ -183,7 +184,8 @@ function PlayerForm({ groupId, players, player }: { groupId: string; players: Gr
     setError(null);
     try {
       if (nameChanged) {
-        // Someone may have added or renamed a player since the form opened.
+        // The database allows the same name twice, so the form checks it against
+        // the players as they are now, not as they were when it opened.
         const latest = playerNameProblem(name, await listGroupPlayers(supabase, groupId), player?.id);
         if (latest) {
           if (!mounted.current) return;
