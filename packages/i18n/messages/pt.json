@@ -1048,7 +1048,22 @@
       "systemHint": "Tema Default de acordo com o teu sistema",
       "title": "Tema"
     },
-    "title": "Definições"
+    "title": "Definições",
+    "deleteAccount": {
+      "title": "Eliminar conta",
+      "intro": "Elimina a tua conta do Padelaso e termina a sessão em todos os teus dispositivos.",
+      "open": "Eliminar conta",
+      "confirmTitle": "Eliminar a tua conta?",
+      "removed": "São eliminados a tua conta, o teu nome, a tua foto e as tuas preferências. As aplicações de IA ligadas e os atalhos do Apple Watch e da Siri deixam de funcionar.",
+      "kept": "Os jogos que jogaste ficam nos teus grupos, porque também são dos outros. O teu jogador continua no histórico, sem ligação a nenhuma conta.",
+      "handover": "Se és o único admin de um grupo, o membro que está nele há mais tempo passa a ser admin.",
+      "groupsDeleted": "{count, plural, one {És o único membro deste grupo, por isso será eliminado com todos os seus jogos:} other {És o único membro destes grupos, por isso serão eliminados com todos os seus jogos:}}",
+      "irreversible": "Não é possível desfazer.",
+      "confirm": "Eliminar a minha conta",
+      "deleting": "A eliminar…",
+      "failed": "Não foi possível eliminar a conta. Tenta novamente.",
+      "groupsChanged": "Os teus grupos mudaram. Revê a lista e confirma novamente."
+    }
   },
   "shortcut": {
     "spoken": {
