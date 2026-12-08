@@ -360,13 +360,17 @@ describe("persisted competition projections on the real stack", () => {
     const matches = await listAllGroupMatches(admin, group);
     expect(matches).toHaveLength(CONCURRENT_MATCHES);
     // The edits below must replay with a deleted player in the history.
-    must(await member.client.rpc("delete_player_atomic", { p_player_id: matches[0].team1[0] }));
+    const deletedId = matches[0].team1[0];
+    must(await member.client.rpc("delete_player_atomic", { p_player_id: deletedId }));
     // Pick among eligible matches, so the expected count below holds.
     const eligible = matches.filter((m) => m.finishedAt !== null && m.team1.length === 2 && m.team2.length === 2
       && m.sets.some((set) => set.team1Score + set.team2Score > 0));
     expect(eligible).toHaveLength(CONCURRENT_MATCHES - 1);
     const at = (i: number) => eligible[i];
     const live = matches.find((m) => m.finishedAt === null)!;
+    // A client can't move the deleted player to the other team (MAR-425), so
+    // the side swap below takes a match they didn't play, among unused indexes.
+    const swapped = [4, 5, 7, 8].map(at).find((m) => ![...m.team1, ...m.team2].includes(deletedId))!;
     const flip = (i: number) => at(i).sets.map((set) => ({ team1Score: set.team2Score, team2Score: set.team1Score }));
     const ok = async (request: PromiseLike<{ error: unknown }>) => {
       const { error } = await request;
@@ -377,7 +381,7 @@ describe("persisted competition projections on the real stack", () => {
     await Promise.all([
       // Members score, correct and delete through the API, as the clients do.
       ...[3, 25, 60, 105].map((i) => ok(member.client.from("matches").update({ sets: flip(i) }).eq("id", at(i).id))),
-      ok(member.client.from("matches").update({ team1: at(4).team2, team2: at(4).team1 }).eq("id", at(4).id)),
+      ok(member.client.from("matches").update({ team1: swapped.team2, team2: swapped.team1 }).eq("id", swapped.id)),
       ok(member.client.from("matches").delete().eq("id", at(70).id)),
       ok(member.client.from("matches").delete().eq("id", at(1).id)),
       ok(member.client.from("matches").update({ finished_at: new Date().toISOString() }).eq("id", live.id)),
