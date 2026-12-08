@@ -27,10 +27,11 @@ Mobile: reuse the installed `Padelaso Dev` dev client (scheme
 ## Commands
 
 CI runs `pnpm exec supabase start && pnpm check`. Run the same before opening
-the PR (needs Docker for local Supabase):
+the PR (needs Docker for local Supabase; `pnpm db:start` also starts Colima
+when it is installed and stopped):
 
 ```bash
-pnpm exec supabase start
+pnpm db:start
 pnpm check          # lint, typecheck, build, test, test:db, test:integration
 ```
 
@@ -78,7 +79,7 @@ Debug builds pointed at a local Supabase stack show a **Development sign-in**
 form (email and password) under Google and Apple. Release builds and the
 hosted project never show it.
 
-1. Start the stack: `pnpm exec supabase start`.
+1. Start the stack: `pnpm db:start`.
 2. Seed the test accounts (safe to run again; it resets their passwords):
    `pnpm --filter @padelaso/mobile seed:local`. It creates
    `admin@padelaso.test` (admin) and `member@padelaso.test` (member) of
