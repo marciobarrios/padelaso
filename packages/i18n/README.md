@@ -132,10 +132,9 @@ With neither key set, the script uses an `ant auth login` profile.
 
 After writing or editing a translation by hand, or changing Spanish wording
 that doesn't change the meaning, run `translate --accept` to record the
-current Spanish as the source of every existing translation. `pnpm lint` runs
-`translate --check` (see below), so a Spanish change whose translations
-weren't redrafted or accepted fails CI. `--accept` trusts every existing
-translation: only run it once they all match the current Spanish.
+current Spanish as the source of every existing translation. `--accept`
+trusts every existing translation: only run it once they all match the
+current Spanish.
 
 Change a term in `GLOSSARY.md` before redrafting the messages that use it.
 
