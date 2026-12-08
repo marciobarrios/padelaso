@@ -22,7 +22,7 @@ function match(team1: string[], team2: string[], score: [number, number][], extr
 
 function renderFor(target: Match, history: Match[], seasonsEnabled = true) {
   const elo = computeGroupElo("g", [...history, target]);
-  renderWithIntl(<MatchRatingChanges match={target} events={elo.events} playerMap={playerMap} seasonsEnabled={seasonsEnabled} />);
+  renderWithIntl(<MatchRatingChanges match={target} events={elo.events} playerMap={playerMap} seasonsEnabled={seasonsEnabled} timeZone="Europe/Madrid" />);
 }
 
 const row = (name: string) => screen.getByRole("rowheader", { name: new RegExp(name) }).closest("tr")!;
@@ -42,6 +42,7 @@ describe("MatchRatingChanges", () => {
     expect(screen.getByText(/Resultado esperado antes del partido/)).toBeTruthy();
     expect(screen.getByText(/no es exactamente la probabilidad de ganar/)).toBeTruthy();
     expect(screen.getByText(/Los puntos de temporada premian jugar/)).toBeTruthy();
+    expect(screen.queryByText(/Corregido/)).toBeNull();
   });
 
   it("shows a zero change for an even draw", () => {
@@ -80,6 +81,15 @@ describe("MatchRatingChanges", () => {
     renderFor(edited, settled);
     expect(within(row("Ana")).getByText("+1")).toBeTruthy();
     expect(within(row("Ana")).getByRole("img", { name: /menos/ })).toBeTruthy();
+  });
+
+  it("dates a corrected result in the group's timezone", () => {
+    const corrected = match(["ana", "bruno"], ["carla", "diego"], [[6, 0]], {
+      // 00:30 on 1 November in Madrid.
+      resultsCorrectedAt: "2026-10-31T23:30:00Z",
+    });
+    renderFor(corrected, settled);
+    expect(screen.getByText("Corregido el 1 de noviembre")).toBeTruthy();
   });
 
   it("hides season points when the group has seasons disabled", () => {

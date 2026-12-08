@@ -335,8 +335,8 @@ SELECT is(
 
 RESET ROLE;
 SELECT is(
-  to_jsonb(pg_temp.match_row()) - 'sets',
-  (SELECT result - 'sets' - 'version' FROM saved WHERE name = 'before'),
+  to_jsonb(pg_temp.match_row()) - 'sets' - 'results_corrected_at',
+  (SELECT result - 'sets' - 'version' - 'results_corrected_at' FROM saved WHERE name = 'before'),
   'teams, date, court and the rest of the match are unchanged'
 );
 SELECT is(

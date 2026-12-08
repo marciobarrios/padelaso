@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getMatchRatingSummary, matchRatingTitle, matchRatingView } from "@padelaso/domain/elo-display";
 import type { RatingEvent } from "@padelaso/domain/elo";
+import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match, Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -21,17 +22,21 @@ export function MatchRatingChanges({
   events,
   playerMap,
   seasonsEnabled,
+  timeZone,
 }: {
   match: Match;
   /** The group's rating history, from useGroupElo. */
   events: readonly RatingEvent[];
   playerMap: Map<PlayerId, Player>;
   seasonsEnabled: boolean;
+  /** The group's timezone, for the correction date. */
+  timeZone: string;
 }) {
   const t = useTranslations("elo.changes");
   const elo = useTranslations("elo");
   const common = useTranslations("common");
   const m = useMessage();
+  const locale = useLocale();
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
   const name = (id: PlayerId) => playerMap.get(id)?.name ?? common("deletedPlayer");
   const view = summary ? matchRatingView(summary, match, name, seasonsEnabled) : null;
@@ -40,9 +45,16 @@ export function MatchRatingChanges({
     <Card>
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            {m(matchRatingTitle(seasonsEnabled))}
-          </h2>
+          <div className="min-w-0">
+            <h2 className="text-sm font-medium text-muted-foreground">
+              {m(matchRatingTitle(seasonsEnabled))}
+            </h2>
+            {match.resultsCorrectedAt && (
+              <p className="text-xs text-muted-foreground">
+                {m(correctedOnLabel(match.resultsCorrectedAt, timeZone, locale))}
+              </p>
+            )}
+          </div>
           <EloHelp seasonsEnabled={seasonsEnabled} />
         </div>
 
