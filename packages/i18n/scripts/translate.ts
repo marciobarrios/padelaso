@@ -27,7 +27,7 @@ import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
 
 import { messagesOf } from "../src/catalog-check.ts";
-import { defaultLocale, isLocale, locales, type Locale } from "../src/locales.ts";
+import { defaultLocale, draftLocales, locales, type CatalogLocale } from "../src/locales.ts";
 import {
   nestLike,
   planTranslation,
@@ -40,7 +40,15 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const messagesPath = (locale: string) => join(root, "messages", `${locale}.json`);
 const snapshotPath = (locale: string) => join(root, "translated-from", `${locale}.json`);
 
-const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", en: "English", ca: "Catalan" };
+const LANGUAGE_NAMES: Record<CatalogLocale, string> = {
+  es: "Spanish",
+  en: "English",
+  ca: "Catalan",
+  pt: "European Portuguese (Portugal)",
+  fr: "French",
+  it: "Italian",
+  de: "German",
+};
 const BATCH_SIZE = 60;
 
 const OUTPUT_SCHEMA = {
@@ -82,14 +90,14 @@ const writeJson = (path: string, value: unknown) => {
 const sourceCatalog = readJson(messagesPath(defaultLocale));
 const source = messagesOf(sourceCatalog);
 
-const targets = locales.filter((locale) => locale !== defaultLocale);
-if (args.locale !== undefined && !(isLocale(args.locale) && targets.includes(args.locale))) {
+const targets: CatalogLocale[] = [...locales, ...draftLocales].filter((locale) => locale !== defaultLocale);
+if (args.locale !== undefined && !(targets as string[]).includes(args.locale)) {
   console.error(`--locale must be one of: ${targets.join(", ")}`);
   process.exit(1);
 }
 
 let pendingTotal = 0;
-for (const locale of args.locale ? [args.locale as Locale] : targets) {
+for (const locale of args.locale ? [args.locale as CatalogLocale] : targets) {
   const translation = messagesOf(readJson(messagesPath(locale)));
   // Flat, keyed by dotted message keys.
   const snapshot = readJson(snapshotPath(locale)) as FlatMessages;
@@ -184,7 +192,7 @@ function createClient(): Client {
   return { anthropic: new Anthropic(), model: model ?? "claude-opus-5-5" };
 }
 
-function instructions(locale: Locale): string {
+function instructions(locale: CatalogLocale): string {
   const glossary = readFileSync(join(root, "GLOSSARY.md"), "utf8");
   const language = LANGUAGE_NAMES[locale];
   return `You translate the user interface of Padelaso, an app where groups of friends log padel matches, highlights, stats and rankings, from Spanish into ${language}.

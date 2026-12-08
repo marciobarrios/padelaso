@@ -9,11 +9,13 @@ export const locales = ["es", "en", "ca"] as const;
 export type Locale = (typeof locales)[number];
 
 /**
- * Languages still being translated. Their catalogs are checked like any other,
- * but the apps don't offer or match them. Move a tag to `locales` (and add it
- * to `localeNames` and the loaders) once `--require-complete=<tag>` passes.
+ * Languages still being translated or reviewed. Their catalogs are checked like
+ * any other, but the apps don't offer or match them. Portuguese is European
+ * Portuguese (pt-PT); see GLOSSARY.md. Move a tag to `locales` (and add it
+ * to `localeNames` and the loaders) once `--require-complete=<tag>` passes and
+ * a fluent speaker has reviewed the catalog.
  */
-export const draftLocales = [] as const;
+export const draftLocales = ["pt", "fr", "it", "de"] as const;
 
 /** A language with a catalog in `messages/`: shown or still being translated. */
 export type CatalogLocale = Locale | (typeof draftLocales)[number];
