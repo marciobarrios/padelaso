@@ -54,8 +54,10 @@ for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
     problems.push({ locale, key: "", problem: `invalid JSON: ${(error as Error).message}` });
   }
 }
-// Draft languages are optional: a messages dir only needs the languages the apps show.
-for (const locale of locales) {
+// Draft languages are optional unless --require-complete names them: a messages
+// dir only needs the languages the apps show and the ones it must have complete.
+const requiredCatalogs = new Set<string>([...locales, ...(Array.isArray(requireComplete) ? requireComplete : [])]);
+for (const locale of requiredCatalogs) {
   if (!(locale in catalogs) && !problems.some((p) => p.locale === locale)) {
     problems.push({ locale, key: "", problem: `${locale}.json is missing` });
   }

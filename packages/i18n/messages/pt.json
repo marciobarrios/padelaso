@@ -41,7 +41,7 @@
     "hallOfFame": "Hall da Fama",
     "championsBySeason": "Campeões por temporada",
     "noTrophiesYet": "Ainda ninguém ganhou troféus.",
-    "recapLine": "{matches, plural, one {# partida} other {# partidas}} · {players, plural, one {# jogador} other {# jogadores}}",
+    "recapLine": "{matches, plural, =1 {# partida} other {# partidas}} · {players, plural, =1 {# jogador} other {# jogadores}}",
     "championLine": {
       "nobodyYet": "Ainda ninguém chegou às {matches} partidas para o título",
       "leader": "Vai em primeiro: {names}",
@@ -51,13 +51,13 @@
       "champions": "Campeões (empate): {names}"
     },
     "evidence": {
-      "points": "{points} pts · {matches, plural, one {# partida} other {# partidas}}",
-      "matches": "{matches, plural, one {# partida} other {# partidas}}",
+      "points": "{points} pts · {matches, plural, =1 {# partida} other {# partidas}}",
+      "matches": "{matches, plural, =1 {# partida} other {# partidas}}",
       "winRate": "{percent} % de vitórias · {wins} de {matches}",
       "improved": "+{gain} de nível Elo · de {from} para {to}",
       "streak": "{streak} vitórias seguidas",
       "upset": "Ganhou com {percent} % de hipóteses",
-      "together": "{wins, plural, one {# vitória} other {# vitórias}} em {matches, plural, one {# partida} other {# partidas}} juntos",
+      "together": "{wins, plural, =1 {# vitória} other {# vitórias}} em {matches, plural, =1 {# partida} other {# partidas}} juntos",
       "withPartner": "Com {name}: {record}",
       "partners": "{first} · {second}",
       "unbeatenWeek": "Semana de {week} · {matches} de {matches} ganhas"
@@ -174,7 +174,7 @@
     "trendRange": {
       "season": "na temporada {season}",
       "last": "nas últimas {count} partidas",
-      "matches": "em {count, plural, one {# partida} other {# partidas}}"
+      "matches": "em {count, plural, =1 {# partida} other {# partidas}}"
     },
     "periods": {
       "recent": "Últimas {count}",
@@ -312,7 +312,7 @@
     "leaveAction": "Sair",
     "leaveConfirm": "Tens a certeza de que queres sair de «{name}»? Podes voltar a entrar com o código de convite.",
     "leaveGroup": "Sair do grupo",
-    "memberCount": "{count, plural, one {# membro} other {# membros}}",
+    "memberCount": "{count, plural, =1 {# membro} other {# membros}}",
     "members": "Membros",
     "namePlaceholder": "Nome do grupo",
     "notFound": "Grupo não encontrado",
@@ -330,7 +330,7 @@
   },
   "invites": {
     "shareText": "Junta-te a {name} {emoji} no Padelaso para registarmos as nossas partidas!",
-    "memberCount": "{count, plural, one {# membro} other {# membros}}",
+    "memberCount": "{count, plural, =1 {# membro} other {# membros}}",
     "tooManyAttempts": "Demasiadas tentativas. Tenta mais tarde.",
     "personalShareText": "{player}, junta-te a {name} {emoji} no Padelaso! Este link é para ti: vais entrar logo como {player}."
   },
@@ -394,7 +394,7 @@
     "saveChanges": "Guardar alterações",
     "who": "Quem?",
     "home": {
-      "summary": "{matches, plural, one {# partida} other {# partidas}} · {players, plural, one {# jogador} other {# jogadores}}",
+      "summary": "{matches, plural, =1 {# partida} other {# partidas}} · {players, plural, =1 {# jogador} other {# jogadores}}",
       "refresh": "Atualizar início",
       "pulling": "Desliza para atualizar",
       "ready": "Solta para atualizar",
@@ -432,10 +432,10 @@
       "setUpWatch": "⌚ Configurar Apple Watch e Siri",
       "setUpWatchHint": "Cria a partida e leva-te ao scorekeeper, onde podes gerar o token e copiar o URL para o teu atalho.",
       "eventsOptional": "Opcional: regista momentos da partida",
-      "eventsRecorded": "{count, plural, one {# evento registado} other {# eventos registados}}",
+      "eventsRecorded": "{count, plural, =1 {# evento registado} other {# eventos registados}}",
       "tapToRemove": "Toca para remover",
       "setLabel": "Set {number}:",
-      "eventCount": "{count, plural, one {# evento} other {# eventos}}",
+      "eventCount": "{count, plural, =1 {# evento} other {# eventos}}",
       "back": "Voltar",
       "next": "Seguinte",
       "save": "Guardar partida"
@@ -450,8 +450,8 @@
       "inUse": "Estão a usar a sugestão",
       "use": "Usar estas duplas",
       "disclaimer": "Segundo o nível Elo do grupo, é a divisão mais equilibrada. É só uma ideia: joguem com quem quiserem. Não muda o nível Elo nem dá vantagem a ninguém.",
-      "calibrating": "{names} {count, plural, one {está} other {estão}} em calibração",
-      "newcomers": "{names} ainda não {count, plural, one {tem} other {têm}} partidas",
+      "calibrating": "{names} {count, plural, =1 {está} other {estão}} em calibração",
+      "newcomers": "{names} ainda não {count, plural, =1 {tem} other {têm}} partidas",
       "roughEstimate": "Estimativa aproximada: {caveats}.",
       "newPlayer": "Novo · sem partidas",
       "elo": "Elo {rating}",
@@ -476,8 +476,8 @@
     "voting": {
       "pickMvp": "Escolhe o MVP",
       "mvp": "MVP",
-      "progress": "{count}/4 {count, plural, one {voto} other {votos}}",
-      "votes": "{count, plural, one {# voto} other {# votos}}",
+      "progress": "{count}/4 {count, plural, =1 {voto} other {votos}}",
+      "votes": "{count, plural, =1 {# voto} other {# votos}}",
       "change": "Mudar voto",
       "needed": "São precisos {count} votos para declarar um vencedor"
     },
@@ -612,7 +612,7 @@
       "stale": "Não conseguimos atualizar. Estás a ver os últimos dados carregados; desliza para baixo para tentar novamente.",
       "view": "Ver {season}",
       "dates": "De {start} a {end}",
-      "daysLeft": "{count, plural, one {Falta # dia} other {Faltam # dias}}",
+      "daysLeft": "{count, plural, =1 {Falta # dia} other {Faltam # dias}}",
       "you": "Tu",
       "points": "{points} pts",
       "pointsUnit": "pts",
@@ -620,7 +620,7 @@
       "spokenRank": "Lugar {rank}",
       "spokenRankShared": "Lugar {rank}, empatado",
       "spokenMe": "{name}, tu",
-      "spokenRecord": "{wins, plural, one {# vitória} other {# vitórias}}, {draws, plural, one {# empate} other {# empates}}, {losses, plural, one {# derrota} other {# derrotas}}",
+      "spokenRecord": "{wins, plural, =1 {# vitória} other {# vitórias}}, {draws, plural, =1 {# empate} other {# empates}}, {losses, plural, =1 {# derrota} other {# derrotas}}",
       "spokenGamesUp": "Diferença de jogos: mais {value}",
       "spokenGamesDown": "Diferença de jogos: menos {value}",
       "spokenGamesEven": "Diferença de jogos: 0",
@@ -634,10 +634,10 @@
       "historyFailed": "Não foi possível carregar o histórico de temporadas.",
       "noneClosed": "Ainda não fechou nenhuma temporada.",
       "firstChampion": "O primeiro campeão sai quando fechar a {season}.",
-      "closedCount": "Títulos e troféus de {count, plural, one {# temporada fechada} other {# temporadas fechadas}}.",
-      "titles": "{count, plural, one {# título} other {# títulos}}",
-      "trophies": "{count, plural, one {# troféu} other {# troféus}}",
-      "awardTimes": "{award}: {count, plural, one {# vez} other {# vezes}}",
+      "closedCount": "Títulos e troféus de {count, plural, =1 {# temporada fechada} other {# temporadas fechadas}}.",
+      "titles": "{count, plural, =1 {# título} other {# títulos}}",
+      "trophies": "{count, plural, =1 {# troféu} other {# troféus}}",
+      "awardTimes": "{award}: {count, plural, =1 {# vez} other {# vezes}}",
       "corrected": "Corrigida",
       "openSeason": "Ver a temporada"
     },
@@ -650,7 +650,7 @@
       "playerHint": "Abre o nível Elo dele",
       "calibrating": "Nível em calibração",
       "rating": "Nível Elo {rating}",
-      "matches": "{count, plural, one {# partida} other {# partidas}}",
+      "matches": "{count, plural, =1 {# partida} other {# partidas}}",
       "lastMatch": "{change} na última partida",
       "trendPeriod": "Período da tendência",
       "helpTopics": "Nível Elo",
@@ -659,8 +659,8 @@
       "whichNumber": "Que número devo ver?",
       "columnPlayer": "Jogador",
       "columnChange": "Variação de Elo",
-      "pointsGained": "+{count, plural, one {# ponto de temporada} other {# pontos de temporada}}",
-      "spokenSeasonPoints": "{count, plural, one {# ponto de temporada} other {# pontos de temporada}}",
+      "pointsGained": "+{count, plural, =1 {# ponto de temporada} other {# pontos de temporada}}",
+      "spokenSeasonPoints": "{count, plural, =1 {# ponto de temporada} other {# pontos de temporada}}",
       "spokenCalibrating": "{name}, nível em calibração",
       "spokenMove": "Nível Elo de {before} para {after}",
       "move": "Nível\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
@@ -778,7 +778,7 @@
       "description": "Atributos e séries de {name}. {period}.",
       "fullProfile": "Ver perfil completo",
       "sport": "PADEL",
-      "matches": "{count, plural, one {# partida} other {# partidas}}",
+      "matches": "{count, plural, =1 {# partida} other {# partidas}}",
       "debut": "Por estrear",
       "onCourt": "Em campo",
       "record": "{wins}V · {losses}D",
@@ -787,8 +787,8 @@
       "espectaculo": "Espetáculo",
       "currentStreak": "Série atual",
       "noStreak": "Sem série",
-      "wins": "{count, plural, one {# vitória} other {# vitórias}}",
-      "losses": "{count, plural, one {# derrota} other {# derrotas}}",
+      "wins": "{count, plural, =1 {# vitória} other {# vitórias}}",
+      "losses": "{count, plural, =1 {# derrota} other {# derrotas}}",
       "bestStreak": "Melhor série",
       "signature": "Imagem de marca",
       "noSignature": "A tua lenda está por escrever. Regista eventos numa partida.",
@@ -896,17 +896,17 @@
     "awardProgress": "O teu caminho até aos troféus",
     "corrected": "Corrigida",
     "dates": "De {start} a {end}",
-    "daysLeft": "{count, plural, one {Falta # dia} other {Faltam # dias}}",
+    "daysLeft": "{count, plural, =1 {Falta # dia} other {Faltam # dias}}",
     "history": {
-      "closedSeasons": "Títulos e troféus de {count, plural, one {# temporada fechada} other {# temporadas fechadas}}.",
+      "closedSeasons": "Títulos e troféus de {count, plural, =1 {# temporada fechada} other {# temporadas fechadas}}.",
       "firstChampion": "O primeiro campeão sai quando fechar a {season}.",
       "loadError": "Não foi possível carregar o histórico de temporadas.",
       "loading": "A carregar histórico",
       "noneClosed": "Ainda não fechou nenhuma temporada.",
       "playerTrophies": "Troféus de {name}",
       "title": "Campeões",
-      "titles": "{count, plural, one {# título} other {# títulos}}",
-      "trophies": "{count, plural, one {# troféu} other {# troféus}}",
+      "titles": "{count, plural, =1 {# título} other {# títulos}}",
+      "trophies": "{count, plural, =1 {# troféu} other {# troféus}}",
       "viewRecap": "Ver resumo"
     },
     "noRank": "Sem lugar",
@@ -985,9 +985,9 @@
       "indian": "Índico"
     },
     "timeZone": "{region}/{place}",
-    "rankUp": "Sobe {places, plural, one {# lugar} other {# lugares}} na última jornada",
-    "rankDown": "Desce {places, plural, one {# lugar} other {# lugares}} na última jornada",
-    "recordLine": "{wins}V {draws}E {losses}D · {matches, plural, one {# partida} other {# partidas}} · {games} jogos",
+    "rankUp": "Sobe {places, plural, =1 {# lugar} other {# lugares}} na última jornada",
+    "rankDown": "Desce {places, plural, =1 {# lugar} other {# lugares}} na última jornada",
+    "recordLine": "{wins}V {draws}E {losses}D · {matches, plural, =1 {# partida} other {# partidas}} · {games} jogos",
     "recordLineWithElo": "{record} · Nível Elo {rating}",
     "home": {
       "daysLeftShort": "Faltam {count} d",
@@ -1096,7 +1096,7 @@
     },
     "elo": {
       "calibrating": "Nível em calibração",
-      "matches": "{count, plural, one {# partida} other {# partidas}}",
+      "matches": "{count, plural, =1 {# partida} other {# partidas}}",
       "title": "Nível Elo"
     },
     "empty": {
@@ -1117,12 +1117,12 @@
       "matches": "Partidas",
       "noResults": "Sem partidas neste período.",
       "personalStats": "Estatísticas pessoais",
-      "record": "{wins}V {losses}D · {matches, plural, one {# partida} other {# partidas}}",
+      "record": "{wins}V {losses}D · {matches, plural, =1 {# partida} other {# partidas}}",
       "results": "Resultados",
       "resultsIntro": "{period}, de mais para menos partidas. Para comparar níveis, vê o nível Elo.",
       "streak": "{result, select, win {Série de {count} vitórias} other {Série de {count} derrotas}}",
-      "times": "{count, plural, one {# vez} other {# vezes}}",
-      "votes": "{count, plural, one {# voto} other {# votos}}",
+      "times": "{count, plural, =1 {# vez} other {# vezes}}",
+      "votes": "{count, plural, =1 {# voto} other {# votos}}",
       "winRate": "{percent}% de vitórias",
       "winRateShort": "{percent}%V",
       "wins": "Vitórias"
@@ -1147,7 +1147,7 @@
     "pairs": {
       "empty": "Ainda não há dados de duplas",
       "ranking": "Ranking de duplas",
-      "record": "{wins}V {losses}D · {matches, plural, one {# partida} other {# partidas}}",
+      "record": "{wins}V {losses}D · {matches, plural, =1 {# partida} other {# partidas}}",
       "rivalries": "Rivalidades",
       "streak": "Série de {count}"
     },

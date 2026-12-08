@@ -246,8 +246,9 @@ the group chat, "tu" with its own verb forms ("Tenta novamente", "Junta-te",
 - Places: Portuguese writes "1.º", "2.º", "3.º" like Spanish, and CLDR has only
   the `other` ordinal category, so "{rank}.º" stays as it is. "Puesto" is
   "lugar" ("A 3 pts do 2.º lugar").
-- Plurals: ICU `one` and `other` (CLDR also lists `many`, only for very large
-  numbers; it isn't needed). Bare Spanish counts ("{count} partidos") become
+- Plurals: `=1` and `other`, never `one`. The apps format with the bare `pt`
+  tag, whose plural rules put 0 in `one` (Brazilian usage); European
+  Portuguese says "0 empates". Bare Spanish counts ("{count} partidos") become
   ICU plural where the noun changes.
 - Apple's Shortcuts app is "Atalhos"; name its actions as the Portuguese iPhone
   shows them ("Obter conteúdo do URL", "Escolher do menu", "Mostrar alerta",
