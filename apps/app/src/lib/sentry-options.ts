@@ -1,5 +1,33 @@
 import type { ErrorEvent } from "@sentry/nextjs";
 
+// Invite links carry secrets: the group code (/join/CODE) and a personal
+// invite token (?p=TOKEN, MAR-309). Both also travel URL-encoded, once or
+// more, inside sign-in redirects (next=, redirectTo=, redirect_to=).
+const SLASH = String.raw`(?:/|%(?:25)*2F)`;
+const INVITE_CODE = new RegExp(String.raw`(${SLASH}join${SLASH})[^/?#&%\s"'<>[\]\\]+`, "gi");
+const INVITE_TOKEN = new RegExp(String.raw`(^|[?&]|%(?:25)*3F|%(?:25)*26)(p(?:=|%(?:25)*3D))[^&#%\s"'<>\\]+`, "gi");
+
+/**
+ * Replaces invite codes and personal invite tokens with "[Filtered]" in a
+ * string, or in every string inside an object or array (changed in place).
+ */
+export function scrubInviteSecrets<T>(value: T, seen = new WeakSet<object>()): T {
+  if (typeof value === "string") {
+    return value.replace(INVITE_CODE, "$1[Filtered]").replace(INVITE_TOKEN, "$1$2[Filtered]") as T;
+  }
+  if (value === null || typeof value !== "object" || seen.has(value)) return value;
+  seen.add(value);
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) record[key] = scrubInviteSecrets(record[key], seen);
+  return value;
+}
+
+// Runs on every event the SDK sends: errors, transactions and replays.
+const inviteSecretsIntegration = {
+  name: "InviteSecrets",
+  processEvent: <T>(event: T) => scrubInviteSecrets(event),
+};
+
 // Bound both repeated failures and storms of distinct errors per runtime/tab.
 // This is intentionally in-memory: a new server instance gets a fresh budget.
 export function createBeforeSend() {
@@ -33,4 +61,5 @@ export const sentryOptions = {
   tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 0,
   sendDefaultPii: false,
   beforeSend: createBeforeSend(),
+  integrations: [inviteSecretsIntegration],
 };
