@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { mapMatch } from "@padelaso/data/mappers";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
-import { useTranslations } from "use-intl";
+import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
 import { supabase } from "./client";
 import { pendingPath } from "./links";
@@ -24,6 +24,7 @@ export function LinkedMatch({ id }: { id: string }) {
   const { controller, state } = useAuth();
   const t = useTranslations("native");
   const common = useTranslations("common");
+  const format = useFormatter();
   const [match, setMatch] = useState<Match | null>(null);
   const [status, setStatus] = useState<
     "loading" | "missing" | "failed" | "ready"
@@ -78,7 +79,7 @@ export function LinkedMatch({ id }: { id: string }) {
       {match && (
         <Card>
           <Body>
-            {String(match.date)}
+            {format.dateTime(new Date(match.date), { dateStyle: "medium", timeStyle: "short" })}
             {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
           </Body>
           {match.sets.map((set, index) => (

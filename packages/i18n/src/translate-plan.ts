@@ -19,13 +19,19 @@ export interface TranslationPlan {
   pending: PendingMessage[];
   /** Translated keys that Spanish no longer has. */
   removed: string[];
+  /**
+   * Translated keys with no snapshot entry: written by hand without
+   * `translate --accept`, so a later change to their Spanish would go unnoticed.
+   */
+  unrecorded: string[];
 }
 
 /**
  * Compares the Spanish source with a translation and the snapshot of the
  * Spanish each translated message was drafted from. A message is pending when
- * it has no translation, or when its Spanish differs from the snapshot (a
- * translation with no snapshot entry counts as current).
+ * it has no translation, or when its Spanish differs from the snapshot. A
+ * translation with no snapshot entry isn't pending (it isn't redrafted) but
+ * is listed as unrecorded.
  */
 export function planTranslation(
   source: FlatMessages,
@@ -33,16 +39,19 @@ export function planTranslation(
   snapshot: FlatMessages,
 ): TranslationPlan {
   const pending: PendingMessage[] = [];
+  const unrecorded: string[] = [];
   for (const [key, text] of Object.entries(source)) {
     const current = translation[key];
     if (current === undefined) {
       pending.push({ key, source: text });
-    } else if (key in snapshot && snapshot[key] !== text) {
+    } else if (!(key in snapshot)) {
+      unrecorded.push(key);
+    } else if (snapshot[key] !== text) {
       pending.push({ key, source: text, previous: { source: snapshot[key], translation: current } });
     }
   }
   const removed = Object.keys(translation).filter((key) => !(key in source));
-  return { pending, removed };
+  return { pending, removed, unrecorded };
 }
 
 /**

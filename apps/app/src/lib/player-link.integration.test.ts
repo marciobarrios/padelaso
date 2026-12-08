@@ -1,71 +1,41 @@
-import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createLinkedPlayer, linkPlayer } from "@padelaso/data/queries";
+import { integrationFixtures, must, type TestUser } from "@/test/integration";
 
 // MAR-307: «¿Quién eres?» links a new member to a player against real RLS.
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
-const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("player-link");
 
-let admin: SupabaseClient;
 let groupId: string;
-const users: Record<string, { id: string; client: SupabaseClient }> = {};
-const userIds: string[] = [];
-
-function must<T>({ data, error }: { data: T; error: unknown }): Exclude<T, null> {
-  if (error) throw error;
-  return data as Exclude<T, null>;
-}
+const users: Record<string, TestUser> = {};
 
 async function signedInUser(name: string) {
-  const email = `player-link-${name}-${run}@example.com`;
-  const created = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (created.error) throw created.error;
-  userIds.push(created.data.user.id);
+  const user = await createUser(name);
   // The app writes the profile on first sign-in; do the same here.
-  must(await admin.from("profiles").insert({ id: created.data.user.id, display_name: name }));
-  const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options);
-  const signedIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
-  if (signedIn.error) throw signedIn.error;
-  users[name] = { id: created.data.user.id, client };
+  must(await admin.from("profiles").insert({ id: user.id, display_name: name }));
+  users[name] = user;
 }
 
 async function newPlayer(name: string) {
-  return must(await admin.from("players")
+  return (must(await admin.from("players")
     .insert({ name: `${name} ${run}`, emoji: "🎾", group_id: groupId, created_by: users.organiser.id })
-    .select("id").single()).id as string;
+    .select("id").single()) as { id: string }).id;
 }
 
 async function linkedUser(playerId: string) {
-  return must(await admin.from("players").select("user_id").eq("id", playerId).single()).user_id as string | null;
+  return (must(await admin.from("players").select("user_id").eq("id", playerId).single()) as { user_id: string | null }).user_id;
 }
 
 beforeAll(async () => {
-  admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, options);
   for (const name of ["organiser", "ana", "bea", "cleo", "outsider"]) await signedInUser(name);
-  groupId = must(await admin.from("groups")
-    .insert({ name: `Link ${run}`, invite_code: `L${run}`.slice(0, 8).toUpperCase(), created_by: users.organiser.id })
-    .select("id").single()).id as string;
+  groupId = await createGroup(`Link ${run}`, users.organiser.id);
   must(await admin.from("group_members").insert([
-    { group_id: groupId, user_id: users.organiser.id, role: "admin" },
     { group_id: groupId, user_id: users.ana.id, role: "member" },
     { group_id: groupId, user_id: users.bea.id, role: "member" },
     { group_id: groupId, user_id: users.cleo.id, role: "member" },
   ]));
 });
 
-afterAll(async () => {
-  if (groupId) {
-    // players.group_id doesn't cascade, so the players go first.
-    must(await admin.from("players").delete().eq("group_id", groupId));
-    must(await admin.from("groups").delete().eq("id", groupId));
-  }
-  for (const id of userIds) {
-    const { error } = await admin.auth.admin.deleteUser(id);
-    if (error) throw error;
-  }
-});
+afterAll(cleanup);
 
 it("lets exactly one of two members racing for the same player link it", async () => {
   const playerId = await newPlayer("Carlos");
@@ -78,13 +48,13 @@ it("lets exactly one of two members racing for the same player link it", async (
   expect(results.map((r) => r.status).sort()).toEqual(["linked", "taken"]);
   const winner = results[0].status === "linked" ? users.ana : users.bea;
   expect(await linkedUser(playerId)).toBe(winner.id);
-  const profile = must(await admin.from("profiles").select("player_id").eq("id", winner.id).single());
+  const profile = must(await admin.from("profiles").select("player_id").eq("id", winner.id).single()) as { player_id: string | null };
   expect(profile.player_id).toBe(playerId);
 
   // Retrying the winning claim after the profile write failed repairs the profile.
   must(await admin.from("profiles").update({ player_id: null }).eq("id", winner.id));
   expect(await linkPlayer(winner.client, playerId, winner.id)).toEqual({ status: "linked", playerId });
-  const repaired = must(await admin.from("profiles").select("player_id").eq("id", winner.id).single());
+  const repaired = must(await admin.from("profiles").select("player_id").eq("id", winner.id).single()) as { player_id: string | null };
   expect(repaired.player_id).toBe(playerId);
 });
 
@@ -121,7 +91,7 @@ it("creates a player already linked to the member", async () => {
   must(await admin.from("profiles").update({ player_id: null }).eq("id", id));
   expect(await createLinkedPlayer(client, { name: `Gil ${run}`, emoji: "🦊", userId: id, groupId }))
     .toEqual({ status: "already_linked" });
-  const profile = must(await admin.from("profiles").select("player_id").eq("id", id).single());
+  const profile = must(await admin.from("profiles").select("player_id").eq("id", id).single()) as { player_id: string | null };
   expect(profile.player_id).toBe(result.playerId);
   must(await admin.from("group_members").delete().eq("group_id", groupId).eq("user_id", id));
 });

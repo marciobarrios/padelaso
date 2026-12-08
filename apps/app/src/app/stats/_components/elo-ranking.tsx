@@ -30,6 +30,7 @@ export function EloRanking({
 }) {
   const t = useTranslations("stats.elo");
   const eloCopy = useTranslations("elo");
+  const seasons = useTranslations("seasons");
   const m = useMessage();
   // Per player: the last-10 sparkline and the last match's change.
   const recent = useMemo(() => recentEloByPlayer(elo.events), [elo.events]);
@@ -46,7 +47,10 @@ export function EloRanking({
       <RankingRow
         key={rating.playerId}
         player={player}
-        rank={{ shown: rank ?? "—" }}
+        rank={{
+          shown: rank ?? "—",
+          spoken: rank === null ? seasons("noRank") : seasons("rank", { rank, tied: "false" }),
+        }}
         className={cn(selected && "ring-2 ring-primary")}
         detail={
           <span className="truncate">

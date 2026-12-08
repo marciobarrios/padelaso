@@ -775,6 +775,7 @@
     "card": {
       "label": "Cromo de {name}",
       "open": "Ver cromo de {name}",
+      "openAt": "{place}, Ver cromo de {name}",
       "description": "Atributos e séries de {name}. {period}.",
       "fullProfile": "Ver perfil completo",
       "sport": "PADEL",

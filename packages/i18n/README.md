@@ -179,6 +179,10 @@ node packages/i18n/scripts/check-messages.ts --require-complete=en,ca,pt,fr,it,d
 The package's `lint` also runs `translate --check` (MAR-352). It fails when a
 Spanish message changed since its translation was drafted or accepted (it
 compares `es.json` with `translated-from/<locale>.json`) and names each
-message as `changed  <key>`. It makes no network call and needs no API key.
+message as `changed  <key>`. It also fails when a translation has no entry in
+`translated-from/<locale>.json`, which happens when it was written by hand
+without `translate --accept` (MAR-433), and names each message as
+`unrecorded  <key>`: without that entry, a later change to its Spanish would go
+unnoticed. It makes no network call and needs no API key.
 To fix it, redraft with `translate`, or update the translations by hand and
 run `translate --accept`.

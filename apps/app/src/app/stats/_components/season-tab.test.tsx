@@ -100,6 +100,8 @@ describe("SeasonTab", () => {
     const rows = within(screen.getByRole("region", { name: /Clasificación/ })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent?.match(/^\d+/)?.[0])).toEqual(["1", "1", "3", "4", "5", "6"]);
     expect(rows[0].textContent).toContain("Puesto 1, empatado");
+    // MAR-434: the row's button says the place, not only «Ver cromo de …».
+    expect(within(rows[0]).getByRole("button", { name: /^Puesto 1, empatado, Ver cromo de / })).toBeTruthy();
     expect(rows[3].textContent).toContain("Pablo");
     expect(rows[3].textContent).toContain("desempate");
     // Pablo (the viewer) has Marta's points but loses the tie-break.
@@ -133,7 +135,7 @@ describe("SeasonTab", () => {
     expect(screen.getByText(/Aún no hay partidos esta temporada/)).toBeTruthy();
     expect(screen.getAllByText("Sin puesto")).toHaveLength(players.length);
     // Each 0-pts row opens that player's card, like the standings.
-    expect(screen.getAllByRole("button", { name: /^Ver cromo de / })).toHaveLength(players.length);
+    expect(screen.getAllByRole("button", { name: /^Sin puesto, Ver cromo de / })).toHaveLength(players.length);
   });
 
   it("explains a tie-break from its own control, not the player card", async () => {

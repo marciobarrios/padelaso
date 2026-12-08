@@ -7,19 +7,24 @@ const PLAYER = '44444444-4444-4444-8444-444444444444';
 const row = (i: number) => ({ id: `m${i}`, date: '2026-11-01T00:00:00Z', created_at: '2026-11-01T00:00:00Z',
   group_id: GROUP, team1: [PLAYER], team2: ['p2'], sets: [{ team1Score: 6, team2Score: 4 }] });
 
-/** A PostgREST stub that caps every response at `maxRows`, like the API's max_rows setting. */
-function capped(total: number, maxRows: number, makeRow: (i: number) => object = row) {
+/**
+ * A PostgREST stub that caps every response at `maxRows`, like the API's max_rows setting.
+ * `total` and `makeRow` may depend on how many requests came before, to model writes between pages.
+ */
+function capped(total: number | ((request: number) => number), maxRows: number,
+  makeRow: (i: number, request: number) => object = row) {
   const requests: URL[] = [];
   const client = createClient('https://example.supabase.co', 'anon', {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: async (input) => {
       const url = new URL(String(input));
-      requests.push(url);
+      const request = requests.push(url) - 1;
+      const count = typeof total === 'number' ? total : total(request);
       const from = Number(url.searchParams.get('offset') ?? 0);
-      const limit = Number(url.searchParams.get('limit') ?? total);
-      const end = Math.min(from + limit - 1, from + maxRows - 1, total - 1);
-      const rows = Array.from({ length: Math.max(0, end - from + 1) }, (_, i) => makeRow(from + i));
-      return Response.json(rows, { headers: { 'Content-Range': `${from}-${end}/${total}` } });
+      const limit = Number(url.searchParams.get('limit') ?? count);
+      const end = Math.min(from + limit - 1, from + maxRows - 1, count - 1);
+      const rows = Array.from({ length: Math.max(0, end - from + 1) }, (_, i) => makeRow(from + i, request));
+      return Response.json(rows, { headers: { 'Content-Range': `${from}-${end}/${count}` } });
     } },
   });
   return { client, requests };
@@ -33,6 +38,17 @@ describe('web match list', () => {
     expect(requests).toHaveLength(2);
     // Newest recorded first, as the home and matches pages show it; id keeps pages stable.
     expect(requests.every((url) => url.searchParams.get('order') === 'created_at.desc,id.desc')).toBe(true);
+  });
+
+  // MAR-252: offset paging over newest-first order shifts every row down by one when a match
+  // is recorded between two page reads, so the last match of a page came back on the next one.
+  it('never returns a match twice when one is recorded between pages', async () => {
+    const { client, requests } = capped((request) => (request === 0 ? 1001 : 1002), 1000,
+      (i, request) => (request === 0 ? row(i) : i === 0 ? row(-1) : row(i - 1)));
+    const ids = (await listMatches(client, GROUP)).map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(Array.from({ length: 1001 }, (_, i) => `m${i}`)));
+    expect(requests).toHaveLength(2);
   });
 });
 
