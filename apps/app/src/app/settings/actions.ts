@@ -1,11 +1,15 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import * as Sentry from "@sentry/nextjs";
 import { setMyLocalePreference } from "@padelaso/data/queries";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/locale";
+import { deleteAccount } from "@/lib/delete-account";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { parseLanguageChoice, type LanguageSaveState } from "./language-choice";
+
+export type DeleteAccountState = "idle" | "failed" | "groupsChanged" | "deleted";
 
 /**
  * Saves the language picked in settings to the account (MAR-324) and mirrors
@@ -39,4 +43,30 @@ export async function saveLanguage(
     secure: process.env.NODE_ENV === "production",
   });
   return "saved";
+}
+
+/**
+ * Deletes the signed-in account (MAR-409). Auth ends every session. The page
+ * then signs the browser out: clearing the cookies here instead would
+ * re-render settings and leave the login page before the browser's client,
+ * which still holds the session, knows it's gone.
+ */
+export async function deleteMyAccount(
+  _previous: DeleteAccountState,
+  formData: FormData,
+): Promise<DeleteAccountState> {
+  const confirmedGroupIds = formData.getAll("group").filter((id): id is string => typeof id === "string");
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return "failed";
+
+  try {
+    const result = await deleteAccount(user.id, confirmedGroupIds);
+    // Reload settings so the dialog lists the groups that would go now.
+    if (result === "groupsChanged") refresh();
+    return result;
+  } catch (error) {
+    Sentry.captureException(error, { tags: { operation: "delete-account" } });
+    return "failed";
+  }
 }

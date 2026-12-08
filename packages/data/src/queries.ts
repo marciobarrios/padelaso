@@ -86,6 +86,24 @@ export async function listMemberGroups(client: SupabaseClient): Promise<GroupSum
   return (data ?? []) as GroupSummary[];
 }
 
+/**
+ * The caller's groups that nobody else belongs to (MAR-409): deleting the
+ * account deletes them, with their matches. RLS shows members only their
+ * groups' memberships.
+ */
+export async function listGroupsOnlyMine(client: SupabaseClient, userId: string): Promise<GroupSummary[]> {
+  const { data, error } = await client.from('groups').select('id,name,emoji,group_members(user_id)')
+    .order('name').order('id');
+  if (error) throw error;
+  const me = uuid.parse(userId);
+  return (data ?? [])
+    .filter((row) => {
+      const members = (row.group_members ?? []) as { user_id: string }[];
+      return members.length > 0 && members.every((member) => member.user_id === me);
+    })
+    .map((row) => ({ id: row.id as string, name: row.name as string, emoji: row.emoji as string }));
+}
+
 /** Null when the group does not exist or the caller is not a member (indistinguishable by design). */
 export async function getMemberGroup(client: SupabaseClient, groupId: string): Promise<GroupSummary | null> {
   const { data, error } = await client.from('groups').select('id,name,emoji')
