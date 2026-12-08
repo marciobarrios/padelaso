@@ -137,6 +137,10 @@ test("links accept only environment-specific callbacks and allowlisted destinati
   ])
     assert.equal(pendingPath(path), null);
   assert.equal(pendingPath("/join/ABCD1234"), "/join/ABCD1234");
+  const token = "0123456789abcdef0123456789abcdef";
+  assert.equal(pendingPath(`/join/ABCD1234?p=${token}`), `/join/ABCD1234?p=${token}`);
+  for (const path of [`/join/ABCD1234?p=${token}x`, "/join/ABCD1234?p=short", `/join/ABCD1234?q=${token}`, `/join/ABCD1234?p=${token}&p=${token}`])
+    assert.equal(pendingPath(path), null, path);
   for (const raw of [
     "padelaso-dev://auth/callback",
     `${callback}&code=another`,
@@ -440,21 +444,54 @@ test("shared web season links open the season screen, only on the build's own or
   assert.equal(parseIncomingLink(link, "padelaso-dev").kind, "ignore");
 });
 
+test("web invite links open the invite screen, with a personal invite's token and nothing else", () => {
+  const origin = "https://app.padelaso.com";
+  const token = "0123456789abcdef0123456789abcdef";
+  assert.equal(appPathForWebLink(`${origin}/join/ABCD1234`, origin), "/join/ABCD1234");
+  assert.equal(appPathForWebLink(`${origin}/join/ABCD1234?p=${token}`, origin), `/join/ABCD1234?p=${token}`);
+  assert.equal(appPathForWebLink(`${origin}/join/ABCD1234?p=${token.toUpperCase()}`, origin), `/join/ABCD1234?p=${token}`);
+  assert.deepEqual(parseIncomingLink(`${origin}/join/ABCD1234`, "padelaso", origin), { kind: "destination", path: "/join/ABCD1234" });
+  for (const raw of [
+    `${origin}/join/`,
+    `${origin}/join/a`,
+    `${origin}/join/ABCD1234/`,
+    `${origin}/join/ABCD1234/extra`,
+    `${origin}/join/a%2Fbcd`,
+    `${origin}/join/ABCD1234?p=short`,
+    `${origin}/join/ABCD1234?p=${token}&p=${token}`,
+    `${origin}/join/ABCD1234?p=${token}&next=//evil.com`,
+    `${origin}/join/ABCD1234?next=//evil.com`,
+    `${origin}/join/ABCD1234#x`,
+    "https://evil.com/join/ABCD1234",
+    "https://user@app.padelaso.com/join/ABCD1234",
+    "http://app.padelaso.com/join/ABCD1234",
+  ])
+    assert.equal(appPathForWebLink(raw, origin), null, raw);
+  assert.equal(appPathForWebLink(`${origin}/join/ABCD1234`, null), null);
+});
+
 test("a shared web link saved while signed out resumes after sign-in", async () => {
-  const f = fixture();
-  const controller = new f.controller.constructor({ auth: f.auth }, f.storage, "auth", "padelaso", f.native, "https://app.padelaso.com");
-  const path = "/groups/12345678-1234-1234-1234-123456789abc?temporada=2026-Q3";
-  await controller.start("https://app.padelaso.com/temporada?grupo=12345678-1234-1234-1234-123456789abc&temporada=2026-Q3");
-  assert.equal(controller.getSnapshot().status, "signedOut");
-  assert.equal(controller.getSnapshot().pending, path);
-  f.native.openBrowser = async () => ({ type: "success", url: "padelaso://auth/callback?code=one-use-code" });
-  await controller.signIn("google");
-  assert.equal(controller.getSnapshot().status, "ready");
-  // The account screen opens it once, then the season screen consumes it.
-  assert.equal(controller.getSnapshot().pending, path);
-  await controller.dismissPending(path);
-  assert.equal(controller.getSnapshot().pending, null);
-  assert.equal(f.storage.values.has("auth.pending"), false);
+  for (const [link, path] of [
+    [
+      "https://app.padelaso.com/temporada?grupo=12345678-1234-1234-1234-123456789abc&temporada=2026-Q3",
+      "/groups/12345678-1234-1234-1234-123456789abc?temporada=2026-Q3",
+    ],
+    ["https://app.padelaso.com/join/ABCD1234?p=0123456789abcdef0123456789abcdef", "/join/ABCD1234?p=0123456789abcdef0123456789abcdef"],
+  ]) {
+    const f = fixture();
+    const controller = new f.controller.constructor({ auth: f.auth }, f.storage, "auth", "padelaso", f.native, "https://app.padelaso.com");
+    await controller.start(link);
+    assert.equal(controller.getSnapshot().status, "signedOut");
+    assert.equal(controller.getSnapshot().pending, path);
+    f.native.openBrowser = async () => ({ type: "success", url: "padelaso://auth/callback?code=one-use-code" });
+    await controller.signIn("google");
+    assert.equal(controller.getSnapshot().status, "ready");
+    // The account screen opens it once, then its screen consumes it.
+    assert.equal(controller.getSnapshot().pending, path);
+    await controller.dismissPending(path);
+    assert.equal(controller.getSnapshot().pending, null);
+    assert.equal(f.storage.values.has("auth.pending"), false);
+  }
 });
 
 test("group and shared web links route through the account screen; match and invite links don't", () => {
@@ -472,6 +509,7 @@ test("group and shared web links route through the account screen; match and inv
     `padelaso:///%67roups/${group}`,
     `${origin}/temporada?grupo=${group}&temporada=2026-Q3`,
     `${origin}/temporada`,
+    `${origin}/join/ABCD1234`,
   ])
     assert.equal(opensFromAccount(raw, "padelaso", origin), true, raw);
   for (const raw of [

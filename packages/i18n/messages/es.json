@@ -602,7 +602,8 @@
     },
     "invite": {
       "loading": "Buscando la invitación…",
-      "loadFailed": "No pudimos abrir la invitación. Comprueba tu conexión e inténtalo de nuevo."
+      "loadFailed": "No pudimos abrir la invitación. Comprueba tu conexión e inténtalo de nuevo.",
+      "stepFailed": "No pudimos cargar el enlace de invitación. Comprueba tu conexión e inténtalo de nuevo."
     },
     "season": {
       "loading": "Cargando la temporada…",

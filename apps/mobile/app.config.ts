@@ -105,15 +105,19 @@ const config: ExpoConfig = {
       backgroundColor: "#121410",
     },
     permissions: [],
-    // The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath).
-    // Only that path, so other web links stay in the browser.
+    // The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath),
+    // and group invites, /join/CODE (invitePath). Only those paths, so other
+    // web links stay in the browser.
     ...(variant.webHost
       ? {
           intentFilters: [
             {
               action: "VIEW",
               autoVerify: true,
-              data: [{ scheme: "https", host: variant.webHost, path: "/temporada" }],
+              data: [
+                { scheme: "https", host: variant.webHost, path: "/temporada" },
+                { scheme: "https", host: variant.webHost, pathPrefix: "/join/" },
+              ],
               category: ["BROWSABLE", "DEFAULT"],
             },
           ],
