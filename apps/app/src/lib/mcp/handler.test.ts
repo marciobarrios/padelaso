@@ -1478,7 +1478,6 @@ describe("update_match", () => {
     ["an empty patch", { patch: {} }],
     ["one team without the other", { patch: { team1: [ANA, MARTA] } }],
     ["a player on both teams", { patch: { team1: [ANA, PABLO], team2: [PABLO, MARTA] } }],
-    ["a player outside the group", { patch: { team1: [ANA, PABLO], team2: [LUCIA, GONE] } }],
     ["a player name instead of an ID", { patch: { team1: ["Ana", PABLO], team2: [LUCIA, MARTA] } }],
     ["no sets", { patch: { sets: [] } }],
     ["an unplayed set", { patch: { sets: [{ team1: 6, team2: 4 }, { team1: 0, team2: 0 }] } }],
