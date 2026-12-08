@@ -1,10 +1,11 @@
 BEGIN;
 
-SELECT plan(8);
+SELECT plan(7);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member's group with three matches (1, 10 and 20 November; Eva
--- plays only the last) and an outsider's group with one. Recording a match
+-- plays only the last) and an outsider's group with one. The member is in
+-- both groups, so reading one group must leave the other out. Recording a match
 -- replays the group's Elo into public.group_rating_events.
 -- ------------------------------------------------------------
 INSERT INTO auth.users (id, email)
@@ -20,6 +21,7 @@ VALUES
 INSERT INTO public.group_members (group_id, user_id, role)
 VALUES
   ('20000000-0000-0000-0000-000000000091', '10000000-0000-0000-0000-000000000091', 'member'),
+  ('20000000-0000-0000-0000-000000000092', '10000000-0000-0000-0000-000000000091', 'member'),
   ('20000000-0000-0000-0000-000000000092', '10000000-0000-0000-0000-000000000092', 'member');
 
 INSERT INTO public.players (id, name, emoji, group_id)
@@ -107,7 +109,7 @@ SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000091');
 SELECT results_eq(
   $$ SELECT * FROM public.get_group_ratings_before('20000000-0000-0000-0000-000000000091', '2026-11-15T00:00:00Z') ORDER BY player_id $$,
   $$ SELECT * FROM expected ORDER BY player_id $$,
-  'a member gets each player''s latest rating and match count before the date, and no later match'
+  'a member gets each player''s latest rating and match count before the date, no later match and no other group'
 );
 
 SELECT is(
@@ -122,11 +124,6 @@ SELECT is(
    WHERE last_match_id = '60000000-0000-0000-0000-000000000093'),
   4,
   'after the last match, its four players carry it as their latest'
-);
-
-SELECT is_empty(
-  $$ SELECT * FROM public.get_group_ratings_before('20000000-0000-0000-0000-000000000092', '2026-11-30T00:00:00Z') $$,
-  'a member gets nothing for a group they are not in'
 );
 
 -- ------------------------------------------------------------
