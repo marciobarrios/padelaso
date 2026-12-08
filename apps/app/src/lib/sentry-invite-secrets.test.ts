@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import * as Sentry from "@sentry/nextjs";
-import { scrubInviteSecrets, sentryOptions } from "./sentry-options";
+import { scrubEnvelopeText, scrubInviteSecrets, sentryOptions } from "./sentry-options";
 
 const CODE = "ABC123";
 const TOKEN = "0123456789abcdef0123456789abcdef";
@@ -56,5 +56,23 @@ describe("Sentry events from an invite link", () => {
     expect(serialized).toContain("/join/[Filtered]");
     expect(serialized).not.toContain(CODE);
     expect(serialized).not.toContain(TOKEN);
+  });
+});
+
+describe("scrubEnvelopeText", () => {
+  it("cleans a replay recording, rrweb page href and DOM attributes included, and fixes its length", () => {
+    const recording = `{"segment_id":0}\n${JSON.stringify([
+      { type: 4, data: { href: `https://app.padelaso.com/join/${CODE}?p=${TOKEN}` } },
+      { type: 2, data: { node: { attributes: { href: `/join/${CODE}?p=${TOKEN}` } } } },
+    ])}`;
+    const header = { type: "replay_recording", length: recording.length };
+    const item: [typeof header, string] = [header, recording];
+    scrubEnvelopeText([{}, [[{ type: "replay_event" }, { urls: [] }], item]]);
+
+    const scrubbed = item[1];
+    expect(scrubbed).not.toContain(CODE);
+    expect(scrubbed).not.toContain(TOKEN);
+    expect(JSON.parse(scrubbed.split("\n")[1])[0].data.href).toBe("https://app.padelaso.com/join/[Filtered]?p=[Filtered]");
+    expect(header.length).toBe(new TextEncoder().encode(scrubbed).length);
   });
 });

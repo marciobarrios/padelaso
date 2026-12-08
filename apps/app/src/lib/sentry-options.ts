@@ -22,6 +22,23 @@ export function scrubInviteSecrets<T>(value: T, seen = new WeakSet<object>()): T
   return value;
 }
 
+/**
+ * Scrubs the text items of an envelope, such as a replay recording (rrweb's
+ * page href and DOM attributes included), and fixes each changed item's byte
+ * length.
+ */
+export function scrubEnvelopeText<E>(envelope: E): E {
+  const [, items] = envelope as unknown as [unknown, [{ length?: number }, unknown][]];
+  for (const item of items) {
+    if (typeof item[1] !== "string") continue;
+    const scrubbed = scrubInviteSecrets(item[1]);
+    if (scrubbed === item[1]) continue;
+    item[1] = scrubbed;
+    if (item[0].length !== undefined) item[0].length = new TextEncoder().encode(scrubbed).length;
+  }
+  return envelope;
+}
+
 // Runs on every event the SDK sends: errors, transactions and replays.
 const inviteSecretsIntegration = {
   name: "InviteSecrets",
