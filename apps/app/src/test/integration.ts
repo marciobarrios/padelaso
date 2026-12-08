@@ -62,6 +62,11 @@ export function integrationFixtures(prefix: string) {
     return group.id;
   }
 
+  /** Deletes in `cleanup` a group the test made some other way, e.g. through the app's own calls. */
+  function trackGroup(id: string) {
+    groups.push(id);
+  }
+
   async function cleanup() {
     for (const id of groups) {
       await admin.from("matches").delete().eq("group_id", id);
@@ -71,5 +76,5 @@ export function integrationFixtures(prefix: string) {
     for (const id of users) await admin.auth.admin.deleteUser(id);
   }
 
-  return { run, admin, createUser, createGroup, cleanup };
+  return { run, admin, createUser, createGroup, trackGroup, cleanup };
 }
