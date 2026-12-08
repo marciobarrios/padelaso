@@ -88,17 +88,24 @@ update. Check a fingerprint from `apps/mobile` with
 
 ## Native CI builds
 
-`.github/workflows/native.yml` (the **Native** workflow) runs on PRs and
-pushes to `main` that change `apps/mobile/`, `packages/`, the root
+`.github/workflows/native.yml` (the **Native** workflow) runs on every PR,
+and on pushes to `main` that change `apps/mobile/`, `packages/`, the root
 `package.json`, the lockfile, `pnpm-workspace.yaml`, `mise.toml` or the
-workflow itself. A web-only change doesn't start it. Run it by hand from the
-Actions tab (`workflow_dispatch`).
+workflow itself. On a PR, a cheap **changes** job checks the same paths: a
+web-only PR skips every build. Run it by hand from the Actions tab
+(`workflow_dispatch`).
+
+The **Native** job is the required check on `main`. It passes when the jobs
+it waits for passed or were skipped, and fails when any of them failed or was
+cancelled, so a broken iPhone, Watch or Android build blocks the merge while
+web-only PRs still merge without building.
 
 | Job | What it checks |
 | --- | --- |
 | **iPhone + Watch (Release, unsigned)** (macOS) | `native:generate --platform ios --clean`, `watch:verify-project`, `watch:test`, then an unsigned Release `xcodebuild` of the phone app and its embedded `PadelasoWatch.app` |
 | **Android (Release)** (Linux) | `native:generate --platform android --clean`, then `./gradlew assembleRelease` (arm64 only, unsigned: the template's debug signing is removed first) |
-| **fingerprint** (PRs only) | Compares the iOS and Android fingerprints with the base branch. When either changes, the PR gets the **needs native build** label and a notice: it ships as a new store build, never as a JavaScript update. The job summary shows both hashes. |
+| **changes** (Linux) | On a PR, whether it touches any of the paths above. Pushes and manual runs always count as touching them. |
+| **fingerprint** (PRs that touch those paths) | Compares the iOS and Android fingerprints with the base branch. When either changes, the PR gets the **needs native build** label and a notice: it ships as a new store build, never as a JavaScript update. The job summary shows both hashes. |
 
 On a PR, the two Release builds run only when the fingerprint changed (or
 the fingerprint job failed). A JavaScript-only PR skips them: the **Check**
