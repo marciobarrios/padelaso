@@ -603,6 +603,7 @@
   "players.profile.unlinkConfirm": "Desvincular",
   "players.card.label": "Cromo de {name}",
   "players.card.open": "Ver cromo de {name}",
+  "players.card.openAt": "{place}, Ver cromo de {name}",
   "players.card.description": "Atributos y rachas de {name}. {period}.",
   "players.card.fullProfile": "Ver perfil completo",
   "players.card.sport": "PÁDEL",

@@ -775,6 +775,7 @@
     "card": {
       "label": "{name}'s player card",
       "open": "View {name}'s player card",
+      "openAt": "{place}, View {name}'s player card",
       "description": "{name}'s attributes and streaks. {period}.",
       "fullProfile": "View full profile",
       "sport": "PADEL",

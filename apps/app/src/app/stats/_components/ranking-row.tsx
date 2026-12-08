@@ -84,7 +84,7 @@ export function RankingRow({
     <Card className={className}>
       <CardContent className="p-0">
         {player ? (
-          <PlayerCardTrigger player={player} className={grid}>
+          <PlayerCardTrigger player={player} place={rank?.spoken} className={grid}>
             {content}
           </PlayerCardTrigger>
         ) : (

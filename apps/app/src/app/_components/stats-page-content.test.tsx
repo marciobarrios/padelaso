@@ -197,7 +197,7 @@ describe("player cards in statistics", () => {
     expect(within(ana).queryByText("1")).toBeNull();
     expect(within(results).getByText(/^Todo el historial/)).toBeTruthy();
 
-    const eloRows = () => within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("button", { name: /^Ver cromo/ }).length;
+    const eloRows = () => within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("button", { name: /Ver cromo de / }).length;
     expect(eloRows()).toBe(5);
 
     await user.click(screen.getByRole("tab", { name: "30 días" }));
