@@ -775,6 +775,7 @@
     "card": {
       "label": "Figurina di {name}",
       "open": "Vedi la figurina di {name}",
+      "openAt": "{place}, Vedi la figurina di {name}",
       "description": "Attributi e serie di {name}. {period}.",
       "fullProfile": "Vedi profilo completo",
       "sport": "PADEL",

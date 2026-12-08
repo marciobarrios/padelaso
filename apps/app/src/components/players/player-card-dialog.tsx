@@ -54,10 +54,13 @@ export function PlayerCardDialog({
 
 export function PlayerCardTrigger({
   player,
+  place,
   children,
   className,
 }: {
   player: Player;
+  /** Said before «Ver cromo de …», e.g. the player's place in a ranking. */
+  place?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -67,7 +70,7 @@ export function PlayerCardTrigger({
 
   return (
     <DialogTrigger
-      aria-label={t("open", { name: player.name })}
+      aria-label={place ? t("openAt", { place, name: player.name }) : t("open", { name: player.name })}
       onClick={() => selectPlayer(player.id)}
       className={cn(
         "flex min-h-11 min-w-0 items-center gap-2 rounded-md text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
