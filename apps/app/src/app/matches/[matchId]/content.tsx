@@ -27,6 +27,7 @@ import { buildPlayerMap, getSetWins } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
+import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import { matchDay } from "@/i18n/config";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
 import { useMessage } from "@/i18n/message";
@@ -345,6 +346,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             events={elo.events}
             playerMap={playerMap}
             seasonsEnabled={activeGroup?.seasonsEnabled !== false}
+            timeZone={activeGroup?.timezone ?? DEFAULT_GROUP_TIMEZONE}
           />
         )}
 
