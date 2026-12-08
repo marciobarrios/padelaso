@@ -10,7 +10,9 @@
 // pass. Drafts still need a fluent reviewer before they ship.
 //
 //   (default)  draft the pending messages and write them
-//   --check    list the pending messages and exit 1 if there are any; no network
+//   --check    list the pending messages, and translations missing from
+//              translated-from/ (written by hand without --accept), and exit 1
+//              if there are any; no network
 //   --accept   record the current Spanish as the source of every existing
 //              translation, after you edited translations by hand
 //
@@ -97,11 +99,12 @@ if (args.locale !== undefined && !(targets as string[]).includes(args.locale)) {
 }
 
 let pendingTotal = 0;
+let unrecordedTotal = 0;
 for (const locale of args.locale ? [args.locale as CatalogLocale] : targets) {
   const translation = messagesOf(readJson(messagesPath(locale)));
   // Flat, keyed by dotted message keys.
   const snapshot = readJson(snapshotPath(locale)) as FlatMessages;
-  const { pending, removed } = planTranslation(source, translation, snapshot);
+  const { pending, removed, unrecorded } = planTranslation(source, translation, snapshot);
 
   if (args.accept) {
     const accepted = Object.fromEntries(Object.keys(source).filter((key) => key in translation).map((key) => [key, source[key]]));
@@ -114,7 +117,9 @@ for (const locale of args.locale ? [args.locale as CatalogLocale] : targets) {
   if (args.check) {
     for (const { key, previous } of pending) console.log(`  ${previous ? "changed" : "new"}  ${key}`);
     for (const key of removed) console.log(`  removed  ${key}`);
+    for (const key of unrecorded) console.log(`  unrecorded  ${key}`);
     pendingTotal += pending.length + removed.length;
+    unrecordedTotal += unrecorded.length;
     continue;
   }
 
@@ -169,7 +174,13 @@ for (const locale of args.locale ? [args.locale as CatalogLocale] : targets) {
   }
 }
 
-if (args.check && pendingTotal) process.exitCode = 1;
+if (unrecordedTotal) {
+  console.log(
+    "\n`unrecorded` translations have no entry in translated-from/<locale>.json, so a later change to their Spanish" +
+      " would go unnoticed. Check they match the current Spanish, then run `translate --accept` (or `translate`).",
+  );
+}
+if (args.check && (pendingTotal || unrecordedTotal)) process.exitCode = 1;
 
 function pick(drafts: FlatMessages, items: readonly PendingMessage[]): FlatMessages {
   return Object.fromEntries(items.filter(({ key }) => key in drafts).map(({ key }) => [key, drafts[key]]));

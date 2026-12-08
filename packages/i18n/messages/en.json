@@ -799,6 +799,7 @@
     "card": {
       "label": "{name}'s player card",
       "open": "View {name}'s player card",
+      "openAt": "{place}, View {name}'s player card",
       "description": "{name}'s attributes and streaks. {period}.",
       "fullProfile": "View full profile",
       "sport": "PADEL",
@@ -1072,7 +1073,22 @@
       "systemHint": "Default theme, following your system",
       "title": "Theme"
     },
-    "title": "Settings"
+    "title": "Settings",
+    "deleteAccount": {
+      "title": "Delete account",
+      "intro": "Delete your Padelaso account and sign out on all your devices.",
+      "open": "Delete account",
+      "confirmTitle": "Delete your account?",
+      "removed": "Your account, name, photo and preferences are deleted. Connected AI apps and your Apple Watch and Siri shortcuts stop working.",
+      "kept": "The matches you played stay in your groups, because they belong to the others too. Your player stays in the history, no longer linked to any account.",
+      "handover": "If you're a group's only admin, the member who's been in it longest becomes admin.",
+      "groupsDeleted": "{count, plural, one {You're the only member of this group, so it's deleted with all its matches:} other {You're the only member of these groups, so they're deleted with all their matches:}}",
+      "irreversible": "This can't be undone.",
+      "confirm": "Delete my account",
+      "deleting": "Deleting…",
+      "failed": "Couldn't delete your account. Try again.",
+      "groupsChanged": "Your groups have changed. Check the list and confirm again."
+    }
   },
   "shortcut": {
     "spoken": {

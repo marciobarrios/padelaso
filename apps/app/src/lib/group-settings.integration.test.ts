@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   createGroup,
   getGroupMembership,
@@ -9,7 +7,8 @@ import {
   regenerateGroupInviteCode,
   updateGroupDetails,
 } from "@padelaso/data/queries";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { integrationFixtures } from "@/test/integration";
 
 /**
  * MAR-375: the phone's group settings. RLS skips a non-admin's update instead
@@ -17,38 +16,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * explain, rather than reporting a save that never happened.
  */
 
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
-const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const { run, createUser, trackGroup, cleanup } = integrationFixtures("group-settings");
 
-let admin: SupabaseClient;
-const createdUsers: string[] = [];
-const createdGroups: string[] = [];
-
-async function createUser(name: string) {
-  const email = `group-settings-${name}-${run}@example.com`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const client = createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
-  if (session.error) throw session.error;
-  return { id: data.user.id, client };
-}
-
-beforeAll(() => {
-  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-});
-
-afterAll(async () => {
-  if (!admin) return;
-  for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
-});
+afterAll(cleanup);
 
 describe("group settings on the real stack", () => {
   it("lets only admins rename or change the code, and lets a member leave", async () => {
@@ -56,7 +26,7 @@ describe("group settings on the real stack", () => {
     const friend = await createUser("friend");
     const outsider = await createUser("outsider");
     const group = await createGroup(owner.client, { name: `Settings ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
-    createdGroups.push(group.id);
+    trackGroup(group.id);
     await joinGroupByCode(friend.client, group.inviteCode);
 
     const seen = await getGroupMembership(friend.client, group.id);

@@ -799,6 +799,7 @@
     "card": {
       "label": "Spielerkarte von {name}",
       "open": "Spielerkarte von {name} ansehen",
+      "openAt": "{place}, Spielerkarte von {name} ansehen",
       "description": "Attribute und Serien von {name}. {period}.",
       "fullProfile": "Ganzes Profil ansehen",
       "sport": "PADEL",
@@ -1072,7 +1073,22 @@
       "systemHint": "Default-Theme passend zu deinem System",
       "title": "Theme"
     },
-    "title": "Einstellungen"
+    "title": "Einstellungen",
+    "deleteAccount": {
+      "title": "Konto löschen",
+      "intro": "Lösche dein Padelaso-Konto und melde dich auf allen deinen Geräten ab.",
+      "open": "Konto löschen",
+      "confirmTitle": "Dein Konto löschen?",
+      "removed": "Dein Konto, dein Name, dein Foto und deine Einstellungen werden gelöscht. Verbundene KI-Apps und deine Kurzbefehle für Apple Watch und Siri funktionieren nicht mehr.",
+      "kept": "Die Matches, die du gespielt hast, bleiben in deinen Gruppen, weil sie auch den anderen gehören. Dein Spieler bleibt im Verlauf, ohne Verbindung zu einem Konto.",
+      "handover": "Wenn du der einzige Admin einer Gruppe bist, wird das Mitglied, das am längsten dabei ist, Admin.",
+      "groupsDeleted": "{count, plural, one {Du bist das einzige Mitglied dieser Gruppe, deshalb wird sie mit allen Matches gelöscht:} other {Du bist das einzige Mitglied dieser Gruppen, deshalb werden sie mit allen Matches gelöscht:}}",
+      "irreversible": "Das lässt sich nicht rückgängig machen.",
+      "confirm": "Mein Konto löschen",
+      "deleting": "Wird gelöscht…",
+      "failed": "Das Konto konnte nicht gelöscht werden. Versuch es noch einmal.",
+      "groupsChanged": "Deine Gruppen haben sich geändert. Prüf die Liste und bestätige noch einmal."
+    }
   },
   "shortcut": {
     "spoken": {

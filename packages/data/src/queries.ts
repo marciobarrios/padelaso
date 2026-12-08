@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { ratingTable, roundRating, type GroupElo, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
+import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
 import { mapGroup, mapMatch } from './mappers';
@@ -23,23 +23,34 @@ type Page = PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown
 
 /**
  * Pages a stably ordered query until PostgREST's exact count is reached, so
- * the API's max_rows cap can never silently truncate a group's rows.
+ * the API's max_rows cap can never silently truncate a group's rows. With
+ * `key`, a row already read is skipped: a row inserted ahead of the offset
+ * between two pages shifts the next page down by one.
  */
-async function readAll<T>(page: (from: number, to: number) => Page, map: (row: Record<string, unknown>) => T) {
+async function readAll<T>(page: (from: number, to: number) => Page, map: (row: Record<string, unknown>) => T,
+  key?: (row: Record<string, unknown>) => unknown) {
   const rows: T[] = [];
+  const seen = new Set<unknown>();
+  let offset = 0;
   let total = Infinity;
-  while (rows.length < total) {
-    const offset = rows.length;
+  while (offset < total) {
     const { data, error, count } = await page(offset, offset + 999);
     if (error) throw error;
     total = count ?? 0;
     if (!data?.length) break;
-    rows.push(...data.map(map));
+    offset += data.length;
+    for (const row of data) {
+      if (key) {
+        if (seen.has(key(row))) continue;
+        seen.add(key(row));
+      }
+      rows.push(map(row));
+    }
   }
   return rows;
 }
 
-const readAllMatches = (page: (from: number, to: number) => Page) => readAll(page, mapMatch);
+const readAllMatches = (page: (from: number, to: number) => Page) => readAll(page, mapMatch, (row) => row.id);
 
 /** Legacy RPC: NOT idempotent. Never automatically retry after an unknown outcome. */
 export async function incrementMatchScore(client: SupabaseClient, matchId: string,
@@ -84,6 +95,24 @@ export async function listMemberGroups(client: SupabaseClient): Promise<GroupSum
     .order('name').order('id');
   if (error) throw error;
   return (data ?? []) as GroupSummary[];
+}
+
+/**
+ * The caller's groups that nobody else belongs to (MAR-409): deleting the
+ * account deletes them, with their matches. RLS shows members only their
+ * groups' memberships.
+ */
+export async function listGroupsOnlyMine(client: SupabaseClient, userId: string): Promise<GroupSummary[]> {
+  const { data, error } = await client.from('groups').select('id,name,emoji,group_members(user_id)')
+    .order('name').order('id');
+  if (error) throw error;
+  const me = uuid.parse(userId);
+  return (data ?? [])
+    .filter((row) => {
+      const members = (row.group_members ?? []) as { user_id: string }[];
+      return members.length > 0 && members.every((member) => member.user_id === me);
+    })
+    .map((row) => ({ id: row.id as string, name: row.name as string, emoji: row.emoji as string }));
 }
 
 /** Null when the group does not exist or the caller is not a member (indistinguishable by design). */
@@ -205,7 +234,6 @@ const ratingEventRow = z.object({
   k: z.number().int(), provisional: z.boolean(), match_number: z.number().int(),
   rating_before: z.number(), rating_after: z.number(),
 });
-const RATING_EVENT_COLUMNS = Object.keys(ratingEventRow.shape).join(',');
 
 /**
  * ISO with milliseconds, like the replay engine: Postgres sends microseconds,
@@ -218,16 +246,35 @@ const toMillisecondIso = (value: string) => new Date(value.replace(/(\.\d{3})\d+
  * the stored projection the database keeps current on every match change
  * (MAR-253, MAR-254), so no client replays the history. Numbers equal
  * computeGroupElo on the group's matches; within a match, players are listed
- * team 1 then team 2, each by player id. RLS limits it to members' groups.
+ * team 1 then team 2, each by player id. One request reads the whole history
+ * from one snapshot, so a write during the read can't mix two replays
+ * (MAR-262). RLS limits it to members' groups.
  */
 export async function getGroupElo(client: SupabaseClient, groupId: string): Promise<GroupElo> {
   const id = uuid.parse(groupId);
-  const rows = await readAll((from, to) => client.from('group_rating_events')
-    .select(RATING_EVENT_COLUMNS, { count: 'exact' }).eq('group_id', id)
-    .order('sequence').order('team').order('player_id').range(from, to)
-    // The column list is built at runtime, so PostgREST's types can't infer the rows.
-    .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => ratingEventRow.parse(row));
+  const { data, error } = await client.rpc('get_group_rating_events', { p_group_id: id });
+  if (error) throw error;
+  const rows = z.array(ratingEventRow).parse(data);
   return toGroupElo(id, rows);
+}
+
+const latestRatingRow = z.object({
+  player_id: z.string(), rating: z.number(), matches: z.number().int(), last_match_id: z.string(),
+});
+
+/**
+ * The group's rating table as it stood before `before` (ISO), like
+ * ratingsBefore(getGroupElo(…).events, before), from one row per player
+ * instead of the whole history (MAR-266). Members only (RLS).
+ */
+export async function getGroupRatingsBefore(client: SupabaseClient, groupId: string,
+  before: string): Promise<PlayerRating[]> {
+  const { data, error } = await client.rpc('get_group_ratings_before', {
+    p_group_id: uuid.parse(groupId), p_before: before,
+  });
+  if (error) throw error;
+  return ratingTable(z.array(latestRatingRow).parse(data).map((row) => [row.player_id,
+    { rating: row.rating, matches: row.matches, lastMatchId: row.last_match_id }]));
 }
 
 /** Rating event rows, in getGroupElo's order, as the group's Elo. */
@@ -263,20 +310,19 @@ const seasonStandingRow = z.object({
   draws: z.number().int(), losses: z.number().int(), points: z.number().int(),
   games_for: z.number().int(), games_against: z.number().int(),
 });
-const SEASON_STANDING_COLUMNS = Object.keys(seasonStandingRow.shape).join(',');
 
 /**
- * Every quarter's season table with at least one eligible match, oldest first,
+ * Every quarter's season table with at least one standing, oldest first,
  * read from the stored projection (MAR-253, MAR-254). Standings and leaders
  * equal computeSeasons on the group's matches; the per-match timeline is not
- * stored. Members only (RLS); check getGroupSeasons' seasonsEnabled to show it.
+ * stored. One request reads every quarter from one snapshot (MAR-262).
+ * Members only (RLS); check getGroupSeasons' seasonsEnabled to show it.
  */
 export async function getGroupSeasonStandings(client: SupabaseClient,
   groupId: string): Promise<SeasonStandingsTable[]> {
-  const rows = await readAll((from, to) => client.from('group_season_standings')
-    .select(SEASON_STANDING_COLUMNS, { count: 'exact' }).eq('group_id', uuid.parse(groupId))
-    .order('year').order('quarter').order('rank').order('player_id').range(from, to)
-    .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => seasonStandingRow.parse(row));
+  const { data, error } = await client.rpc('get_group_season_standings', { p_group_id: uuid.parse(groupId) });
+  if (error) throw error;
+  const rows = z.array(seasonStandingRow).parse(data);
 
   return toSeasonStandings(rows);
 }

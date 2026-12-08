@@ -8,6 +8,8 @@ import {
   localeNames,
   locales,
   matchLocale,
+  parseAcceptLanguage,
+  withSpanishFallback,
 } from "../src/locales";
 
 describe("locales", () => {
@@ -64,5 +66,47 @@ describe("completeLocales", () => {
     expect(completeLocales({ es: spanish, en: {}, ca: {} })).toEqual(["es"]);
     expect(completeLocales({ es: spanish, en: { common: { yes: "yes" }, title: "Title" }, ca: {} })).toEqual(["es"]);
     expect(completeLocales({ es: spanish, en: { common: "flat", title: "Title" }, ca: {} })).toEqual(["es"]);
+  });
+});
+
+describe("parseAcceptLanguage", () => {
+  it("orders the languages by weight, keeping the header's order on ties", () => {
+    expect(parseAcceptLanguage("fr;q=0.5, en-GB, es;q=0.8, en;q=0.8")).toEqual(["en-GB", "es", "en", "fr"]);
+  });
+
+  it("drops the wildcard, refused languages and malformed weights", () => {
+    expect(parseAcceptLanguage("*, de;q=0, en;q=abc, es")).toEqual(["es"]);
+  });
+
+  it("reads a missing or empty header as no preference", () => {
+    expect(parseAcceptLanguage(null)).toEqual([]);
+    expect(parseAcceptLanguage("")).toEqual([]);
+  });
+});
+
+describe("withSpanishFallback", () => {
+  it("keeps every Spanish message the translation lacks, at any depth", () => {
+    const spanish = { common: { cancel: "Cancelar", close: "Cerrar" }, auth: { title: "Entrar" } };
+    const translation = { common: { cancel: "Cancel" } };
+
+    expect(withSpanishFallback(spanish, translation)).toEqual({
+      common: { cancel: "Cancel", close: "Cerrar" },
+      auth: { title: "Entrar" },
+    });
+  });
+
+  it("ignores translated entries whose shape doesn't match Spanish", () => {
+    const spanish = { common: { cancel: "Cancelar" }, title: "Padelaso" };
+    const translation = { common: "oops", title: { nested: "x" }, extra: "not in Spanish" };
+
+    expect(withSpanishFallback(spanish, translation)).toEqual(spanish);
+  });
+
+  it("doesn't change either catalog", () => {
+    const spanish = { common: { cancel: "Cancelar" } };
+    const translation = { common: { cancel: "Cancel" } };
+    withSpanishFallback(spanish, translation);
+
+    expect(spanish).toEqual({ common: { cancel: "Cancelar" } });
   });
 });

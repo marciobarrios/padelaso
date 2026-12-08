@@ -146,6 +146,25 @@ hosted project never show it.
   the touched pages, Vercel runtime errors for 15 minutes, plus Supabase
   MCP `query_logs` (API, auth, Postgres) and `get_advisors` (security) for
   the production project.
+- PostgREST's «Warp server error: Thread killed by timeout manager» lines
+  alone don't mean a request failed (MAR-443). In the sample below they most
+  likely came from Warp's timeout manager closing keep-alive connections
+  from Supabase's API gateway after 30–60 s without a request: the logs
+  don't say which connection each line belongs to, but the lines fall on the
+  manager's 30-second tick and rise and fall with traffic. In the 24 hours
+  to 23:30 UTC on 8 December 2026 there were 229 of them, while all 2,117
+  `/rest/` requests in `edge_logs` returned 200 (slowest 979 ms), Postgres
+  logged no cancelled statement, and no route or RPC turned up as affected.
+  In two quiet periods a line came about 50 s after the last request: a
+  burst of `rpc/hit_mcp_rate_limit` calls ended 02:01:47 and the line
+  followed at 02:02:38; another ended 17:01:30, line at 17:02:20.
+- So don't count these lines; look for the failures themselves. A stalled
+  upload or a response cut off midway can also end in this line, and the
+  gateway may still log it as 200. Check `edge_logs` for 5xx on `/rest/`
+  and for responses near the role's statement timeout, `postgres_logs` for
+  SQLSTATE `57014` («canceling statement due to statement timeout»), and
+  Vercel runtime errors for failed Supabase calls. A jump in these lines
+  without more traffic is worth a look too.
 - Logged-in check (production app: https://app.padelaso.com):
   - Session: the owner's account, limited to the **Test** group
     (`c17cb001-331b-4af7-a5ce-cc096ba7fafe`). The saved state holds only
@@ -181,8 +200,21 @@ hosted project never show it.
 ## Migrations
 
 Migrations live in `supabase/migrations/`. Nothing applies them on merge.
-Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso"), and
-the Supabase MCP `list_migrations` shows what it has applied (read-only).
+Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso").
+
+**Apply route: the Supabase CLI**, logged in on the owner's machines, with
+`--project-ref avznvjohrzroiskkypwf`. It needs no database password (it
+uses a temporary login role) and no confirmation prompt. Never run
+`supabase link`, and never pass `--db-url` or a password. Don't apply with
+the Supabase MCP (`apply_migration`, or writes through `execute_sql`): its
+confirmation prompts expire after 10 minutes and ask again after the owner
+already answered. The CLI writes to `~/.supabase`, so run it outside a
+sandbox.
+
+Read-only, what production has applied:
+`pnpm exec supabase migration list --project-ref avznvjohrzroiskkypwf`, or
+the Supabase MCP `list_migrations`. If auto mode blocks a read-only MCP
+call, use the CLI instead.
 
 **The `Production migrations` check** (`.github/workflows/production-migrations.yml`,
 required on `main`) fails while a PR adds a file under `supabase/migrations/`
@@ -236,15 +268,20 @@ A migration is safe only when all of these hold:
 Apply it at the very end, when CI, the local Preview check and sol-loop are
 green and nothing else blocks the merge:
 
-1. Confirm the file on the PR head is the one CI tested.
-2. Apply the file's SQL unchanged with the Supabase MCP `apply_migration`
-   (`name` = the file name without the timestamp or `.sql`).
-3. The MCP records the apply time as the version. Change it to the file's
-   timestamp so `supabase migration list` stays in sync:
-   `update supabase_migrations.schema_migrations set version = '<file timestamp>' where version = '<recorded>' and name = '<name>'`.
+1. Confirm the file on the PR head is the one CI tested, and work in the
+   PR's worktree, up to date with `origin/main`.
+2. Dry run: `pnpm exec supabase db push --project-ref avznvjohrzroiskkypwf --dry-run`.
+   It must list exactly this PR's migration files and nothing else. If it
+   lists another file, or fails (e.g. production has a migration this
+   checkout doesn't), stop and ask; don't repair the history.
+3. Apply: the same command without `--dry-run`. It applies the files
+   unchanged and records each under its file timestamp. Save the full
+   output in `.autopilot/`. Delete `supabase/.temp/linked-project.json`
+   afterwards if the CLI created it.
 4. Check it read-only: `list_migrations`, the new objects, RLS and policies,
    the privileges for `anon` and `authenticated`, and `get_advisors`
    (security) for new findings.
+   `migration list` must show the version on both sides.
 5. Run `gh workflow run production-migrations.yml` and wait for the PR's
    `Production migrations` check to turn green.
 6. Set the PR's **Migrations** section to "Applied to production on

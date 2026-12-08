@@ -799,6 +799,7 @@
     "card": {
       "label": "Cromo de {name}",
       "open": "Ver cromo de {name}",
+      "openAt": "{place}, Ver cromo de {name}",
       "description": "Atributos y rachas de {name}. {period}.",
       "fullProfile": "Ver perfil completo",
       "sport": "PÁDEL",
@@ -1072,7 +1073,22 @@
       "systemHint": "Tema Default según tu sistema",
       "title": "Tema"
     },
-    "title": "Ajustes"
+    "title": "Ajustes",
+    "deleteAccount": {
+      "title": "Eliminar cuenta",
+      "intro": "Borra tu cuenta de Padelaso y cierra tu sesión en todos tus dispositivos.",
+      "open": "Eliminar cuenta",
+      "confirmTitle": "¿Eliminar tu cuenta?",
+      "removed": "Se borran tu cuenta, tu nombre, tu foto y tus preferencias. Las aplicaciones de IA conectadas y los atajos del Apple Watch y Siri dejarán de funcionar.",
+      "kept": "Los partidos que jugaste se quedan en tus grupos, porque también son de los demás. Tu jugador sigue en el historial, sin vínculo con ninguna cuenta.",
+      "handover": "Si eres el único admin de un grupo, el miembro que lleva más tiempo en él pasará a ser admin.",
+      "groupsDeleted": "{count, plural, one {Eres el único miembro de este grupo, así que se borrará con todos sus partidos:} other {Eres el único miembro de estos grupos, así que se borrarán con todos sus partidos:}}",
+      "irreversible": "No se puede deshacer.",
+      "confirm": "Eliminar mi cuenta",
+      "deleting": "Eliminando…",
+      "failed": "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
+      "groupsChanged": "Tus grupos han cambiado. Revisa la lista y vuelve a confirmar."
+    }
   },
   "shortcut": {
     "spoken": {

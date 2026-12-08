@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(31);
+SELECT plan(33);
 
 -- MAR-255: a change to the standings of an ended quarter writes a versioned
 -- correction record (quarter, cause, matches, who, when, old and new
@@ -177,6 +177,39 @@ SELECT results_eq(
 SELECT is(pg_temp.corrections(pg_temp.g(1)), 6, 'and only those two (four records for Q1, two for Q2)');
 
 SELECT is(pg_temp.corrections(pg_temp.g(2)), 0, 'other groups get no records');
+
+-- ------------------------------------------------------------
+-- A corrected quarter keeps its season after its match leaves (MAR-264)
+-- ------------------------------------------------------------
+-- Group 3 has one match, in the current quarter, so its seasons start there.
+-- A match is recorded into Q2 2026, earlier than every season, then deleted
+-- before anyone reads the seasons: Q2 has no matches left, but it was
+-- corrected.
+INSERT INTO public.groups (id, name, emoji, invite_code, created_by)
+VALUES (pg_temp.g(3), 'Late group', 'L', 'CORR03', '10000000-0000-0000-0000-000000002551');
+INSERT INTO public.group_members (group_id, user_id, role)
+VALUES (pg_temp.g(3), '10000000-0000-0000-0000-000000002551', 'admin');
+INSERT INTO public.matches (id, group_id, created_by, date, team1, team2, sets, finished_at)
+VALUES (pg_temp.m(30), pg_temp.g(3), '10000000-0000-0000-0000-000000002551', now(),
+  ARRAY[pg_temp.p(31), pg_temp.p(32)], ARRAY[pg_temp.p(33), pg_temp.p(34)], '[{"team1Score":6,"team2Score":1}]', now());
+SELECT private.sync_group_seasons(pg_temp.g(3), now());
+
+INSERT INTO public.matches (id, group_id, created_by, date, team1, team2, sets, finished_at)
+VALUES (pg_temp.m(31), pg_temp.g(3), '10000000-0000-0000-0000-000000002551', '2026-04-15 18:00Z',
+  ARRAY[pg_temp.p(31), pg_temp.p(32)], ARRAY[pg_temp.p(33), pg_temp.p(34)], '[{"team1Score":6,"team2Score":1}]', now());
+DELETE FROM public.matches WHERE id = pg_temp.m(31);
+SELECT is(pg_temp.corrections(pg_temp.g(3)), 2, 'recording and deleting the late match each correct Q2 2026');
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000002551';
+SELECT is(
+  (SELECT (s ->> 'correctedAt')::timestamptz FROM jsonb_array_elements(public.get_group_seasons(pg_temp.g(3)) -> 'seasons') AS s
+   WHERE (s ->> 'year')::int = 2026 AND (s ->> 'quarter')::int = 2),
+  now(),
+  'get_group_seasons keeps a corrected quarter with no matches left, with its correctedAt'
+);
+RESET ROLE;
+SET LOCAL request.jwt.claim.sub = '';
 
 -- ------------------------------------------------------------
 -- Clients see when a season was corrected

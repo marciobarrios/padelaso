@@ -37,7 +37,23 @@ matchLocale([]); // "es"
 the first one whose language is supported. Only the language counts: `en-GB`,
 `en_US` and `EN` all match `en`. Callers build the list in the agreed order:
 account setting, then the browser's or phone's languages; Spanish is the
-fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
+fallback. `findLocale` is the same match without the Spanish fallback
+(`undefined` when nothing matches).
+
+```ts
+parseAcceptLanguage("fr;q=0.5, en-GB, es;q=0.8"); // ["en-GB", "es", "fr"]
+matchLocale(parseAcceptLanguage(request.headers.get("accept-language")));
+```
+
+`parseAcceptLanguage` turns an `Accept-Language` header into language tags,
+most preferred first, ready for `matchLocale`.
+
+Every surface (web app, marketing site, native app) loads a translated catalog
+with `withSpanishFallback(spanish, translation)`, so a message not translated
+yet shows in Spanish rather than as its key, and formats dates in `TIME_ZONE`
+(`Europe/Madrid`), so a match falls on the same day wherever it's read. Pass
+`TIME_ZONE` as `timeZone` to next-intl's request config or use-intl's
+`IntlProvider`.
 
 Locales are language-only tags (`es`, `en`, `ca`) for now. To add a language, add
 its tag to `draftLocales` and an empty `messages/<tag>.json`. The catalog check
@@ -130,9 +146,11 @@ It needs one of these, read from the environment:
 
 With neither key set, the script uses an `ant auth login` profile.
 
-After editing a translation by hand, or changing Spanish wording that doesn't
-change the meaning, run `translate --accept` to record the current Spanish as
-the source of every existing translation.
+After writing or editing a translation by hand, or changing Spanish wording
+that doesn't change the meaning, run `translate --accept` to record the
+current Spanish as the source of every existing translation. `--accept`
+trusts every existing translation: only run it once they all match the
+current Spanish.
 
 Change a term in `GLOSSARY.md` before redrafting the messages that use it.
 
@@ -157,3 +175,14 @@ strict, and `--require-complete` alone makes every translation strict.
 ```bash
 node packages/i18n/scripts/check-messages.ts --require-complete=en,ca,pt,fr,it,de
 ```
+
+The package's `lint` also runs `translate --check` (MAR-352). It fails when a
+Spanish message changed since its translation was drafted or accepted (it
+compares `es.json` with `translated-from/<locale>.json`) and names each
+message as `changed  <key>`. It also fails when a translation has no entry in
+`translated-from/<locale>.json`, which happens when it was written by hand
+without `translate --accept` (MAR-433), and names each message as
+`unrecorded  <key>`: without that entry, a later change to its Spanish would go
+unnoticed. It makes no network call and needs no API key.
+To fix it, redraft with `translate`, or update the translations by hand and
+run `translate --accept`.

@@ -625,6 +625,7 @@
   "players.profile.unlinkConfirm": "Desvincular",
   "players.card.label": "Cromo de {name}",
   "players.card.open": "Ver cromo de {name}",
+  "players.card.openAt": "{place}, Ver cromo de {name}",
   "players.card.description": "Atributos y rachas de {name}. {period}.",
   "players.card.fullProfile": "Ver perfil completo",
   "players.card.sport": "PÁDEL",
@@ -943,5 +944,18 @@
   "stats.timeRange.all": "Todo",
   "stats.timeRange.label": "Rango de tiempo",
   "stats.timeRange.lastDays": "{days} días",
-  "stats.title": "Stats"
+  "stats.title": "Stats",
+  "settings.deleteAccount.title": "Eliminar cuenta",
+  "settings.deleteAccount.intro": "Borra tu cuenta de Padelaso y cierra tu sesión en todos tus dispositivos.",
+  "settings.deleteAccount.open": "Eliminar cuenta",
+  "settings.deleteAccount.confirmTitle": "¿Eliminar tu cuenta?",
+  "settings.deleteAccount.removed": "Se borran tu cuenta, tu nombre, tu foto y tus preferencias. Las aplicaciones de IA conectadas y los atajos del Apple Watch y Siri dejarán de funcionar.",
+  "settings.deleteAccount.kept": "Los partidos que jugaste se quedan en tus grupos, porque también son de los demás. Tu jugador sigue en el historial, sin vínculo con ninguna cuenta.",
+  "settings.deleteAccount.handover": "Si eres el único admin de un grupo, el miembro que lleva más tiempo en él pasará a ser admin.",
+  "settings.deleteAccount.groupsDeleted": "{count, plural, one {Eres el único miembro de este grupo, así que se borrará con todos sus partidos:} other {Eres el único miembro de estos grupos, así que se borrarán con todos sus partidos:}}",
+  "settings.deleteAccount.irreversible": "No se puede deshacer.",
+  "settings.deleteAccount.confirm": "Eliminar mi cuenta",
+  "settings.deleteAccount.deleting": "Eliminando…",
+  "settings.deleteAccount.failed": "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
+  "settings.deleteAccount.groupsChanged": "Tus grupos han cambiado. Revisa la lista y vuelve a confirmar."
 }

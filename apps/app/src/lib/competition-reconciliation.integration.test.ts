@@ -1,8 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { integrationFixtures, must } from "@/test/integration";
 
 /**
  * MAR-331 on the local stack: the read-only checks the owner runs before and
@@ -32,9 +31,8 @@ const REPLAY_TRIGGERS = [
   "groups_replay_projections_timezone", "matches_replay_projections_delete",
   "matches_replay_projections_insert", "matches_replay_projections_update",
 ];
-const run = randomUUID().slice(0, 8);
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("reconcile");
 
-let admin: SupabaseClient;
 let userId: string;
 let groupId: string;
 let players: string[];
@@ -55,11 +53,6 @@ const query = <T>(url: string, args: string[]) => JSON.parse(cli(url, ["-o", "js
 
 /** Test-only tampering with stored rows, as the database owner. */
 const write = (sql: string) => cli(dbUrl(), [sql]);
-
-function must<T>(result: { data: T | null; error: unknown }): T {
-  if (result.error) throw result.error;
-  return result.data as T;
-}
 
 interface ReconciliationRow {
   group_id: string;
@@ -122,16 +115,9 @@ function fixture() {
 }
 
 beforeAll(async () => {
-  admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await admin.auth.admin.createUser({ email: `reconcile-${run}@example.com`, email_confirm: true });
-  if (error) throw error;
-  userId = data.user.id;
-  groupId = (must(await admin.from("groups")
-    .insert({ name: `Reconcile ${run}`, emoji: "R", invite_code: `RC${run}`.slice(0, 8), created_by: userId, timezone: "Europe/Madrid" })
-    .select("id").single()) as { id: string }).id;
-  must(await admin.from("group_members").insert({ group_id: groupId, user_id: userId, role: "admin" }));
+  userId = (await createUser("owner")).id;
+  // In Europe/Madrid, the column's default.
+  groupId = await createGroup(`Reconcile ${run}`, userId);
   players = (must(await admin.from("players").insert(Array.from({ length: 6 }, (_, i) => (
     { name: `R${i} ${run}`, emoji: "R", group_id: groupId, created_by: userId }
   ))).select("id")) as { id: string }[]).map((p) => p.id);
@@ -140,15 +126,7 @@ beforeAll(async () => {
   must(await admin.rpc("refresh_group_projections", { p_group_id: groupId }));
 }, 60_000);
 
-afterAll(async () => {
-  if (!admin) return;
-  if (groupId) {
-    await admin.from("matches").delete().eq("group_id", groupId);
-    await admin.from("players").delete().eq("group_id", groupId);
-    await admin.from("groups").delete().eq("id", groupId);
-  }
-  if (userId) await admin.auth.admin.deleteUser(userId);
-});
+afterAll(cleanup);
 
 describe("competition reconciliation (read-only)", () => {
   it("runs in a session that refuses writes", () => {
@@ -178,15 +156,9 @@ describe("competition reconciliation (read-only)", () => {
   });
 
   it("passes a group that never had an eligible match (no projection row yet)", async () => {
-    const empty = (must(await admin.from("groups")
-      .insert({ name: `Empty ${run}`, emoji: "E", invite_code: `EM${run}`.slice(0, 8), created_by: userId })
-      .select("id").single()) as { id: string }).id;
-    try {
-      const row = query<ReconciliationRow>(readOnlyUrl(), ["-f", RECONCILIATION]).find((r) => r.group_id === empty);
-      expect(row).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 0 });
-    } finally {
-      await admin.from("groups").delete().eq("id", empty);
-    }
+    const empty = await createGroup(`Empty ${run}`, userId);
+    const row = query<ReconciliationRow>(readOnlyUrl(), ["-f", RECONCILIATION]).find((r) => r.group_id === empty);
+    expect(row).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 0 });
   });
 
   it("reports altered Elo, standings, award and season rows, and the rebuild clears them without touching matches", async () => {

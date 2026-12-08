@@ -2,16 +2,32 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
+-- lock_timeout makes a race connection that waits on a lock fail instead of
+-- hanging: Postgres can't detect a deadlock that goes through dblink.
 CREATE FUNCTION pg_temp.local_db_connection_string()
 RETURNS text
 LANGUAGE sql
 AS $function$
   SELECT format(
-    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=-csearch_path=',
+    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=''-csearch_path= -clock_timeout=10s''',
     inet_server_addr(),
     inet_server_port(),
     current_database()
   );
+$function$;
+
+-- The race fixtures are committed through dblink, outside this test's
+-- transaction. Drop them before writing them too, so a run interrupted
+-- before its cleanup doesn't break the next one.
+CREATE FUNCTION pg_temp.drop_race_fixtures()
+RETURNS text
+LANGUAGE sql
+AS $function$
+  SELECT $sql$
+    DELETE FROM public.matches WHERE id = '30000000-0000-0000-0000-000000000022';
+    DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-000000000022';
+    DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000000024';
+  $sql$;
 $function$;
 
 -- Builds a valid command that merges p_fields over the common envelope.
@@ -60,7 +76,7 @@ AS $function$
   SELECT public.native_apply_command(command) FROM pg_temp.sent WHERE name = p_name;
 $function$;
 
-SELECT plan(60);
+SELECT plan(61);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -359,6 +375,27 @@ SELECT is(
   'an event cannot name a player outside the match'
 );
 
+-- MAR-426: a deleted player's placeholder stays in the match but gets no events.
+RESET ROLE;
+UPDATE public.players SET deleted_at = now() WHERE id = '50000000-0000-0000-0000-000000000022';
+SET LOCAL ROLE authenticated;
+
+SELECT is(
+  public.native_apply_command(pg_temp.command(
+    'a0000000-0000-0000-0000-000000000091', 6, 5,
+    '{"kind": "event.create", "eventId": "e0000000-0000-0000-0000-000000000003", "playerId": "50000000-0000-0000-0000-000000000022", "type": "ace"}'
+  )) - 'commandId' - 'occurredAt',
+  public.native_apply_command(pg_temp.command(
+    'a0000000-0000-0000-0000-000000000092', 6, 5,
+    '{"kind": "event.create", "eventId": "e0000000-0000-0000-0000-000000000003", "playerId": "50000000-0000-0000-0000-000000000023", "type": "ace"}'
+  )) - 'commandId' - 'occurredAt',
+  'an event cannot name a deleted player, with the error for a player outside the match'
+);
+
+RESET ROLE;
+UPDATE public.players SET deleted_at = NULL WHERE id = '50000000-0000-0000-0000-000000000022';
+SET LOCAL ROLE authenticated;
+
 SELECT is(
   public.native_apply_command(pg_temp.command(
     'a0000000-0000-0000-0000-000000000013', 6, 5,
@@ -634,6 +671,7 @@ RESET ROLE;
 DO $setup$
 BEGIN
   PERFORM extensions.dblink_connect('native_setup', pg_temp.local_db_connection_string());
+  PERFORM extensions.dblink_exec('native_setup', pg_temp.drop_race_fixtures());
   PERFORM extensions.dblink_exec(
     'native_setup',
     $sql$
@@ -794,11 +832,7 @@ BEGIN
   PERFORM extensions.dblink_disconnect('native_two');
   PERFORM extensions.dblink_exec(
     'native_setup',
-    $sql$
-      DELETE FROM public.matches WHERE id = '30000000-0000-0000-0000-000000000022';
-      DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-000000000022';
-      DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000000024';
-    $sql$
+    pg_temp.drop_race_fixtures()
   );
   PERFORM extensions.dblink_disconnect('native_setup');
 END;

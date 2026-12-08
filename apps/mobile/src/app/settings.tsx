@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Platform } from "react-native";
 import { watchSpike } from "../../modules/watch-spike";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
-import { settings } from "../config/settings";
+import { serverOrigin, settings } from "../config/settings";
 import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
 import { AccountActions } from "../auth/account-actions";
+import { DeleteAccount } from "../auth/delete-account";
 import { languageChoices } from "../i18n/catalogs";
 import { LanguagePicker } from "../i18n/language-picker";
 
@@ -41,6 +42,7 @@ export default function SettingsScreen() {
         </Card>
       )}
       {state.session && languageChoices.length > 1 && <LanguagePicker />}
+      {state.session && serverOrigin && <DeleteAccount serverOrigin={serverOrigin} />}
       <Card>
         {settings.status === "invalid" ? (
           <Body>{t("settings.backendInvalid")}</Body>

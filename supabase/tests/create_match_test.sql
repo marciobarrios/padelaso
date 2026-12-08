@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(63);
+SELECT plan(64);
 
 -- ------------------------------------------------------------
 -- Fixtures
@@ -30,6 +30,10 @@ VALUES
   ('50000000-0000-0000-0000-000000000034', 'Marta', 'M', '20000000-0000-0000-0000-000000000031'),
   ('50000000-0000-0000-0000-000000000035', 'Jose', 'J', '20000000-0000-0000-0000-000000000031'),
   ('50000000-0000-0000-0000-000000000039', 'Elsewhere', 'E', '20000000-0000-0000-0000-000000000032');
+
+-- The placeholder a deleted player leaves behind (MAR-257).
+INSERT INTO public.players (id, name, emoji, group_id, deleted_at)
+VALUES ('50000000-0000-0000-0000-000000000036', 'Jugador eliminado', '👤', '20000000-0000-0000-0000-000000000031', now());
 
 -- A valid request, with p_fields merged over it.
 CREATE FUNCTION pg_temp.request(p_fields jsonb DEFAULT '{}')
@@ -130,6 +134,14 @@ SELECT is(
   )) - 'message',
   '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-000000000039"]}'::jsonb,
   'a player from another group is refused and named'
+);
+
+SELECT is(
+  public.create_match(pg_temp.request(
+    '{"team2": ["50000000-0000-0000-0000-000000000033", "50000000-0000-0000-0000-000000000036"]}'
+  )) - 'message',
+  '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-000000000036"]}'::jsonb,
+  'a deleted player is refused like a player from another group'
 );
 
 SELECT is(
@@ -404,21 +416,39 @@ RESET ROLE;
 -- connections cannot see that it waits for them, so a table lock
 -- held here (CREATE or DROP TRIGGER) would block them forever.
 -- ------------------------------------------------------------
+-- lock_timeout makes a race connection that waits on a lock fail instead of
+-- hanging: Postgres can't detect a deadlock that goes through dblink.
 CREATE FUNCTION pg_temp.local_db_connection_string()
 RETURNS text
 LANGUAGE sql
 AS $function$
   SELECT format(
-    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=-csearch_path=',
+    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=''-csearch_path= -clock_timeout=10s''',
     inet_server_addr(),
     inet_server_port(),
     current_database()
   );
 $function$;
 
+-- The race fixtures are committed through dblink, outside this test's
+-- transaction. Drop them before writing them too, so a run interrupted
+-- before its cleanup doesn't break the next one.
+CREATE FUNCTION pg_temp.drop_race_fixtures()
+RETURNS text
+LANGUAGE sql
+AS $function$
+  SELECT $sql$
+    DELETE FROM public.matches WHERE group_id = '20000000-0000-0000-0000-000000000033';
+    DELETE FROM public.players WHERE group_id = '20000000-0000-0000-0000-000000000033';
+    DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-000000000033';
+    DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000000033';
+  $sql$;
+$function$;
+
 DO $setup$
 BEGIN
   PERFORM extensions.dblink_connect('create_setup', pg_temp.local_db_connection_string());
+  PERFORM extensions.dblink_exec('create_setup', pg_temp.drop_race_fixtures());
   PERFORM extensions.dblink_exec(
     'create_setup',
     $sql$
@@ -510,12 +540,7 @@ BEGIN
   PERFORM extensions.dblink_disconnect('create_two');
   PERFORM extensions.dblink_exec(
     'create_setup',
-    $sql$
-      DELETE FROM public.matches WHERE group_id = '20000000-0000-0000-0000-000000000033';
-      DELETE FROM public.players WHERE group_id = '20000000-0000-0000-0000-000000000033';
-      DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-000000000033';
-      DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000000033';
-    $sql$
+    pg_temp.drop_race_fixtures()
   );
   PERFORM extensions.dblink_disconnect('create_setup');
 END;

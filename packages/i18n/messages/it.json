@@ -799,6 +799,7 @@
     "card": {
       "label": "Figurina di {name}",
       "open": "Vedi la figurina di {name}",
+      "openAt": "{place}, Vedi la figurina di {name}",
       "description": "Attributi e serie di {name}. {period}.",
       "fullProfile": "Vedi profilo completo",
       "sport": "PADEL",
@@ -1072,7 +1073,22 @@
       "systemHint": "Tema Default in base al tuo sistema",
       "title": "Tema"
     },
-    "title": "Impostazioni"
+    "title": "Impostazioni",
+    "deleteAccount": {
+      "title": "Elimina account",
+      "intro": "Elimina il tuo account Padelaso ed esci su tutti i tuoi dispositivi.",
+      "open": "Elimina account",
+      "confirmTitle": "Eliminare il tuo account?",
+      "removed": "Vengono eliminati il tuo account, il tuo nome, la tua foto e le tue preferenze. Le app di IA collegate e le scorciatoie di Apple Watch e Siri smettono di funzionare.",
+      "kept": "Le partite che hai giocato restano nei tuoi gruppi, perché appartengono anche agli altri. Il tuo giocatore resta nello storico, senza legame con alcun account.",
+      "handover": "Se sei l'unico admin di un gruppo, il membro che ne fa parte da più tempo diventa admin.",
+      "groupsDeleted": "{count, plural, one {Sei l'unico membro di questo gruppo, quindi verrà eliminato con tutte le sue partite:} other {Sei l'unico membro di questi gruppi, quindi verranno eliminati con tutte le loro partite:}}",
+      "irreversible": "Non si può annullare.",
+      "confirm": "Elimina il mio account",
+      "deleting": "Eliminazione…",
+      "failed": "Impossibile eliminare l'account. Riprova.",
+      "groupsChanged": "I tuoi gruppi sono cambiati. Controlla l'elenco e conferma di nuovo."
+    }
   },
   "shortcut": {
     "spoken": {

@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(45);
+SELECT plan(46);
 
 -- ------------------------------------------------------------
 -- Fixtures: two members of one group, an outsider with their own group, a
@@ -57,6 +57,21 @@ VALUES
     ARRAY['50000000-0000-0000-0000-000000000088', '50000000-0000-0000-0000-000000000089']::uuid[],
     '[{"team1Score": 6, "team2Score": 0}]'
   );
+
+-- A deleted player's placeholder (MAR-257) keeps its place in a past match.
+INSERT INTO public.players (id, name, emoji, group_id, deleted_at)
+VALUES ('50000000-0000-0000-0000-00000000008a', 'Jugador eliminado', '👤', '20000000-0000-0000-0000-000000000081', now());
+
+INSERT INTO public.matches (id, group_id, created_by, date, team1, team2, sets)
+VALUES (
+  '60000000-0000-0000-0000-00000000008a',
+  '20000000-0000-0000-0000-000000000081',
+  '10000000-0000-0000-0000-000000000081',
+  '2026-11-16T19:00:00Z',
+  ARRAY['50000000-0000-0000-0000-000000000081', '50000000-0000-0000-0000-00000000008a']::uuid[],
+  ARRAY['50000000-0000-0000-0000-000000000083', '50000000-0000-0000-0000-000000000084']::uuid[],
+  '[{"team1Score": 6, "team2Score": 3}]'
+);
 
 -- An event recorded earlier, of a type since retired: it stays.
 INSERT INTO public.match_events (id, match_id, player_id, type, created_by)
@@ -221,10 +236,21 @@ SELECT is(
   '{"status": "rejected", "code": "INVALID_EVENTS", "playerIds": ["50000000-0000-0000-0000-000000000085"]}'::jsonb,
   'a group player who did not play the match is refused and named'
 );
+SELECT is(
+  public.add_match_events(pg_temp.request(
+    '{"matchId": "60000000-0000-0000-0000-00000000008a",
+      "events": [{"playerId": "50000000-0000-0000-0000-00000000008a", "type": "ace"}]}'
+  )) - 'message',
+  '{"status": "rejected", "code": "INVALID_EVENTS", "playerIds": ["50000000-0000-0000-0000-00000000008a"]}'::jsonb,
+  'a deleted player gets no new events, even in a match they played'
+);
 
 RESET ROLE;
 SELECT is(pg_temp.match_events(), 1::bigint, 'no refused request saved an event');
-SELECT is((SELECT count(*) FROM match_private.event_receipts), 0::bigint, 'no refused request saved a receipt');
+SELECT is((
+  SELECT count(*) FROM match_private.event_receipts
+  WHERE user_id IN ('10000000-0000-0000-0000-000000000081', '10000000-0000-0000-0000-000000000082', '10000000-0000-0000-0000-000000000083')
+), 0::bigint, 'no refused request saved a receipt');
 SET LOCAL ROLE authenticated;
 
 -- ------------------------------------------------------------
@@ -361,21 +387,39 @@ SELECT is(
 -- other connections.
 RESET ROLE;
 
+-- lock_timeout makes a race connection that waits on a lock fail instead of
+-- hanging: Postgres can't detect a deadlock that goes through dblink.
 CREATE FUNCTION pg_temp.local_db_connection_string()
 RETURNS text
 LANGUAGE sql
 AS $function$
   SELECT format(
-    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=-csearch_path=',
+    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=''-csearch_path= -clock_timeout=10s''',
     inet_server_addr(),
     inet_server_port(),
     current_database()
   );
 $function$;
 
+-- The race fixtures are committed through dblink, outside this test's
+-- transaction. Drop them before writing them too, so a run interrupted
+-- before its cleanup doesn't break the next one.
+CREATE FUNCTION pg_temp.drop_race_fixtures()
+RETURNS text
+LANGUAGE sql
+AS $function$
+  SELECT $sql$
+    DELETE FROM public.matches WHERE group_id = '20000000-0000-0000-0000-000000000083';
+    DELETE FROM public.players WHERE group_id = '20000000-0000-0000-0000-000000000083';
+    DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-000000000083';
+    DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000000084';
+  $sql$;
+$function$;
+
 DO $setup$
 BEGIN
   PERFORM extensions.dblink_connect('add_setup', pg_temp.local_db_connection_string());
+  PERFORM extensions.dblink_exec('add_setup', pg_temp.drop_race_fixtures());
   PERFORM extensions.dblink_exec(
     'add_setup',
     $sql$
@@ -470,12 +514,7 @@ BEGIN
   PERFORM extensions.dblink_disconnect('add_two');
   PERFORM extensions.dblink_exec(
     'add_setup',
-    $sql$
-      DELETE FROM public.matches WHERE group_id = '20000000-0000-0000-0000-000000000083';
-      DELETE FROM public.players WHERE group_id = '20000000-0000-0000-0000-000000000083';
-      DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-000000000083';
-      DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000000084';
-    $sql$
+    pg_temp.drop_race_fixtures()
   );
   PERFORM extensions.dblink_disconnect('add_setup');
 END;

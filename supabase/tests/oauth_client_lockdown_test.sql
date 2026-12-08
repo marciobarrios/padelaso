@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(52);
+SELECT plan(56);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member of one group and an outsider.
@@ -22,25 +22,25 @@ VALUES
 
 INSERT INTO public.players (id, name, emoji, group_id, user_id, created_by)
 VALUES
-  ('50000000-0000-0000-0000-000000000041', 'Ana', 'A', '20000000-0000-0000-0000-000000000041', '10000000-0000-0000-0000-000000000041', '10000000-0000-0000-0000-000000000041'),
-  ('50000000-0000-0000-0000-000000000042', 'Pablo', 'P', '20000000-0000-0000-0000-000000000041', NULL, '10000000-0000-0000-0000-000000000041'),
-  ('50000000-0000-0000-0000-000000000043', 'Lucia', 'L', '20000000-0000-0000-0000-000000000041', NULL, '10000000-0000-0000-0000-000000000041'),
-  ('50000000-0000-0000-0000-000000000044', 'Marta', 'M', '20000000-0000-0000-0000-000000000041', NULL, '10000000-0000-0000-0000-000000000041');
+  ('50000000-0000-0000-0000-000000000341', 'Ana', 'A', '20000000-0000-0000-0000-000000000041', '10000000-0000-0000-0000-000000000041', '10000000-0000-0000-0000-000000000041'),
+  ('50000000-0000-0000-0000-000000000342', 'Pablo', 'P', '20000000-0000-0000-0000-000000000041', NULL, '10000000-0000-0000-0000-000000000041'),
+  ('50000000-0000-0000-0000-000000000343', 'Lucia', 'L', '20000000-0000-0000-0000-000000000041', NULL, '10000000-0000-0000-0000-000000000041'),
+  ('50000000-0000-0000-0000-000000000344', 'Marta', 'M', '20000000-0000-0000-0000-000000000041', NULL, '10000000-0000-0000-0000-000000000041');
 
 INSERT INTO public.matches (id, group_id, created_by, team1, team2, sets)
 VALUES (
   '60000000-0000-0000-0000-000000000041',
   '20000000-0000-0000-0000-000000000041',
   '10000000-0000-0000-0000-000000000041',
-  ARRAY['50000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000042']::uuid[],
-  ARRAY['50000000-0000-0000-0000-000000000043', '50000000-0000-0000-0000-000000000044']::uuid[],
+  ARRAY['50000000-0000-0000-0000-000000000341', '50000000-0000-0000-0000-000000000342']::uuid[],
+  ARRAY['50000000-0000-0000-0000-000000000343', '50000000-0000-0000-0000-000000000344']::uuid[],
   '[{"team1Score": 6, "team2Score": 3}]'
 );
 
 INSERT INTO public.match_events (match_id, player_id, type, created_by)
 VALUES (
   '60000000-0000-0000-0000-000000000041',
-  '50000000-0000-0000-0000-000000000041',
+  '50000000-0000-0000-0000-000000000341',
   'vibora',
   '10000000-0000-0000-0000-000000000041'
 );
@@ -135,8 +135,8 @@ SELECT is((SELECT count(*)::integer FROM public.score_tokens), 0, 'OAuth token c
 SELECT throws_ok(
   $$INSERT INTO public.matches (group_id, created_by, team1, team2, sets)
     VALUES ('20000000-0000-0000-0000-000000000041', '10000000-0000-0000-0000-000000000041',
-            ARRAY['50000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000042']::uuid[],
-            ARRAY['50000000-0000-0000-0000-000000000043', '50000000-0000-0000-0000-000000000044']::uuid[],
+            ARRAY['50000000-0000-0000-0000-000000000341', '50000000-0000-0000-0000-000000000342']::uuid[],
+            ARRAY['50000000-0000-0000-0000-000000000343', '50000000-0000-0000-0000-000000000344']::uuid[],
             '[{"team1Score": 6, "team2Score": 0}]')$$,
   '42501', NULL, 'OAuth token cannot insert matches directly'
 );
@@ -149,7 +149,7 @@ SELECT throws_ok(
 
 SELECT throws_ok(
   $$INSERT INTO public.match_events (match_id, player_id, type, created_by)
-    VALUES ('60000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000042', 'smash',
+    VALUES ('60000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000342', 'smash',
             '10000000-0000-0000-0000-000000000041')$$,
   '42501', NULL, 'OAuth token cannot insert match events directly'
 );
@@ -165,7 +165,7 @@ WITH u AS (
 INSERT INTO affected SELECT 'update group', count(*) FROM u;
 
 WITH u AS (
-  UPDATE public.players SET name = 'Renamed' WHERE id = '50000000-0000-0000-0000-000000000042' RETURNING 1
+  UPDATE public.players SET name = 'Renamed' WHERE id = '50000000-0000-0000-0000-000000000342' RETURNING 1
 )
 INSERT INTO affected SELECT 'update player', count(*) FROM u;
 
@@ -195,10 +195,10 @@ SELECT is((SELECT rows FROM affected WHERE name = 'delete membership'), 0, 'OAut
 SELECT is(
   public.create_match(jsonb_build_object(
     'groupId', '20000000-0000-0000-0000-000000000041',
-    'team1', jsonb_build_array('50000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000043'),
-    'team2', jsonb_build_array('50000000-0000-0000-0000-000000000042', '50000000-0000-0000-0000-000000000044'),
+    'team1', jsonb_build_array('50000000-0000-0000-0000-000000000341', '50000000-0000-0000-0000-000000000343'),
+    'team2', jsonb_build_array('50000000-0000-0000-0000-000000000342', '50000000-0000-0000-0000-000000000344'),
     'sets', '[{"team1Score": 6, "team2Score": 4}]'::jsonb,
-    'events', jsonb_build_array(jsonb_build_object('playerId', '50000000-0000-0000-0000-000000000041', 'type', 'vibora'))
+    'events', jsonb_build_array(jsonb_build_object('playerId', '50000000-0000-0000-0000-000000000341', 'type', 'vibora'))
   )) ->> 'status',
   'created',
   'OAuth token can still record a match through create_match'
@@ -274,8 +274,8 @@ SELECT is(
 SELECT is(
   public.create_match(jsonb_build_object(
     'groupId', '20000000-0000-0000-0000-000000000041',
-    'team1', jsonb_build_array('50000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000042'),
-    'team2', jsonb_build_array('50000000-0000-0000-0000-000000000043', '50000000-0000-0000-0000-000000000044'),
+    'team1', jsonb_build_array('50000000-0000-0000-0000-000000000341', '50000000-0000-0000-0000-000000000342'),
+    'team2', jsonb_build_array('50000000-0000-0000-0000-000000000343', '50000000-0000-0000-0000-000000000344'),
     'sets', '[{"team1Score": 6, "team2Score": 1}]'::jsonb
   )) ->> 'code',
   'GROUP_NOT_FOUND',
@@ -298,6 +298,30 @@ WITH u AS (
 )
 INSERT INTO affected SELECT 'session update match', count(*) FROM u;
 SELECT is((SELECT rows FROM affected WHERE name = 'session update match'), 1, 'ordinary session still updates matches');
+
+-- ------------------------------------------------------------
+-- MAR-432: a token whose account was deleted is refused with 401, by app
+-- sessions and OAuth clients alike, before its expiry. No such user exists.
+-- ------------------------------------------------------------
+SELECT pg_temp.request('GET', '/profiles');
+SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000049');
+SELECT throws_like('SELECT mcp_private.check_request()', '%ACCOUNT_DELETED%', 'guard refuses an app session of a deleted account');
+
+SELECT pg_temp.request('POST', '/rpc/hit_mcp_rate_limit');
+SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000049', 'mcp-client');
+SELECT throws_like('SELECT mcp_private.check_request()', '%ACCOUNT_DELETED%', 'guard refuses an OAuth token of a deleted account');
+
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
+SELECT pg_temp.request('GET', '/groups');
+SELECT lives_ok('SELECT mcp_private.check_request()', 'guard lets requests without a user through');
+
+RESET ROLE;
+SELECT ok(
+  NOT has_function_privilege('anon', 'mcp_private.caller_account_exists()', 'execute'),
+  'anonymous callers cannot ask whether an account exists'
+);
 
 SELECT * FROM finish();
 ROLLBACK;

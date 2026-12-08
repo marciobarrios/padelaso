@@ -5,14 +5,12 @@ import { useTranslations } from "next-intl";
 import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
 import { calibrationBadge, eloLeaderboard, recentEloByPlayer, shownElo } from "@padelaso/domain/elo-display";
 import type { Player, PlayerId } from "@padelaso/domain/types";
-import { Card, CardContent } from "@/components/ui/card";
-import { PlayerAvatar } from "@/components/players/player-avatar";
-import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import { EloChange } from "@/components/elo/elo-change";
 import { EloHelp } from "@/components/elo/elo-help";
 import { EloTrendLine } from "@/components/elo/elo-trend";
 import { useMessage } from "@/i18n/message";
 import { cn } from "@/lib/utils";
+import { RankingRow } from "./ranking-row";
 
 /**
  * «Nivel Elo» on Stats → General (plans/seasons-elo-ux.md §4.10). Always the
@@ -32,6 +30,7 @@ export function EloRanking({
 }) {
   const t = useTranslations("stats.elo");
   const eloCopy = useTranslations("elo");
+  const seasons = useTranslations("seasons");
   const m = useMessage();
   // Per player: the last-10 sparkline and the last match's change.
   const recent = useMemo(() => recentEloByPlayer(elo.events), [elo.events]);
@@ -45,38 +44,35 @@ export function EloRanking({
     const { points, change } = recent.get(rating.playerId) ?? {};
     const selected = rating.playerId === selectedPlayer;
     return (
-      <Card key={rating.playerId} className={cn(selected && "ring-2 ring-primary")}>
-        <CardContent className="p-0">
-          <PlayerCardTrigger
-            player={player}
-            className="grid w-full grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2.5 p-3 sm:gap-x-3"
-          >
-            <span className="w-5 text-center text-lg font-heading font-bold text-muted-foreground sm:w-6">
-              {rank ?? "—"}
+      <RankingRow
+        key={rating.playerId}
+        player={player}
+        rank={{
+          shown: rank ?? "—",
+          spoken: rank === null ? seasons("noRank") : seasons("rank", { rank, tied: "false" }),
+        }}
+        className={cn(selected && "ring-2 ring-primary")}
+        detail={
+          <span className="truncate">
+            {rating.provisional
+              ? m(calibrationBadge(rating.matches))
+              : t("matches", { count: rating.matches })}
+          </span>
+        }
+        figure={
+          <span className="flex items-center gap-2">
+            {points && <EloTrendLine points={points} height={20} className="w-12" />}
+            <span>
+              <span className="block text-base font-semibold tabular-nums">{shownElo(rating.rating)}</span>
+              {change !== undefined && (
+                <span className="block text-xs">
+                  <EloChange change={change} />
+                </span>
+              )}
             </span>
-            <PlayerAvatar emoji={player.emoji} size="sm" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{player.name}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {rating.provisional
-                  ? m(calibrationBadge(rating.matches))
-                  : t("matches", { count: rating.matches })}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {points && <EloTrendLine points={points} height={20} className="w-12" />}
-              <div className="text-right">
-                <p className="text-base font-semibold tabular-nums">{shownElo(rating.rating)}</p>
-                {change !== undefined && (
-                  <p className="text-xs">
-                    <EloChange change={change} />
-                  </p>
-                )}
-              </div>
-            </div>
-          </PlayerCardTrigger>
-        </CardContent>
-      </Card>
+          </span>
+        }
+      />
     );
   };
 

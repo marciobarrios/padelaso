@@ -40,6 +40,38 @@ export function getEligibleMatchResult(match: ResultMatch): "team1" | "team2" | 
   return team1Wins > team2Wins ? "team1" : "team2";
 }
 
+export const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** What chronological ordering reads from a match. A full `Match` fits. */
+export interface ChronologicalMatch {
+  id: string;
+  /** When the match was played. */
+  date: string | Date;
+  /** Recording time; missing means the played date. */
+  createdAt?: string | Date;
+}
+
+/**
+ * Microseconds since the epoch. Postgres stores timestamps to the microsecond
+ * and orders by them; Date.parse alone would drop the last three digits.
+ */
+export function toMicros(value: string | Date): number {
+  if (value instanceof Date) return value.getTime() * 1000;
+  const fraction = /:\d{2}\.(\d+)/.exec(value)?.[1] ?? "";
+  return Date.parse(value) * 1000 + Number(fraction.padEnd(6, "0").slice(3, 6));
+}
+
+/**
+ * Played date, then recording time, then id, to the microsecond: the replay
+ * order shared by season standings and Elo (MAR-251). Parses each date once.
+ */
+export function sortChronologically<T extends ChronologicalMatch>(matches: Iterable<T>): T[] {
+  return [...matches]
+    .map((match) => ({ match, played: toMicros(match.date), recorded: toMicros(match.createdAt ?? match.date) }))
+    .sort((a, b) => a.played - b.played || a.recorded - b.recorded || compareIds(a.match.id, b.match.id))
+    .map(({ match }) => match);
+}
+
 export function buildPlayerMap(players: Player[]): Map<PlayerId, Player> {
   return new Map(players.map((player) => [player.id, player]));
 }

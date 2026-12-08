@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import type { AuthInfo } from "@modelcontextprotocol/server";
+import { OAuthError, OAuthErrorCode, type AuthInfo } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { createUserSupabaseClient } from "@/lib/supabase-user";
 
@@ -38,9 +38,14 @@ const hitSchema = z.object({
  *
  * Fails open: if the counter can't be reached the request runs, because the
  * tools need the same database and will report the outage themselves.
+ *
+ * Throws `invalid_token` when the Data API refuses the token because its
+ * account was deleted after it was issued (MAR-432): signature and expiry
+ * checks alone accept it until it expires.
  */
 export async function checkMcpRateLimit(authInfo: AuthInfo): Promise<number | null> {
   const { data, error } = await createUserSupabaseClient(authInfo.token).rpc("hit_mcp_rate_limit");
+  if (error?.code === "ACCOUNT_DELETED") throw new OAuthError(OAuthErrorCode.InvalidToken, "The account no longer exists");
   const hit = hitSchema.safeParse(data);
   if (error || !hit.success) {
     Sentry.captureException(error ?? hit.error, { tags: { operation: "mcp-rate-limit" } });

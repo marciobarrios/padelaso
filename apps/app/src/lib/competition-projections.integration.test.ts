@@ -1,10 +1,10 @@
-import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, listAllGroupMatches } from "@padelaso/data/queries";
 import { computeSeasonAwards } from "@padelaso/domain/season-awards";
 import { computeGroupElo, roundRating } from "@padelaso/domain/elo";
 import { computeSeasons, getSeasonKey } from "@padelaso/domain/seasons";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { integrationFixtures, must, type TestUser } from "@/test/integration";
 
 /**
  * MAR-253 on the local stack: the database replay of Elo and season standings
@@ -27,9 +27,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * Scale is covered by the full-history tests above them.
  */
 
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
-const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
+// Groups are created in Europe/Madrid, the column's default.
 const TIMEZONE = "Europe/Madrid";
 const MATCHES = 1_100;
 // Every tenth fixture match: still six quarters and the live match, a tenth of the replay.
@@ -37,31 +35,13 @@ const CONCURRENT_EVERY = 10;
 const CONCURRENT_MATCHES = MATCHES / CONCURRENT_EVERY;
 const PAGE = 1_000;
 
-let admin: SupabaseClient;
-let member: { id: string; client: SupabaseClient };
-let stranger: { id: string; client: SupabaseClient };
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("projections");
+
+let member: TestUser;
+let stranger: TestUser;
 let groupId: string;
 let concurrentGroupId: string;
 let otherGroupId: string;
-const createdUsers: string[] = [];
-
-function must<T>(result: { data: T | null; error: unknown }): T {
-  if (result.error) throw result.error;
-  return result.data as T;
-}
-
-async function createUser(name: string) {
-  const email = `projections-${name}-${run}@example.com`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const client = createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
-  if (session.error) throw session.error;
-  return { id: data.user.id, client };
-}
 
 /** Every row of a projection table for a group, past the API's 1,000-row cap. */
 async function readAll<T>(client: SupabaseClient, table: string, group: string, order: string[]): Promise<T[]> {
@@ -121,17 +101,14 @@ function fixture(group: string, userId: string, players: string[]) {
 }
 
 async function seedGroup(name: string, userId: string, count: number, every = 1) {
-  const group = must(await admin.from("groups")
-    .insert({ name, emoji: "P", invite_code: `${name.slice(0, 2)}${run}`.slice(0, 8), created_by: userId, timezone: TIMEZONE })
-    .select("id").single()) as { id: string };
-  must(await admin.from("group_members").insert({ group_id: group.id, user_id: userId, role: "admin" }));
+  const group = await createGroup(name, userId);
   const players = (must(await admin.from("players").insert(Array.from({ length: 8 }, (_, i) => (
-    { name: `P${i} ${run}`, emoji: "P", group_id: group.id, created_by: userId }
+    { name: `P${i} ${run}`, emoji: "P", group_id: group, created_by: userId }
   ))).select("id")) as { id: string }[]).map((p) => p.id);
-  const rows = fixture(group.id, userId, players).filter((_, i) => i % every === 0).slice(0, count);
+  const rows = fixture(group, userId, players).filter((_, i) => i % every === 0).slice(0, count);
   // Batches of 250: every row of a batch shares one created_at.
   for (let i = 0; i < rows.length; i += 250) must(await admin.from("matches").insert(rows.slice(i, i + 250)));
-  return group.id;
+  return group;
 }
 
 const refresh = async (group: string) => must(await admin.rpc("refresh_group_projections", { p_group_id: group }));
@@ -197,9 +174,6 @@ async function expectReadsMatchEngines(group: string, matches: Awaited<ReturnTyp
 }
 
 beforeAll(async () => {
-  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   member = await createUser("member");
   stranger = await createUser("stranger");
   groupId = await seedGroup(`Projections ${run}`, member.id, MATCHES);
@@ -208,15 +182,7 @@ beforeAll(async () => {
   await refresh(otherGroupId);
 }, 120_000);
 
-afterAll(async () => {
-  if (!admin) return;
-  for (const id of [groupId, concurrentGroupId, otherGroupId].filter(Boolean)) {
-    await admin.from("matches").delete().eq("group_id", id);
-    await admin.from("players").delete().eq("group_id", id);
-    await admin.from("groups").delete().eq("id", id);
-  }
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
-});
+afterAll(cleanup);
 
 describe("persisted competition projections on the real stack", () => {
   it("replays the full history beyond 1,000 matches exactly like the TS engines", async () => {
@@ -394,13 +360,17 @@ describe("persisted competition projections on the real stack", () => {
     const matches = await listAllGroupMatches(admin, group);
     expect(matches).toHaveLength(CONCURRENT_MATCHES);
     // The edits below must replay with a deleted player in the history.
-    must(await member.client.rpc("delete_player_atomic", { p_player_id: matches[0].team1[0] }));
+    const deletedId = matches[0].team1[0];
+    must(await member.client.rpc("delete_player_atomic", { p_player_id: deletedId }));
     // Pick among eligible matches, so the expected count below holds.
     const eligible = matches.filter((m) => m.finishedAt !== null && m.team1.length === 2 && m.team2.length === 2
       && m.sets.some((set) => set.team1Score + set.team2Score > 0));
     expect(eligible).toHaveLength(CONCURRENT_MATCHES - 1);
     const at = (i: number) => eligible[i];
     const live = matches.find((m) => m.finishedAt === null)!;
+    // A client can't move the deleted player to the other team (MAR-425), so
+    // the side swap below takes a match they didn't play, among unused indexes.
+    const swapped = [4, 5, 7, 8].map(at).find((m) => ![...m.team1, ...m.team2].includes(deletedId))!;
     const flip = (i: number) => at(i).sets.map((set) => ({ team1Score: set.team2Score, team2Score: set.team1Score }));
     const ok = async (request: PromiseLike<{ error: unknown }>) => {
       const { error } = await request;
@@ -411,7 +381,7 @@ describe("persisted competition projections on the real stack", () => {
     await Promise.all([
       // Members score, correct and delete through the API, as the clients do.
       ...[3, 25, 60, 105].map((i) => ok(member.client.from("matches").update({ sets: flip(i) }).eq("id", at(i).id))),
-      ok(member.client.from("matches").update({ team1: at(4).team2, team2: at(4).team1 }).eq("id", at(4).id)),
+      ok(member.client.from("matches").update({ team1: swapped.team2, team2: swapped.team1 }).eq("id", swapped.id)),
       ok(member.client.from("matches").delete().eq("id", at(70).id)),
       ok(member.client.from("matches").delete().eq("id", at(1).id)),
       ok(member.client.from("matches").update({ finished_at: new Date().toISOString() }).eq("id", live.id)),

@@ -799,6 +799,7 @@
     "card": {
       "label": "Cromo de {name}",
       "open": "Mostra el cromo de {name}",
+      "openAt": "{place}, Mostra el cromo de {name}",
       "description": "Atributs i ratxes de {name}. {period}.",
       "fullProfile": "Mostra el perfil complet",
       "sport": "PÀDEL",
@@ -1072,7 +1073,22 @@
       "systemHint": "Tema Default segons el teu sistema",
       "title": "Tema"
     },
-    "title": "Configuració"
+    "title": "Configuració",
+    "deleteAccount": {
+      "title": "Eliminar el compte",
+      "intro": "Esborra el teu compte de Padelaso i tanca la sessió a tots els teus dispositius.",
+      "open": "Eliminar el compte",
+      "confirmTitle": "Vols eliminar el teu compte?",
+      "removed": "S'esborren el teu compte, el teu nom, la teva foto i les teves preferències. Les aplicacions d'IA connectades i les dreceres de l'Apple Watch i Siri deixaran de funcionar.",
+      "kept": "Els partits que vas jugar es queden als teus grups, perquè també són dels altres. El teu jugador continua a l'historial, sense vincle amb cap compte.",
+      "handover": "Si ets l'únic admin d'un grup, el membre que fa més temps que hi és passarà a ser admin.",
+      "groupsDeleted": "{count, plural, one {Ets l'únic membre d'aquest grup, així que s'esborrarà amb tots els seus partits:} other {Ets l'únic membre d'aquests grups, així que s'esborraran amb tots els seus partits:}}",
+      "irreversible": "No es pot desfer.",
+      "confirm": "Eliminar el meu compte",
+      "deleting": "Eliminant…",
+      "failed": "No s'ha pogut eliminar el compte. Torna-ho a provar.",
+      "groupsChanged": "Els teus grups han canviat. Revisa la llista i torna a confirmar."
+    }
   },
   "shortcut": {
     "spoken": {

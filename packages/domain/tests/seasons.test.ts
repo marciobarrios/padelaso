@@ -318,6 +318,14 @@ describe("computeSeasonStandings", () => {
     const table = q4([later, earlier]);
     expect(table.matches.map((match) => match.matchId)).toEqual(["y", "z"]);
   });
+
+  it("orders by the microseconds Postgres stores, as Elo does (MAR-251)", () => {
+    const date = "2026-10-05T20:00:00Z";
+    const later = m(date, "c,d", "a,b", "6-0", { id: "a-first-by-id", createdAt: "2026-10-05T21:00:00.123456+00:00" });
+    const earlier = m(date, "a,b", "c,d", "6-0", { id: "b-second-by-id", createdAt: "2026-10-05T21:00:00.123455+00:00" });
+    const table = q4([later, earlier]);
+    expect(table.matches.map((match) => match.matchId)).toEqual(["b-second-by-id", "a-first-by-id"]);
+  });
 });
 
 describe("computeSeasons", () => {
@@ -403,6 +411,23 @@ describe("computeSeasons", () => {
       { timeZone: TZ },
     );
     expect(seasons.map((season) => season.season)).toEqual(["2026-Q2"]);
+  });
+
+  // MAR-263: the stored projection has no rows for such a quarter, so the read omits it too.
+  it("skips quarters whose every player was deleted in them or earlier", () => {
+    const seasons = computeSeasons(
+      [m("2026-04-07T20:00:00Z", "a,b", "c,d", "6-4"), m("2026-07-07T20:00:00Z", "a,b", "c,d", "6-4"),
+        m("2026-10-07T20:00:00Z", "a,b", "c,d", "6-4")],
+      {
+        timeZone: TZ,
+        deletedPlayers: new Map([
+          ["a", "2026-05-01T10:00:00Z"], ["b", "2026-06-01T10:00:00Z"],
+          ["c", "2026-07-08T10:00:00Z"], ["d", "2026-08-01T10:00:00Z"],
+        ]),
+      },
+    );
+    expect(seasons.map((season) => season.season)).toEqual(["2026-Q2"]);
+    expect(seasons[0].standings.map((standing) => standing.playerId).sort()).toEqual(["c", "d"]);
   });
 });
 

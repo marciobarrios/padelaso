@@ -2,6 +2,7 @@
 
 import {
   getGroupElo,
+  getGroupRatingsBefore,
   getGroupSeasonAwards,
   getGroupSeasonSnapshots,
   getGroupSeasonStandings,
@@ -10,7 +11,7 @@ import {
   type SeasonSnapshot,
   type StoredSeasonAward,
 } from "@padelaso/data/queries";
-import type { GroupElo } from "@padelaso/domain/elo";
+import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 
@@ -52,6 +53,7 @@ const KEY_PREFIXES = {
   playerMatches: "player-matches",
   playerEvents: "player-events",
   groupElo: "group-elo",
+  groupRatingsBefore: "group-ratings-before",
   competition: "competition",
 } as const;
 
@@ -82,6 +84,9 @@ export const keys = {
   playerEvents: (playerId: string) =>
     [KEY_PREFIXES.playerEvents, playerId] as const,
   groupElo: (groupId?: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
+  /** Keyed by the cut-off too, so each one is read once and never reused for another. */
+  groupRatingsBefore: (groupId: GroupId, before: string) =>
+    [KEY_PREFIXES.groupRatingsBefore, groupId, before] as const,
   /**
    * Seasons and season standings. invalidate() revalidates it with the
    * group's matches: the database updates the projection in the same
@@ -226,6 +231,20 @@ export function useGroupElo(groupId?: GroupId): { elo: GroupElo | undefined } {
 }
 
 /**
+ * The group's rating table before `before` (ISO): each player's latest rating
+ * and match count, without the rating history useGroupElo reads (MAR-266).
+ */
+export function useGroupRatingsBefore(groupId: GroupId | undefined, before: string): {
+  ratings: PlayerRating[] | undefined;
+} {
+  const { data } = useSWR(
+    groupId ? keys.groupRatingsBefore(groupId, before) : null,
+    () => getGroupRatingsBefore(getSupabase(), groupId!, before),
+  );
+  return { ratings: data };
+}
+
+/**
  * Pass `groupId` to render straight away from the group's cached match list
  * (the same row the list showed) while the single-match fetch revalidates.
  */
@@ -348,7 +367,7 @@ export function usePlayerEvents(
 export interface Competition {
   groupId: GroupId;
   seasons: GroupSeasons;
-  /** Quarters with at least one eligible match, oldest first. */
+  /** Quarters with at least one standing, oldest first. */
   standings: SeasonStandingsTable[];
   /** Each quarter's live awards (logros until it closes), oldest first. */
   awards: { season: string; awards: StoredSeasonAward[] }[];

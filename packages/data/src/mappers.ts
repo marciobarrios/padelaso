@@ -19,7 +19,7 @@ const matchRow = z.object({
   id: z.string().min(1), date: z.string().min(1), court_number: z.number().int().nullable().optional(),
   team1: z.array(z.string()), team2: z.array(z.string()), sets: scoreSchema,
   group_id: z.string().min(1), created_by: z.string().nullish(), created_at: z.string().min(1),
-  finished_at: z.string().nullish(),
+  finished_at: z.string().nullish(), results_corrected_at: z.string().nullish(),
 });
 
 export function mapMatch(input: unknown): Match {
@@ -36,6 +36,7 @@ export function mapMatch(input: unknown): Match {
     createdAt: row.created_at as string,
     // Undefined when the select left the column out.
     finishedAt: row.finished_at,
+    resultsCorrectedAt: row.results_corrected_at,
   };
 }
 
