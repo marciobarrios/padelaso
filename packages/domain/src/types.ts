@@ -51,6 +51,8 @@ export interface Match {
   createdAt: string | Date;
   /** Null while live scoring is in progress; only finished matches count for seasons. */
   finishedAt?: string | Date | null;
+  /** When the finished match's teams, score or date were last edited; null if never. */
+  resultsCorrectedAt?: string | Date | null;
 }
 
 export interface MatchEvent {

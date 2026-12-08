@@ -62,7 +62,7 @@ export function correctedLabel(season: Pick<GroupSeason, "correctedAt" | "timezo
 }
 
 /** `corrected.label`: «Corregido el <fecha>», in the group's timezone. */
-export function correctedOnLabel(instant: string, timeZone: string, locale: string): Message {
+export function correctedOnLabel(instant: string | Date, timeZone: string, locale: string): Message {
   return message("seasons.correctedOn", { date: formatSeasonDate(instant, timeZone, locale) });
 }
 
