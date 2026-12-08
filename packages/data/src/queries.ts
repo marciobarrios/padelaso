@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { ratingTable, roundRating, type GroupElo, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
+import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
 import { mapGroup, mapMatch } from './mappers';
@@ -217,6 +217,25 @@ export async function getGroupElo(client: SupabaseClient, groupId: string): Prom
     // The column list is built at runtime, so PostgREST's types can't infer the rows.
     .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => ratingEventRow.parse(row));
   return toGroupElo(id, rows);
+}
+
+const latestRatingRow = z.object({
+  player_id: z.string(), rating: z.number(), matches: z.number().int(), last_match_id: z.string(),
+});
+
+/**
+ * The group's rating table as it stood before `before` (ISO), like
+ * ratingsBefore(getGroupElo(…).events, before), from one row per player
+ * instead of the whole history (MAR-266). Members only (RLS).
+ */
+export async function getGroupRatingsBefore(client: SupabaseClient, groupId: string,
+  before: string): Promise<PlayerRating[]> {
+  const { data, error } = await client.rpc('get_group_ratings_before', {
+    p_group_id: uuid.parse(groupId), p_before: before,
+  });
+  if (error) throw error;
+  return ratingTable(z.array(latestRatingRow).parse(data).map((row) => [row.player_id,
+    { rating: row.rating, matches: row.matches, lastMatchId: row.last_match_id }]));
 }
 
 /** Rating event rows, in getGroupElo's order, as the group's Elo. */
