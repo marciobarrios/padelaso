@@ -13,10 +13,10 @@ const readJson = (file) => JSON.parse(readFileSync(join(appRoot, file), "utf8"))
 const readText = (file) => readFileSync(join(appRoot, file), "utf8").trim();
 
 // Store limits: App Store Connect and Google Play reject longer text.
-const appStoreLocales = ["en-GB", "en-US", "es-ES"];
-const playLocales = ["en-GB", "en-US", "es-ES"];
+const appStoreLocales = ["ca", "en-GB", "en-US", "es-ES"];
+const playLocales = ["ca", "en-GB", "en-US", "es-ES"];
 
-test("the App Store listing has Spanish and English text within Apple's limits", () => {
+test("the App Store listing has Spanish, English and Catalan text within Apple's limits", () => {
   const store = readJson("store.config.json");
   assert.equal(store.configVersion, 0);
   assert.deepEqual(Object.keys(store.apple.info).sort(), appStoreLocales);
@@ -33,9 +33,10 @@ test("the App Store listing has Spanish and English text within Apple's limits",
   // Each language links to its own page on padelaso.com.
   assert.equal(store.apple.info["es-ES"].privacyPolicyUrl, "https://padelaso.com/privacy");
   assert.equal(store.apple.info["en-US"].privacyPolicyUrl, "https://padelaso.com/en/privacy");
+  assert.equal(store.apple.info.ca.privacyPolicyUrl, "https://padelaso.com/ca/privacy");
 });
 
-test("the Google Play listing has Spanish and English text within Play's limits", () => {
+test("the Google Play listing has Spanish, English and Catalan text within Play's limits", () => {
   const root = "fastlane/metadata/android";
   assert.deepEqual(readdirSync(join(appRoot, root)).sort(), playLocales);
   for (const locale of playLocales) {
@@ -73,7 +74,7 @@ test("app config ships those files and every usage description is translated", (
     stdio: ["ignore", "pipe", "ignore"],
   });
   const config = JSON.parse(output);
-  assert.deepEqual(config.locales, { es: "./locales/es.json", en: "./locales/en.json" });
+  assert.deepEqual(config.locales, Object.fromEntries(locales.map((locale) => [locale, `./locales/${locale}.json`])));
   // A plugin that adds a permission prompt needs its text in locales/*.json too.
   const usage = Object.keys(config.ios.infoPlist).filter((key) => key.endsWith("UsageDescription")).sort();
   assert.deepEqual(Object.keys(readJson("locales/en.json").ios).sort(), usage);
