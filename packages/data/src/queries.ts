@@ -116,19 +116,7 @@ export async function getMemberGroupSettings(
   };
 }
 
-export async function listGroupPlayers(client: SupabaseClient, groupId: string): Promise<PlayerSummary[]> {
-  const { data, error } = await client.from('players').select('id,name,emoji,user_id')
-    .eq('group_id', uuid.parse(groupId)).order('name').order('id');
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
-    id: row.id as string,
-    name: row.name as string,
-    emoji: row.emoji as string,
-    userId: (row.user_id as string | null) ?? null,
-  }));
-}
-
-/** A player as the phone's players screens show it: who created it decides who may edit it. */
+/** A group's player; who created it decides, with its linked account, who may edit it. */
 export interface GroupPlayer extends PlayerSummary {
   createdBy: string | null;
 }
@@ -143,8 +131,8 @@ const groupPlayer = (row: Record<string, unknown>): GroupPlayer => ({
   createdBy: (row.created_by as string | null) ?? null,
 });
 
-/** A group's players with who created each one (MAR-376). Empty for a group the caller doesn't belong to. */
-export async function listGroupRoster(client: SupabaseClient, groupId: string): Promise<GroupPlayer[]> {
+/** A group's players, by name, with who created each one. Empty for a group the caller doesn't belong to. */
+export async function listGroupPlayers(client: SupabaseClient, groupId: string): Promise<GroupPlayer[]> {
   const { data, error } = await client.from('players').select(PLAYER_COLUMNS)
     .eq('group_id', uuid.parse(groupId)).order('name').order('id');
   if (error) throw error;

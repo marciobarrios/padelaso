@@ -6,7 +6,7 @@ import {
   isGroupPermissionError,
   joinGroupByCode,
   linkPlayer,
-  listGroupRoster,
+  listGroupPlayers,
   updateGroupPlayer,
 } from "@padelaso/data/queries";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -61,11 +61,11 @@ describe("group players on the real stack", () => {
 
     const lucia = await createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "Lucía", emoji: "🦊" });
     expect(lucia).toEqual({ id: expect.any(String), name: "Lucía", emoji: "🦊", userId: null, createdBy: friend.id });
-    // The web reads the same rows.
-    expect(await listGroupRoster(owner.client, group.id)).toEqual([lucia]);
+    // Another member sees it at once.
+    expect(await listGroupPlayers(owner.client, group.id)).toEqual([lucia]);
     await expect(createGroupPlayer(outsider.client, { groupId: group.id, userId: outsider.id, name: "Intruso", emoji: "👻" }))
       .rejects.toSatisfy(isGroupPermissionError);
-    await expect(listGroupRoster(outsider.client, group.id)).resolves.toEqual([]);
+    await expect(listGroupPlayers(outsider.client, group.id)).resolves.toEqual([]);
 
     // Unlinked: any member may fix the name.
     await expect(updateGroupPlayer(owner.client, lucia.id, { name: "Lucía M.", emoji: "🦁" }))

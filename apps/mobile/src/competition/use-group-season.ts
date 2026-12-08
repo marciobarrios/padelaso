@@ -10,7 +10,6 @@ import {
   isUuid,
   listAllGroupMatches,
   listGroupPlayers,
-  listGroupRoster,
   type GroupPlayer,
   type GroupSummary,
 } from "@padelaso/data/queries";
@@ -78,7 +77,7 @@ async function loadElo(groupId: string): Promise<GroupEloData | null> {
   const client = supabase;
   return readGroupElo({
     member: () => getMemberGroupSettings(client, groupId),
-    players: () => listGroupRoster(client, groupId),
+    players: () => listGroupPlayers(client, groupId),
     elo: () => getGroupElo(client, groupId),
   });
 }
@@ -92,7 +91,7 @@ export interface GroupRosterData {
 async function loadRoster(groupId: string): Promise<GroupRosterData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
-  const playersRead = listGroupRoster(client, groupId);
+  const playersRead = listGroupPlayers(client, groupId);
   // A non-member reads no players: membership decides «missing».
   playersRead.catch(() => {});
   const group = await getMemberGroup(client, groupId);

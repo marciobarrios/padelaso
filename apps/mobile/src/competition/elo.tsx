@@ -18,7 +18,7 @@ import {
   type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
-import { Action, Body, Screen, styles as ui } from "../components/ui";
+import { Action, Body, Screen, TextLink, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -381,14 +381,11 @@ function HelpSection({ title, paragraphs }: { title: string; paragraphs: string[
 export function EloLink({ groupId }: { groupId: string }) {
   const t = useTranslations("native.elo");
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityHint={t("openHint")}
+    <TextLink
+      label={t("open")}
+      hint={t("openHint")}
       onPress={() => router.push({ pathname: "/groups/[id]/elo", params: { id: groupId } })}
-      style={({ pressed }) => [styles.link, styles.centered, pressed && ui.pressed]}
-    >
-      <Text style={styles.linkText}>{t("open")}</Text>
-    </Pressable>
+    />
   );
 }
 

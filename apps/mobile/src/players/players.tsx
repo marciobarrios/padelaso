@@ -15,7 +15,7 @@ import {
   cleanPlayerName,
   playerNameProblem,
 } from "@padelaso/domain/players";
-import { Action, Body, Card, ErrorText, Field, Screen, styles as ui } from "../components/ui";
+import { Action, Body, Card, ErrorText, Field, Screen, TextLink, styles as ui } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { useGroupRoster, type GroupLoadState, type GroupRosterData } from "../competition/use-group-season";
@@ -153,6 +153,9 @@ type Failure =
   | "notAllowed";
 
 const NAME_FAILURES = { required: "nameRequired", tooLong: "nameTooLong", duplicate: "duplicateName" } as const;
+/** A save the database refused (not a member, not allowed to edit this player), or any other failure. */
+const CREATE_FAILURES = { refused: "notMember", other: "createFailed" } as const;
+const EDIT_FAILURES = { refused: "notAllowed", other: "saveFailed" } as const;
 
 function PlayerForm({ groupId, players, player }: { groupId: string; players: GroupPlayer[]; player?: GroupPlayer }) {
   const t = useTranslations("native.players");
@@ -184,8 +187,8 @@ function PlayerForm({ groupId, players, player }: { groupId: string; players: Gr
       if (mounted.current) router.back();
     } catch (cause) {
       if (!mounted.current) return;
-      const refused = isGroupPermissionError(cause);
-      setError(player ? (refused ? "notAllowed" : "saveFailed") : refused ? "notMember" : "createFailed");
+      const failures = player ? EDIT_FAILURES : CREATE_FAILURES;
+      setError(isGroupPermissionError(cause) ? failures.refused : failures.other);
       setBusy(false);
     }
   }
@@ -249,14 +252,11 @@ export function PlayerAccount({ groupId, player }: { groupId: string; player: Gr
 export function PlayersLink({ groupId }: { groupId: string }) {
   const t = useTranslations("native.players");
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityHint={t("openHint")}
+    <TextLink
+      label={t("open")}
+      hint={t("openHint")}
       onPress={() => router.push({ pathname: "/groups/[id]/players", params: { id: groupId } })}
-      style={({ pressed }) => [styles.link, pressed && ui.pressed]}
-    >
-      <Text style={styles.linkText}>{t("open")}</Text>
-    </Pressable>
+    />
   );
 }
 
@@ -269,6 +269,4 @@ const styles = StyleSheet.create({
   name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
   account: { gap: theme.space.sm },
-  link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
-  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
 });
