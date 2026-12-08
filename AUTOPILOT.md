@@ -181,8 +181,21 @@ hosted project never show it.
 ## Migrations
 
 Migrations live in `supabase/migrations/`. Nothing applies them on merge.
-Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso"), and
-the Supabase MCP `list_migrations` shows what it has applied (read-only).
+Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso").
+
+**Apply route: the Supabase CLI**, logged in on the owner's machines, with
+`--project-ref avznvjohrzroiskkypwf`. It needs no database password (it
+uses a temporary login role) and no confirmation prompt. Never run
+`supabase link`, and never pass `--db-url` or a password. Don't apply with
+the Supabase MCP (`apply_migration`, or writes through `execute_sql`): its
+confirmation prompts expire after 10 minutes and ask again after the owner
+already answered. The CLI writes to `~/.supabase`, so run it outside a
+sandbox.
+
+Read-only, what production has applied:
+`pnpm exec supabase migration list --project-ref avznvjohrzroiskkypwf`, or
+the Supabase MCP `list_migrations`. If auto mode blocks a read-only MCP
+call, use the CLI instead.
 
 **The `Production migrations` check** (`.github/workflows/production-migrations.yml`,
 required on `main`) fails while a PR adds a file under `supabase/migrations/`
@@ -236,15 +249,20 @@ A migration is safe only when all of these hold:
 Apply it at the very end, when CI, the local Preview check and sol-loop are
 green and nothing else blocks the merge:
 
-1. Confirm the file on the PR head is the one CI tested.
-2. Apply the file's SQL unchanged with the Supabase MCP `apply_migration`
-   (`name` = the file name without the timestamp or `.sql`).
-3. The MCP records the apply time as the version. Change it to the file's
-   timestamp so `supabase migration list` stays in sync:
-   `update supabase_migrations.schema_migrations set version = '<file timestamp>' where version = '<recorded>' and name = '<name>'`.
+1. Confirm the file on the PR head is the one CI tested, and work in the
+   PR's worktree, up to date with `origin/main`.
+2. Dry run: `pnpm exec supabase db push --project-ref avznvjohrzroiskkypwf --dry-run`.
+   It must list exactly this PR's migration files and nothing else. If it
+   lists another file, or fails (e.g. production has a migration this
+   checkout doesn't), stop and ask; don't repair the history.
+3. Apply: the same command without `--dry-run`. It applies the files
+   unchanged and records each under its file timestamp. Save the full
+   output in `.autopilot/`. Delete `supabase/.temp/linked-project.json`
+   afterwards if the CLI created it.
 4. Check it read-only: `list_migrations`, the new objects, RLS and policies,
    the privileges for `anon` and `authenticated`, and `get_advisors`
    (security) for new findings.
+   `migration list` must show the version on both sides.
 5. Run `gh workflow run production-migrations.yml` and wait for the PR's
    `Production migrations` check to turn green.
 6. Set the PR's **Migrations** section to "Applied to production on
