@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import * as Sentry from "@sentry/nextjs";
 import { setMyLocalePreference } from "@padelaso/data/queries";
@@ -60,7 +61,10 @@ export async function deleteMyAccount(
   if (!user) return "failed";
 
   try {
-    return await deleteAccount(user.id, confirmedGroupIds);
+    const result = await deleteAccount(user.id, confirmedGroupIds);
+    // Reload settings so the dialog lists the groups that would go now.
+    if (result === "groupsChanged") refresh();
+    return result;
   } catch (error) {
     Sentry.captureException(error, { tags: { operation: "delete-account" } });
     return "failed";

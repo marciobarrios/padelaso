@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { GroupSummary } from "@padelaso/data/queries";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -21,12 +20,6 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
   const { signOut } = useAuth();
   const [state, remove, pending] = useActionState(deleteMyAccount, "idle");
   const deleted = state === "deleted";
-  const router = useRouter();
-
-  // The groups to delete changed: reload the list, so they confirm it again.
-  useEffect(() => {
-    if (state === "groupsChanged") router.refresh();
-  }, [state, router]);
 
   const signedOut = useRef(false);
 
