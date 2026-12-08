@@ -1,10 +1,11 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings } from "@padelaso/data/queries";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { eloLeaderboard, shownElo } from "@padelaso/domain/elo-display";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/mcp/route";
+import { anonClient as dataClient, integrationFixtures, must, type TestUser } from "@/test/integration";
 import { canUseMcpClient } from "./client-admission";
 
 /**
@@ -15,15 +16,13 @@ import { canUseMcpClient } from "./client-admission";
 
 const ORIGIN = "https://padelaso.test";
 const REDIRECT_URI = "https://chatgpt.com/connector/oauth/padelaso-integration";
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("mcp");
 const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
-let admin: SupabaseClient;
 let clientId: string;
 let memberId: string;
-let member: Awaited<ReturnType<typeof createUser>>;
-let stranger: Awaited<ReturnType<typeof createUser>>;
+let member: TestUser;
+let stranger: TestUser;
 let memberSessionJwt: string;
 let oauthToken: string;
 let callback: URL;
@@ -31,47 +30,8 @@ let groupId: string;
 let otherGroupId: string;
 let ana: string;
 let ids: Record<"Ana" | "Pablo" | "Lucía" | "Marta", string>;
-const createdUsers: string[] = [];
 const createdClients: string[] = [];
 let registrationEndpoint: string;
-
-function must<T>(result: { data: T | null; error: unknown }): T {
-  if (result.error) throw result.error;
-  return result.data as T;
-}
-
-function sessionClient() {
-  return createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
-/** The Data API as a client holding this bearer token would call it, bypassing /api/mcp. */
-function dataClient(token: string) {
-  return createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-}
-
-async function createUser(name: string) {
-  const email = `mcp-${name}-${run}@example.com`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const client = sessionClient();
-  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
-  if (session.error) throw session.error;
-  return { id: data.user.id, client, jwt: session.data.session.access_token };
-}
-
-async function createGroup(name: string, userId: string) {
-  const group = must(await admin.from("groups")
-    .insert({ name, emoji: "P", invite_code: `${name.slice(0, 2)}${run}`.slice(0, 8), created_by: userId })
-    .select("id").single()) as { id: string };
-  must(await admin.from("group_members").insert({ group_id: group.id, user_id: userId, role: "admin" }));
-  return group.id;
-}
 
 /** The browser half of the flow: authorize, sign in, consent, follow the redirect. */
 async function authorize(user: { client: SupabaseClient }, deny = false, oauthClientId = clientId) {
@@ -138,9 +98,6 @@ async function callTool(name: string, args: Record<string, unknown> = {}, token 
 }
 
 beforeAll(async () => {
-  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   // Local gateway exposes GoTrue discovery under /auth/v1; the hosted
   // RFC 8414 root alias is not routed by the CLI stack.
   const discovery = await fetch(`${API()}/auth/v1/.well-known/oauth-authorization-server`);
@@ -193,13 +150,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   vi.unstubAllEnvs();
-  if (!admin) return;
-  for (const id of [groupId, otherGroupId].filter(Boolean)) {
-    await admin.from("matches").delete().eq("group_id", id);
-    await admin.from("players").delete().eq("group_id", id);
-    await admin.from("groups").delete().eq("id", id);
-  }
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+  await cleanup();
   for (const id of createdClients) await admin.auth.admin.oauth.deleteClient(id);
 });
 
