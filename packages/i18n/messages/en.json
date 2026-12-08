@@ -663,12 +663,29 @@
       "spokenSeasonPoints": "{count, plural, one {# season point} other {# season points}}",
       "spokenCalibrating": "{name}, rating still calibrating",
       "spokenMove": "Elo rating from {before} to {after}",
-      "move": "Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Elo {before} → {after}"
     },
     "groupForm": {
       "joinFailed": "We couldn't add you to the group. Check your connection and try again.",
       "createFailed": "Couldn't create the group. Check your connection and try again.",
       "nameRequired": "Give the group a name."
+    },
+    "groupSettings": {
+      "loading": "Loading the group…",
+      "failed": "Couldn't load the group. Check your connection.",
+      "open": "Group settings",
+      "openHint": "Opens the group's name, invite code and members",
+      "edit": "Change name and icon",
+      "saving": "Saving…",
+      "adminOnly": "Only admins can change the name, icon and invite code.",
+      "shareInvite": "Share invite",
+      "shareCode": "{text} Invite code: {code}",
+      "regenerateConfirm": "The current code and any links you've already sent will stop working.",
+      "leaving": "Leaving…",
+      "saveFailed": "Couldn't save the changes. Check your connection and try again.",
+      "regenerateFailed": "Couldn't change the code. Check your connection and try again.",
+      "leaveFailed": "Couldn't leave the group. Check your connection and try again.",
+      "notAdmin": "Only the group's admins can make this change."
     }
   },
   "nav": {

@@ -663,12 +663,29 @@
       "spokenSeasonPoints": "{count, plural, one {# punto de temporada} other {# puntos de temporada}}",
       "spokenCalibrating": "{name}, nivel en calibración",
       "spokenMove": "Nivel Elo de {before} a {after}",
-      "move": "Nivel\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Nivel Elo {before} → {after}"
     },
     "groupForm": {
       "joinFailed": "No pudimos unirte al grupo. Revisa la conexión e inténtalo de nuevo.",
       "createFailed": "No se pudo crear el grupo. Revisa la conexión e inténtalo de nuevo.",
       "nameRequired": "Escribe un nombre para el grupo."
+    },
+    "groupSettings": {
+      "loading": "Cargando el grupo…",
+      "failed": "No pudimos cargar el grupo. Revisa la conexión.",
+      "open": "Ajustes del grupo",
+      "openHint": "Abre el nombre, el código de invitación y los miembros del grupo",
+      "edit": "Cambiar nombre e icono",
+      "saving": "Guardando…",
+      "adminOnly": "Solo los admins pueden cambiar el nombre, el icono y el código de invitación.",
+      "shareInvite": "Compartir invitación",
+      "shareCode": "{text} Código de invitación: {code}",
+      "regenerateConfirm": "El código actual y los enlaces que ya has enviado dejarán de funcionar.",
+      "leaving": "Saliendo…",
+      "saveFailed": "No se pudieron guardar los cambios. Revisa la conexión e inténtalo de nuevo.",
+      "regenerateFailed": "No se pudo cambiar el código. Revisa la conexión e inténtalo de nuevo.",
+      "leaveFailed": "No se pudo salir del grupo. Revisa la conexión e inténtalo de nuevo.",
+      "notAdmin": "Solo los admins del grupo pueden hacer este cambio."
     }
   },
   "nav": {
