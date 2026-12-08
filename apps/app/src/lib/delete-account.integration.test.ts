@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, expect, it } from "vitest";
 import { listGroupsOnlyMine } from "@padelaso/data/queries";
+import { DELETE } from "@/app/api/native/v1/account/route";
 import { integrationFixtures, must } from "@/test/integration";
 import { deleteAccount } from "./delete-account";
 
@@ -42,4 +43,28 @@ it("deletes the account, its solo groups and its sessions, and hands shared grou
   expect(groups.data).toEqual([{ id: shared.id }]);
   const admins = await admin.from("group_members").select("user_id").eq("group_id", shared.id).eq("role", "admin");
   expect(admins.data).toEqual([{ user_id: friend.id }]);
+});
+
+// MAR-421: the iOS and Android app deletes the account through this route.
+function deleteRequest(groupIds: string[], token?: string) {
+  return DELETE(new Request("https://padelaso.test/api/native/v1/account", {
+    method: "DELETE",
+    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ groupIds }),
+  }));
+}
+
+it("deletes the account from the app with its own session, and that session stops working", async () => {
+  const leaver = await createUser("app-leaver");
+  const solo = await createGroup(leaver.client, "App solo");
+
+  expect((await deleteRequest([solo.id])).status).toBe(401);
+  const changed = await deleteRequest([], leaver.jwt);
+  expect([changed.status, await changed.json()]).toEqual([409, { result: "groupsChanged" }]);
+
+  const deleted = await deleteRequest([solo.id], leaver.jwt);
+  expect([deleted.status, await deleted.json()]).toEqual([200, { result: "deleted" }]);
+  expect((await admin.auth.admin.getUserById(leaver.id)).error).not.toBeNull();
+  expect((await leaver.client.auth.refreshSession()).error).not.toBeNull();
+  expect((await admin.from("groups").select("id").eq("id", solo.id)).data).toEqual([]);
 });
