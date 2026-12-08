@@ -1,4 +1,5 @@
-import { getGroupElo } from "@padelaso/data/queries";
+import { getGroupElo, getGroupRatingsBefore } from "@padelaso/data/queries";
+import { ratingsBefore } from "@padelaso/domain/elo";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationFixtures, must, type TestUser } from "@/test/integration";
 
@@ -59,5 +60,16 @@ describe("group Elo on the real stack", () => {
     const other = await getGroupElo(stranger.client, otherGroupId);
     expect(new Set(other.events.map((e) => e.matchId)).size).toBe(3);
     expect(other.ratings.every((r) => r.provisional && r.matches === 3)).toBe(true);
+  });
+
+  it("reads the ratings before a date as ratingsBefore does over the whole history (MAR-266)", async () => {
+    const { events } = await getGroupElo(member.client, groupId);
+    // Between the sixth and seventh match, and after the last one.
+    for (const before of [new Date(Date.UTC(2026, 8, 25) + 6.5 * 86_400_000).toISOString(), new Date().toISOString()]) {
+      expect(await getGroupRatingsBefore(member.client, groupId, before)).toEqual(ratingsBefore(events, before));
+    }
+    expect(await getGroupRatingsBefore(member.client, groupId, "2026-10-01T12:00:00.000Z"))
+      .toMatchObject(Array(4).fill({ matches: 6 }));
+    expect(await getGroupRatingsBefore(stranger.client, groupId, new Date().toISOString())).toEqual([]);
   });
 });

@@ -8,8 +8,7 @@ import { Player, PlayerId, MatchSet, MatchEventType, GroupId } from "@padelaso/d
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { TeamPicker } from "./team-picker";
 import { PairingSuggestionCard, team1Percent, useEloLabel } from "./pairing-suggestion";
-import { useGroupElo } from "@/lib/db-hooks";
-import { ratingsBefore } from "@padelaso/domain/elo";
+import { useGroupRatingsBefore } from "@/lib/db-hooks";
 import { suggestPairings } from "@padelaso/domain/pairings";
 import { ScoreInput } from "./score-input";
 import { EventGrid } from "@/components/events/event-grid";
@@ -67,15 +66,16 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
 
   const selectedPlayers = players.filter((p) => selectedIds.includes(p.id));
 
-  // Balanced pair suggestion from the group's Elo before now (MAR-243).
-  // Advice only: the teams change only when the user taps it.
-  const { elo } = useGroupElo(groupId);
+  // Balanced pair suggestion from the group's Elo before the wizard opened
+  // (MAR-243). Advice only: the teams change only when the user taps it.
+  const [openedAt] = useState(() => new Date().toISOString());
+  const { ratings } = useGroupRatingsBefore(groupId, openedAt);
   const pairing = useMemo(
     () =>
-      elo && selectedIds.length === 4
-        ? suggestPairings(selectedIds, ratingsBefore(elo.events, new Date().toISOString()))
+      ratings && selectedIds.length === 4
+        ? suggestPairings(selectedIds, ratings)
         : undefined,
-    [elo, selectedIds]
+    [ratings, selectedIds]
   );
   const eloSubtitles = pairing && new Map(pairing.players.map((p) => [p.playerId, eloLabel(p)]));
   const currentPercent =
