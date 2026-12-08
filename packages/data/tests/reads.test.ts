@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
+import { roundRating } from '@padelaso/domain/elo';
 import { getGroupCompetition, getGroupElo, getGroupSeasonAwards, getGroupSeasonSnapshots, getGroupSeasonStandings, getGroupInvitePreview, getMemberGroup, getMemberGroupSettings, isUuid, listAllGroupMatches, listGroupMatchesPage, listGroupPlayers, listMatches } from '../src/queries';
 
 const GROUP = '33333333-3333-4333-8333-333333333333';
@@ -25,6 +26,40 @@ function capped(total: number | ((request: number) => number), maxRows: number,
       const end = Math.min(from + limit - 1, from + maxRows - 1, count - 1);
       const rows = Array.from({ length: Math.max(0, end - from + 1) }, (_, i) => makeRow(from + i, request));
       return Response.json(rows, { headers: { 'Content-Range': `${from}-${end}/${count}` } });
+    } },
+  });
+  return { client, requests };
+}
+
+/** An RPC stub that answers every request with `body`. */
+function rpcClient(body: unknown) {
+  const requests: { url: URL; body: unknown }[] = [];
+  const client = createClient('https://example.supabase.co', 'anon', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async (input, init) => {
+      requests.push({ url: new URL(String(input)), body: JSON.parse(String(init?.body)) });
+      return Response.json(body);
+    } },
+  });
+  return { client, requests };
+}
+
+/**
+ * A projection that a write replaces after the first response: table reads
+ * come in pages of `maxRows` (the API's max_rows), an RPC returns every row.
+ * Reading in pages would mix `before` and `after`.
+ */
+function rewrittenDuringRead(before: object[], after: object[], maxRows = 1000) {
+  const requests: URL[] = [];
+  const client = createClient('https://example.supabase.co', 'anon', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async (input, init) => {
+      const url = new URL(String(input));
+      const rows = requests.push(url) === 1 ? before : after;
+      if (init?.method === 'POST') return Response.json(rows);
+      const from = Number(url.searchParams.get('offset') ?? 0);
+      const end = Math.min(from + maxRows, rows.length) - 1;
+      return Response.json(rows.slice(from, end + 1), { headers: { 'Content-Range': `${from}-${end}/${rows.length}` } });
     } },
   });
   return { client, requests };
@@ -95,21 +130,22 @@ describe('getGroupElo', () => {
     };
   };
 
-  it('reads every stored rating event across capped pages, in replay order, scoped to the group', async () => {
-    const { client, requests } = capped(1500 * 4, 1000, ratingRow);
+  // MAR-262: paging by offset let a write between two pages mix two replays in one read.
+  it('reads the whole history in one request, so a write during the read cannot mix two replays', async () => {
+    const before = Array.from({ length: 1500 * 4 }, (_, i) => ratingRow(i));
+    const after = before.map((row) => ({ ...row, rating_after: row.rating_after + 100 }));
+    const { client, requests } = rewrittenDuringRead(before, after);
     const elo = await getGroupElo(client, GROUP);
-    expect(requests).toHaveLength(6);
-    expect(requests.every((url) => url.pathname.endsWith('/group_rating_events'))).toBe(true);
-    expect(requests.every((url) => url.searchParams.get('group_id') === `eq.${GROUP}`)).toBe(true);
-    expect(requests.every((url) => url.searchParams.get('order') === 'sequence.asc,team.asc,player_id.asc')).toBe(true);
+    expect(elo.events.map((e) => e.ratingAfter)).toEqual(before.map((row) => roundRating(row.rating_after)));
+    expect(requests).toHaveLength(1);
+    expect(requests[0].pathname.endsWith('/rpc/get_group_rating_events')).toBe(true);
     expect(elo.groupId).toBe(GROUP);
-    expect(new Set(elo.events.map((e) => e.matchId)).size).toBe(1500);
     expect(elo.ratings.map((r) => [r.playerId, r.matches, r.provisional, r.lastMatchId]))
       .toEqual([['a', 1500, false, 'm01499'], ['b', 1500, false, 'm01499'], ['c', 1500, false, 'm01499'], ['d', 1500, false, 'm01499']]);
   });
 
   it('rounds like the replay engine and drops the microseconds Postgres sends', async () => {
-    const { client } = capped(4, 10, ratingRow);
+    const { client } = rpcClient([0, 1, 2, 3].map(ratingRow));
     const elo = await getGroupElo(client, GROUP);
     expect(elo.events[0]).toEqual({
       matchId: 'm00000', playerId: 'a', playedAt: '2026-01-01T10:00:00.123Z', sequence: 0, team: 1, result: 'win',
@@ -121,12 +157,12 @@ describe('getGroupElo', () => {
   });
 
   it('is empty for a group the caller cannot read', async () => {
-    const { client } = capped(0, 10, ratingRow);
+    const { client } = rpcClient([]);
     expect(await getGroupElo(client, GROUP)).toEqual({ groupId: GROUP, ratings: [], events: [] });
   });
 
   it('rejects a malformed group id before any request', async () => {
-    const { client, requests } = capped(1, 10, ratingRow);
+    const { client, requests } = rpcClient([]);
     await expect(getGroupElo(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
   });
@@ -147,10 +183,8 @@ describe('getGroupSeasonStandings', () => {
   ];
 
   it('groups the stored rows into season tables with the engine\'s display fields', async () => {
-    const { client, requests } = capped(rows.length, 1000, (i) => rows[i]);
+    const { client } = rpcClient(rows);
     const tables = await getGroupSeasonStandings(client, GROUP);
-    expect(requests[0].pathname.endsWith('/group_season_standings')).toBe(true);
-    expect(requests[0].searchParams.get('order')).toBe('year.asc,quarter.asc,rank.asc,player_id.asc');
     expect(tables.map((t) => [t.season, t.leaders])).toEqual([['2026-Q3', ['a', 'b']], ['2026-Q4', ['c']]]);
     expect(tables[0].standings[2]).toEqual({
       playerId: 'c', rank: 3, matches: 6, wins: 0, draws: 0, losses: 6, points: 6, gamesFor: 10, gamesAgainst: 36,
@@ -160,16 +194,20 @@ describe('getGroupSeasonStandings', () => {
       .toEqual([['c', null, false], ['a', 4, false]]);
   });
 
-  it('reads past the API row cap', async () => {
-    const many = (i: number) => standing(2026, 1 + Math.floor(i / 600), `p${String(i % 600).padStart(4, '0')}`, (i % 600) + 1, 1, 0, 6, 0);
-    const { client, requests } = capped(1200, 1000, many);
+  it('reads every quarter in one request, so a write during the read cannot mix two replays (MAR-262)', async () => {
+    const many = Array.from({ length: 1200 }, (_, i) =>
+      standing(2026, 1 + Math.floor(i / 600), `p${String(i % 600).padStart(4, '0')}`, (i % 600) + 1, 1, 0, 6, 0));
+    const after = many.map((row) => ({ ...row, points: row.points + 3 }));
+    const { client, requests } = rewrittenDuringRead(many, after);
     const tables = await getGroupSeasonStandings(client, GROUP);
-    expect(requests).toHaveLength(2);
+    expect(tables.flatMap((t) => t.standings.map((s) => s.points))).toEqual(many.map((row) => row.points));
+    expect(requests).toHaveLength(1);
+    expect(requests[0].pathname.endsWith('/rpc/get_group_season_standings')).toBe(true);
     expect(tables.map((t) => t.standings.length)).toEqual([600, 600]);
   });
 
   it('rejects a malformed group id before any request', async () => {
-    const { client, requests } = capped(1, 10, (i) => rows[i]);
+    const { client, requests } = rpcClient([]);
     await expect(getGroupSeasonStandings(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
   });
@@ -296,18 +334,6 @@ describe('getGroupCompetition', () => {
     granted_at: '2026-11-20T19:00:01.654321+00:00',
   }));
 
-  function rpcClient(body: unknown) {
-    const requests: { url: URL; body: unknown }[] = [];
-    const client = createClient('https://example.supabase.co', 'anon', {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: async (input, init) => {
-        requests.push({ url: new URL(String(input)), body: JSON.parse(String(init?.body)) });
-        return Response.json(body);
-      } },
-    });
-    return { client, requests };
-  }
-
   it('maps the one RPC exactly as the separate table reads', async () => {
     const { client, requests } = rpcClient({ status: 'found', seasons, ratingEvents, standings, awards });
     const result = await getGroupCompetition(client, GROUP);
@@ -319,8 +345,8 @@ describe('getGroupCompetition', () => {
     expect(result).toEqual({
       status: 'found',
       seasons,
-      elo: await getGroupElo(table(ratingEvents), GROUP),
-      standings: await getGroupSeasonStandings(table(standings), GROUP),
+      elo: await getGroupElo(rpcClient(ratingEvents).client, GROUP),
+      standings: await getGroupSeasonStandings(rpcClient(standings).client, GROUP),
       awards: await getGroupSeasonAwards(table(awards), GROUP),
     });
     if (result.status !== 'found') throw new Error('expected found');
@@ -384,18 +410,6 @@ describe('getMemberGroupSettings', () => {
 });
 
 describe('getGroupInvitePreview', () => {
-  function rpcClient(body: unknown) {
-    const requests: { url: URL; body: unknown }[] = [];
-    const client = createClient('https://example.supabase.co', 'anon', {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: async (input, init) => {
-        requests.push({ url: new URL(String(input)), body: JSON.parse(String(init?.body)) });
-        return Response.json(body);
-      } },
-    });
-    return { client, requests };
-  }
-
   it('reads the display fields of the invited group', async () => {
     const { client, requests } = rpcClient([{ name: 'Los del jueves', emoji: '🎾', member_count: 4 }]);
     expect(await getGroupInvitePreview(client, ' abc123 ', '203.0.113.1')).toEqual({ name: 'Los del jueves', emoji: '🎾', memberCount: 4 });

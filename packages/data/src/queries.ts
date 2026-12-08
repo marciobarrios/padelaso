@@ -194,7 +194,6 @@ const ratingEventRow = z.object({
   k: z.number().int(), provisional: z.boolean(), match_number: z.number().int(),
   rating_before: z.number(), rating_after: z.number(),
 });
-const RATING_EVENT_COLUMNS = Object.keys(ratingEventRow.shape).join(',');
 
 /**
  * ISO with milliseconds, like the replay engine: Postgres sends microseconds,
@@ -207,15 +206,15 @@ const toMillisecondIso = (value: string) => new Date(value.replace(/(\.\d{3})\d+
  * the stored projection the database keeps current on every match change
  * (MAR-253, MAR-254), so no client replays the history. Numbers equal
  * computeGroupElo on the group's matches; within a match, players are listed
- * team 1 then team 2, each by player id. RLS limits it to members' groups.
+ * team 1 then team 2, each by player id. One request reads the whole history
+ * from one snapshot, so a write during the read can't mix two replays
+ * (MAR-262). RLS limits it to members' groups.
  */
 export async function getGroupElo(client: SupabaseClient, groupId: string): Promise<GroupElo> {
   const id = uuid.parse(groupId);
-  const rows = await readAll((from, to) => client.from('group_rating_events')
-    .select(RATING_EVENT_COLUMNS, { count: 'exact' }).eq('group_id', id)
-    .order('sequence').order('team').order('player_id').range(from, to)
-    // The column list is built at runtime, so PostgREST's types can't infer the rows.
-    .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => ratingEventRow.parse(row));
+  const { data, error } = await client.rpc('get_group_rating_events', { p_group_id: id });
+  if (error) throw error;
+  const rows = z.array(ratingEventRow).parse(data);
   return toGroupElo(id, rows);
 }
 
@@ -271,20 +270,19 @@ const seasonStandingRow = z.object({
   draws: z.number().int(), losses: z.number().int(), points: z.number().int(),
   games_for: z.number().int(), games_against: z.number().int(),
 });
-const SEASON_STANDING_COLUMNS = Object.keys(seasonStandingRow.shape).join(',');
 
 /**
  * Every quarter's season table with at least one standing, oldest first,
  * read from the stored projection (MAR-253, MAR-254). Standings and leaders
  * equal computeSeasons on the group's matches; the per-match timeline is not
- * stored. Members only (RLS); check getGroupSeasons' seasonsEnabled to show it.
+ * stored. One request reads every quarter from one snapshot (MAR-262).
+ * Members only (RLS); check getGroupSeasons' seasonsEnabled to show it.
  */
 export async function getGroupSeasonStandings(client: SupabaseClient,
   groupId: string): Promise<SeasonStandingsTable[]> {
-  const rows = await readAll((from, to) => client.from('group_season_standings')
-    .select(SEASON_STANDING_COLUMNS, { count: 'exact' }).eq('group_id', uuid.parse(groupId))
-    .order('year').order('quarter').order('rank').order('player_id').range(from, to)
-    .overrideTypes<Record<string, unknown>[], { merge: false }>(), (row) => seasonStandingRow.parse(row));
+  const { data, error } = await client.rpc('get_group_season_standings', { p_group_id: uuid.parse(groupId) });
+  if (error) throw error;
+  const rows = z.array(seasonStandingRow).parse(data);
 
   return toSeasonStandings(rows);
 }
