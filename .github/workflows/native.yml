@@ -2,22 +2,18 @@ name: Native
 
 # Builds the iPhone app with its embedded Watch app, and the Android app, in
 # Release, so native breakage shows up on the PR instead of at release time.
-# Runs only when something that reaches the mobile build changes. See
+# Builds only when something that reaches the mobile build changes. See
 # apps/mobile/RELEASE.md, "Native CI builds".
+#
+# Every PR starts the workflow (no path filter) so the required `Native` job
+# always reports: it passes when the builds were skipped and fails when any
+# of them failed (MAR-231).
 
 on:
   pull_request:
-    # Keep both path lists identical.
-    paths:
-      - apps/mobile/**
-      - packages/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - mise.toml
-      - .github/workflows/native.yml
   push:
     branches: [main]
+    # Keep this list and the patterns in the `changes` job identical.
     paths:
       - apps/mobile/**
       - packages/**
@@ -46,10 +42,46 @@ env:
   CI: "1"
 
 jobs:
+  # Whether the PR touches anything that reaches the mobile build. Pushes to
+  # main are already filtered by `paths`, and manual runs always build.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mobile: ${{ steps.diff.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v6
+        if: github.event_name == 'pull_request'
+        with:
+          # The PR's merge commit and its base parent.
+          fetch-depth: 2
+
+      - name: List the PR's changed paths
+        id: diff
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Assigned first so a failed diff fails the job instead of skipping the builds.
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          mobile=false
+          while IFS= read -r file; do
+            case "$file" in
+              apps/mobile/* | packages/* | package.json | pnpm-lock.yaml | \
+                pnpm-workspace.yaml | mise.toml | .github/workflows/native.yml)
+                mobile=true
+                echo "Reaches the mobile build: $file"
+                ;;
+            esac
+          done <<< "$files"
+          echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
+
   # Marks PRs whose native fingerprint differs from the base branch: those need
   # a new store build (phone, Watch or Android), not just a JavaScript bundle.
   fingerprint:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -123,11 +155,12 @@ jobs:
   # On a PR, the Release builds run only when the native fingerprint changed.
   # Otherwise nothing native changed, and the Check workflow's `expo export`
   # already bundles the JavaScript for both platforms. Pushes to main and manual
-  # runs always build. If the fingerprint job fails, the builds still run.
+  # runs always build. If the fingerprint job fails, the builds still run; if
+  # the `changes` job fails, they don't, and the `Native` job fails.
   ios:
     name: iPhone + Watch (Release, unsigned)
-    needs: fingerprint
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
+    needs: [changes, fingerprint]
+    if: ${{ !cancelled() && needs.changes.outputs.mobile == 'true' && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -169,8 +202,8 @@ jobs:
 
   android:
     name: Android (Release)
-    needs: fingerprint
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
+    needs: [changes, fingerprint]
+    if: ${{ !cancelled() && needs.changes.outputs.mobile == 'true' && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -210,3 +243,25 @@ jobs:
         run: |
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
           test -f app/build/outputs/apk/release/app-release-unsigned.apk
+
+  # The required check on main. Passes when the builds passed or were skipped
+  # (a web-only PR, or an unchanged native fingerprint) and fails when `changes`
+  # or a build failed or was cancelled. A failed fingerprint doesn't count: the
+  # builds then run anyway.
+  native:
+    name: Native
+    needs: [changes, fingerprint, ios, android]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the native jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.key != "fingerprint") | select(.value.result == "failure" or .value.result == "cancelled") | "\(.key): \(.value.result)"' <<< "$RESULTS")
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          if [ -n "$failed" ]; then
+            echo "::error::Native jobs didn't pass: $(echo $failed)"
+            exit 1
+          fi
