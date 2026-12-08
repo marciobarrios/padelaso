@@ -101,6 +101,11 @@ describe('portable native contract', () => {
       void kind; void setId; void team; void delta;
       expect(commandSchema.safeParse({...base,...payload}).success).toBe(true);
     }
+    const {kind,team,delta,...base} = command;
+    void kind; void team; void delta;
+    const correction = (team1Score: number) =>
+      commandSchema.safeParse({...base,kind:'score.correct',score:{team1Score,team2Score:0}}).success;
+    expect([correction(99), correction(100)]).toEqual([true, false]);
   });
   it('checks acknowledgement binding and structured auth errors', () => {
     const ack = ackFixture;

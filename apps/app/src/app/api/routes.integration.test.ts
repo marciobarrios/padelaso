@@ -474,12 +474,13 @@ describe("existing Shortcut routes keep their contract", () => {
     ]);
   });
 
-  it("returns its existing score errors", async () => {
-    await pointToken(await newMatch());
+  it("returns its score errors", async () => {
+    await pointToken(await newMatch([{ team1Score: 99, team2Score: 0 }]));
     const cases: [NextRequest, number, string][] = [
       [shortcut("/api/score", undefined, scoreToken, "{not json"), 400, "No pude leer los datos enviados por el atajo."],
       [shortcut("/api/score", { team: 3 }), 400, "El equipo no es válido. Revisa el cuerpo del atajo."],
       [shortcut("/api/score", { team: 1, delta: 11 }), 400, "El cambio de puntuación no es válido."],
+      [shortcut("/api/score", { team: 1 }), 400, "Un set no puede pasar de 99 juegos."],
       [shortcut("/api/score", { team: 1 }, "wrong-token"), 401, "Token inválido."],
       [shortcut("/api/score", { team: 1 }, null), 401, "Token inválido."],
     ];

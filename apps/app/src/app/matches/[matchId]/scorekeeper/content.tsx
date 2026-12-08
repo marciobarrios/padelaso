@@ -28,6 +28,7 @@ import { buildPlayerMap } from "@/lib/utils";
 import { matchDay } from "@/i18n/config";
 import { getBrowserClient } from "@/lib/supabase";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
+import { MAX_SET_SCORE } from "@padelaso/domain/matches";
 import { MatchSet, MatchEventType, ScoreToken } from "@padelaso/domain/types";
 import { ShortcutSetupInstructions } from "./shortcut-instructions";
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
@@ -579,7 +580,7 @@ function TeamPanel({
       </div>
       <button
         onClick={onIncrement}
-        disabled={busy}
+        disabled={busy || score >= MAX_SET_SCORE}
         className="flex-1 flex items-center justify-center text-8xl font-heading font-black tabular-nums active:scale-95 transition-transform disabled:opacity-50"
         aria-label={t("addPoint")}
       >
@@ -601,7 +602,7 @@ function TeamPanel({
           size="icon"
           className="size-8"
           onClick={onIncrement}
-          disabled={busy}
+          disabled={busy || score >= MAX_SET_SCORE}
           aria-label={t("addPoint")}
         >
           <Plus className="size-4" />
