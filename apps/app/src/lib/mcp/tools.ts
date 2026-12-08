@@ -754,7 +754,6 @@ type UpdateRejection = Extract<UpdateMatchResult, { status: "rejected" }>;
 
 const UPDATE_REJECTION_HINTS: Partial<Record<UpdateRejection["code"], string>> = {
   MATCH_NOT_FOUND: "Match not found in this group. Use list_matches to find match IDs.",
-  PLAYER_NOT_IN_GROUP: "Some players are not in this group. Use list_players to find player IDs.",
   INVALID_DATE: REJECTION_HINTS.INVALID_DATE,
   IDEMPOTENCY_KEY_REUSED: "This idempotency_key was already used for a different request. Use a new key for each new request.",
   BUSY: "Padelaso is saving another change to this match. Try again in a moment with the same idempotency_key.",
@@ -764,9 +763,13 @@ const FIELD_NAMES: Record<MatchField, z.infer<typeof correctable>> = {
   team1: "team1", team2: "team2", sets: "sets", date: "played_at", courtNumber: "court",
 };
 
-function updateRejection(result: UpdateRejection, names: Map<string, string>) {
+function updateRejection(result: UpdateRejection, names: Map<string, string>, groupName: string) {
   const who = (ids: string[] = []) => ids.map((id) => names.get(id) ?? id).join(", ");
   switch (result.code) {
+    case "PLAYER_NOT_IN_GROUP":
+      return `These IDs can't play in this match: ${who(result.playerIds)}. They are not players of ${groupName}, ` +
+        "or they are deleted players, who can only stay on the team they played for. " +
+        "Use list_players to find player IDs, and ask the user when a name matches several players or none.";
     case "STALE_VERSION":
       return `The match changed since it was read (it is now at version ${result.version}). ` +
         "Read it again with get_match, show the user what it holds now, confirm the correction again, " +
@@ -809,12 +812,8 @@ async function correctMatch(caller: Caller, args: {
     }
     const issue = validateMatchTeams(team1, team2);
     if (issue) throw new ToolInputError(issue.message + NOTHING_SAVED);
-    const unknown = [...team1, ...team2].filter((id) => !names.has(id));
-    if (unknown.length > 0) {
-      throw new ToolInputError(
-        `These IDs are not players of ${found.name}: ${unknown.join(", ")}. Use list_players to find player IDs, ` +
-        "and ask the user when a name matches several players or none." + NOTHING_SAVED);
-    }
+    // Membership is left to update_match: list_players hides deleted players,
+    // who may still stay on the team they played for.
     Object.assign(patch, { team1, team2 });
   }
   if (sets) {
@@ -839,7 +838,7 @@ async function correctMatch(caller: Caller, args: {
   if (result.status === "rejected") {
     // The token was verified moments ago, so this is a server fault, not bad input.
     if (result.code === "AUTH_REQUIRED") throw new Error("update_match saw no user");
-    throw new ToolInputError(updateRejection(result, names) + NOTHING_SAVED);
+    throw new ToolInputError(updateRejection(result, names, found.name) + NOTHING_SAVED);
   }
 
   const changed = result.changed.map((field) => FIELD_NAMES[field]);
