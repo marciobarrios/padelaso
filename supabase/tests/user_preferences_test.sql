@@ -189,8 +189,12 @@ SELECT ok(
 -- ------------------------------------------------------------
 RESET ROLE;
 
+-- As the superuser this sees every row, including ones other local runs left
+-- in the shared database, so look only at this test's two accounts.
 SELECT results_eq(
-  $$ SELECT user_id, locale FROM public.user_preferences ORDER BY user_id $$,
+  $$ SELECT user_id, locale FROM public.user_preferences
+     WHERE user_id IN ('12000000-0000-0000-0000-000000000001', '12000000-0000-0000-0000-000000000002')
+     ORDER BY user_id $$,
   $$ VALUES ('12000000-0000-0000-0000-000000000001'::uuid, 'en'::text),
             ('12000000-0000-0000-0000-000000000002'::uuid, 'es'::text) $$,
   'each account kept its own setting'
