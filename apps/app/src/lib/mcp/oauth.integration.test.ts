@@ -1,10 +1,11 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getGroupElo, getGroupSeasonAwards, getGroupSeasonStandings } from "@padelaso/data/queries";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { eloLeaderboard, shownElo } from "@padelaso/domain/elo-display";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/mcp/route";
+import { anonClient as dataClient, integrationFixtures, must, type TestUser } from "@/test/integration";
 import { canUseMcpClient } from "./client-admission";
 
 /**
@@ -15,15 +16,13 @@ import { canUseMcpClient } from "./client-admission";
 
 const ORIGIN = "https://padelaso.test";
 const REDIRECT_URI = "https://chatgpt.com/connector/oauth/padelaso-integration";
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("mcp");
 const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
-let admin: SupabaseClient;
 let clientId: string;
 let memberId: string;
-let member: Awaited<ReturnType<typeof createUser>>;
-let stranger: Awaited<ReturnType<typeof createUser>>;
+let member: TestUser;
+let stranger: TestUser;
 let memberSessionJwt: string;
 let oauthToken: string;
 let callback: URL;
@@ -31,47 +30,8 @@ let groupId: string;
 let otherGroupId: string;
 let ana: string;
 let ids: Record<"Ana" | "Pablo" | "Lucía" | "Marta", string>;
-const createdUsers: string[] = [];
 const createdClients: string[] = [];
 let registrationEndpoint: string;
-
-function must<T>(result: { data: T | null; error: unknown }): T {
-  if (result.error) throw result.error;
-  return result.data as T;
-}
-
-function sessionClient() {
-  return createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
-/** The Data API as a client holding this bearer token would call it, bypassing /api/mcp. */
-function dataClient(token: string) {
-  return createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-}
-
-async function createUser(name: string) {
-  const email = `mcp-${name}-${run}@example.com`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const client = sessionClient();
-  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
-  if (session.error) throw session.error;
-  return { id: data.user.id, client, jwt: session.data.session.access_token };
-}
-
-async function createGroup(name: string, userId: string) {
-  const group = must(await admin.from("groups")
-    .insert({ name, emoji: "P", invite_code: `${name.slice(0, 2)}${run}`.slice(0, 8), created_by: userId })
-    .select("id").single()) as { id: string };
-  must(await admin.from("group_members").insert({ group_id: group.id, user_id: userId, role: "admin" }));
-  return group.id;
-}
 
 /** The browser half of the flow: authorize, sign in, consent, follow the redirect. */
 async function authorize(user: { client: SupabaseClient }, deny = false, oauthClientId = clientId) {
@@ -137,10 +97,29 @@ async function callTool(name: string, args: Record<string, unknown> = {}, token 
   return JSON.parse(json).result;
 }
 
+type GroupStats = { events: number; byType: Record<string, number>; results: object[] };
+
+/** What get_group_stats derives from the group's events, plus every player's results, which events must never change. */
+async function groupStats(): Promise<GroupStats> {
+  const { events, results } = (await callTool("get_group_stats", { group_id: groupId })).structuredContent as {
+    events: { total: number; leaderboards: { type: string; total: number }[] };
+    results: { top: object[] };
+  };
+  return { events: events.total, byType: Object.fromEntries(events.leaderboards.map((b) => [b.type, b.total])), results: results.top };
+}
+
+/** The stats expected after adding (+1) or removing (-1) one event of each of these types. */
+function shifted(before: GroupStats, types: string[], by: 1 | -1): GroupStats {
+  const byType = { ...before.byType };
+  for (const type of types) byType[type] = (byType[type] ?? 0) + by;
+  return {
+    ...before,
+    events: before.events + by * types.length,
+    byType: Object.fromEntries(Object.entries(byType).filter(([, total]) => total > 0)),
+  };
+}
+
 beforeAll(async () => {
-  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   // Local gateway exposes GoTrue discovery under /auth/v1; the hosted
   // RFC 8414 root alias is not routed by the CLI stack.
   const discovery = await fetch(`${API()}/auth/v1/.well-known/oauth-authorization-server`);
@@ -193,13 +172,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   vi.unstubAllEnvs();
-  if (!admin) return;
-  for (const id of [groupId, otherGroupId].filter(Boolean)) {
-    await admin.from("matches").delete().eq("group_id", id);
-    await admin.from("players").delete().eq("group_id", id);
-    await admin.from("groups").delete().eq("id", id);
-  }
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+  await cleanup();
   for (const id of createdClients) await admin.auth.admin.oauth.deleteClient(id);
 });
 
@@ -590,6 +563,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     const events = EVENT_CONFIGS.map((e, i) => ({ player_id: players[i % 4], type: e.type }));
     const key = randomUUID();
     const request = { group_id: groupId, match_id: matchId, events, idempotency_key: key };
+    const statsBefore = await groupStats();
 
     // Two identical calls at once, as a client retrying a timed-out request might.
     const [one, two] = await Promise.all([callTool("add_match_events", request), callTool("add_match_events", request)]);
@@ -609,6 +583,9 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     });
     const detail = await callTool("get_match", { group_id: groupId, match_id: matchId });
     expect(detail.structuredContent.version).toBe(one.structuredContent.version);
+    // Stats count each added event once, and no match result moves.
+    const statsAfter = shifted(statsBefore, events.map((e) => e.type), 1);
+    expect(await groupStats()).toEqual(statsAfter);
 
     // A later retry replays; the same key for another request, and invalid requests, save nothing.
     const retry = await callTool("add_match_events", request);
@@ -630,6 +607,8 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     });
     expect(retired.data).toMatchObject({ status: "rejected", code: "INVALID_EVENTS" });
     expect(await savedEvents()).toHaveLength(1 + events.length);
+    // The retries and refusals leave the stats as they were.
+    expect(await groupStats()).toEqual(statsAfter);
   });
 
   it("removes exactly one event, refusing stale reads and replaying retries (MAR-159)", async () => {
@@ -661,6 +640,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     // A fresh read removes exactly the targeted ace; two identical calls at once remove it once.
     const fresh = await callTool("get_match", { group_id: groupId, match_id: matchId });
     const current = { ...request, expected_version: fresh.structuredContent.version };
+    const statsBefore = await groupStats();
     const [one, two] = await Promise.all([callTool("remove_match_event", current), callTool("remove_match_event", current)]);
     expect(one.isError || two.isError).toBeFalsy();
     expect([one.structuredContent.status, two.structuredContent.status].sort()).toEqual(["already_removed", "removed"]);
@@ -675,6 +655,9 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     });
     const after = await callTool("get_match", { group_id: groupId, match_id: matchId });
     expect(after.structuredContent.version).toBe(fresh.structuredContent.version + 1);
+    // Stats lose that one ace and nothing else; no match result moves.
+    const statsAfter = shifted(statsBefore, ["ace"], -1);
+    expect(await groupStats()).toEqual(statsAfter);
 
     // A later retry with the same request changes nothing.
     const retry = await callTool("remove_match_event", current);
@@ -682,6 +665,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     expect(await savedIds()).toEqual(remaining);
     expect((await callTool("get_match", { group_id: groupId, match_id: matchId })).structuredContent.version)
       .toBe(after.structuredContent.version);
+    expect(await groupStats()).toEqual(statsAfter);
 
     // Straight to the database function: a non-member and a missing event are refused.
     const direct = { groupId, matchId, eventId: secondAce, expectedVersion: after.structuredContent.version };

@@ -16,6 +16,7 @@ describe("planTranslation", () => {
         { key: "matches.winner", source: source["matches.winner"] },
       ],
       removed: [],
+      unrecorded: [],
     });
   });
 
@@ -34,8 +35,10 @@ describe("planTranslation", () => {
     ]);
   });
 
-  it("treats a translation with no snapshot entry as current", () => {
-    expect(planTranslation({ "common.retry": "Reintentar" }, { "common.retry": "Try again" }, {}).pending).toEqual([]);
+  it("lists a translation with no snapshot entry as unrecorded, not pending", () => {
+    const plan = planTranslation({ "common.retry": "Reintentar" }, { "common.retry": "Try again" }, {});
+    expect(plan.pending).toEqual([]);
+    expect(plan.unrecorded).toEqual(["common.retry"]);
   });
 
   it("lists translated keys that Spanish no longer has", () => {

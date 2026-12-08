@@ -17,9 +17,6 @@ import { PODIUM_MEDALS, seasonAwardNotes, seasonRecapLine } from "@padelaso/doma
 import type { PlayerRating } from "@padelaso/domain/elo";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
-import { PlayerAvatar } from "@/components/players/player-avatar";
-import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
-import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import {
   correctedLabel,
   daysLeft,
@@ -35,6 +32,7 @@ import { useMessage } from "@/i18n/message";
 import { SeasonPlace } from "@/components/season/season-place";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
+import { RankingRow } from "./ranking-row";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 
@@ -72,60 +70,43 @@ function StandingRow({
   highlighted: boolean;
 }) {
   const t = useTranslations("seasons");
-  const common = useTranslations("common");
   const m = useMessage();
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
-  const content = (
-    <>
-      <span className="flex w-7 flex-col items-center text-center sm:w-8">
-        <span className="text-lg font-heading font-bold text-muted-foreground tabular-nums" aria-hidden="true">
-          {standing.rank}
-        </span>
-        <span className="sr-only">{t("rank", { rank: standing.rank, tied: String(shared) })}</span>
-        {medal && <span aria-hidden="true" className="text-xs leading-none">{medal}</span>}
-      </span>
-      {player ? <PlayerAvatar emoji={player.emoji} size="sm" /> : <DeletedPlayerAvatar />}
-      <span className="min-w-0">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{player?.name ?? common("deletedPlayer")}</span>
-          {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
-          <Movement delta={movement} />
-        </span>
-        <span className="block text-xs text-muted-foreground tabular-nums">
-          {m(standingRecordLine(standing, rating?.rating))}
-        </span>
-      </span>
-      <span className="ml-0.5 shrink-0 text-right text-base font-semibold tabular-nums">
-        {standing.points} <span className="text-xs font-normal text-muted-foreground">{t("pointsUnit")}</span>
-      </span>
-    </>
-  );
-  const grid = "grid w-full grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 p-3 sm:gap-x-3";
   return (
     <li>
-      <Card
-        className={cn(
-          medal && "bg-primary/[0.04]",
-          (isMe || highlighted) && "ring-2 ring-primary",
-        )}
-      >
-        <CardContent className="p-0">
-          {player ? (
-            <PlayerCardTrigger player={player} className={grid}>{content}</PlayerCardTrigger>
-          ) : (
-            <div className={grid}>{content}</div>
-          )}
-          {tiebreak && (
+      <RankingRow
+        player={player}
+        rank={{ shown: standing.rank, spoken: t("rank", { rank: standing.rank, tied: String(shared) }), medal }}
+        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "ring-2 ring-primary")}
+        badges={
+          <>
+            {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
+            <Movement delta={movement} />
+          </>
+        }
+        detail={<span>{m(standingRecordLine(standing, rating?.rating))}</span>}
+        figure={<Points points={standing.points} />}
+        footer={
+          tiebreak && (
             // Outside the row's button: tapping it explains the tie-break.
             <div className="-mt-2 flex justify-end px-3 pb-1">
               <HowItWorksSheet section="points" label={t("tiebreakHelp")}>
                 {t("tiebreak")}
               </HowItWorksSheet>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          )
+        }
+      />
     </li>
+  );
+}
+
+function Points({ points }: { points: number }) {
+  const t = useTranslations("seasons");
+  return (
+    <span className="text-base font-semibold tabular-nums">
+      {points} <span className="text-xs font-normal text-muted-foreground">{t("pointsUnit")}</span>
+    </span>
   );
 }
 
@@ -319,16 +300,7 @@ function EmptySeason({ players }: { players: Player[] }) {
       <ul className="space-y-2">
         {sorted.map((player) => (
           <li key={player.id}>
-            <Card>
-              <CardContent className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2.5 p-3">
-                <span className="w-7 text-center text-lg font-heading font-bold text-muted-foreground" aria-label={t("noRank")}>—</span>
-                <PlayerAvatar emoji={player.emoji} size="sm" />
-                <span className="truncate text-sm font-medium">{player.name}</span>
-                <span className="text-base font-semibold tabular-nums">
-                  0 <span className="text-xs font-normal text-muted-foreground">{t("pointsUnit")}</span>
-                </span>
-              </CardContent>
-            </Card>
+            <RankingRow player={player} rank={{ shown: "—", spoken: t("noRank") }} figure={<Points points={0} />} />
           </li>
         ))}
       </ul>

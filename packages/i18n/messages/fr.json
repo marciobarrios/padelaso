@@ -775,6 +775,7 @@
     "card": {
       "label": "Carte joueur de {name}",
       "open": "Voir la carte joueur de {name}",
+      "openAt": "{place}, Voir la carte joueur de {name}",
       "description": "Attributs et séries de {name}. {period}.",
       "fullProfile": "Voir le profil complet",
       "sport": "PADEL",
@@ -1048,7 +1049,22 @@
       "systemHint": "Thème Default selon ton système",
       "title": "Thème"
     },
-    "title": "Réglages"
+    "title": "Réglages",
+    "deleteAccount": {
+      "title": "Supprimer le compte",
+      "intro": "Supprime ton compte Padelaso et déconnecte-toi sur tous tes appareils.",
+      "open": "Supprimer le compte",
+      "confirmTitle": "Supprimer ton compte ?",
+      "removed": "Ton compte, ton nom, ta photo et tes préférences sont supprimés. Les applications d'IA connectées et les raccourcis Apple Watch et Siri cessent de fonctionner.",
+      "kept": "Les matchs que tu as joués restent dans tes groupes, car ils appartiennent aussi aux autres. Ton joueur reste dans l'historique, sans lien avec aucun compte.",
+      "handover": "Si tu es le seul admin d'un groupe, le membre qui y est depuis le plus longtemps devient admin.",
+      "groupsDeleted": "{count, plural, one {Tu es le seul membre de ce groupe, il sera donc supprimé avec tous ses matchs :} other {Tu es le seul membre de ces groupes, ils seront donc supprimés avec tous leurs matchs :}}",
+      "irreversible": "C'est irréversible.",
+      "confirm": "Supprimer mon compte",
+      "deleting": "Suppression…",
+      "failed": "Impossible de supprimer le compte. Réessaie.",
+      "groupsChanged": "Tes groupes ont changé. Vérifie la liste et confirme à nouveau."
+    }
   },
   "shortcut": {
     "spoken": {

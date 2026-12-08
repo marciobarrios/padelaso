@@ -19,6 +19,7 @@ import type { Player, PlayerId, Match, MatchEventType } from "@padelaso/domain/t
 import type { GroupElo } from "@padelaso/domain/elo";
 import { useMessage, type WriteMessage } from "@/i18n/message";
 import { EloRanking } from "./elo-ranking";
+import { RankingRow } from "./ranking-row";
 
 function getAwardDescription(events: MatchEventType[], m: WriteMessage): string {
   const counts = new Map<MatchEventType, number>();
@@ -76,50 +77,48 @@ export function GeneralTab({
   const renderResults = () => (
     <div className="space-y-2">
       {allStats.map(({ player, stats }) => (
-        <Card key={player.id}>
-          <CardContent className="p-0">
-            <PlayerCardTrigger player={player} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5 p-3 sm:gap-x-3">
-              <PlayerAvatar emoji={player.emoji} size="sm" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{player.name}</p>
-                <div className="flex min-w-0 items-center gap-2">
-                  <p className="truncate text-xs text-muted-foreground">
-                    {t("record", { wins: stats.wins, losses: stats.losses, matches: stats.matches })}
-                  </p>
-                  <RecentFormDots playerId={player.id} matches={matches} />
-                </div>
-              </div>
-              <div className="ml-0.5 shrink-0 text-right">
-                <p className="text-base font-semibold tabular-nums">
+        <RankingRow
+          key={player.id}
+          player={player}
+          detail={
+            <>
+              <span className="truncate">
+                {t("record", { wins: stats.wins, losses: stats.losses, matches: stats.matches })}
+              </span>
+              <RecentFormDots playerId={player.id} matches={matches} />
+            </>
+          }
+          figure={
+            <>
+              <span className="block text-base font-semibold tabular-nums">
+                <span className="sr-only">
+                  {t("winRate", { percent: Math.round(stats.winRate * 100) })}
+                </span>
+                <span aria-hidden="true">
+                  {t("winRateShort", { percent: Math.round(stats.winRate * 100) })}
+                </span>
+              </span>
+              {stats.currentStreak !== 0 && (
+                <span
+                  className={`block whitespace-nowrap text-xs tabular-nums ${
+                    stats.currentStreak > 0 ? "text-primary" : "text-destructive"
+                  }`}
+                >
                   <span className="sr-only">
-                    {t("winRate", { percent: Math.round(stats.winRate * 100) })}
+                    {t("streak", {
+                      count: Math.abs(stats.currentStreak),
+                      result: stats.currentStreak > 0 ? "win" : "loss",
+                    })}
                   </span>
                   <span aria-hidden="true">
-                    {t("winRateShort", { percent: Math.round(stats.winRate * 100) })}
+                    {stats.currentStreak > 0 ? "🔥" : "💀"}{" "}
+                    {Math.abs(stats.currentStreak)}
                   </span>
-                </p>
-                {stats.currentStreak !== 0 && (
-                  <p
-                    className={`whitespace-nowrap text-xs tabular-nums ${
-                      stats.currentStreak > 0 ? "text-primary" : "text-destructive"
-                    }`}
-                  >
-                    <span className="sr-only">
-                      {t("streak", {
-                        count: Math.abs(stats.currentStreak),
-                        result: stats.currentStreak > 0 ? "win" : "loss",
-                      })}
-                    </span>
-                    <span aria-hidden="true">
-                      {stats.currentStreak > 0 ? "🔥" : "💀"}{" "}
-                      {Math.abs(stats.currentStreak)}
-                    </span>
-                  </p>
-                )}
-              </div>
-            </PlayerCardTrigger>
-          </CardContent>
-        </Card>
+                </span>
+              )}
+            </>
+          }
+        />
       ))}
     </div>
   );
@@ -333,7 +332,7 @@ function RecentFormDots({
   );
   if (form.length === 0) return null;
   return (
-    <div className="flex shrink-0 gap-0.5">
+    <span className="flex shrink-0 gap-0.5">
       {form.map((result, i) => (
         <span
           key={i}
@@ -342,6 +341,6 @@ function RecentFormDots({
           }`}
         />
       ))}
-    </div>
+    </span>
   );
 }
