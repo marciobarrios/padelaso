@@ -602,7 +602,8 @@
     },
     "invite": {
       "loading": "Buscant la invitació…",
-      "loadFailed": "No hem pogut obrir la invitació. Comprova la connexió i torna-ho a provar."
+      "loadFailed": "No hem pogut obrir la invitació. Comprova la connexió i torna-ho a provar.",
+      "stepFailed": "No hem pogut carregar l'enllaç d'invitació. Comprova la connexió i torna-ho a provar."
     },
     "season": {
       "loading": "Carregant la temporada…",

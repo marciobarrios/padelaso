@@ -461,6 +461,7 @@
   "native.account.settings": "Configuración de la cuenta",
   "native.invite.loading": "Buscando la invitación…",
   "native.invite.loadFailed": "No pudimos abrir la invitación. Comprueba tu conexión e inténtalo de nuevo.",
+  "native.invite.stepFailed": "No pudimos cargar el enlace de invitación. Comprueba tu conexión e inténtalo de nuevo.",
   "native.season.loading": "Cargando la temporada…",
   "native.season.missingGroup": "El grupo no existe o tu cuenta no tiene acceso.",
   "native.season.failed": "No pudimos cargar la temporada. Revisa la conexión.",
