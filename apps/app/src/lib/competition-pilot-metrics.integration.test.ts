@@ -1,10 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { integrationFixtures, must } from "@/test/integration";
 
 /**
  * MAR-334 on the local stack: supabase/ops/competition_pilot_metrics.sql, the
@@ -16,10 +15,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 const SUPABASE = path.join(ROOT, "node_modules/.bin/supabase");
 const METRICS = path.join(ROOT, "supabase/ops/competition_pilot_metrics.sql");
-const run = randomUUID().slice(0, 8);
 const DAY = 86_400_000;
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("pilot");
 
-let admin: SupabaseClient;
 let userId: string;
 let groupId: string;
 let otherGroupId: string;
@@ -36,11 +34,6 @@ const cli = (url: string, args: string[]) =>
     stdio: ["ignore", "pipe", "pipe"],
   });
 const query = <T>(url: string, args: string[]) => JSON.parse(cli(url, ["-o", "json", ...args])) as T[];
-
-function must<T>(result: { data: T | null; error: unknown }): T {
-  if (result.error) throw result.error;
-  return result.data as T;
-}
 
 /** The owner edits the params lines at the top of the file; the test does the same. */
 function withParams(sql: string, params: { pilotStart: string; weeks: number; groupIds: string[] | null }) {
@@ -109,27 +102,15 @@ function report(params: { start?: string; weeks?: number; groupIds?: string[] | 
 const at = (days: number) => new Date(Date.parse(`${pilotStart}T11:00:00Z`) + days * DAY).toISOString();
 
 beforeAll(async () => {
-  admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await admin.auth.admin.createUser({ email: `pilot-${run}@example.com`, email_confirm: true });
-  if (error) throw error;
-  userId = data.user.id;
+  userId = (await createUser("owner")).id;
 
   // Two complete weeks on each side: the pilot started 14 local days ago.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
   pilotStart = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * DAY).toISOString().slice(0, 10);
 
-  const groups = must(await admin.from("groups").insert([
-    { name: `Pilot ${run}`, emoji: "P", invite_code: `PI${run}`.slice(0, 8), created_by: userId, timezone: "Europe/Madrid" },
-    { name: `Other ${run}`, emoji: "O", invite_code: `PO${run}`.slice(0, 8), created_by: userId, timezone: "Europe/Madrid" },
-  ]).select("id, name")) as { id: string; name: string }[];
-  groupId = groups.find((g) => g.name.startsWith("Pilot"))!.id;
-  otherGroupId = groups.find((g) => g.name.startsWith("Other"))!.id;
-  must(await admin.from("group_members").insert([
-    { group_id: groupId, user_id: userId, role: "admin" },
-    { group_id: otherGroupId, user_id: userId, role: "admin" },
-  ]));
+  // In Europe/Madrid, the column's default.
+  groupId = await createGroup(`Pilot ${run}`, userId);
+  otherGroupId = await createGroup(`Other ${run}`, userId);
   players = (must(await admin.from("players").insert(Array.from({ length: 6 }, (_, i) => (
     { name: `P${i} ${run}`, emoji: "P", group_id: groupId, created_by: userId }
   ))).select("id, name")) as { id: string; name: string }[])
@@ -179,15 +160,7 @@ beforeAll(async () => {
   for (const id of [groupId, otherGroupId]) must(await admin.rpc("refresh_group_projections", { p_group_id: id }));
 }, 60_000);
 
-afterAll(async () => {
-  if (!admin) return;
-  for (const id of [groupId, otherGroupId].filter(Boolean)) {
-    await admin.from("matches").delete().eq("group_id", id);
-    await admin.from("players").delete().eq("group_id", id);
-    await admin.from("groups").delete().eq("id", id);
-  }
-  if (userId) await admin.auth.admin.deleteUser(userId);
-});
+afterAll(cleanup);
 
 /** Each player's last stored Elo before `end`, then the population spread: independent of the SQL. */
 async function eloSpread(playerIds: string[], end: string) {
@@ -285,16 +258,10 @@ describe("competition pilot metrics (read-only)", () => {
   });
 
   it("shows a named group even when it played no match in either window", async () => {
-    const quiet = (must(await admin.from("groups")
-      .insert({ name: `Quiet ${run}`, emoji: "Q", invite_code: `PQ${run}`.slice(0, 8), created_by: userId })
-      .select("id").single()) as { id: string }).id;
-    try {
-      expect(report({ groupIds: [quiet] }).map((r) => [r.period, r.matches, r.active_players]))
-        .toEqual([["before", 0, 0], ["after", 0, 0]]);
-      expect(report({ groupIds: null }).some((r) => r.group_id === quiet)).toBe(false);
-    } finally {
-      await admin.from("groups").delete().eq("id", quiet);
-    }
+    const quiet = await createGroup(`Quiet ${run}`, userId);
+    expect(report({ groupIds: [quiet] }).map((r) => [r.period, r.matches, r.active_players]))
+      .toEqual([["before", 0, 0], ["after", 0, 0]]);
+    expect(report({ groupIds: null }).some((r) => r.group_id === quiet)).toBe(false);
   });
 
   it("returns group-level numbers only: no player ids, names or emails", () => {

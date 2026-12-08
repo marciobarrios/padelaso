@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getGroupSeasonStandings, getGroupSeasons, setGroupSeasonsEnabled } from "@padelaso/data/queries";
 import { getNextPosition, getSeasonKey, seasonKeyOf as seasonKey } from "@padelaso/domain/seasons";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { seasonName } from "@padelaso/domain/season-copy";
 import { writeSpanish } from "@/i18n/translator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { integrationFixtures, must, type TestUser } from "@/test/integration";
 
 /**
  * MAR-238 on the local stack: what the web Temporada tab reads. The season
@@ -15,38 +15,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * groups, and only admins switch seasons off (nothing is deleted).
  */
 
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
-const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
+// Groups are created in Europe/Madrid, the column's default.
 const TIMEZONE = "Europe/Madrid";
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("season-web");
 
-let admin: SupabaseClient;
-let owner: { id: string; client: SupabaseClient };
-let member: { id: string; client: SupabaseClient };
-let stranger: { id: string; client: SupabaseClient };
+let owner: TestUser;
+let member: TestUser;
+let stranger: TestUser;
 let groupId: string;
 let otherGroupId: string;
 let emptyGroupId: string;
 const players: Record<string, string> = {};
-const createdUsers: string[] = [];
-
-function must<T>(result: { data: T | null; error: unknown }): T {
-  if (result.error) throw result.error;
-  return result.data as T;
-}
-
-async function createUser(name: string) {
-  const email = `season-web-${name}-${run}@example.com`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const client = createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
-  if (session.error) throw session.error;
-  return { id: data.user.id, client };
-}
 
 // The current quarter in Madrid and the one two quarters before it, so the
 // quarter in between has no matches.
@@ -75,23 +54,13 @@ function match(group: string, date: string, team1: string[], team2: string[], sc
 }
 
 beforeAll(async () => {
-  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   owner = await createUser("owner");
   member = await createUser("member");
   stranger = await createUser("stranger");
 
-  const seed = async (name: string) => {
-    const group = must(await admin.from("groups")
-      .insert({ name, emoji: "P", invite_code: `${name.slice(0, 2)}${run}`.slice(0, 8), created_by: owner.id, timezone: TIMEZONE })
-      .select("id").single()) as { id: string };
-    must(await admin.from("group_members").insert({ group_id: group.id, user_id: owner.id, role: "admin" }));
-    return group.id;
-  };
-  groupId = await seed("Seasons web");
-  otherGroupId = await seed("Other web");
-  emptyGroupId = await seed("Empty web");
+  groupId = await createGroup("Seasons web", owner.id);
+  otherGroupId = await createGroup("Other web", owner.id);
+  emptyGroupId = await createGroup("Empty web", owner.id);
   must(await admin.from("group_members").insert({ group_id: groupId, user_id: member.id, role: "member" }));
 
   const rows = must(await admin.from("players").insert(["Ana", "Luis", "Marta", "Pablo", "Sara", "Teo"].map((name) => (
@@ -118,11 +87,7 @@ beforeAll(async () => {
   }));
 });
 
-afterAll(async () => {
-  if (!admin) return;
-  await admin.from("groups").delete().in("id", [groupId, otherGroupId, emptyGroupId].filter(Boolean));
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
-});
+afterAll(cleanup);
 
 describe("season selector", () => {
   it("lists every quarter newest first and selects the current one", async () => {

@@ -1,5 +1,4 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { executeNativeCommand } from "@padelaso/data/native";
@@ -10,57 +9,18 @@ import { POST as replaceSession } from "./native/v1/matches/[matchId]/session/ro
 import { GET as getSnapshot } from "./native/v1/matches/[matchId]/snapshot/route";
 import { POST as postScore } from "./score/route";
 import { GET as getOptions } from "./shortcut/options/route";
+import { integrationFixtures, must, type TestUser } from "@/test/integration";
 
 const ORIGIN = "https://padelaso.test";
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("routes");
 
-let admin: SupabaseClient;
 let groupId: string;
 let ana: string;
 let pablo: string;
 let outsiderPlayer: string;
-const createdUsers: string[] = [];
-
-interface TestUser {
-  id: string;
-  jwt: string;
-  client: SupabaseClient;
-}
 let member: TestUser;
 let outsider: TestUser;
 const scoreToken = `integration-${run}`;
-
-function must<T>(result: { data: T | null; error: unknown }): T {
-  if (result.error) throw result.error;
-  return result.data as T;
-}
-
-function publicClient(jwt?: string) {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: jwt ? { headers: { Authorization: `Bearer ${jwt}` } } : undefined,
-    }
-  );
-}
-
-async function createUser(name: string): Promise<TestUser> {
-  const email = `${name}-${run}@example.com`;
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password: PASSWORD,
-    email_confirm: true,
-  });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const session = await publicClient().auth.signInWithPassword({ email, password: PASSWORD });
-  if (session.error) throw session.error;
-  const jwt = session.data.session.access_token;
-  return { id: data.user.id, jwt, client: publicClient(jwt) };
-}
 
 async function join(user: TestUser) {
   must(await admin.from("group_members").insert({ group_id: groupId, user_id: user.id, role: "member" }));
@@ -168,23 +128,10 @@ function signedJwt(user: TestUser, expiresInSeconds: number) {
 }
 
 beforeAll(async () => {
-  admin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
   member = await createUser("member");
   outsider = await createUser("outsider");
 
-  const group = must(
-    await admin
-      .from("groups")
-      .insert({ name: `Integration ${run}`, emoji: "P", invite_code: run, created_by: member.id })
-      .select("id")
-      .single()
-  ) as { id: string };
-  groupId = group.id;
-  await join(member);
+  groupId = await createGroup(`Integration ${run}`, member.id, "member");
 
   const players = must(
     await admin
@@ -204,15 +151,7 @@ beforeAll(async () => {
   must(await admin.from("score_tokens").insert({ token: scoreToken, created_by: member.id }));
 });
 
-afterAll(async () => {
-  if (!admin) return;
-  if (groupId) {
-    await admin.from("matches").delete().eq("group_id", groupId);
-    await admin.from("players").delete().eq("group_id", groupId);
-    await admin.from("groups").delete().eq("id", groupId);
-  }
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
-});
+afterAll(cleanup);
 
 describe("native routes on the real stack", () => {
   it("returns a contract-valid snapshot with stable identities", async () => {

@@ -3,12 +3,7 @@
 
 import { IntlErrorCode, type IntlError } from "next-intl";
 import type { DateTimeFormatOptions } from "next-intl";
-
-/**
- * Dates and times show in Spain's time zone, on the server and in the browser
- * alike, so server-rendered dates match the hydrated ones.
- */
-export const TIME_ZONE = "Europe/Madrid";
+import { TIME_ZONE } from "@padelaso/i18n";
 
 /** A match's day, as in "jueves, 3 de diciembre": `format.dateTime(date, matchDay)`. */
 export const matchDay = {
