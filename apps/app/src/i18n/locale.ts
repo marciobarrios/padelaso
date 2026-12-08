@@ -1,7 +1,7 @@
 // Picks the language for a web request (MAR-319). Pure: the request config
 // reads the account setting, cookie and header, and passes them in.
 
-import { isLocale, matchLocale, type Locale } from "@padelaso/i18n";
+import { isLocale, matchLocale, parseAcceptLanguage, type Locale } from "@padelaso/i18n";
 
 /**
  * Caches the account's language for signed-out pages (sign-in, invite links).
@@ -42,23 +42,4 @@ export function resolveLocale({ account, cookie, acceptLanguage }: LocaleSources
   // On Automático the browser decides; a cookie left from an older setting must not.
   if (account === undefined && isLocale(cookie)) preferred.unshift(cookie);
   return matchLocale(preferred);
-}
-
-/**
- * The language tags in an `Accept-Language` header, most preferred first.
- * Drops `*` and languages with weight 0; ties keep the header's order.
- */
-export function parseAcceptLanguage(header: string | null | undefined): string[] {
-  if (!header) return [];
-  return header
-    .split(",")
-    .map((entry, index) => {
-      const [tag = "", ...params] = entry.trim().split(";");
-      const weight = params.find((param) => param.trim().startsWith("q="));
-      const q = weight === undefined ? 1 : Number(weight.trim().slice(2));
-      return { tag: tag.trim(), q: Number.isFinite(q) ? q : 0, index };
-    })
-    .filter(({ tag, q }) => tag && tag !== "*" && q > 0)
-    .sort((a, b) => b.q - a.q || a.index - b.index)
-    .map(({ tag }) => tag);
 }
