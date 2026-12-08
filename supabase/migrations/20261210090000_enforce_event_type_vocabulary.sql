@@ -19,8 +19,6 @@
 -- command_is_well_formed below is the previous definition (MAR-259) with only
 -- the event.create type check changed.
 
--- Checked in a second step, so adding it doesn't block writes while existing
--- rows are scanned.
 alter table public.match_events
   add constraint match_events_type_known
   check (type = any (array[
@@ -32,10 +30,7 @@ alter table public.match_events
     'bola_fuera', 'bola_perdida', 'vibora', 'bajada_muro', 'caida_epica',
     'raquetazo_cristal', 'chiquita', 'remontada', 'raquetazo_companero', 'globo',
     'magic', 'cano', 'set_perfecto', 'bandeja'
-  ]))
-  not valid;
-
-alter table public.match_events validate constraint match_events_type_known;
+  ]));
 
 create or replace function native_private.command_is_well_formed(c jsonb)
 returns boolean
