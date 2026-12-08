@@ -780,6 +780,92 @@ export async function getGroupInvitePreview(client: SupabaseClient, rawCode: str
   return row ? { name: row.name, emoji: row.emoji, memberCount: row.member_count } : null;
 }
 
+export type GroupRole = 'admin' | 'member';
+
+export interface GroupMember {
+  userId: string;
+  role: GroupRole;
+}
+
+/** What a group's settings show its members: the invite code, and who belongs, longest-standing first. */
+export interface GroupMembership {
+  group: GroupSummary & { inviteCode: string };
+  members: GroupMember[];
+}
+
+const membershipRows = z.array(z.object({
+  user_id: z.string(),
+  role: z.string(),
+})).transform((rows) => rows.map((row): GroupMember => ({
+  userId: row.user_id,
+  // Only 'admin' grants anything in the database; any other value is a plain member.
+  role: row.role === 'admin' ? 'admin' : 'member',
+})));
+
+/**
+ * A group's settings for one of its members (MAR-375). Null for a group that
+ * doesn't exist or that the caller doesn't belong to (RLS hides both).
+ */
+export async function getGroupMembership(client: SupabaseClient, groupId: string): Promise<GroupMembership | null> {
+  const id = uuid.parse(groupId);
+  const [group, members] = await Promise.all([
+    client.from('groups').select('id,name,emoji,invite_code').eq('id', id).maybeSingle(),
+    client.from('group_members').select('user_id,role').eq('group_id', id)
+      .order('joined_at').order('user_id'),
+  ]);
+  if (group.error) throw group.error;
+  if (members.error) throw members.error;
+  if (!group.data) return null;
+  return {
+    group: {
+      id: group.data.id as string,
+      name: group.data.name as string,
+      emoji: group.data.emoji as string,
+      inviteCode: group.data.invite_code as string,
+    },
+    members: membershipRows.parse(members.data),
+  };
+}
+
+/** Thrown when the database refuses a group change because the caller isn't one of its admins. */
+const notAdmin = () => Object.assign(new Error('Only group admins can change the group'), { code: '42501' });
+
+/**
+ * Whether a group change failed because the caller isn't an admin (or no
+ * longer belongs), as opposed to a network or server failure.
+ */
+export function isGroupPermissionError(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === '42501';
+}
+
+/** Renames a group or changes its icon. Admins only: anyone else gets an isGroupPermissionError. */
+export async function updateGroupDetails(client: SupabaseClient, groupId: string,
+  details: { name: string; emoji: string }): Promise<GroupSummary> {
+  const { data, error } = await client.from('groups').update(details)
+    .eq('id', uuid.parse(groupId)).select('id,name,emoji');
+  if (error) throw error;
+  // RLS skips the row for a non-admin instead of failing.
+  if (!data?.length) throw notAdmin();
+  return data[0] as GroupSummary;
+}
+
+/** A new invite code for the group; the old one stops working. Admins only (isGroupPermissionError otherwise). */
+export async function regenerateGroupInviteCode(client: SupabaseClient, groupId: string): Promise<string> {
+  const { data, error } = await client.rpc('regenerate_group_invite_code', { target_group_id: uuid.parse(groupId) });
+  if (error) throw error;
+  return z.string().min(1).parse(data);
+}
+
+/**
+ * Takes the caller out of the group. Their players, matches and stats stay;
+ * they can come back with the invite code. Safe to retry.
+ */
+export async function leaveGroup(client: SupabaseClient, groupId: string, userId: string): Promise<void> {
+  const { error } = await client.from('group_members').delete()
+    .eq('group_id', uuid.parse(groupId)).eq('user_id', uuid.parse(userId));
+  if (error) throw error;
+}
+
 /**
  * A personal invite for a player no account has (MAR-309): the token and the
  * group's current code, for the invite link. Any member of the player's group may make one; sending
