@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(25);
+SELECT plan(30);
 
 -- ------------------------------------------------------------
 -- Fixtures. Leaver (…4091) is:
@@ -255,6 +255,80 @@ SELECT is(
   (SELECT count(*)::int FROM public.group_members WHERE group_id = '20000000-0000-0000-0000-000000004092' AND role = 'admin'),
   1,
   'The handed-over group still has exactly one admin'
+);
+
+-- ------------------------------------------------------------
+-- MAR-431: two co-admins delete their accounts at the same time. Each
+-- prepares while the other is still an admin, so neither hands the group
+-- over; the second account to go must still leave the group an admin.
+-- ------------------------------------------------------------
+INSERT INTO auth.users (id, email)
+VALUES
+  ('10000000-0000-0000-0000-000000004311', 'co-admin-a@example.com'),
+  ('10000000-0000-0000-0000-000000004312', 'co-admin-b@example.com'),
+  ('10000000-0000-0000-0000-000000004313', 'stayer-early@example.com'),
+  ('10000000-0000-0000-0000-000000004314', 'stayer-late@example.com'),
+  ('10000000-0000-0000-0000-000000004315', 'only-admin-leaving@example.com');
+
+INSERT INTO public.groups (id, name, emoji, invite_code, created_by)
+VALUES
+  ('20000000-0000-0000-0000-000000004311', 'Race', 'R', 'DELAC4', '10000000-0000-0000-0000-000000004311'),
+  ('20000000-0000-0000-0000-000000004312', 'Left', 'L', 'DELAC5', '10000000-0000-0000-0000-000000004315');
+
+INSERT INTO public.group_members (group_id, user_id, role, joined_at)
+VALUES
+  ('20000000-0000-0000-0000-000000004311', '10000000-0000-0000-0000-000000004311', 'admin', '2026-01-01'),
+  ('20000000-0000-0000-0000-000000004311', '10000000-0000-0000-0000-000000004312', 'admin', '2026-01-02'),
+  ('20000000-0000-0000-0000-000000004311', '10000000-0000-0000-0000-000000004314', 'member', '2026-03-01'),
+  ('20000000-0000-0000-0000-000000004311', '10000000-0000-0000-0000-000000004313', 'member', '2026-02-01'),
+  ('20000000-0000-0000-0000-000000004312', '10000000-0000-0000-0000-000000004315', 'admin', '2026-01-01'),
+  ('20000000-0000-0000-0000-000000004312', '10000000-0000-0000-0000-000000004313', 'member', '2026-02-01');
+
+SET LOCAL ROLE service_role;
+SELECT is(
+  public.prepare_account_deletion('10000000-0000-0000-0000-000000004311', '{}')
+    || public.prepare_account_deletion('10000000-0000-0000-0000-000000004312', '{}'),
+  '{"deleted_groups": [], "handed_over": []}'::jsonb,
+  'Two co-admins preparing together each see the other as staying'
+);
+RESET ROLE;
+
+DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000004311';
+
+SELECT is(
+  (SELECT role FROM public.group_members
+   WHERE group_id = '20000000-0000-0000-0000-000000004311' AND user_id = '10000000-0000-0000-0000-000000004313'),
+  'member',
+  'While one co-admin remains, nobody else becomes admin'
+);
+
+DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000004312';
+
+SELECT is(
+  ARRAY(SELECT user_id::text FROM public.group_members
+        WHERE group_id = '20000000-0000-0000-0000-000000004311' AND role = 'admin'),
+  ARRAY['10000000-0000-0000-0000-000000004313'],
+  'When the last co-admin goes, the longest-standing member becomes the only admin'
+);
+
+SELECT is(
+  (SELECT array_agg(new_admin_id::text) FROM account_private.group_admin_handovers
+   WHERE group_id = '20000000-0000-0000-0000-000000004311'),
+  ARRAY['10000000-0000-0000-0000-000000004313'],
+  'and the handover is recorded for the new admin'
+);
+
+-- Leaving a group is not deleting an account: it hands nothing over.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('10000000-0000-0000-0000-000000004315');
+DELETE FROM public.group_members
+WHERE group_id = '20000000-0000-0000-0000-000000004312' AND user_id = '10000000-0000-0000-0000-000000004315';
+RESET ROLE;
+
+SELECT ok(
+  NOT EXISTS (SELECT 1 FROM public.group_members WHERE group_id = '20000000-0000-0000-0000-000000004312' AND role = 'admin')
+    AND NOT EXISTS (SELECT 1 FROM account_private.group_admin_handovers WHERE group_id = '20000000-0000-0000-0000-000000004312'),
+  'An only admin leaving a group hands nothing over'
 );
 
 SELECT * FROM finish();
