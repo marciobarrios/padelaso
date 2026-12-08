@@ -1,0 +1,1181 @@
+{
+  "auth": {
+    "signInWithGoogle": "Se connecter avec Google",
+    "signOut": "Se déconnecter"
+  },
+  "awards": {
+    "names": {
+      "champion": "Champion de la saison",
+      "podium": "Podium",
+      "mostImproved": "Meilleure progression",
+      "bestWinRate": "Meilleur taux de victoires",
+      "onFire": "En feu",
+      "giantKiller": "Tueur de géants",
+      "dreamTeam": "Duo en or",
+      "unbeatenWeek": "Semaine invaincue",
+      "mostMatches": "Infatigable"
+    },
+    "podium": {
+      "final": "Podium final",
+      "provisional": "Podium provisoire"
+    },
+    "vacantPlace": {
+      "final": "Non attribuée",
+      "provisional": "Libre"
+    },
+    "title": {
+      "final": "Trophées",
+      "live": "Succès de la saison"
+    },
+    "liveChip": "en jeu",
+    "liveExplainer": "Ils peuvent changer de mains jusqu'à la fin de la saison. À la clôture, ils deviennent des trophées.",
+    "holderNow": "En ce moment\u00a0:",
+    "weekState": {
+      "final": "Réussi",
+      "live": "En jeu"
+    },
+    "notFinalYet": "Le récap final de cette saison n'est pas encore prêt. Recharge dans un instant.",
+    "share": "Partager le récap",
+    "shareCopied": "Lien copié. Seuls les membres du groupe peuvent l'ouvrir.",
+    "historyLink": "Champions et Hall of Fame",
+    "hallOfFame": "Hall of Fame",
+    "championsBySeason": "Champions par saison",
+    "noTrophiesYet": "Personne n'a encore gagné de trophée.",
+    "recapLine": "{matches, plural, one {# match} other {# matchs}} · {players, plural, one {# joueur} other {# joueurs}}",
+    "championLine": {
+      "nobodyYet": "Personne n'a encore les {matches} matchs requis pour le titre",
+      "leader": "En tête\u00a0: {names}",
+      "leaders": "En tête\u00a0: {names}",
+      "none": "Pas de champion cette saison",
+      "champion": "Champion\u00a0: {names}",
+      "champions": "Champions (ex æquo)\u00a0: {names}"
+    },
+    "evidence": {
+      "points": "{points} pts · {matches, plural, one {# match} other {# matchs}}",
+      "matches": "{matches, plural, one {# match} other {# matchs}}",
+      "winRate": "{percent}\u00a0% de victoires · {wins} sur {matches}",
+      "improved": "+{gain} de niveau Elo · de {from} à {to}",
+      "streak": "{streak} victoires d'affilée",
+      "upset": "A gagné avec {percent}\u00a0% de chances",
+      "together": "{wins, plural, one {# victoire} other {# victoires}} en {matches, plural, one {# match} other {# matchs}} ensemble",
+      "withPartner": "Avec {name}\u00a0: {record}",
+      "partners": "{first} · {second}",
+      "unbeatenWeek": "Semaine du {week} · {matches} sur {matches} gagnés"
+    },
+    "vacant": {
+      "final": "Non attribué\u00a0: {reason}",
+      "live": "Personne pour l'instant\u00a0: {reason}"
+    },
+    "vacantReason": {
+      "champion": {
+        "final": "personne n'a atteint {matches} matchs",
+        "live": "il faut {matches} matchs"
+      },
+      "podium": {
+        "final": "personne n'a atteint {matches} matchs",
+        "live": "il faut {matches} matchs"
+      },
+      "mostImproved": {
+        "final": "personne n'a progressé avec {matches} matchs ou plus",
+        "live": "il faut {matches} matchs et progresser"
+      },
+      "bestWinRate": {
+        "final": "personne n'a atteint {matches} matchs",
+        "live": "il faut {matches} matchs"
+      },
+      "onFire": {
+        "final": "personne n'a enchaîné {streak} victoires",
+        "live": "il faut {streak} victoires d'affilée"
+      },
+      "giantKiller": {
+        "final": "aucune victoire contre les pronostics",
+        "live": "il faut gagner contre les pronostics, sans joueurs en calibrage"
+      },
+      "dreamTeam": {
+        "final": "aucune paire n'a gagné en {matches} matchs ensemble",
+        "live": "il faut {matches} matchs ensemble avec au moins une victoire"
+      },
+      "unbeatenWeek": {
+        "final": "personne n'a gagné ses {matches} matchs ou plus d'une même semaine",
+        "live": "il faut gagner tous ses matchs d'une semaine, avec {matches} au minimum"
+      },
+      "mostMatches": {
+        "final": "aucun match",
+        "live": "aucun match"
+      }
+    },
+    "vacantPlaceNote": {
+      "final": "Non attribuée\u00a0: la personne à cette place n'a pas atteint {matches} matchs, et personne ne monte à sa place.",
+      "live": "Libre\u00a0: la personne à cette place n'a pas encore atteint {matches} matchs."
+    },
+    "progress": "{award}\u00a0: tu en es à {matches} sur {required} matchs"
+  },
+  "common": {
+    "appName": "Padelaso",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "delete": "Supprimer",
+    "loading": "Chargement...",
+    "retry": "Réessayer",
+    "tagline": "Gamifie tes matchs de padel entre amis",
+    "deletedPlayer": "[Joueur supprimé]"
+  },
+  "elo": {
+    "title": "Niveau Elo",
+    "help": {
+      "open": "Comment fonctionne le niveau Elo\u00a0?",
+      "description": "Ce que mesure le niveau Elo et en quoi il diffère des points de saison.",
+      "eloHeading": "Niveau Elo",
+      "pointsHeading": "Points de saison",
+      "whichNumberHeading": "Quel chiffre regarder\u00a0?"
+    },
+    "changes": {
+      "player": "Joueur",
+      "points": "Points",
+      "rating": "Niveau Elo",
+      "change": "Variation",
+      "calibrating": "Niveau en calibrage",
+      "fromTo": "De {before} à {after}"
+    },
+    "trendPeriod": "Période de la tendance",
+    "explainer": "Le niveau Elo estime ton niveau de jeu. Il monte quand tu gagnes et baisse quand tu perds, et il bouge davantage quand le résultat surprend\u00a0: battre une paire plus forte rapporte plus que battre une paire plus faible. Il ne repart pas de zéro entre les saisons.",
+    "calibration": "Pendant tes dix premiers matchs, ton niveau Elo s'ajuste plus vite pour trouver ton niveau de jeu.",
+    "factorHelp": "Le facteur d'ajustement décide de combien ton niveau bouge à chaque match. Il est plus élevé pendant le calibrage, puis se stabilise.",
+    "pointsExplainer": "Chaque match terminé à deux contre deux rapporte\u00a0: 3 points pour une victoire, 2 pour un nul et 1 pour une défaite. Les matchs non terminés, annulés ou avec des joueurs manquants ne comptent pas. Pas de limite\u00a0: plus tu joues de matchs, plus tu marques de points. Chaque saison repart de zéro.",
+    "compare": "Les points de saison récompensent le fait de jouer et de gagner ce trimestre. Le niveau Elo estime ton niveau de jeu sur le long terme\u00a0: c'est le chiffre pour comparer les niveaux. Le\u00a0% de victoires ne compte que les résultats, sans regarder avec qui ni contre qui tu joues.",
+    "expected": "Le résultat attendu compte le nul comme une demi-victoire, ce n'est donc pas exactement la probabilité de gagner.",
+    "noForecast": "Des joueurs sont en calibrage\u00a0: pas encore assez de données pour un pronostic fiable.",
+    "notCounted": "Ce match ne compte ni pour la saison ni pour le niveau Elo.",
+    "noRatedMatches": "Aucun match terminé ne compte encore pour le niveau Elo.",
+    "rankingIntro": "Estime ton niveau de jeu. Ne repart jamais de zéro. Tient compte de tout l'historique\u00a0; le petit chiffre est la variation du dernier match.",
+    "noPlayerRating": "Aucun match terminé ne compte encore pour son niveau Elo.",
+    "noSeasonMatches": "Aucun match cette saison.",
+    "highest": "Record atteint",
+    "helpTitle": "Comment ça marche\u00a0?",
+    "noPointsForMoments": "Les temps forts et les votes MVP ne rapportent pas de points.",
+    "changeLabel": {
+      "none": "Variation Elo\u00a0: aucun changement",
+      "up": "Variation Elo\u00a0: plus {points}",
+      "down": "Variation Elo\u00a0: moins {points}"
+    },
+    "calibrationBadge": "Niveau en calibrage · {matches}/{total}",
+    "provisionalChangeNote": "Variation plus forte\u00a0: {name} est en calibrage.",
+    "reasons": {
+      "upsetWin": "Ils ont battu une paire au niveau Elo plus élevé, donc ils montent davantage.",
+      "expectedWin": "Ils étaient favoris, donc gagner rapporte moins.",
+      "upsetLoss": "Ils étaient favoris, donc perdre coûte plus.",
+      "expectedLoss": "Ils ont perdu contre une paire au niveau Elo plus élevé, donc ils perdent moins.",
+      "drawGain": "Ils ont fait nul contre une paire au niveau Elo plus élevé, donc ils montent.",
+      "drawLoss": "Ils étaient favoris et ont fait nul, donc ils baissent.",
+      "even": "Les paires avaient le même niveau Elo."
+    },
+    "trendSummary": "Niveau Elo de {name}\u00a0: de {from} à {to} {period} (minimum {min}, maximum {max})",
+    "trendRange": {
+      "season": "sur la saison {season}",
+      "last": "sur les {count} derniers matchs",
+      "matches": "en {count, plural, one {# match} other {# matchs}}"
+    },
+    "periods": {
+      "recent": "{count} derniers",
+      "all": "Tout"
+    },
+    "matchTitle": {
+      "seasons": "Points et niveau Elo",
+      "elo": "Niveau Elo"
+    },
+    "countsFor": {
+      "seasonAndElo": "la saison et le niveau Elo",
+      "elo": "le niveau Elo"
+    },
+    "liveNote": {
+      "scored": "Compte pour {target} une fois que tu l'auras terminé.",
+      "noScore": "Pas encore de score\u00a0: si tu le termines ainsi, il ne comptera pas pour {target}."
+    },
+    "expectedResult": "Résultat attendu avant le match\u00a0: {teams}. {note}",
+    "expectedTeam": "{team} {percent}\u00a0%",
+    "expectedTeams": "{first} · {second}",
+    "footer": {
+      "seasons": "Les points de saison récompensent le fait de jouer\u00a0: ils s'additionnent toujours. Le niveau Elo estime ton niveau de jeu\u00a0: il monte ou baisse selon le résultat.",
+      "elo": "Le niveau Elo estime ton niveau de jeu\u00a0: il monte ou baisse selon le résultat."
+    }
+  },
+  "events": {
+    "types": {
+      "bolaFuera": "Balle out",
+      "bolaPerdida": "Balle perdue",
+      "vibora": "Víbora fatale",
+      "bajadaMuro": "Sortie de vitre",
+      "caidaEpica": "Chute épique",
+      "raquetazoCristal": "Raquette dans la vitre",
+      "chiquita": "Chiquita fatale",
+      "remontada": "Remontada épique",
+      "raquetazoCompanero": "Raquette sur le partenaire",
+      "globo": "Lob parfait",
+      "magic": "Point magique",
+      "cano": "Petit pont",
+      "setPerfecto": "Set parfait",
+      "remateRed": "Smash dans le filet",
+      "ace": "Ace",
+      "dobleFalta": "Double faute",
+      "remate": "Smash imparable",
+      "dejadaImposible": "Amorti impossible",
+      "tomahawk": "Missile dans la vitre",
+      "salvadaTop": "Sauvetage top",
+      "por4Metros": "Sortie par 4",
+      "por3Metros": "Sortie par 3",
+      "gritoGuerra": "Cri de guerre",
+      "cinta": "Filet béni",
+      "pelotazo": "Balle dans le corps",
+      "porDebajoPiernas": "Entre les jambes",
+      "tocasteTecho": "Au plafond",
+      "porLaPuerta": "Par la porte"
+    },
+    "votes": {
+      "mvp": "MVP",
+      "jugadaDelPartido": "Coup du match"
+    },
+    "funAwards": {
+      "muro": "Le Mur",
+      "showman": "Showman",
+      "manosDeMantequilla": "Mains de Beurre",
+      "sniper": "Sniper",
+      "tapia": "Tapia",
+      "vikingo": "Viking",
+      "suertudo": "Veinard",
+      "ronaldinho": "Ronaldinho",
+      "killer": "Killer",
+      "francotirador": "Tireur d'Élite",
+      "falton": "Roi de la Faute",
+      "tripleCastigo": "Triple Peine",
+      "acrobata": "Acrobate",
+      "destructivo": "Démolisseur",
+      "mago": "Magicien",
+      "suicida": "Kamikaze",
+      "laParedHumana": "Le Mur Humain",
+      "laVibora": "La Víbora",
+      "reyDelAire": "Roi des Airs",
+      "despegueVertical": "Décollage Vertical",
+      "artilleriaPesada": "Artillerie Lourde",
+      "canonero": "Canonnier",
+      "laRuleta": "La Roulette",
+      "desastre": "Catastrophe",
+      "techo": "Plafond",
+      "griton": "Grande Gueule",
+      "cirujano": "Chirurgien",
+      "bombardero": "Bombardier",
+      "impecable": "Impeccable",
+      "incombustible": "Increvable",
+      "controladorAereo": "Contrôleur Aérien",
+      "sigiloso": "Furtif",
+      "ilusionista": "Illusionniste",
+      "imanDelCristal": "Aimant à Vitres",
+      "agujeroNegro": "Trou Noir",
+      "coleccionistaDeRed": "Collectionneur de Filets",
+      "cerrajero": "Serrurier",
+      "fuegoAmigo": "Tir Ami"
+    }
+  },
+  "groups": {
+    "admin": "Admin",
+    "back": "Retour",
+    "codePlaceholder": "Ex.\u00a0: ABC123",
+    "create": "Créer",
+    "createError": "Impossible de créer le groupe",
+    "createGroup": "Créer un groupe",
+    "creating": "Création...",
+    "deleteAction": "Supprimer",
+    "deleteConfirm": "Tu veux vraiment supprimer «\u00a0{name}\u00a0»\u00a0? Tous les joueurs, matchs et événements du groupe seront effacés. Cette action est irréversible.",
+    "deleteGroup": "Supprimer le groupe",
+    "enterCode": "Saisis le code d'invitation",
+    "enterCodeLength": "Saisis le code d'invitation à 6 caractères",
+    "group": "Groupe",
+    "icon": "Icône",
+    "invite": {
+      "copyLink": "Copier le lien",
+      "dismiss": "Masquer",
+      "intro": "Partage le lien avec tes amis et notez vos matchs ensemble.",
+      "linkCopied": "Lien copié",
+      "moreOptions": "Plus d'options",
+      "notNow": "Pas maintenant",
+      "prompt": "Pour l'instant, tu es seul dans le groupe. Invite tes amis pour noter vos matchs ensemble.",
+      "shareTitle": "Rejoins {name} sur Padelaso",
+      "title": "Invite ton groupe",
+      "whatsapp": "Envoyer par WhatsApp",
+      "whatsappShort": "WhatsApp"
+    },
+    "inviteCode": "Code d'invitation",
+    "join": "Rejoindre",
+    "joinError": "Code non valide ou groupe introuvable",
+    "joinGroup": "Rejoindre un groupe",
+    "joining": "Connexion...",
+    "leaveAction": "Quitter",
+    "leaveConfirm": "Tu veux vraiment quitter «\u00a0{name}\u00a0»\u00a0? Tu pourras revenir avec le code d'invitation.",
+    "leaveGroup": "Quitter le groupe",
+    "memberCount": "{count, plural, one {# membre} other {# membres}}",
+    "members": "Membres",
+    "namePlaceholder": "Nom du groupe",
+    "notFound": "Groupe introuvable",
+    "onboarding": {
+      "intro": "Crée un groupe pour jouer avec tes amis ou rejoins-en un qui existe déjà",
+      "joinWithCode": "Rejoindre avec un code",
+      "welcome": "Bienvenue sur Padelaso"
+    },
+    "regenerateCode": "Générer un nouveau code",
+    "save": "Enregistrer",
+    "settings": "Réglages du groupe",
+    "unknownMember": "Utilisateur",
+    "you": "(toi)",
+    "yourGroups": "Tes groupes"
+  },
+  "invites": {
+    "shareText": "Rejoins {name} {emoji} sur Padelaso pour noter nos matchs\u00a0!",
+    "memberCount": "{count, plural, one {# membre} other {# membres}}",
+    "tooManyAttempts": "Trop de tentatives. Réessaie plus tard.",
+    "personalShareText": "{player}, rejoins {name} {emoji} sur Padelaso\u00a0! Ce lien est pour toi\u00a0: tu entreras directement en tant que {player}."
+  },
+  "join": {
+    "alreadyMember": "Tu fais déjà partie de",
+    "button": {
+      "idle": "Rejoindre le groupe",
+      "joining": "Connexion au groupe…",
+      "opening": "Ouverture du groupe…",
+      "signingIn": "Ouverture de Google…",
+      "idleAs": "Rejoindre en tant que {player}"
+    },
+    "goToApp": "Aller sur Padelaso",
+    "googleAccount": "Tu te connecteras avec ton compte Google.",
+    "image": {
+      "invalid": "Invitation non valide",
+      "requestNewLink": "Demande un nouveau lien",
+      "tagline": "· Matchs, stats et classements entre amis"
+    },
+    "invalid": {
+      "body": "Le lien est peut-être incomplet, ou le groupe a changé de code. Demande un nouveau lien à la personne qui t'a invité.",
+      "title": "Cette invitation n'est pas valide"
+    },
+    "invited": "Tu es invité à rejoindre",
+    "joinFailed": "Impossible de t'ajouter au groupe. Vérifie ta connexion et réessaie.",
+    "membersOnPadelaso": "{members} sur Padelaso",
+    "metadata": {
+      "description": "{emoji} {name} · {members}. Notez vos matchs de padel, vos stats et vos classements.",
+      "invalidTitle": "Invitation non valide · Padelaso",
+      "title": "Rejoins {name} sur Padelaso"
+    },
+    "noLongerValid": "Cette invitation n'est plus valide. Demande un nouveau lien à la personne qui t'a invité.",
+    "signInFailed": "Impossible d'ouvrir la connexion. Réessaie.",
+    "who": {
+      "back": "Retour",
+      "create": "Créer et associer",
+      "createIntro": "Crée ton joueur. Tu pourras changer le nom et l'emoji quand tu veux.",
+      "creating": "Création…",
+      "failed": "Impossible d'associer ton joueur. Vérifie ta connexion et réessaie.",
+      "intro": "Choisis ton joueur pour que tes matchs et tes stats comptent pour toi.",
+      "later": "Plus tard",
+      "linking": "Association…",
+      "namePlaceholder": "Ton nom",
+      "noneFree": "Tous les joueurs du groupe ont déjà un compte.",
+      "notListed": "Je ne suis pas dans la liste",
+      "taken": "Quelqu'un vient de choisir {name}. Choisis un autre joueur.",
+      "title": "Qui es-tu\u00a0?"
+    },
+    "invitedAs": "{inviter} t'invite à rejoindre {group} en tant que {player}",
+    "invitedAsNoInviter": "Tu es invité à rejoindre {group} en tant que {player}"
+  },
+  "matches": {
+    "title": "Matchs",
+    "match": "Match",
+    "newMatch": "Nouveau match",
+    "notFound": "Match introuvable",
+    "team1": "Équipe 1",
+    "team2": "Équipe 2",
+    "set": "Set {number}",
+    "addSet": "+ Ajouter un set",
+    "saveChanges": "Enregistrer",
+    "who": "Qui\u00a0?",
+    "home": {
+      "summary": "{matches, plural, one {# match} other {# matchs}} · {players, plural, one {# joueur} other {# joueurs}}",
+      "refresh": "Actualiser l'accueil",
+      "pulling": "Tire pour actualiser",
+      "ready": "Relâche pour actualiser",
+      "refreshing": "Actualisation…",
+      "refreshed": "Accueil actualisé",
+      "refreshFailed": "Impossible d'actualiser. Réessaie.",
+      "empty": "Aucun match pour l'instant.",
+      "createFirst": "Crée ton premier match\u00a0!"
+    },
+    "list": {
+      "empty": "Aucun match pour l'instant"
+    },
+    "card": {
+      "createdBy": "{date}. Créé par {name}",
+      "court": "Piste {number}",
+      "setScore": "Set {number}\u00a0: {team1}-{team2}"
+    },
+    "new": {
+      "needPlayers": "Il te faut au moins 4 joueurs",
+      "addMore": "Va dans Joueurs et ajoutes-en {count} de plus"
+    },
+    "wizard": {
+      "steps": {
+        "players": "Joueurs",
+        "teams": "Équipes",
+        "score": "Score",
+        "events": "Événements",
+        "confirm": "Confirmer"
+      },
+      "pickPlayers": "Choisis 4 joueurs ({selected}/4)",
+      "currentOdds": "<muted>Avec ces paires\u00a0: </muted><team1>Équipe 1 {team1Percent}\u00a0%</team1><muted> · </muted><team2>Équipe 2 {team2Percent}\u00a0%</team2>",
+      "versus": "vs",
+      "startLive": "Lancer le match en direct",
+      "startLiveHint": "Passe directement au scorer en grand écran et ajoute les points pendant que vous jouez.",
+      "setUpWatch": "⌚ Configurer Apple Watch et Siri",
+      "setUpWatchHint": "Crée le match et t'emmène au scorekeeper, où tu pourras générer le token et copier l'URL pour ton raccourci.",
+      "eventsOptional": "Facultatif\u00a0: note les temps forts du match",
+      "eventsRecorded": "{count, plural, one {# événement noté} other {# événements notés}}",
+      "tapToRemove": "Touche pour supprimer",
+      "setLabel": "Set {number}\u00a0:",
+      "eventCount": "{count, plural, one {# événement} other {# événements}}",
+      "back": "Retour",
+      "next": "Suivant",
+      "save": "Enregistrer le match"
+    },
+    "teamPicker": {
+      "hint": "Touche un joueur pour changer d'équipe"
+    },
+    "pairing": {
+      "title": "Suggestion\u00a0: paires équilibrées",
+      "odds": "<team1Names>{team1}</team1Names> <percent>{team1Percent}\u00a0%</percent><muted> contre </muted><team2Names>{team2}</team2Names> <percent>{team2Percent}\u00a0%</percent>",
+      "oddsHint": "Chances de chaque paire selon le niveau Elo (un nul compte comme une demi-victoire).",
+      "inUse": "Vous utilisez la suggestion",
+      "use": "Utiliser ces paires",
+      "disclaimer": "D'après le niveau Elo du groupe, c'est la répartition la plus équilibrée. Ce n'est qu'une idée\u00a0: jouez avec qui vous voulez. Ça ne change pas le niveau Elo et ne donne d'avantage à personne.",
+      "calibrating": "{names} {count, plural, one {est} other {sont}} en calibrage",
+      "newcomers": "{names} {count, plural, one {n'a} other {n'ont}} pas encore de matchs",
+      "roughEstimate": "Estimation approximative\u00a0: {caveats}.",
+      "newPlayer": "Nouveau · aucun match",
+      "elo": "Elo {rating}",
+      "eloCalibrating": "Elo {rating} · {calibration}"
+    },
+    "detail": {
+      "live": "🔴 Match en cours.",
+      "finish": "Terminer le match",
+      "deletedPlayer": "Joueur supprimé",
+      "pair": "{first} et {second}",
+      "events": "Événements du match",
+      "done": "OK",
+      "add": "Ajouter",
+      "deleteTitle": "Supprimer le match",
+      "deleteDescription": "Tu veux vraiment supprimer ce match\u00a0? Tous ses événements seront aussi effacés.",
+      "otherGroup": "Ce match appartient à un autre groupe.",
+      "switchGroup": "Passer à {emoji} {name}"
+    },
+    "edit": {
+      "title": "Modifier le score"
+    },
+    "voting": {
+      "pickMvp": "Choisis le MVP",
+      "mvp": "MVP",
+      "progress": "{count}/4 {count, plural, one {vote} other {votes}}",
+      "votes": "{count, plural, one {# vote} other {# votes}}",
+      "change": "Changer de vote",
+      "needed": "Il faut {count} votes pour désigner un gagnant"
+    },
+    "events": {
+      "empty": "Aucun événement noté"
+    }
+  },
+  "native": {
+    "app": {
+      "loading": "On prépare la piste…",
+      "error": "Impossible d'ouvrir cet écran.",
+      "errorHint": "Réessaie pour continuer.",
+      "missingMatch": "Ce match n'est pas disponible.",
+      "backToMatches": "Retour aux matchs",
+      "backToAccount": "Retour à mon compte"
+    },
+    "titles": {
+      "matches": "Matchs",
+      "match": "Match",
+      "group": "Groupe",
+      "champions": "Champions",
+      "elo": "Niveau Elo",
+      "player": "Joueur",
+      "invite": "Invitation",
+      "settings": "Réglages",
+      "signIn": "Se connecter à Padelaso",
+      "authCallback": "Connexion",
+      "createGroup": "Créer un groupe",
+      "joinGroup": "Rejoindre un groupe"
+    },
+    "sample": {
+      "subtitle": "La piste est à vous.",
+      "hint": "Explore un match d'exemple. Tes vrais matchs arriveront quand tu connecteras ton compte.",
+      "label": "Données d'exemple",
+      "result": "Score par set",
+      "events": "Temps forts du match",
+      "versus": "contre {team}"
+    },
+    "match": {
+      "open": "Voir le match",
+      "court": "Piste {number}",
+      "set": "Set {number}\u00a0: {team1} – {team2}",
+      "pair": "{first} et {second}",
+      "teams": "{team1} contre {team2}",
+      "checking": "Vérification de l'accès au match…",
+      "missing": "Ce match n'existe pas ou ton compte n'y a pas accès.",
+      "checkFailed": "Impossible de vérifier le match.",
+      "noScore": "Ce match n'a pas encore de score.",
+      "scoreStale": "Match terminé, mais impossible de mettre à jour le score\u00a0: il manque peut-être un set.",
+      "live": "🔴 Match en cours.",
+      "finish": "Terminer le match",
+      "finishing": "Fin du match…",
+      "finishFailed": "Impossible de terminer le match. Vérifie ta connexion et réessaie.",
+      "eloAfterScore": "Tu verras la variation Elo une fois le score mis à jour."
+    },
+    "settings": {
+      "accountFallback": "Compte Padelaso",
+      "providers": "Fournisseurs\u00a0: {providers}",
+      "signOut": "Se déconnecter",
+      "environment": "Environnement\u00a0: {name}",
+      "environments": {
+        "development": "Développement",
+        "test": "Tests",
+        "production": "Production"
+      },
+      "backendReady": "Backend configuré",
+      "backendSample": "Mode exemple hors ligne",
+      "backendInvalid": "Vérifie la configuration publique de l'environnement.",
+      "hint": "La session appartient à cet appareil. Le test autonome de la Watch n'est disponible qu'en mode exemple.",
+      "watchTitle": "Test Apple Watch · MAR-44",
+      "watchHint": "Configure un match de test dans le formulaire natif.",
+      "watchAction": "Préparer le test de la Watch",
+      "watchFailed": "Impossible d'ouvrir le test. Installe une build native avec le module Watch."
+    },
+    "auth": {
+      "title": "Ton compte, tes matchs.",
+      "sampleOnly": "Tu es en mode exemple. Configure un backend pour te connecter.",
+      "exploreSample": "Explorer l'exemple",
+      "restoring": "Récupération de ta session…",
+      "linkSaved": "On a gardé ton lien. Tu pourras continuer après t'être connecté.",
+      "checkSession": "Vérifier la session",
+      "signOutDevice": "Se déconnecter de cet appareil",
+      "checking": "Vérification de l'accès…",
+      "continueWithGoogle": "Continuer avec Google",
+      "linkGoogle": "Associer Google",
+      "linkApple": "Associer Apple à ce compte",
+      "recovery": "Tu utilisais déjà Padelaso\u00a0? Connecte-toi avec ton fournisseur d'origine (Google si tu l'utilisais sur le web). Tu pourras ensuite associer Apple dans Réglages. Masquer ton adresse e-mail avec Apple ne récupère pas à lui seul un compte Google. Si tes groupes n'apparaissent pas, déconnecte-toi et reconnecte-toi avec ton compte d'origine\u00a0; ne crée pas un autre groupe pour les récupérer.",
+      "password": {
+        "title": "Accès développeur",
+        "hint": "Uniquement dans cette build de développement, avec le Supabase local. Connecte-toi avec un compte de test des seeds.",
+        "email": "E-mail",
+        "password": "Mot de passe",
+        "submit": "Se connecter avec un mot de passe"
+      },
+      "messages": {
+        "cancelled": "Tu as annulé la connexion. Tu peux réessayer.",
+        "callback": "Ce lien de connexion a expiré ou n'est pas valide. Reconnecte-toi.",
+        "unavailable": "Impossible de vérifier ta session. Vérifie ta connexion et réessaie.",
+        "expired": "Ta session a expiré. Reconnecte-toi pour continuer.",
+        "failed": "Impossible de finaliser la connexion. Vérifie ta connexion et réessaie.",
+        "storage": "Impossible d'enregistrer ou d'effacer la session en toute sécurité. Déverrouille l'appareil et réessaie.",
+        "linking": "Impossible d'associer le fournisseur. S'il appartient déjà à un autre compte, reconnecte-toi avec le fournisseur d'origine pour récupérer tes groupes. Aucun historique n'a été fusionné.",
+        "signedOutLocally": "Déconnecté de cet appareil. Impossible de confirmer la révocation à distance.",
+        "providerLinked": "Fournisseur associé à ton compte.",
+        "appleLinked": "Apple associé à ton compte.",
+        "wrongPassword": "L'e-mail ou le mot de passe est incorrect.",
+        "localStackDown": "Impossible de se connecter au Supabase local. Vérifie qu'il tourne et réessaie."
+      }
+    },
+    "account": {
+      "title": "Ton compte Padelaso",
+      "signedIn": "Connecté",
+      "groupsFailed": "Impossible de charger tes groupes. Vérifie ta connexion.",
+      "loadingGroups": "Chargement de tes groupes…",
+      "noGroups": "Pas encore de groupe sur ce compte. Crée-en un ou rejoins-en un avec le code qu'on t'a envoyé.",
+      "activeGroup": "Groupe actif",
+      "otherGroups": "Tes autres groupes",
+      "switchTo": "Passer à {emoji} {name}",
+      "noPlayer": "Tu n'as pas encore de joueur associé dans ce groupe.",
+      "openGroup": "Voir la saison",
+      "settings": "Réglages du compte"
+    },
+    "invite": {
+      "loading": "Recherche de l'invitation…",
+      "loadFailed": "Impossible d'ouvrir l'invitation. Vérifie ta connexion et réessaie.",
+      "stepFailed": "Impossible de charger le lien d'invitation. Vérifie ta connexion et réessaie."
+    },
+    "season": {
+      "loading": "Chargement de la saison…",
+      "missingGroup": "Ce groupe n'existe pas ou ton compte n'y a pas accès.",
+      "failed": "Impossible de charger la saison. Vérifie ta connexion.",
+      "stale": "Impossible d'actualiser. Tu vois les dernières données chargées\u00a0; tire vers le bas pour réessayer.",
+      "view": "Voir {season}",
+      "dates": "Du {start} au {end}",
+      "daysLeft": "{count, plural, one {Encore # jour} other {Encore # jours}}",
+      "you": "Toi",
+      "points": "{points} pts",
+      "pointsUnit": "pts",
+      "tiebreakTag": "départage",
+      "spokenRank": "{rank, selectordinal, one {#re} other {#e}} place",
+      "spokenRankShared": "{rank, selectordinal, one {#re} other {#e}} place, ex æquo",
+      "spokenMe": "{name}, toi",
+      "spokenRecord": "{wins, plural, one {# victoire} other {# victoires}}, {draws, plural, one {# nul} other {# nuls}}, {losses, plural, one {# défaite} other {# défaites}}",
+      "spokenGamesUp": "Différence de jeux\u00a0: plus {value}",
+      "spokenGamesDown": "Différence de jeux\u00a0: moins {value}",
+      "spokenGamesEven": "Différence de jeux\u00a0: 0",
+      "spokenTiebreak": "Décidé au départage",
+      "spokenUnranked": "Non classé. {name}. 0 {pointsName}",
+      "spokenPlace": "{place}\u00a0: {who}",
+      "spokenPlacePoints": "{place}\u00a0: {who}, {points} points",
+      "shareTitle": "Récap de la saison {season}",
+      "shareText": "{title} sur Padelaso ({status})",
+      "awardProgress": "Ton chemin vers les trophées",
+      "historyFailed": "Impossible de charger l'historique des saisons.",
+      "noneClosed": "Aucune saison n'est encore terminée.",
+      "firstChampion": "Le premier champion sera connu à la clôture de la saison {season}.",
+      "closedCount": "Titres et trophées de {count, plural, one {# saison terminée} other {# saisons terminées}}.",
+      "titles": "{count, plural, one {# titre} other {# titres}}",
+      "trophies": "{count, plural, one {# trophée} other {# trophées}}",
+      "awardTimes": "{award}\u00a0: {count, plural, one {# fois} other {# fois}}",
+      "corrected": "Corrigée",
+      "openSeason": "Voir la saison"
+    },
+    "elo": {
+      "loading": "Chargement du niveau Elo…",
+      "failed": "Impossible de charger le niveau Elo. Vérifie ta connexion.",
+      "missingPlayer": "Ce joueur ne fait pas partie du groupe.",
+      "open": "Voir le niveau Elo",
+      "openHint": "Classement sur tout l'historique\u00a0; ne repart jamais de zéro",
+      "playerHint": "Ouvre son niveau Elo",
+      "calibrating": "Niveau en calibrage",
+      "rating": "Niveau Elo {rating}",
+      "matches": "{count, plural, one {# match} other {# matchs}}",
+      "lastMatch": "{change} au dernier match",
+      "trendPeriod": "Période de la tendance",
+      "helpTopics": "Niveau Elo",
+      "helpTopicsWithSeasons": "Niveau Elo et points de saison",
+      "seasonPoints": "Points de saison",
+      "whichNumber": "Quel chiffre regarder\u00a0?",
+      "columnPlayer": "Joueur",
+      "columnChange": "Variation Elo",
+      "pointsGained": "+{count, plural, one {# point de saison} other {# points de saison}}",
+      "spokenSeasonPoints": "{count, plural, one {# point de saison} other {# points de saison}}",
+      "spokenCalibrating": "{name}, niveau en calibrage",
+      "spokenMove": "Niveau Elo de {before} à {after}",
+      "move": "Niveau Elo {before} → {after}"
+    },
+    "groupForm": {
+      "joinFailed": "Impossible de t'ajouter au groupe. Vérifie ta connexion et réessaie.",
+      "createFailed": "Impossible de créer le groupe. Vérifie ta connexion et réessaie.",
+      "nameRequired": "Saisis un nom pour le groupe."
+    },
+    "groupSettings": {
+      "loading": "Chargement du groupe…",
+      "failed": "Impossible de charger le groupe. Vérifie ta connexion.",
+      "open": "Réglages du groupe",
+      "openHint": "Ouvre le nom, le code d'invitation et les membres du groupe",
+      "edit": "Modifier le nom et l'icône",
+      "saving": "Enregistrement…",
+      "adminOnly": "Seuls les admins peuvent changer le nom, l'icône et le code d'invitation.",
+      "shareInvite": "Partager l'invitation",
+      "shareCode": "{text} Code d'invitation\u00a0: {code}",
+      "regenerateConfirm": "Le code actuel et les liens que tu as déjà envoyés ne fonctionneront plus.",
+      "leaving": "Départ…",
+      "saveFailed": "Impossible d'enregistrer les modifications. Vérifie ta connexion et réessaie.",
+      "regenerateFailed": "Impossible de changer le code. Vérifie ta connexion et réessaie.",
+      "leaveFailed": "Impossible de quitter le groupe. Vérifie ta connexion et réessaie.",
+      "notAdmin": "Seuls les admins du groupe peuvent faire ce changement."
+    }
+  },
+  "nav": {
+    "home": "Accueil",
+    "players": "Joueurs",
+    "settings": "Réglages",
+    "signOut": "Quitter",
+    "stats": "Stats"
+  },
+  "oauth": {
+    "alsoReceives": "Recevra aussi\u00a0: {scopes}.",
+    "back": "Retour",
+    "can": {
+      "groups": "Voir les groupes dont tu fais partie",
+      "read": "Consulter les joueurs, l'historique des matchs et les stats de ces groupes",
+      "record": "Enregistrer de nouveaux matchs dans ces groupes, ajouter des événements à des matchs déjà enregistrés et corriger leur date, leur piste, leurs équipes ou leur score, après que tu as confirmé les détails",
+      "removeEvent": "Retirer un événement enregistré par erreur, un à la fois, après que tu as confirmé lequel"
+    },
+    "connecting": "Connexion…",
+    "expired": {
+      "body": "Relance la connexion depuis l'application que tu veux connecter.",
+      "title": "La demande a expiré",
+      "usedBody": "Cette demande n'est plus valide ou a déjà été utilisée. Relance la connexion depuis l'application que tu veux connecter."
+    },
+    "goToApp": "Aller sur Padelaso",
+    "invalid": {
+      "body": "Ce lien d'autorisation n'est pas valide. Relance la connexion depuis l'application que tu veux connecter.",
+      "title": "Lien non valide"
+    },
+    "metaTitle": "Autoriser l'accès · Padelaso",
+    "notAllowed": "Cette application ne peut pas encore se connecter à Padelaso.",
+    "notOffered": "Aucun outil pour supprimer des matchs, ni pour modifier ou supprimer des joueurs ou des groupes",
+    "permission": "Autorisation\u00a0: lire et enregistrer des matchs",
+    "permit": "Autoriser l'accès",
+    "privacy": "Découvre comment tes données sont partagées et comment révoquer l'accès dans la <link>politique de confidentialité (s'ouvre dans un nouvel onglet)</link>.",
+    "returnTo": "En continuant, tu reviendras sur <strong>{host}</strong>. N'autorise l'accès que si c'est toi qui as lancé cette connexion.",
+    "revokeDelay": "Si l'autorisation est révoquée, un accès déjà accordé peut continuer à fonctionner jusqu'à une heure.",
+    "scopes": {
+      "email": "ton adresse e-mail",
+      "offline_access": "un accès continu sans que tu aies à te reconnecter",
+      "openid": "ton identité sur Padelaso",
+      "phone": "ton numéro de téléphone",
+      "profile": "ton nom et ta photo de profil"
+    },
+    "signedInAs": "Tu es connecté en tant que <strong>{email}</strong>.",
+    "summary": "Cette connexion permet de lire les données de tes groupes, d'enregistrer des matchs, de leur ajouter des événements, d'en retirer et de les corriger.",
+    "title": "{client} veut accéder à ton compte",
+    "unknownClient": "Une application"
+  },
+  "players": {
+    "title": "Joueurs",
+    "player": "Joueur",
+    "empty": "Aucun joueur pour l'instant. Ajoute le premier\u00a0!",
+    "notFound": "Joueur introuvable",
+    "create": {
+      "title": "Nouveau joueur",
+      "submit": "Créer le joueur"
+    },
+    "edit": {
+      "title": "Modifier le joueur",
+      "save": "Enregistrer"
+    },
+    "namePlaceholder": "Nom",
+    "pickAvatar": "Choisis un avatar",
+    "profile": {
+      "deleteFailed": "Impossible de supprimer le joueur. Réessaie.",
+      "linkFailed": "Impossible d'associer le compte. Réessaie.",
+      "unlinkFailed": "Impossible de dissocier le compte. Réessaie.",
+      "linked": "Compte associé",
+      "itsMe": "C'est moi",
+      "unlink": "Dissocier le compte",
+      "linkedToSomeoneElse": "Ce joueur a déjà un compte associé",
+      "alreadyLinked": "Tu es déjà associé à {name}",
+      "matches": "Matchs",
+      "wins": "Victoires",
+      "losses": "Défaites",
+      "winRate": "Win rate",
+      "topPartner": "Partenaire favori",
+      "timesTogether": "{count}x",
+      "events": "Événements",
+      "deleteTitle": "Supprimer le joueur",
+      "deleteDescription": "Tu veux vraiment supprimer {name}\u00a0? Ses événements seront effacés. Les matchs auxquels il a participé seront conservés.",
+      "unlinkTitle": "Dissocier le compte",
+      "unlinkDescription": "Tu veux vraiment dissocier ton compte de {name}\u00a0? Tu pourras l'associer de nouveau plus tard.",
+      "unlinkConfirm": "Dissocier"
+    },
+    "card": {
+      "label": "Carte joueur de {name}",
+      "open": "Voir la carte joueur de {name}",
+      "description": "Attributs et séries de {name}. {period}.",
+      "fullProfile": "Voir le profil complet",
+      "sport": "PADEL",
+      "matches": "{count, plural, one {# match} other {# matchs}}",
+      "debut": "Pas encore débuté",
+      "onCourt": "Sur la piste",
+      "record": "{wins}V · {losses}D",
+      "aciertos": "Réussites",
+      "fallos": "Ratés",
+      "espectaculo": "Spectacle",
+      "currentStreak": "Série en cours",
+      "noStreak": "Aucune série",
+      "wins": "{count, plural, one {# victoire} other {# victoires}}",
+      "losses": "{count, plural, one {# défaite} other {# défaites}}",
+      "bestStreak": "Meilleure série",
+      "signature": "Coup signature",
+      "noSignature": "Ta légende reste à écrire. Note des événements dans un match.",
+      "allTime": "Tout l'historique",
+      "footnote": "Attributs = événements positifs, négatifs et fun enregistrés. Le coup signature est l'événement le plus fréquent.",
+      "thisSeason": "Cette saison"
+    },
+    "invite": {
+      "whatsapp": "Inviter {name} par WhatsApp",
+      "failed": "Impossible de créer l'invitation. Réessaie."
+    }
+  },
+  "scorekeeper": {
+    "title": "Scorekeeper",
+    "thisMatch": "Ce match",
+    "teams": "{team1} vs {team2}",
+    "pinned": {
+      "title": "📟 Mode pinned",
+      "description": "Pose ton téléphone près de la piste et appuie sur de grands boutons pour ajouter des points. Les spectateurs voient les changements en direct.",
+      "open": "Ouvrir le scorer en grand écran"
+    },
+    "watch": {
+      "title": "⌚ Raccourci pour Apple Watch",
+      "description": "Ajoute des points et note des événements depuis ta montre, sans Siri ni dictée. Ajoute le raccourci tout prêt et connecte ton token une seule fois."
+    },
+    "loading": "Chargement…",
+    "createToken": "Créer un token permanent",
+    "pointHere": "Pointer sur ce match",
+    "finishLive": "Terminer le match en direct",
+    "manageToken": "Gérer le token",
+    "tokenLastUsed": "N'expire pas. Inutile de le régénérer entre les matchs. Dernière utilisation\u00a0: {date}.",
+    "tokenUnused": "N'expire pas. Inutile de le régénérer entre les matchs. Pas encore utilisé.",
+    "tokenHelp": "Si tu le régénères, colle le nouveau token au début du raccourci. Si tu le révoques, le raccourci ne fonctionnera plus.",
+    "rotate": "Régénérer le token",
+    "revoke": "Révoquer le token",
+    "confirmRotate": "Le token actuel ne fonctionnera plus. Tu devras coller le nouveau dans ton raccourci. Régénérer le token\u00a0?",
+    "confirmRevoke": "Ton raccourci ne fonctionnera plus tant que tu n'auras pas créé et configuré un autre token. Révoquer le token\u00a0?",
+    "status": {
+      "here": "Raccourci actif pour ce match",
+      "elsewhere": "Ton raccourci pointe maintenant sur un autre match. Appuie sur <em>«\u00a0Pointer sur ce match\u00a0»</em> pour le rediriger.",
+      "none": "Ton raccourci ne pointe sur aucun match. Lance un match en direct depuis l'assistant ou appuie sur <em>«\u00a0Pointer sur ce match\u00a0»</em>."
+    },
+    "scorer": {
+      "set": "Set {number}",
+      "addSet": "+ Set",
+      "done": "OK",
+      "addPoint": "Ajouter un point",
+      "removePoint": "Retirer un point"
+    },
+    "shortcut": {
+      "copied": "Copié",
+      "copyFailed": "Impossible de copier. Sélectionne le texte et copie-le à la main.",
+      "readyToPaste": "Prêt à coller dans Raccourcis.",
+      "copyUrl": "Copier l'URL",
+      "step1": "1 · Copie ton token",
+      "tokenHint": "C'est ta clé personnelle pour connecter le raccourci. Ne la partage pas.",
+      "tokenLabel": "Token Padelaso",
+      "copyToken": "Copier le token",
+      "step2": "2 · Ajoute le raccourci sur ton iPhone",
+      "add": "Ajouter le raccourci",
+      "addHint": "Ouvre le fichier téléchargé et colle ton token quand Raccourcis le demande. Le menu, les URL et les alertes d'erreur sont déjà configurés.",
+      "once": "Tu n'as besoin de le configurer qu'une fois. Le même token sert pour les prochains matchs et le raccourci est prêt pour l'Apple Watch.",
+      "help": "Aide et configuration manuelle",
+      "updateTitle": "Tu as déjà un raccourci installé\u00a0?",
+      "updateHint": "Ajoute cette version pour avoir les alertes d'erreur. Ton ancien raccourci ne se met pas à jour tout seul. Tu peux le garder jusqu'à ce que tu aies vérifié que le nouveau fonctionne, avec le même token.",
+      "watchTitle": "Sur l'Apple Watch",
+      "watchHint": "Ouvre Raccourcis sur la montre et choisis <em>Padelaso</em>. S'il n'apparaît pas, vérifie sur l'iPhone que ses réglages ont <strong>Afficher sur l'Apple Watch</strong> activé. Tu peux aussi l'ajouter à ton cadran.",
+      "manual": {
+        "title": "Créer le raccourci à la main (facultatif)",
+        "create": "iPhone → <strong>Raccourcis</strong> → <strong>+</strong> nouveau → nomme-le <em>«\u00a0Padelaso\u00a0»</em>.",
+        "menu": "Ajoute l'action <strong>Choisir dans le menu</strong> avec trois options\u00a0: <code>🔵 Point bleu</code>, <code>🔴 Point rouge</code> et <code>⭐ Événement</code>.",
+        "branches": "L'action crée une <strong>branche par option</strong> (tu verras les libellés <em>Point bleu</em>, <em>Point rouge</em>, <em>Événement</em> et <em>Fin du menu</em> en dessous). Les actions que tu places <strong>sous chaque libellé</strong> ne s'exécutent que si tu choisis cette option\u00a0: rien à vérifier, le menu dirige le flux tout seul. Ajoute les actions de chaque partie ci-dessous en touchant à l'intérieur de son libellé.",
+        "blueTitle": "2 · Sous le libellé 🔵 Point bleu",
+        "blueRequest": "<strong>Obtenir le contenu de l'URL</strong> — colle l'URL du score (ci-dessous). Touche <strong>Afficher plus</strong>\u00a0:",
+        "blueMethod": "<code>Méthode</code> = <code>POST</code>.",
+        "blueHeaders": "<code>En-têtes</code> → <code>Content-Type</code> = <code>application/json</code>.",
+        "blueBody": "<code>Corps de la requête</code> de type <em>JSON</em>, avec un champ\u00a0: <code>Clé</code> = <code>team</code>\u00a0; <code>Valeur</code> = <code>1</code> (Nombre).",
+        "blueValue": "<strong>Obtenir la valeur du dictionnaire</strong> avec la clé <code>spoken</code> et dictionnaire = sortie <strong>Contenu de l'URL</strong> de cette requête.",
+        "blueShow": "Utilise <strong>Afficher le contenu</strong> avec cette valeur. Elle contient le score mis à jour ou le message d'erreur\u00a0; pas besoin de condition.",
+        "scoreUrl": "URL du score (branches bleue et rouge)",
+        "redTitle": "3 · Sous le libellé 🔴 Point rouge",
+        "redHint": "Duplique les actions de la branche bleue. Change seulement <code>team</code> en <code>2</code>.",
+        "eventTitle": "4 · Sous le libellé ⭐ Événement (sans dictée)",
+        "eventHint": "Noter un événement, c'est 3 touches\u00a0: menu → événement → joueur. Les listes viennent du serveur, avec les événements les plus utilisés en premier. Pas besoin d'étapes de conversion, mais il faut vérifier à la fois le téléchargement des options et l'enregistrement final.",
+        "eventOptions": "<strong>Obtenir le contenu de l'URL</strong> — colle l'URL des options (ci-dessous). Méthode <code>GET</code> (la valeur par défaut), sans en-têtes ni corps.",
+        "eventOptionsCheck": "Enregistre la sortie dans la variable <code>respuestaOpciones</code>, récupère sa clé <code>error</code> et ajoute <strong>Si n'a aucune valeur</strong>. Place les étapes 3 à 8 dans cette branche. Dans <strong>Sinon</strong>, récupère <code>spoken</code> de <code>respuestaOpciones</code> et utilise <strong>Afficher l'alerte</strong>.",
+        "eventPick": "Dans <strong>Si</strong>, récupère <code>eventOptions</code> de <code>respuestaOpciones</code> et utilise <strong>Choisir dans la liste</strong>. Sur la Watch, tu verras les événements avec leur emoji.",
+        "eventVariable": "<strong>Définir la variable</strong> <code>evento</code> avec l'<strong>Élément choisi</strong>. L'API convertira ce nom visible en code interne.",
+        "playerPick": "Récupère <code>playerOptions</code> de <code>respuestaOpciones</code> et utilise <strong>Choisir dans la liste</strong>.",
+        "playerVariable": "<strong>Définir la variable</strong> <code>jugador</code> avec l'<strong>Élément choisi</strong>. L'API résoudra l'identifiant sans l'afficher.",
+        "eventRequest": "<strong>Obtenir le contenu de l'URL</strong> — colle l'URL des événements (ci-dessous). <code>Méthode</code> = <code>POST</code>\u00a0; <code>Content-Type</code> = <code>application/json</code>\u00a0; <code>Corps de la requête</code> de type <em>JSON</em> avec deux champs\u00a0: <code>eventOption</code> = variable <code>evento</code> et <code>playerOption</code> = variable <code>jugador</code>. Écris les deux clés en respectant exactement les majuscules.",
+        "eventResult": "Enregistre cette sortie dans <code>respuestaEvento</code>, récupère sa clé <code>error</code> et ajoute <strong>Si a une valeur</strong>. À l'intérieur, récupère <code>spoken</code> de <code>respuestaEvento</code> et utilise <strong>Afficher l'alerte</strong>. S'il n'y a pas d'erreur, aucune action à ajouter\u00a0: le succès reste silencieux.",
+        "optionsUrl": "URL des options → étape 1",
+        "eventsUrl": "URL des événements → requête finale",
+        "watchTitle": "5 · Sur l'Apple Watch",
+        "watchShow": "Dans les réglages du raccourci (icône en haut), active <strong>Afficher sur l'Apple Watch</strong>.",
+        "watchComplication": "Sur la Watch\u00a0: ajoute la complication <strong>Raccourcis</strong> à ton cadran et choisis <em>Padelaso</em>, ou lance-le depuis l'app Raccourcis de la montre. Une touche ouvre directement le menu.",
+        "watchFinish": "À la fin du match, reviens au scorekeeper et appuie sur <strong>Terminer le match en direct</strong>. Le token permanent est conservé, mais reste inactif jusqu'à ce que tu lances un autre match.",
+        "extras": "<strong>Extras facultatifs</strong>\u00a0: dans le corps JSON du score, <code>delta = -1</code> annule un point et <code>newSet = true</code> ouvre un nouveau set (tu peux les ajouter comme options supplémentaires du menu). L'URL des événements accepte aussi la voix avec un champ <code>query</code> (par ex. <em>«\u00a0víbora Marcio\u00a0»</em>) si tu préfères un raccourci par dictée."
+      }
+    }
+  },
+  "seasons": {
+    "awardCount": "{award} ×{count}",
+    "awardProgress": "Ton chemin vers les trophées",
+    "corrected": "Corrigée",
+    "dates": "Du {start} au {end}",
+    "daysLeft": "{count, plural, one {Encore # jour} other {Encore # jours}}",
+    "history": {
+      "closedSeasons": "Titres et trophées de {count, plural, one {# saison terminée} other {# saisons terminées}}.",
+      "firstChampion": "Le premier champion sera connu à la clôture de la saison {season}.",
+      "loadError": "Impossible de charger l'historique des saisons.",
+      "loading": "Chargement de l'historique",
+      "noneClosed": "Aucune saison n'est encore terminée.",
+      "playerTrophies": "Trophées de {name}",
+      "title": "Champions",
+      "titles": "{count, plural, one {# titre} other {# titres}}",
+      "trophies": "{count, plural, one {# trophée} other {# trophées}}",
+      "viewRecap": "Voir le récap"
+    },
+    "noRank": "Non classé",
+    "podium": "Podium",
+    "pointsHelp": "Comment fonctionnent les points de saison",
+    "pointsUnit": "pts",
+    "rank": "Place {rank}{tied, select, true {, ex æquo} other {}}",
+    "setting": {
+      "adminsOnly": "Seuls les admins du groupe peuvent le modifier.",
+      "disable": "Désactiver",
+      "saveError": "Impossible d'enregistrer la modification. Réessaie.",
+      "timeZone": "Fuseau horaire\u00a0: {zone} · les saisons changent à minuit dans ce fuseau",
+      "title": "Saisons trimestrielles"
+    },
+    "share": {
+      "copyLink": "Copie le lien\u00a0: {url}",
+      "text": "{title} sur Padelaso ({status})",
+      "title": "Récap de la saison {season}"
+    },
+    "tiebreak": "départage",
+    "tiebreakHelp": "Pourquoi le départage décide",
+    "viewMatch": "Voir le match",
+    "viewSeason": "Voir {season}",
+    "you": "Toi",
+    "pointsShort": "Victoire 3 · Nul 2 · Défaite 1",
+    "tiebreakExplainer": "Égalité de points\u00a0: on regarde qui a le plus de victoires, puis la meilleure différence de jeux. S'ils sont toujours à égalité, ils partagent la place.",
+    "highlightsDontCount": "Les temps forts et les votes MVP ne rapportent pas de points.",
+    "lowData": "Pas encore de match cette saison. Le premier rapporte des points aux quatre\u00a0!",
+    "disabledNotice": "Les saisons sont désactivées dans ce groupe. Le niveau Elo et les stats fonctionnent toujours.",
+    "settingDescription": "Classement par trimestre avec points de saison et trophées. Le niveau Elo fonctionne toujours.",
+    "disableTitle": "Désactiver les saisons\u00a0?",
+    "disableDescription": "Le classement et les trophées seront masqués. Rien n'est supprimé et tu peux les réactiver quand tu veux.",
+    "oneWinGap": "Une victoire rapporte 3 pts",
+    "pointsName": "points de saison",
+    "picker": {
+      "older": "Saison précédente",
+      "newer": "Saison suivante",
+      "history": "Historique des saisons",
+      "noMatches": "Aucun match",
+      "retroactive": "Rétroactive"
+    },
+    "pickerLabel": "{season}, {status}. Changer de saison",
+    "status": {
+      "active": "En cours",
+      "closing": "En clôture",
+      "closed": "Terminée"
+    },
+    "standingsHeading": {
+      "current": "Classement de la saison",
+      "provisional": "Podium provisoire et classement",
+      "final": "Classement final"
+    },
+    "shortName": "T{quarter} {year}",
+    "name": "Saison {season}",
+    "ordinal": "{rank, selectordinal, one {#er} other {#e}}",
+    "graceBanner": "La saison {season} est en clôture jusqu'au {lastDay}. Les matchs de ces dates enregistrés maintenant comptent encore.",
+    "correctedOn": "Corrigé le {date}",
+    "retroactiveOn": "Attribué rétroactivement le {date}",
+    "namePair": "{first} et {second}",
+    "nameList": "{names} et {last}",
+    "next": {
+      "leader": "Tu es en tête",
+      "players": "{count, plural, one {# joueur} other {# joueurs}}",
+      "tied": "À égalité avec {others}",
+      "tiedAtTop": "À égalité en tête avec {others}",
+      "tiebreak": "Mêmes points que {names}\u00a0: le départage décide",
+      "gap": "À {points} pts du {rank}",
+      "leaderOther": "En tête"
+    },
+    "regions": {
+      "europe": "Europe",
+      "america": "Amérique",
+      "africa": "Afrique",
+      "atlantic": "Atlantique",
+      "pacific": "Pacifique",
+      "indian": "Indien"
+    },
+    "timeZone": "{region}/{place}",
+    "rankUp": "Gagne {places, plural, one {# place} other {# places}} lors de la dernière journée",
+    "rankDown": "Perd {places, plural, one {# place} other {# places}} lors de la dernière journée",
+    "recordLine": "{wins}V {draws}N {losses}D · {matches, plural, one {# match} other {# matchs}} · {games} jeux",
+    "recordLineWithElo": "{record} · Niveau Elo {rating}",
+    "home": {
+      "daysLeftShort": "Encore {count} j",
+      "viewStandings": "Voir le classement",
+      "topThree": "Le top 3"
+    },
+    "notices": {
+      "retroactive": "On a calculé les saisons précédentes avec les matchs déjà joués. Tes matchs et tes stats ne changent pas.",
+      "reenabled": "Les saisons sont de nouveau actives. On a calculé celles qui se sont terminées pendant qu'elles étaient désactivées.",
+      "viewHistory": "Voir l'historique",
+      "dismiss": "Fermer l'avis"
+    }
+  },
+  "settings": {
+    "integrations": {
+      "connectGuide": "Comment connecter un assistant",
+      "disconnect": "Déconnecter",
+      "disconnectError": "Impossible de déconnecter. Réessaie.",
+      "disconnectTitle": "Déconnecter {name}\u00a0?",
+      "disconnected": "{name} déconnectée. Son accès peut durer jusqu'à 1 heure.",
+      "disconnecting": "Déconnexion…",
+      "emptyBody": "Quand tu connecteras une application d'IA, elle apparaîtra ici.",
+      "emptyTitle": "Aucune application connectée",
+      "intro": "Applications d'IA connectées à ton compte Padelaso.",
+      "loadError": "Impossible de charger les connexions.",
+      "loading": "Chargement des connexions…",
+      "revocationNote": "Une fois déconnectée, l'application ne pourra plus renouveler son accès. L'accès qu'elle a déjà peut durer jusqu'à 1 heure.",
+      "title": "Intégrations",
+      "unknownApp": "Application",
+      "unknownAppLower": "application",
+      "whatToAsk": "Ce que tu peux demander à un assistant"
+    },
+    "language": {
+      "automatic": "Automatique ({language})",
+      "browserHint": "Automatique utilise la langue de ton navigateur. Ton choix est enregistré dans ton compte et s'applique sur le web et dans l'app.",
+      "deviceHint": "Automatique utilise la langue du téléphone. Ton choix est enregistré dans ton compte et passe avant la langue des réglages du téléphone.",
+      "save": "Enregistrer la langue",
+      "saveFailed": "Impossible d'enregistrer la langue. Réessaie.",
+      "saved": "Langue enregistrée.",
+      "saving": "Enregistrement…",
+      "systemSettings": "Ouvrir les réglages du téléphone",
+      "title": "Langue"
+    },
+    "theme": {
+      "change": "Changer de thème",
+      "families": {
+        "default": "Default",
+        "gameboy": "Gameboy",
+        "sega": "Sega",
+        "zelda": "Zelda"
+      },
+      "modes": {
+        "dark": "Dark",
+        "light": "Light"
+      },
+      "option": "{family} · {mode}",
+      "system": "System",
+      "systemHint": "Thème Default selon ton système",
+      "title": "Thème"
+    },
+    "title": "Réglages"
+  },
+  "shortcut": {
+    "spoken": {
+      "ambiguousEvent": "Plusieurs événements possibles, sois plus précis.",
+      "ambiguousPlayer": "Plusieurs joueurs possibles, dis aussi le nom de famille.",
+      "eventSaved": "{event} pour {player}",
+      "invalidBody": "Corps de la requête non valide.",
+      "invalidDelta": "Le changement de score n'est pas valide.",
+      "invalidTeam": "L'équipe n'est pas valide. Vérifie le corps du raccourci.",
+      "invalidToken": "Token non valide.",
+      "matchNotFound": "Match introuvable.",
+      "missingEvent": "Il manque des données de l'événement.",
+      "noActiveMatch": "Aucun match en cours.",
+      "noEvent": "Je n'ai reconnu aucun événement. Répète la phrase.",
+      "noPlayer": "Je n'ai pas trouvé le joueur dans ce match.",
+      "playerNotInMatch": "Le joueur n'est pas dans ce match.",
+      "rateLimited": "Trop de requêtes. Attends une minute.",
+      "saveEventFailed": "Erreur lors de l'enregistrement de l'événement.",
+      "scoreFailed": "Je n'ai pas pu mettre à jour le score.",
+      "scoreMatchNotFound": "Je ne trouve pas le match en cours.",
+      "scoreTooHigh": "Un set ne peut pas dépasser 99 jeux.",
+      "somePlayer": "le joueur",
+      "unavailable": "Le service n'est pas disponible. Réessaie.",
+      "unknownEvent": "Type d'événement inconnu.",
+      "unreadableBody": "Je n'ai pas pu lire les données envoyées par le raccourci."
+    }
+  },
+  "stats": {
+    "askAssistant": {
+      "analyzeWith": "Analyser avec {assistant}",
+      "copied": "Copiée",
+      "copiedStatus": "Question copiée. Colle-la dans ton assistant.",
+      "copy": "Copier la question",
+      "copyFailed": "Impossible de copier. Sélectionne la question et copie-la à la main.",
+      "copyHint": "Si elle ne se remplit pas toute seule, copie la question et colle-la dans le chat\u00a0:",
+      "howToConnect": "Comment connecter {assistant}",
+      "intro": "Si tu as connecté Padelaso à ChatGPT ou Claude, demande-lui d'analyser ton groupe\u00a0: séries, paires, adversaires et plus encore.",
+      "newTab": "(s'ouvre dans un nouvel onglet)",
+      "prompt": "Utilise Padelaso pour analyser mon groupe de padel. Si j'ai plus d'un groupe, demande-moi lequel.",
+      "title": "Demande à ton assistant"
+    },
+    "counters": {
+      "events": "Événements",
+      "matches": "Matchs"
+    },
+    "elo": {
+      "calibrating": "Niveau en calibrage",
+      "matches": "{count, plural, one {# match} other {# matchs}}",
+      "title": "Niveau Elo"
+    },
+    "empty": {
+      "recordMatch": "Enregistre un match pour lancer la saison",
+      "title": "Joue des matchs pour voir les stats"
+    },
+    "events": {
+      "empty": "Aucun événement noté",
+      "leaderboard": "Classement {event}",
+      "perMatch": "{value}/m",
+      "record": "Record\u00a0: <player>{name}</player> · {count} en un match ({date})",
+      "total": "{count} au total"
+    },
+    "general": {
+      "achievements": "Succès",
+      "loadingElo": "Chargement du niveau Elo",
+      "losses": "Défaites",
+      "matches": "Matchs",
+      "noResults": "Aucun match sur cette période.",
+      "personalStats": "Stats perso",
+      "record": "{wins}V {losses}D · {matches, plural, one {# match} other {# matchs}}",
+      "results": "Résultats",
+      "resultsIntro": "{period}, du plus grand au plus petit nombre de matchs. Pour comparer les niveaux, regarde le niveau Elo.",
+      "streak": "{result, select, win {Série de {count} victoires} other {Série de {count} défaites}}",
+      "times": "{count, plural, one {# fois} other {# fois}}",
+      "votes": "{count, plural, one {# vote} other {# votes}}",
+      "winRate": "{percent}\u00a0% de victoires",
+      "winRateShort": "{percent}\u00a0%V",
+      "wins": "Victoires"
+    },
+    "howItWorks": {
+      "compare": "Quel chiffre regarder\u00a0?",
+      "elo": "Niveau Elo",
+      "eloMeasures": "Ton niveau de jeu estimé",
+      "eloResets": "Jamais",
+      "measures": "Mesure",
+      "number": "Chiffre",
+      "points": "Points de saison",
+      "pointsMeasures": "Jouer et gagner ce trimestre",
+      "pointsResets": "Chaque trimestre",
+      "resets": "Remise à zéro",
+      "title": "Comment ça marche\u00a0?",
+      "winRate": "% de victoires",
+      "winRateMeasures": "Résultats sur la période choisie",
+      "winRateResets": "Selon le filtre"
+    },
+    "loadingStandings": "Chargement du classement",
+    "pairs": {
+      "empty": "Pas encore de données sur les paires",
+      "ranking": "Classement des paires",
+      "record": "{wins}V {losses}D · {matches, plural, one {# match} other {# matchs}}",
+      "rivalries": "Rivalités",
+      "streak": "Série de {count}"
+    },
+    "period": {
+      "all": "Tout l'historique",
+      "lastDays": "{days} derniers jours"
+    },
+    "playerFilter": {
+      "all": "Tous",
+      "title": "Filtrer par joueur"
+    },
+    "seasonLink": {
+      "noAccess": "Tu ne peux pas voir cette saison\u00a0: seuls les membres de son groupe la voient.",
+      "otherGroup": "Ce récap vient d'un autre de tes groupes\u00a0: {emoji} {name}.",
+      "viewIn": "Voir dans {name}"
+    },
+    "standingsError": "Impossible de charger le classement.",
+    "tabs": {
+      "events": "Événements",
+      "general": "Général",
+      "pairs": "Paires",
+      "season": "Saison"
+    },
+    "timeRange": {
+      "all": "Tout",
+      "label": "Période",
+      "lastDays": "{days} jours"
+    },
+    "title": "Stats"
+  }
+}
