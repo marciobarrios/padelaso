@@ -6,6 +6,8 @@
 -- checks that the token's user still exists, and answers 401 when it doesn't.
 -- The MCP server counts every request through the Data API with the caller's
 -- token (hit_mcp_rate_limit), so it sees the same refusal and answers 401 too.
+-- That counter fails open, so while it is unreachable MCP still answers
+-- initialize and tools/list (static metadata); every tool call is refused here.
 --
 -- Cost: one primary-key lookup in auth.users per signed-in request. Requests
 -- without a user (anon, service_role) skip it.
