@@ -732,6 +732,12 @@ begin
       v_status := 'replayed';
       v_event_ids := v_receipt.event_ids;
     else
+      -- Key share waits for a concurrent player deletion to commit, so the
+      -- deleted_at check below sees it.
+      perform 1 from public.players
+      where id in (select (event ->> 'playerId')::uuid from jsonb_array_elements(v_events) as event)
+      for key share;
+
       select array_agg(distinct (event ->> 'playerId')::uuid) into v_outsiders
       from jsonb_array_elements(v_events) as event
       where not ((event ->> 'playerId')::uuid = any(v_players))
