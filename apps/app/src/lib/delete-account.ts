@@ -21,7 +21,13 @@ export async function deleteAccount(userId: string, confirmedGroupIds: string[])
   // Another group would be deleted than the ones the person confirmed.
   if (prepared.error?.code === "P0409") return "groupsChanged";
   if (prepared.error) throw prepared.error;
-  const deleted = await admin.auth.admin.deleteUser(userId);
+  let deleted = await admin.auth.admin.deleteUser(userId);
+  // Accounts deleted at the same moment can deadlock in the database (MAR-444).
+  // Auth reports that, like any database failure, as 500 unexpected_failure,
+  // and rolls the delete back, so try once more.
+  if (deleted.error?.status === 500 && deleted.error.code === "unexpected_failure") {
+    deleted = await admin.auth.admin.deleteUser(userId);
+  }
   if (deleted.error) throw deleted.error;
   return "deleted";
 }
