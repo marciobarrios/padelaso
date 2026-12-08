@@ -14,7 +14,7 @@
 //
 // Pure and deterministic so web, native and MCP produce identical tables from
 // the same matches.
-import { getEligibleMatchResult, type ResultMatch } from "./matches";
+import { compareIds, getEligibleMatchResult, sortChronologically, type ResultMatch } from "./matches";
 import type { MatchId, MatchSet, PlayerId } from "./types";
 
 /** Season points for each player in a match. */
@@ -38,8 +38,6 @@ export interface SeasonMatch extends ResultMatch {
 export type SeasonOutcome = keyof typeof SEASON_POINTS;
 
 const toMs = (value: string | Date) => (value instanceof Date ? value.getTime() : Date.parse(value));
-
-const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -80,14 +78,6 @@ export function getSeasonDates(season: string): { start: string; end: string } {
     start: `${year}-${pad(firstMonth + 1)}-01`,
     end: `${year}-${pad(firstMonth + 3)}-${pad(lastDay)}`,
   };
-}
-
-/** Date, then recording time, then id. Parses each date once. */
-function sortChronologically(matches: readonly SeasonMatch[]): SeasonMatch[] {
-  return matches
-    .map((match) => ({ match, date: toMs(match.date), created: toMs(match.createdAt ?? match.date) }))
-    .sort((a, b) => a.date - b.date || a.created - b.created || compareIds(a.match.id, b.match.id))
-    .map(({ match }) => match);
 }
 
 export interface SeasonStanding {

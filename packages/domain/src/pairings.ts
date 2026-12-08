@@ -3,7 +3,8 @@
 // (team rating = mean of the two players, as in the Elo replay) and the most
 // even one is suggested. It is advice only: nothing here changes a rating.
 
-import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, compareIds, expectedScore, roundRating, type PlayerRating } from "./elo";
+import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, expectedScore, roundRating, type PlayerRating } from "./elo";
+import { compareIds } from "./matches";
 import type { PlayerId } from "./types";
 
 export interface PairingPlayer {
