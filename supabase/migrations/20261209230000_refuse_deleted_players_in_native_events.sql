@@ -243,8 +243,8 @@ begin
           );
         end if;
         -- A deleted player's placeholder stays in the match but gets no new
-        -- events. Key share waits for a concurrent deletion to commit and then
-        -- reads the deleted row, so the check sees it.
+        -- events. The key share lock serializes this check with a player
+        -- deletion, so the check sees a deletion that commits first.
         perform 1 from public.players
         where id = v_player_id and deleted_at is null
         for key share;
