@@ -1,6 +1,6 @@
 "use client";
 
-import { isLocale, type Locale } from "@padelaso/i18n";
+import { findLocale, type Locale } from "@padelaso/i18n";
 import { X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { Link } from "@/i18n/navigation";
@@ -11,11 +11,7 @@ let hiddenForThisView = false;
 
 /** The first language in the browser's list that the site supports, if any. */
 function browserLocale(): Locale | undefined {
-  for (const tag of navigator.languages ?? [navigator.language]) {
-    const language = tag.split(/[-_]/)[0]?.toLowerCase();
-    if (isLocale(language)) return language;
-  }
-  return undefined;
+  return findLocale(navigator.languages ?? [navigator.language]);
 }
 
 function isDismissed() {

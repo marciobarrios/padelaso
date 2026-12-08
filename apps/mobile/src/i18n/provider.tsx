@@ -9,9 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { AppState } from "react-native";
-import { getLocales, useCalendars, useLocales } from "expo-localization";
+import { getLocales, useLocales } from "expo-localization";
 import { IntlProvider } from "use-intl";
-import type { Locale } from "@padelaso/i18n";
+import { TIME_ZONE, type Locale } from "@padelaso/i18n";
 import type { LocalePreference } from "@padelaso/data/contracts";
 import { getMyLocalePreference, setMyLocalePreference } from "@padelaso/data/queries";
 import { supabase } from "../auth/client";
@@ -55,10 +55,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const locale = resolveLocale(saved ?? null, device);
   const automatic = resolveLocale(null, device);
   const setting = useMemo(() => ({ saved, automatic, choose }), [saved, automatic, choose]);
-  const [{ timeZone }] = useCalendars();
   return (
     <LanguageSettingContext.Provider value={setting}>
-      <IntlProvider locale={locale} messages={catalogs[locale]} timeZone={timeZone ?? undefined}>
+      <IntlProvider locale={locale} messages={catalogs[locale]} timeZone={TIME_ZONE}>
         {children}
       </IntlProvider>
     </LanguageSettingContext.Provider>

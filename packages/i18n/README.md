@@ -37,7 +37,23 @@ matchLocale([]); // "es"
 the first one whose language is supported. Only the language counts: `en-GB`,
 `en_US` and `EN` all match `en`. Callers build the list in the agreed order:
 account setting, then the browser's or phone's languages; Spanish is the
-fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
+fallback. `findLocale` is the same match without the Spanish fallback
+(`undefined` when nothing matches).
+
+```ts
+parseAcceptLanguage("fr;q=0.5, en-GB, es;q=0.8"); // ["en-GB", "es", "fr"]
+matchLocale(parseAcceptLanguage(request.headers.get("accept-language")));
+```
+
+`parseAcceptLanguage` turns an `Accept-Language` header into language tags,
+most preferred first, ready for `matchLocale`.
+
+Every surface (web app, marketing site, native app) loads a translated catalog
+with `withSpanishFallback(spanish, translation)`, so a message not translated
+yet shows in Spanish rather than as its key, and formats dates in `TIME_ZONE`
+(`Europe/Madrid`), so a match falls on the same day wherever it's read. Pass
+`TIME_ZONE` as `timeZone` to next-intl's request config or use-intl's
+`IntlProvider`.
 
 Locales are language-only tags (`es`, `en`, `ca`) for now. To add a language, add
 its tag to `draftLocales` and an empty `messages/<tag>.json`. The catalog check

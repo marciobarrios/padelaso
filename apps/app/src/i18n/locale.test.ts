@@ -1,25 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAcceptLanguage, resolveLocale } from "./locale";
-
-describe("parseAcceptLanguage", () => {
-  it("orders the languages by weight, keeping the header's order on ties", () => {
-    expect(parseAcceptLanguage("fr;q=0.5, en-GB, es;q=0.8, en;q=0.8")).toEqual([
-      "en-GB",
-      "es",
-      "en",
-      "fr",
-    ]);
-  });
-
-  it("drops the wildcard, refused languages and malformed weights", () => {
-    expect(parseAcceptLanguage("*, de;q=0, en;q=abc, es")).toEqual(["es"]);
-  });
-
-  it("reads a missing or empty header as no preference", () => {
-    expect(parseAcceptLanguage(null)).toEqual([]);
-    expect(parseAcceptLanguage("")).toEqual([]);
-  });
-});
+import { resolveLocale } from "./locale";
 
 describe("resolveLocale", () => {
   const english = "en-GB,en;q=0.9";
