@@ -506,7 +506,10 @@
       "signIn": "Entrar en Padelaso",
       "authCallback": "Acceso",
       "createGroup": "Crear grupo",
-      "joinGroup": "Unirse a grupo"
+      "joinGroup": "Unirse a grupo",
+      "players": "Jugadores",
+      "newPlayer": "Nuevo jugador",
+      "editPlayer": "Editar jugador"
     },
     "sample": {
       "subtitle": "La pista es vuestra.",
@@ -685,6 +688,27 @@
       "regenerateFailed": "No se pudo cambiar el código. Revisa la conexión e inténtalo de nuevo.",
       "leaveFailed": "No se pudo salir del grupo. Revisa la conexión e inténtalo de nuevo.",
       "notAdmin": "Solo los admins del grupo pueden hacer este cambio."
+    },
+    "players": {
+      "loading": "Cargando los jugadores…",
+      "failed": "No pudimos cargar los jugadores. Revisa la conexión.",
+      "open": "Jugadores",
+      "openHint": "Abre la lista de jugadores del grupo",
+      "add": "Añadir jugador",
+      "rowHint": "Abre su ficha",
+      "linkedToYou": "Vinculado a tu cuenta",
+      "linkedToAccount": "Vinculado a una cuenta",
+      "unlinked": "Sin cuenta vinculada",
+      "edit": "Editar nombre y avatar",
+      "saving": "Guardando…",
+      "creating": "Creando…",
+      "nameRequired": "Escribe un nombre para el jugador.",
+      "nameTooLong": "El nombre puede tener hasta {max} caracteres.",
+      "duplicateName": "Ya hay un jugador con ese nombre en el grupo.",
+      "createFailed": "No se pudo crear el jugador. Revisa la conexión e inténtalo de nuevo.",
+      "saveFailed": "No se pudieron guardar los cambios. Revisa la conexión e inténtalo de nuevo.",
+      "notMember": "Ya no formas parte de este grupo.",
+      "notAllowed": "Solo quien creó este jugador o la cuenta vinculada pueden editarlo."
     }
   },
   "nav": {

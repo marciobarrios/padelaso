@@ -128,6 +128,58 @@ export async function listGroupPlayers(client: SupabaseClient, groupId: string):
   }));
 }
 
+/** A player as the phone's players screens show it: who created it decides who may edit it. */
+export interface GroupPlayer extends PlayerSummary {
+  createdBy: string | null;
+}
+
+const PLAYER_COLUMNS = 'id,name,emoji,user_id,created_by';
+
+const groupPlayer = (row: Record<string, unknown>): GroupPlayer => ({
+  id: row.id as string,
+  name: row.name as string,
+  emoji: row.emoji as string,
+  userId: (row.user_id as string | null) ?? null,
+  createdBy: (row.created_by as string | null) ?? null,
+});
+
+/** A group's players with who created each one (MAR-376). Empty for a group the caller doesn't belong to. */
+export async function listGroupRoster(client: SupabaseClient, groupId: string): Promise<GroupPlayer[]> {
+  const { data, error } = await client.from('players').select(PLAYER_COLUMNS)
+    .eq('group_id', uuid.parse(groupId)).order('name').order('id');
+  if (error) throw error;
+  return (data ?? []).map(groupPlayer);
+}
+
+/**
+ * Adds a player to the group, created by the caller and linked to no account.
+ * A caller who doesn't belong to the group gets an isGroupPermissionError.
+ */
+export async function createGroupPlayer(client: SupabaseClient,
+  { groupId, userId, name, emoji }: { groupId: string; userId: string; name: string; emoji: string },
+): Promise<GroupPlayer> {
+  const { data, error } = await client.from('players')
+    .insert({ name, emoji, created_by: uuid.parse(userId), group_id: uuid.parse(groupId) })
+    .select(PLAYER_COLUMNS).single();
+  if (error) throw error;
+  return groupPlayer(data);
+}
+
+/**
+ * Renames a player or changes its avatar. The database lets its creator, the
+ * account linked to it, or any member while no account is linked; anyone else
+ * (or a player deleted meanwhile) gets an isGroupPermissionError.
+ */
+export async function updateGroupPlayer(client: SupabaseClient, playerId: string,
+  details: { name: string; emoji: string }): Promise<GroupPlayer> {
+  const { data, error } = await client.from('players').update(details)
+    .eq('id', uuid.parse(playerId)).select(PLAYER_COLUMNS);
+  if (error) throw error;
+  // RLS skips the row instead of failing.
+  if (!data?.length) throw refused('You can\'t edit this player');
+  return groupPlayer(data[0]);
+}
+
 function groupMatches(client: SupabaseClient, groupId: string, playerId: string | undefined,
   count?: 'exact') {
   let query = client.from('matches').select('*', count ? { count } : undefined)
@@ -827,12 +879,16 @@ export async function getGroupMembership(client: SupabaseClient, groupId: string
   };
 }
 
-/** Thrown when the database refuses a group change because the caller isn't one of its admins. */
-const notAdmin = () => Object.assign(new Error('Only group admins can change the group'), { code: '42501' });
+/** Thrown when RLS skips a change instead of failing it: the caller isn't allowed to make it. */
+function refused(message: string) {
+  return Object.assign(new Error(message), { code: '42501' });
+}
+const notAdmin = () => refused('Only group admins can change the group');
 
 /**
- * Whether a group change failed because the caller isn't an admin (or no
- * longer belongs), as opposed to a network or server failure.
+ * Whether a group or player change failed because the caller isn't allowed to
+ * make it (not an admin, no longer a member), as opposed to a network or
+ * server failure.
  */
 export function isGroupPermissionError(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === '42501';

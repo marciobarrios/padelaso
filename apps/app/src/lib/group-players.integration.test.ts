@@ -1,0 +1,88 @@
+import { randomUUID } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  createGroup,
+  createGroupPlayer,
+  isGroupPermissionError,
+  joinGroupByCode,
+  linkPlayer,
+  listGroupRoster,
+  updateGroupPlayer,
+} from "@padelaso/data/queries";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * MAR-376: the phone's players screens. RLS skips an edit the caller may not
+ * make instead of failing it, so the shared call must turn that into a refusal
+ * the app can explain, rather than reporting a save that never happened.
+ */
+
+const PASSWORD = "integration-test-password";
+const run = randomUUID().slice(0, 8);
+const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
+
+let admin: SupabaseClient;
+const createdUsers: string[] = [];
+const createdGroups: string[] = [];
+
+async function createUser(name: string) {
+  const email = `group-players-${name}-${run}@example.com`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+  if (error) throw error;
+  createdUsers.push(data.user.id);
+  const client = createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (session.error) throw session.error;
+  return { id: data.user.id, client };
+}
+
+beforeAll(() => {
+  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+});
+
+afterAll(async () => {
+  if (!admin) return;
+  for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
+  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+});
+
+describe("group players on the real stack", () => {
+  it("lets members add players, and edit only those the database allows", async () => {
+    const owner = await createUser("owner");
+    const friend = await createUser("friend");
+    const outsider = await createUser("outsider");
+    const group = await createGroup(owner.client, { name: `Players ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
+    createdGroups.push(group.id);
+    await joinGroupByCode(friend.client, group.inviteCode);
+
+    const lucia = await createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "Lucía", emoji: "🦊" });
+    expect(lucia).toEqual({ id: expect.any(String), name: "Lucía", emoji: "🦊", userId: null, createdBy: friend.id });
+    // The web reads the same rows.
+    expect(await listGroupRoster(owner.client, group.id)).toEqual([lucia]);
+    await expect(createGroupPlayer(outsider.client, { groupId: group.id, userId: outsider.id, name: "Intruso", emoji: "👻" }))
+      .rejects.toSatisfy(isGroupPermissionError);
+    await expect(listGroupRoster(outsider.client, group.id)).resolves.toEqual([]);
+
+    // Unlinked: any member may fix the name.
+    await expect(updateGroupPlayer(owner.client, lucia.id, { name: "Lucía M.", emoji: "🦁" }))
+      .resolves.toMatchObject({ name: "Lucía M.", emoji: "🦁" });
+
+    // Linked to the owner: its creator and the owner may edit it, nobody else.
+    const mine = await createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "Owner", emoji: "😎" });
+    expect(await linkPlayer(owner.client, mine.id, owner.id)).toEqual({ status: "linked", playerId: mine.id });
+    const stranger = await createUser("stranger");
+    await joinGroupByCode(stranger.client, group.inviteCode);
+    await expect(updateGroupPlayer(stranger.client, mine.id, { name: "Hijacked", emoji: "🔥" }))
+      .rejects.toSatisfy(isGroupPermissionError);
+    await expect(updateGroupPlayer(outsider.client, mine.id, { name: "Hijacked", emoji: "🔥" }))
+      .rejects.toSatisfy(isGroupPermissionError);
+    await expect(updateGroupPlayer(friend.client, mine.id, { name: "Owner R.", emoji: "😎" }))
+      .resolves.toMatchObject({ name: "Owner R.", userId: owner.id });
+    await expect(updateGroupPlayer(owner.client, mine.id, { name: "Owner", emoji: "🏆" }))
+      .resolves.toMatchObject({ name: "Owner", emoji: "🏆" });
+  });
+});
