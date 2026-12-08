@@ -23,23 +23,34 @@ type Page = PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown
 
 /**
  * Pages a stably ordered query until PostgREST's exact count is reached, so
- * the API's max_rows cap can never silently truncate a group's rows.
+ * the API's max_rows cap can never silently truncate a group's rows. With
+ * `key`, a row already read is skipped: a row inserted ahead of the offset
+ * between two pages shifts the next page down by one.
  */
-async function readAll<T>(page: (from: number, to: number) => Page, map: (row: Record<string, unknown>) => T) {
+async function readAll<T>(page: (from: number, to: number) => Page, map: (row: Record<string, unknown>) => T,
+  key?: (row: Record<string, unknown>) => unknown) {
   const rows: T[] = [];
+  const seen = new Set<unknown>();
+  let offset = 0;
   let total = Infinity;
-  while (rows.length < total) {
-    const offset = rows.length;
+  while (offset < total) {
     const { data, error, count } = await page(offset, offset + 999);
     if (error) throw error;
     total = count ?? 0;
     if (!data?.length) break;
-    rows.push(...data.map(map));
+    offset += data.length;
+    for (const row of data) {
+      if (key) {
+        if (seen.has(key(row))) continue;
+        seen.add(key(row));
+      }
+      rows.push(map(row));
+    }
   }
   return rows;
 }
 
-const readAllMatches = (page: (from: number, to: number) => Page) => readAll(page, mapMatch);
+const readAllMatches = (page: (from: number, to: number) => Page) => readAll(page, mapMatch, (row) => row.id);
 
 /** Legacy RPC: NOT idempotent. Never automatically retry after an unknown outcome. */
 export async function incrementMatchScore(client: SupabaseClient, matchId: string,
