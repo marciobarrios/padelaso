@@ -119,6 +119,8 @@ function shifted(before: GroupStats, types: string[], by: 1 | -1): GroupStats {
   };
 }
 
+const SUITE_CLIENT_LIMIT = "1000";
+
 beforeAll(async () => {
   // Local gateway exposes GoTrue discovery under /auth/v1; the hosted
   // RFC 8414 root alias is not routed by the CLI stack.
@@ -139,6 +141,9 @@ beforeAll(async () => {
   createdClients.push(clientId);
   vi.stubEnv("MCP_SELF_SERVICE_ENABLED", "true");
   vi.stubEnv("MCP_ALLOWED_CLIENT_IDS", "");
+  // The suite makes more tool calls in a minute than the default client budget
+  // allows; the MAR-145 test lowers it on purpose.
+  vi.stubEnv("MCP_RATE_LIMIT_PER_CLIENT", SUITE_CLIENT_LIMIT);
   expect(await canUseMcpClient(clientId)).toBe(true);
 
   member = await createUser("member");
@@ -766,6 +771,32 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     expect(await row()).toEqual(final);
   });
 
+  it("corrects the teams of a match with a deleted player, who stays only on their own team (MAR-427)", async () => {
+    const rafa = (must(await admin.from("players")
+      .insert({ name: "Rafa", emoji: "R", group_id: groupId, created_by: memberId }).select("id").single()) as { id: string }).id;
+    const created = await callTool("create_match", {
+      group_id: groupId, team1: [ids.Ana, ids.Pablo], team2: [ids["Lucía"], rafa],
+      sets: [{ team1: 6, team2: 1 }, { team1: 6, team2: 1 }], idempotency_key: randomUUID(),
+    });
+    expect(created.structuredContent.status).toBe("created");
+    const matchId = created.structuredContent.match.id;
+    // Deleted as the apps leave it: a placeholder list_players no longer shows.
+    must(await admin.from("players").update({ deleted_at: new Date().toISOString() }).eq("id", rafa));
+    const { version } = (await callTool("get_match", { group_id: groupId, match_id: matchId })).structuredContent;
+    const correct = (team1: string[], team2: string[]) => callTool("update_match", {
+      group_id: groupId, match_id: matchId, expected_version: version,
+      patch: { team1, team2 }, idempotency_key: randomUUID(),
+    });
+
+    const moved = await correct([ids.Ana, rafa], [ids["Lucía"], ids.Pablo]);
+    expect(moved.content[0].text).toMatch(new RegExp(`can't play in this match: ${rafa}.*deleted.*Nothing was saved`));
+
+    const kept = await correct([ids.Ana, ids.Marta], [ids["Lucía"], rafa]);
+    expect(kept.structuredContent).toMatchObject({ status: "updated", changed: ["team1"] });
+    expect(must(await admin.from("matches").select("team1, team2").eq("id", matchId).single()))
+      .toEqual({ team1: [ids.Ana, ids.Marta], team2: [ids["Lucía"], rafa] });
+  });
+
   describe("direct Data API access with the OAuth token (MAR-144)", () => {
     const forbidden = { code: "OAUTH_CLIENT_FORBIDDEN" };
 
@@ -839,8 +870,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
       expect(response!.status).toBe(429);
       expect(Number(response!.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
     } finally {
-      // Empty means the default limit.
-      vi.stubEnv("MCP_RATE_LIMIT_PER_CLIENT", "");
+      vi.stubEnv("MCP_RATE_LIMIT_PER_CLIENT", SUITE_CLIENT_LIMIT);
     }
   });
 
