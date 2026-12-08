@@ -146,6 +146,16 @@ hosted project never show it.
   the touched pages, Vercel runtime errors for 15 minutes, plus Supabase
   MCP `query_logs` (API, auth, Postgres) and `get_advisors` (security) for
   the production project.
+- PostgREST's «Warp server error: Thread killed by timeout manager» lines
+  are expected noise, not failed requests (MAR-443). Warp's timeout manager
+  closes keep-alive connections from Supabase's API gateway after 30–60 s
+  without a request, so the lines land on the manager's 30-second tick
+  (mostly at :08 and :38 past the minute), about 50 s after a burst of
+  requests, and rise and fall with traffic. Count failures in `edge_logs`
+  instead: a request PostgREST really cut off shows there as a 5xx on
+  `/rest/` or a response near the role's statement timeout. In the 24 hours
+  to 23:30 UTC on 8 December 2026, all 2,117 `/rest/` requests returned 200
+  (slowest 979 ms) while PostgREST logged 229 of these lines.
 - Logged-in check (production app: https://app.padelaso.com):
   - Session: the owner's account, limited to the **Test** group
     (`c17cb001-331b-4af7-a5ce-cc096ba7fafe`). The saved state holds only
