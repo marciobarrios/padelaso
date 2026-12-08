@@ -37,6 +37,8 @@ export function GroupSwitcher() {
   const [saving, setSaving] = useState(false);
   // Kept across failed tries, so a retry after a lost reply finds its group.
   const creation = useRef<GroupCreation | null>(null);
+  // Set synchronously, so a second Enter before the re-render can't create again.
+  const creating = useRef(false);
   const { user } = useAuth();
 
   const router = useRouter();
@@ -52,7 +54,8 @@ export function GroupSwitcher() {
   }
 
   async function handleCreate() {
-    if (!name.trim() || !user) return;
+    if (!name.trim() || !user || creating.current) return;
+    creating.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -66,6 +69,7 @@ export function GroupSwitcher() {
       setError(t("createError"));
     } finally {
       setSaving(false);
+      creating.current = false;
     }
   }
 
