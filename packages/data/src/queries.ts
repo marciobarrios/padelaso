@@ -226,7 +226,7 @@ const seasonStandingRow = z.object({
 const SEASON_STANDING_COLUMNS = Object.keys(seasonStandingRow.shape).join(',');
 
 /**
- * Every quarter's season table with at least one eligible match, oldest first,
+ * Every quarter's season table with at least one standing, oldest first,
  * read from the stored projection (MAR-253, MAR-254). Standings and leaders
  * equal computeSeasons on the group's matches; the per-match timeline is not
  * stored. Members only (RLS); check getGroupSeasons' seasonsEnabled to show it.
