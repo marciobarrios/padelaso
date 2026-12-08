@@ -86,6 +86,24 @@ export async function listMemberGroups(client: SupabaseClient): Promise<GroupSum
   return (data ?? []) as GroupSummary[];
 }
 
+/**
+ * The caller's groups that nobody else belongs to (MAR-409): deleting the
+ * account deletes them, with their matches. RLS shows members only their
+ * groups' memberships.
+ */
+export async function listGroupsOnlyMine(client: SupabaseClient, userId: string): Promise<GroupSummary[]> {
+  const { data, error } = await client.from('groups').select('id,name,emoji,group_members(user_id)')
+    .order('name').order('id');
+  if (error) throw error;
+  const me = uuid.parse(userId);
+  return (data ?? [])
+    .filter((row) => {
+      const members = (row.group_members ?? []) as { user_id: string }[];
+      return members.length > 0 && members.every((member) => member.user_id === me);
+    })
+    .map((row) => ({ id: row.id as string, name: row.name as string, emoji: row.emoji as string }));
+}
+
 /** Null when the group does not exist or the caller is not a member (indistinguishable by design). */
 export async function getMemberGroup(client: SupabaseClient, groupId: string): Promise<GroupSummary | null> {
   const { data, error } = await client.from('groups').select('id,name,emoji')
@@ -226,7 +244,7 @@ const seasonStandingRow = z.object({
 const SEASON_STANDING_COLUMNS = Object.keys(seasonStandingRow.shape).join(',');
 
 /**
- * Every quarter's season table with at least one eligible match, oldest first,
+ * Every quarter's season table with at least one standing, oldest first,
  * read from the stored projection (MAR-253, MAR-254). Standings and leaders
  * equal computeSeasons on the group's matches; the per-match timeline is not
  * stored. Members only (RLS); check getGroupSeasons' seasonsEnabled to show it.

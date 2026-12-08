@@ -10,7 +10,9 @@
 // pass. Drafts still need a fluent reviewer before they ship.
 //
 //   (default)  draft the pending messages and write them
-//   --check    list the pending messages and exit 1 if there are any; no network
+//   --check    list the pending messages, and translations missing from
+//              translated-from/ (written by hand without --accept), and exit 1
+//              if there are any; no network
 //   --accept   record the current Spanish as the source of every existing
 //              translation, after you edited translations by hand
 //
@@ -27,7 +29,7 @@ import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
 
 import { messagesOf } from "../src/catalog-check.ts";
-import { defaultLocale, isLocale, locales, type Locale } from "../src/locales.ts";
+import { defaultLocale, draftLocales, locales, type CatalogLocale } from "../src/locales.ts";
 import {
   nestLike,
   planTranslation,
@@ -40,7 +42,15 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const messagesPath = (locale: string) => join(root, "messages", `${locale}.json`);
 const snapshotPath = (locale: string) => join(root, "translated-from", `${locale}.json`);
 
-const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", en: "English", ca: "Catalan" };
+const LANGUAGE_NAMES: Record<CatalogLocale, string> = {
+  es: "Spanish",
+  en: "English",
+  ca: "Catalan",
+  pt: "European Portuguese (Portugal)",
+  fr: "French",
+  it: "Italian",
+  de: "German",
+};
 const BATCH_SIZE = 60;
 
 const OUTPUT_SCHEMA = {
@@ -82,18 +92,19 @@ const writeJson = (path: string, value: unknown) => {
 const sourceCatalog = readJson(messagesPath(defaultLocale));
 const source = messagesOf(sourceCatalog);
 
-const targets = locales.filter((locale) => locale !== defaultLocale);
-if (args.locale !== undefined && !(isLocale(args.locale) && targets.includes(args.locale))) {
+const targets: CatalogLocale[] = [...locales, ...draftLocales].filter((locale) => locale !== defaultLocale);
+if (args.locale !== undefined && !(targets as string[]).includes(args.locale)) {
   console.error(`--locale must be one of: ${targets.join(", ")}`);
   process.exit(1);
 }
 
 let pendingTotal = 0;
-for (const locale of args.locale ? [args.locale as Locale] : targets) {
+let unrecordedTotal = 0;
+for (const locale of args.locale ? [args.locale as CatalogLocale] : targets) {
   const translation = messagesOf(readJson(messagesPath(locale)));
   // Flat, keyed by dotted message keys.
   const snapshot = readJson(snapshotPath(locale)) as FlatMessages;
-  const { pending, removed } = planTranslation(source, translation, snapshot);
+  const { pending, removed, unrecorded } = planTranslation(source, translation, snapshot);
 
   if (args.accept) {
     const accepted = Object.fromEntries(Object.keys(source).filter((key) => key in translation).map((key) => [key, source[key]]));
@@ -106,7 +117,9 @@ for (const locale of args.locale ? [args.locale as Locale] : targets) {
   if (args.check) {
     for (const { key, previous } of pending) console.log(`  ${previous ? "changed" : "new"}  ${key}`);
     for (const key of removed) console.log(`  removed  ${key}`);
+    for (const key of unrecorded) console.log(`  unrecorded  ${key}`);
     pendingTotal += pending.length + removed.length;
+    unrecordedTotal += unrecorded.length;
     continue;
   }
 
@@ -161,7 +174,13 @@ for (const locale of args.locale ? [args.locale as Locale] : targets) {
   }
 }
 
-if (args.check && pendingTotal) process.exitCode = 1;
+if (unrecordedTotal) {
+  console.log(
+    "\n`unrecorded` translations have no entry in translated-from/<locale>.json, so a later change to their Spanish" +
+      " would go unnoticed. Check they match the current Spanish, then run `translate --accept` (or `translate`).",
+  );
+}
+if (args.check && (pendingTotal || unrecordedTotal)) process.exitCode = 1;
 
 function pick(drafts: FlatMessages, items: readonly PendingMessage[]): FlatMessages {
   return Object.fromEntries(items.filter(({ key }) => key in drafts).map(({ key }) => [key, drafts[key]]));
@@ -184,7 +203,7 @@ function createClient(): Client {
   return { anthropic: new Anthropic(), model: model ?? "claude-opus-5-5" };
 }
 
-function instructions(locale: Locale): string {
+function instructions(locale: CatalogLocale): string {
   const glossary = readFileSync(join(root, "GLOSSARY.md"), "utf8");
   const language = LANGUAGE_NAMES[locale];
   return `You translate the user interface of Padelaso, an app where groups of friends log padel matches, highlights, stats and rankings, from Spanish into ${language}.

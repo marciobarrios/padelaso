@@ -10,6 +10,7 @@ One message catalog for the web app, the marketing site and the native app
 | `messages/es.json` | Spanish, the source. Every key starts here. |
 | `messages/en.json` | English, drafted by `scripts/translate.ts` and reviewed. |
 | `messages/ca.json` | Catalan (MAR-355), reviewed like English. |
+| `messages/{pt,fr,it,de}.json` | European Portuguese, French, Italian and German (MAR-414): complete drafts, waiting for a fluent speaker's review before the apps offer them. |
 | `translated-from/<locale>.json` | The Spanish each translation was drafted from, so the script knows what changed |
 | `GLOSSARY.md` | How padel and Padelaso terms read in each language, and the tone |
 | `src/locales.ts` | `locales`, `draftLocales`, `defaultLocale`, `isLocale`, `isCatalogLocale`, `matchLocale`, `localeNames`, `completeLocales` (the package root, `@padelaso/i18n`) |
@@ -23,7 +24,7 @@ One message catalog for the web app, the marketing site and the native app
 import { defaultLocale, isLocale, locales, matchLocale } from "@padelaso/i18n";
 
 locales; // ["es", "en", "ca"]
-draftLocales; // []
+draftLocales; // ["pt", "fr", "it", "de"]
 defaultLocale; // "es"
 isLocale("en"); // true; use it to validate a stored setting or cookie
 matchLocale(["en-GB", "es"]); // "en"
@@ -36,15 +37,34 @@ matchLocale([]); // "es"
 the first one whose language is supported. Only the language counts: `en-GB`,
 `en_US` and `EN` all match `en`. Callers build the list in the agreed order:
 account setting, then the browser's or phone's languages; Spanish is the
-fallback. Parsing and sorting an `Accept-Language` header is the caller's job.
+fallback. `findLocale` is the same match without the Spanish fallback
+(`undefined` when nothing matches).
+
+```ts
+parseAcceptLanguage("fr;q=0.5, en-GB, es;q=0.8"); // ["en-GB", "es", "fr"]
+matchLocale(parseAcceptLanguage(request.headers.get("accept-language")));
+```
+
+`parseAcceptLanguage` turns an `Accept-Language` header into language tags,
+most preferred first, ready for `matchLocale`.
+
+Every surface (web app, marketing site, native app) loads a translated catalog
+with `withSpanishFallback(spanish, translation)`, so a message not translated
+yet shows in Spanish rather than as its key, and formats dates in `TIME_ZONE`
+(`Europe/Madrid`), so a match falls on the same day wherever it's read. Pass
+`TIME_ZONE` as `timeZone` to next-intl's request config or use-intl's
+`IntlProvider`.
 
 Locales are language-only tags (`es`, `en`, `ca`) for now. To add a language, add
 its tag to `draftLocales` and an empty `messages/<tag>.json`. The catalog check
 covers it from then on, but the apps don't offer or match it. Once it's
 translated, add it to `--require-complete=` in `check:messages`, then move the
 tag from `draftLocales` to `locales` and add it to `localeNames` and the
-loaders below. No language is a draft today; Catalan went through these steps
-in MAR-355.
+loaders below once a fluent speaker has reviewed it. Catalan went through
+these steps in MAR-355. Portuguese (`pt`, European Portuguese), French,
+Italian and German are drafts today (MAR-414): complete and required by the
+catalog check, but not offered until they're reviewed. The marketing site's
+catalogs in `apps/marketing/messages/` have the same languages.
 
 The language picker in settings (MAR-324) lists `localeNames` (each language
 written in its own language) for the languages `completeLocales` returns:
@@ -126,9 +146,11 @@ It needs one of these, read from the environment:
 
 With neither key set, the script uses an `ant auth login` profile.
 
-After editing a translation by hand, or changing Spanish wording that doesn't
-change the meaning, run `translate --accept` to record the current Spanish as
-the source of every existing translation.
+After writing or editing a translation by hand, or changing Spanish wording
+that doesn't change the meaning, run `translate --accept` to record the
+current Spanish as the source of every existing translation. `--accept`
+trusts every existing translation: only run it once they all match the
+current Spanish.
 
 Change a term in `GLOSSARY.md` before redrafting the messages that use it.
 
@@ -144,12 +166,23 @@ Change a term in `GLOSSARY.md` before redrafting the messages that use it.
   message,
 - a translation is missing a message `es.json` has (`--require-complete`).
 
-`pnpm lint` runs it with `--require-complete=en,ca`, so every new Spanish
-message needs its English and Catalan in the same PR: run `translate` (or write
+`pnpm lint` runs it with `--require-complete=en,ca,pt,fr,it,de`, so every new
+Spanish message needs all six translations in the same PR: run `translate` (or write
 them by hand and run `translate --accept`) before pushing. Missing messages in a
 draft locale are only listed. `--require-complete=<locales>` makes those languages
 strict, and `--require-complete` alone makes every translation strict.
 
 ```bash
-node packages/i18n/scripts/check-messages.ts --require-complete=en,ca
+node packages/i18n/scripts/check-messages.ts --require-complete=en,ca,pt,fr,it,de
 ```
+
+The package's `lint` also runs `translate --check` (MAR-352). It fails when a
+Spanish message changed since its translation was drafted or accepted (it
+compares `es.json` with `translated-from/<locale>.json`) and names each
+message as `changed  <key>`. It also fails when a translation has no entry in
+`translated-from/<locale>.json`, which happens when it was written by hand
+without `translate --accept` (MAR-433), and names each message as
+`unrecorded  <key>`: without that entry, a later change to its Spanish would go
+unnoticed. It makes no network call and needs no API key.
+To fix it, redraft with `translate`, or update the translations by hand and
+run `translate --accept`.

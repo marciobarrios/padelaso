@@ -348,7 +348,7 @@ export function usePlayerEvents(
 export interface Competition {
   groupId: GroupId;
   seasons: GroupSeasons;
-  /** Quarters with at least one eligible match, oldest first. */
+  /** Quarters with at least one standing, oldest first. */
   standings: SeasonStandingsTable[];
   /** Each quarter's live awards (logros until it closes), oldest first. */
   awards: { season: string; awards: StoredSeasonAward[] }[];

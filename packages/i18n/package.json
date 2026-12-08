@@ -11,8 +11,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "check:messages": "node scripts/check-messages.ts --require-complete=en,ca",
-    "lint": "tsc --noEmit && pnpm check:messages",
+    "check:messages": "node scripts/check-messages.ts --require-complete=en,ca,pt,fr,it,de",
+    "lint": "tsc --noEmit && pnpm check:messages && node scripts/translate.ts --check",
     "test": "vitest run",
     "translate": "node scripts/translate.ts",
     "typecheck": "tsc --noEmit"

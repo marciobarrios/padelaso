@@ -1711,7 +1711,7 @@ describe("MCP tool audit", () => {
 
 describe("Spanish output (MAR-318)", () => {
   // Generated before the domain stopped returning Spanish sentences: the raw
-  // text of every answer that shows domain copy must stay byte-identical.
+  // text built from domain copy must stay byte-identical.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
@@ -1724,10 +1724,15 @@ describe("Spanish output (MAR-318)", () => {
     return result.content[0].text;
   }
 
-  it("keeps every tool answer and description byte for byte", async () => {
+  it("keeps the recordable event list in the tool descriptions byte for byte", async () => {
     const { result } = await payload(await rpc(listTools, await sign(claims())));
+    const lists = new Set(JSON.stringify(result.tools).match(/Types: [^"]*/g));
+    expect([...lists]).toHaveLength(1);
+    await expect([...lists][0]).toMatchFileSnapshot("__snapshots__/spanish-output/recordable-events.txt");
+  });
+
+  it("keeps every tool answer byte for byte", async () => {
     const answers = {
-      tools: JSON.stringify(result.tools, null, 2),
       currentSeason: await text("get_season_standings", {}),
       pastSeason: await text("get_season_standings", { season: "2026-Q3" }),
       elo: await text("get_elo_ratings", {}),

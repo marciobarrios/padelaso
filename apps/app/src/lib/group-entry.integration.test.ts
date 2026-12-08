@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createGroup, joinGroupByCode, newGroupCreation } from "@padelaso/data/queries";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { integrationFixtures } from "@/test/integration";
 
 /**
  * MAR-373: creating and joining a group from the phone uses these shared
@@ -12,45 +11,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * code, so it must return the group the first try made instead of a second one.
  */
 
-const PASSWORD = "integration-test-password";
-const run = randomUUID().slice(0, 8);
-const API = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const { run, admin, createUser, trackGroup, cleanup } = integrationFixtures("group-entry");
 
-let admin: SupabaseClient;
-const createdUsers: string[] = [];
-const createdGroups: string[] = [];
-
-async function createUser(name: string) {
-  const email = `group-entry-${name}-${run}@example.com`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const client = createClient(API(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const session = await client.auth.signInWithPassword({ email, password: PASSWORD });
-  if (session.error) throw session.error;
-  return { id: data.user.id, client };
-}
-
-beforeAll(() => {
-  admin = createClient(API(), process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-});
-
-afterAll(async () => {
-  if (!admin) return;
-  for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
-});
+afterAll(cleanup);
 
 describe("creating and joining a group on the real stack", () => {
   it("joins the group a typed code names", async () => {
     const creator = await createUser("creator");
     const friend = await createUser("friend");
     const group = await createGroup(creator.client, { name: `Entry ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
-    createdGroups.push(group.id);
+    trackGroup(group.id);
 
     // Typed in lowercase with spaces, as people do.
     const joined = await joinGroupByCode(friend.client, ` ${group.inviteCode.toLowerCase()} `);
@@ -68,7 +38,7 @@ describe("creating and joining a group on the real stack", () => {
     const fields = { name: `Retry ${run}`, emoji: "🎾", timezone: "Europe/Madrid" };
     const creation = newGroupCreation();
     const first = await createGroup(creator.client, fields, creation);
-    createdGroups.push(first.id);
+    trackGroup(first.id);
 
     // The reply to `first` never arrived; «Crear grupo» is tapped again.
     const retried = await createGroup(creator.client, fields, creation);
@@ -76,7 +46,7 @@ describe("creating and joining a group on the real stack", () => {
 
     // A new creation is a new group, even with the same name.
     const second = await createGroup(creator.client, fields, newGroupCreation());
-    createdGroups.push(second.id);
+    trackGroup(second.id);
     expect(second.id).not.toBe(first.id);
 
     const { data } = await admin.from("groups").select("id").eq("created_by", creator.id);
@@ -87,11 +57,11 @@ describe("creating and joining a group on the real stack", () => {
     const owner = await createUser("owner");
     const creation = newGroupCreation();
     const theirs = await createGroup(owner.client, { name: `Theirs ${run}`, emoji: "🎾", timezone: "Europe/Madrid" }, creation);
-    createdGroups.push(theirs.id);
+    trackGroup(theirs.id);
 
     const other = await createUser("other");
     const mine = await createGroup(other.client, { name: `Mine ${run}`, emoji: "🎾", timezone: "Europe/Madrid" }, creation);
-    createdGroups.push(mine.id);
+    trackGroup(mine.id);
     expect(mine.id).not.toBe(theirs.id);
     expect(mine.createdBy).toBe(other.id);
   });

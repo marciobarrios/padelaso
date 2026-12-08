@@ -28,10 +28,10 @@ VALUES
 
 INSERT INTO public.players (id, name, emoji, group_id)
 VALUES
-  ('50000000-0000-0000-0000-0000000000c1', 'Ana', 'A', '20000000-0000-0000-0000-0000000000c1'),
-  ('50000000-0000-0000-0000-0000000000c2', 'Pablo', 'P', '20000000-0000-0000-0000-0000000000c1'),
-  ('50000000-0000-0000-0000-0000000000c3', 'Lucia', 'L', '20000000-0000-0000-0000-0000000000c1'),
-  ('50000000-0000-0000-0000-0000000000c4', 'Marta', 'M', '20000000-0000-0000-0000-0000000000c1'),
+  ('50000000-0000-0000-0000-0000000000e1', 'Ana', 'A', '20000000-0000-0000-0000-0000000000c1'),
+  ('50000000-0000-0000-0000-0000000000e2', 'Pablo', 'P', '20000000-0000-0000-0000-0000000000c1'),
+  ('50000000-0000-0000-0000-0000000000e3', 'Lucia', 'L', '20000000-0000-0000-0000-0000000000c1'),
+  ('50000000-0000-0000-0000-0000000000e4', 'Marta', 'M', '20000000-0000-0000-0000-0000000000c1'),
   ('50000000-0000-0000-0000-0000000000c5', 'Jose', 'J', '20000000-0000-0000-0000-0000000000c1'),
   ('50000000-0000-0000-0000-0000000000c6', 'Oscar', 'O', '20000000-0000-0000-0000-0000000000c2'),
   ('50000000-0000-0000-0000-0000000000c7', 'Rosa', 'R', '20000000-0000-0000-0000-0000000000c2'),
@@ -46,8 +46,8 @@ VALUES
     '10000000-0000-0000-0000-0000000000c1',
     now() - interval '1 day',
     2,
-    ARRAY['50000000-0000-0000-0000-0000000000c1', '50000000-0000-0000-0000-0000000000c2']::uuid[],
-    ARRAY['50000000-0000-0000-0000-0000000000c3', '50000000-0000-0000-0000-0000000000c4']::uuid[],
+    ARRAY['50000000-0000-0000-0000-0000000000e1', '50000000-0000-0000-0000-0000000000e2']::uuid[],
+    ARRAY['50000000-0000-0000-0000-0000000000e3', '50000000-0000-0000-0000-0000000000e4']::uuid[],
     '[{"team1Score": 6, "team2Score": 3}]'
   ),
   (
@@ -71,15 +71,15 @@ VALUES (
   '20000000-0000-0000-0000-0000000000c1',
   '10000000-0000-0000-0000-0000000000c1',
   now() - interval '2 days',
-  ARRAY['50000000-0000-0000-0000-0000000000c1', '50000000-0000-0000-0000-0000000000ca']::uuid[],
-  ARRAY['50000000-0000-0000-0000-0000000000c3', '50000000-0000-0000-0000-0000000000c4']::uuid[],
+  ARRAY['50000000-0000-0000-0000-0000000000e1', '50000000-0000-0000-0000-0000000000ca']::uuid[],
+  ARRAY['50000000-0000-0000-0000-0000000000e3', '50000000-0000-0000-0000-0000000000e4']::uuid[],
   '[{"team1Score": 6, "team2Score": 3}]'
 );
 
 INSERT INTO public.match_events (id, match_id, player_id, type, created_by)
 VALUES
-  ('70000000-0000-0000-0000-0000000000c1', '60000000-0000-0000-0000-0000000000c1',
-   '50000000-0000-0000-0000-0000000000c3', 'ace', '10000000-0000-0000-0000-0000000000c1');
+  ('70000000-0000-0000-0000-0000000000e1', '60000000-0000-0000-0000-0000000000c1',
+   '50000000-0000-0000-0000-0000000000e3', 'ace', '10000000-0000-0000-0000-0000000000c1');
 
 -- Security definer so authenticated callers can read it too.
 CREATE FUNCTION pg_temp.version()
@@ -227,41 +227,41 @@ SELECT is(public.update_match(pg_temp.request('{"expectedVersion": "3"}')) ->> '
 SELECT is(public.update_match(pg_temp.request() - 'idempotencyKey') ->> 'code', 'INVALID_REQUEST', 'the idempotency key is required');
 SELECT is(public.update_match(pg_temp.request('{"idempotencyKey": "short"}')) ->> 'code', 'INVALID_REQUEST', 'a malformed idempotency key is refused');
 SELECT is(
-  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c5"]}')) ->> 'code',
+  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000e1", "50000000-0000-0000-0000-0000000000c5"]}')) ->> 'code',
   'INVALID_TEAMS',
   'one team alone is refused: teams change together'
 );
 SELECT is(
-  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c3"],
-                                      "team2": ["50000000-0000-0000-0000-0000000000c3", "50000000-0000-0000-0000-0000000000c4"]}')) ->> 'code',
+  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000e1", "50000000-0000-0000-0000-0000000000e3"],
+                                      "team2": ["50000000-0000-0000-0000-0000000000e3", "50000000-0000-0000-0000-0000000000e4"]}')) ->> 'code',
   'INVALID_TEAMS',
   'a player on both teams is refused'
 );
 SELECT is(
-  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c6"],
-                                      "team2": ["50000000-0000-0000-0000-0000000000c3", "50000000-0000-0000-0000-0000000000c4"]}')) - 'message',
+  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000e1", "50000000-0000-0000-0000-0000000000c6"],
+                                      "team2": ["50000000-0000-0000-0000-0000000000e3", "50000000-0000-0000-0000-0000000000e4"]}')) - 'message',
   '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-0000000000c6"]}'::jsonb,
   'a player of another group is refused and named'
 );
 SELECT is(
-  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000ca"],
-                                      "team2": ["50000000-0000-0000-0000-0000000000c3", "50000000-0000-0000-0000-0000000000c4"]}')) - 'message',
+  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000e1", "50000000-0000-0000-0000-0000000000ca"],
+                                      "team2": ["50000000-0000-0000-0000-0000000000e3", "50000000-0000-0000-0000-0000000000e4"]}')) - 'message',
   '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-0000000000ca"]}'::jsonb,
   'a deleted player cannot be brought into a match'
 );
 SELECT is(
   public.update_match(pg_temp.placeholder_teams(
-    '["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c3"]',
-    '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000c4"]',
+    '["50000000-0000-0000-0000-0000000000e1", "50000000-0000-0000-0000-0000000000e3"]',
+    '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000e4"]',
     'update-key-placeholder-swap'
   )) - 'message',
   '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-0000000000ca"]}'::jsonb,
   'a deleted player cannot move to the other team of a match they played'
 );
 SELECT is(
-  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c2"],
-                                      "team2": ["50000000-0000-0000-0000-0000000000c5", "50000000-0000-0000-0000-0000000000c4"]}')) - 'message',
-  '{"status": "rejected", "code": "PLAYER_HAS_EVENTS", "playerIds": ["50000000-0000-0000-0000-0000000000c3"]}'::jsonb,
+  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000e1", "50000000-0000-0000-0000-0000000000e2"],
+                                      "team2": ["50000000-0000-0000-0000-0000000000c5", "50000000-0000-0000-0000-0000000000e4"]}')) - 'message',
+  '{"status": "rejected", "code": "PLAYER_HAS_EVENTS", "playerIds": ["50000000-0000-0000-0000-0000000000e3"]}'::jsonb,
   'dropping a player who has events is refused and names them'
 );
 SELECT is(public.update_match(pg_temp.patch('{"sets": []}')) ->> 'code', 'INVALID_SETS', 'no sets is refused');
@@ -294,15 +294,18 @@ SELECT is(
   (SELECT result FROM saved WHERE name = 'before'),
   'no refused request changed the match or its version'
 );
-SELECT is((SELECT count(*) FROM match_private.update_receipts), 0::bigint, 'no refused request saved a receipt');
+SELECT is((
+  SELECT count(*) FROM match_private.update_receipts
+  WHERE user_id IN ('10000000-0000-0000-0000-0000000000c1', '10000000-0000-0000-0000-0000000000c2', '10000000-0000-0000-0000-0000000000c3')
+), 0::bigint, 'no refused request saved a receipt');
 SET LOCAL ROLE authenticated;
 
 -- ------------------------------------------------------------
 -- A match with a deleted player stays editable
 -- ------------------------------------------------------------
 INSERT INTO saved VALUES ('placeholder', public.update_match(pg_temp.placeholder_teams(
-  '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000c2"]',
-  '["50000000-0000-0000-0000-0000000000c3", "50000000-0000-0000-0000-0000000000c4"]',
+  '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000e2"]',
+  '["50000000-0000-0000-0000-0000000000e3", "50000000-0000-0000-0000-0000000000e4"]',
   'update-key-placeholder-stays'
 )));
 
@@ -313,7 +316,7 @@ SELECT is(
 );
 SELECT is(
   (SELECT result #> '{match,team1}' FROM saved WHERE name = 'placeholder'),
-  '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000c2"]'::jsonb,
+  '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000e2"]'::jsonb,
   'and saves the new team'
 );
 
@@ -338,7 +341,7 @@ SELECT is(
 );
 SELECT is(
   (SELECT array_agg(id) FROM public.match_events WHERE match_id = '60000000-0000-0000-0000-0000000000c1'),
-  ARRAY['70000000-0000-0000-0000-0000000000c1']::uuid[],
+  ARRAY['70000000-0000-0000-0000-0000000000e1']::uuid[],
   'events are kept'
 );
 SELECT is(
@@ -408,15 +411,15 @@ SELECT is(
 
 -- Pablo has no events and leaves; Lucia keeps her place and her event.
 INSERT INTO saved VALUES ('teams', public.update_match(pg_temp.patch(
-  '{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c5"],
-    "team2": ["50000000-0000-0000-0000-0000000000c4", "50000000-0000-0000-0000-0000000000c3"]}',
+  '{"team1": ["50000000-0000-0000-0000-0000000000e1", "50000000-0000-0000-0000-0000000000c5"],
+    "team2": ["50000000-0000-0000-0000-0000000000e4", "50000000-0000-0000-0000-0000000000e3"]}',
   '{"idempotencyKey": "update-key-0004"}'
 )));
 SELECT is((SELECT result -> 'changed' FROM saved WHERE name = 'teams'), '["team1"]'::jsonb,
   'only team1 changed: the same pair in another order is the same team');
 SELECT is(
   (SELECT result #> '{match,team2}' FROM saved WHERE name = 'teams'),
-  '["50000000-0000-0000-0000-0000000000c3", "50000000-0000-0000-0000-0000000000c4"]'::jsonb,
+  '["50000000-0000-0000-0000-0000000000e3", "50000000-0000-0000-0000-0000000000e4"]'::jsonb,
   'an unchanged team keeps its stored order'
 );
 
@@ -469,21 +472,39 @@ SELECT is(
 -- ------------------------------------------------------------
 RESET ROLE;
 
+-- lock_timeout makes a race connection that waits on a lock fail instead of
+-- hanging: Postgres can't detect a deadlock that goes through dblink.
 CREATE FUNCTION pg_temp.local_db_connection_string()
 RETURNS text
 LANGUAGE sql
 AS $function$
   SELECT format(
-    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=-csearch_path=',
+    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=''-csearch_path= -clock_timeout=10s''',
     inet_server_addr(),
     inet_server_port(),
     current_database()
   );
 $function$;
 
+-- The race fixtures are committed through dblink, outside this test's
+-- transaction. Drop them before writing them too, so a run interrupted
+-- before its cleanup doesn't break the next one.
+CREATE FUNCTION pg_temp.drop_race_fixtures()
+RETURNS text
+LANGUAGE sql
+AS $function$
+  SELECT $sql$
+    DELETE FROM public.matches WHERE group_id = '20000000-0000-0000-0000-0000000000c3';
+    DELETE FROM public.players WHERE group_id = '20000000-0000-0000-0000-0000000000c3';
+    DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-0000000000c3';
+    DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-0000000000c4';
+  $sql$;
+$function$;
+
 DO $setup$
 BEGIN
   PERFORM extensions.dblink_connect('upd_setup', pg_temp.local_db_connection_string());
+  PERFORM extensions.dblink_exec('upd_setup', pg_temp.drop_race_fixtures());
   PERFORM extensions.dblink_exec(
     'upd_setup',
     $sql$
@@ -620,12 +641,7 @@ BEGIN
   PERFORM extensions.dblink_disconnect('upd_two');
   PERFORM extensions.dblink_exec(
     'upd_setup',
-    $sql$
-      DELETE FROM public.matches WHERE group_id = '20000000-0000-0000-0000-0000000000c3';
-      DELETE FROM public.players WHERE group_id = '20000000-0000-0000-0000-0000000000c3';
-      DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-0000000000c3';
-      DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-0000000000c4';
-    $sql$
+    pg_temp.drop_race_fixtures()
   );
   PERFORM extensions.dblink_disconnect('upd_setup');
 END;

@@ -4,7 +4,7 @@
 // change. The database stores the same replay (MAR-253, MAR-254), and
 // clients read it with getGroupElo in @padelaso/data (MAR-256).
 
-import { getEligibleMatchResult } from "./matches";
+import { compareIds, getEligibleMatchResult, sortChronologically, toMicros } from "./matches";
 import type { GroupId, Match, MatchId, PlayerId } from "./types";
 
 export const ELO_INITIAL_RATING = 1500;
@@ -82,24 +82,6 @@ export function roundRating(value: number, decimals = 1): number {
   return value < 0 && rounded !== 0 ? -rounded : rounded;
 }
 
-/**
- * Microseconds since the epoch. Postgres stores timestamps to the microsecond
- * and orders by them; Date.parse alone would drop the last three digits.
- */
-function time(value: string | Date): number {
-  if (value instanceof Date) return value.getTime() * 1000;
-  const fraction = /:\d{2}\.(\d+)/.exec(value)?.[1] ?? "";
-  return Date.parse(value) * 1000 + Number(fraction.padEnd(6, "0").slice(3, 6));
-}
-export const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-/** Played date, then recording time, then id: deterministic for same-day matches. */
-function chronological(matches: Iterable<EloMatch>) {
-  return [...matches]
-    .map((match) => ({ match, playedAt: time(match.date), recordedAt: time(match.createdAt) }))
-    .sort((a, b) => a.playedAt - b.playedAt || a.recordedAt - b.recordedAt || compareIds(a.match.id, b.match.id));
-}
-
 /** A player's state after their latest eligible match, rating at full precision. */
 export interface PlayerRatingState {
   rating: number;
@@ -139,11 +121,11 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
   const mean = (team: PlayerId[]) => (rating(team[0]) + rating(team[1])) / 2;
   let sequence = 0;
 
-  for (const { match, playedAt: playedTime } of chronological(unique.values())) {
+  for (const match of sortChronologically(unique.values())) {
     const outcome = getEligibleMatchResult(match);
     if (!outcome) continue;
     const teams = { 1: mean(match.team1), 2: mean(match.team2) } as const;
-    const playedAt = new Date(Math.floor(playedTime / 1000)).toISOString();
+    const playedAt = new Date(match.date).toISOString();
 
     // Expectations come from pre-match ratings; apply deltas only afterwards.
     const changes = ([1, 2] as const).flatMap((team) => {
@@ -212,10 +194,10 @@ export function playerRatingHistory(events: readonly RatingEvent[], playerId: Pl
  * pre-match estimate never uses a later result.
  */
 export function ratingsBefore(events: readonly RatingEvent[], before: string): PlayerRating[] {
-  const cutoff = time(before);
+  const cutoff = toMicros(before);
   const players = new Map<PlayerId, PlayerRatingState>();
   for (const event of events) {
-    if (time(event.playedAt) >= cutoff) continue;
+    if (toMicros(event.playedAt) >= cutoff) continue;
     players.set(event.playerId, { rating: event.ratingAfter, matches: event.matchNumber, lastMatchId: event.matchId });
   }
   return ratingTable(players);
