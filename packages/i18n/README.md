@@ -130,9 +130,11 @@ It needs one of these, read from the environment:
 
 With neither key set, the script uses an `ant auth login` profile.
 
-After editing a translation by hand, or changing Spanish wording that doesn't
-change the meaning, run `translate --accept` to record the current Spanish as
-the source of every existing translation.
+After writing or editing a translation by hand, or changing Spanish wording
+that doesn't change the meaning, run `translate --accept` to record the
+current Spanish as the source of every existing translation. `--accept`
+trusts every existing translation: only run it once they all match the
+current Spanish.
 
 Change a term in `GLOSSARY.md` before redrafting the messages that use it.
 
@@ -157,3 +159,10 @@ strict, and `--require-complete` alone makes every translation strict.
 ```bash
 node packages/i18n/scripts/check-messages.ts --require-complete=en,ca,pt,fr,it,de
 ```
+
+The package's `lint` also runs `translate --check` (MAR-352). It fails when a
+Spanish message changed since its translation was drafted or accepted (it
+compares `es.json` with `translated-from/<locale>.json`) and names each
+message as `changed  <key>`. It makes no network call and needs no API key.
+To fix it, redraft with `translate`, or update the translations by hand and
+run `translate --accept`.
