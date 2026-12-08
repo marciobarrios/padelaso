@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import type { AuthInfo } from "@modelcontextprotocol/server";
+import { bearerAuthChallengeResponse, OAuthError, type AuthInfo } from "@modelcontextprotocol/server";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { verifyMcpAccessToken } from "./auth";
 import { getMcpConfig, RESOURCE_METADATA_PATH } from "./config";
@@ -67,9 +67,21 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
   let response: Response;
   try {
     const config = getMcpConfig(request);
-    const authenticated = withMcpAuth((req: Request & { auth?: AuthInfo }) => auditMcpRequest(req, req.auth, rateLimited), (_req, token) => verifyMcpAccessToken(token, config), {
+    const resourceUrl = new URL(config.resource).origin;
+    const authenticated = withMcpAuth(async (req: Request & { auth?: AuthInfo }) => {
+      try {
+        return await auditMcpRequest(req, req.auth, rateLimited);
+      } catch (error) {
+        // A token refused after verification, e.g. of a deleted account (MAR-432).
+        // withMcpAuth doesn't await its handler, so it can't answer this itself.
+        if (OAuthError.isInstance(error)) {
+          return bearerAuthChallengeResponse(error, { resourceMetadataUrl: `${resourceUrl}${RESOURCE_METADATA_PATH}` });
+        }
+        throw error;
+      }
+    }, (_req, token) => verifyMcpAccessToken(token, config), {
       required: true,
-      resourceUrl: new URL(config.resource).origin,
+      resourceUrl,
       resourceMetadataPath: RESOURCE_METADATA_PATH,
     });
     response = await authenticated(request);
