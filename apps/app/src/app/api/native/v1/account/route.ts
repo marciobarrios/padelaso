@@ -20,9 +20,13 @@ export async function DELETE(request: Request) {
   const token = header?.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
   if (!token) return reply("unauthorized", 401);
 
-  const { data, error } = await createAnonSupabaseClient().auth.getClaims(token);
+  // getClaims reads `client_id`; getUser asks Auth, so a signed-out session's token fails too.
+  const auth = createAnonSupabaseClient().auth;
+  const [{ data, error }, { data: current }] = await Promise.all([auth.getClaims(token), auth.getUser(token)]);
   const claims = data?.claims;
-  if (error || !claims?.sub || claims.is_anonymous || "client_id" in claims) return reply("unauthorized", 401);
+  if (error || !claims?.sub || claims.is_anonymous || "client_id" in claims || current.user?.id !== claims.sub) {
+    return reply("unauthorized", 401);
+  }
 
   let parsed;
   try {

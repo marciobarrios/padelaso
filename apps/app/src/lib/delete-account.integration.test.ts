@@ -68,3 +68,11 @@ it("deletes the account from the app with its own session, and that session stop
   expect((await leaver.client.auth.refreshSession()).error).not.toBeNull();
   expect((await admin.from("groups").select("id").eq("id", solo.id)).data).toEqual([]);
 });
+
+it("refuses a token whose session was signed out", async () => {
+  const user = await createUser("signed-out");
+  const signedOut = await user.client.auth.signOut();
+  if (signedOut.error) throw signedOut.error;
+  expect((await deleteRequest([], user.jwt)).status).toBe(401);
+  expect((await admin.auth.admin.getUserById(user.id)).error).toBeNull();
+});
