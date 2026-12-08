@@ -13,6 +13,7 @@ export {
   useGroups,
   useGroupMembers,
   useGroupElo,
+  useGroupRatingsBefore,
   useCompetition,
   invalidate,
   keys,
