@@ -28,6 +28,7 @@ const allowedPublicNames = new Set([
   "EXPO_PUBLIC_APP_ENV",
   "EXPO_PUBLIC_SUPABASE_URL",
   "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "EXPO_PUBLIC_WEB_URL",
 ]);
 for (const name of Object.keys(process.env)) {
   if (name.startsWith("EXPO_PUBLIC_") && !allowedPublicNames.has(name)) {

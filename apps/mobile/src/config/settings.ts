@@ -1,10 +1,17 @@
-import { parsePublicSettings, webOrigins } from "./public-settings";
+import { parsePublicSettings, parseServerOrigin, webOrigins } from "./public-settings";
 
 // Static property access is required for Expo's public env replacement.
 export const settings = parsePublicSettings({
   environment: process.env.EXPO_PUBLIC_APP_ENV,
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  debug: __DEV__,
+});
+
+/** The web app whose server routes this build calls, or null when it has none. */
+export const serverOrigin = parseServerOrigin({
+  environment: process.env.EXPO_PUBLIC_APP_ENV,
+  url: process.env.EXPO_PUBLIC_WEB_URL,
   debug: __DEV__,
 });
 
