@@ -1,7 +1,7 @@
 import { ArrowUpRight, BarChart3, PartyPopper, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import type { Locale } from "@padelaso/i18n";
+import { locales, type Locale } from "@padelaso/i18n";
 import { LanguageSuggestion } from "@/components/language-suggestion";
 import { LanguageSwitch } from "@/components/language-switch";
 import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
@@ -299,15 +299,16 @@ export default async function Home({ params }: LocaleParams) {
  * language. A suggestion only: the page never redirects (see routing.ts).
  */
 async function SuggestedLanguage({ locale }: { locale: Locale }) {
-  const target: Locale = locale === "es" ? "en" : "es";
-  const t = await getTranslations({ locale: target, namespace: "common.languageSuggestion" });
-  return (
-    <LanguageSuggestion
-      pageLocale={locale}
-      target={target}
-      text={t("text")}
-      action={t("action")}
-      dismiss={t("dismiss")}
-    />
+  // The browser's language is only known on the client, so the page carries
+  // the note in every other language and the client picks one.
+  const others = locales.filter((language) => language !== locale);
+  const suggestions = Object.fromEntries(
+    await Promise.all(
+      others.map(async (language) => {
+        const t = await getTranslations({ locale: language, namespace: "common.languageSuggestion" });
+        return [language, { text: t("text"), action: t("action"), dismiss: t("dismiss") }] as const;
+      }),
+    ),
   );
+  return <LanguageSuggestion pageLocale={locale} suggestions={suggestions} />;
 }

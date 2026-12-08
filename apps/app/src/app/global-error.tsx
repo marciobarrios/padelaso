@@ -20,6 +20,12 @@ const copy = {
     body: "Please try again in a moment.",
     retry: "Try again",
   },
+  ca: {
+    title: "Error | Padelaso",
+    heading: "Alguna cosa ha anat malament",
+    body: "Torna-ho a provar d'aquí a un moment.",
+    retry: "Torna-ho a provar",
+  },
 } satisfies Record<Locale, Record<string, string>>;
 
 /** The `NEXT_LOCALE` cookie, then the browser's languages, then Spanish. */

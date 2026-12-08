@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Padelaso fa servir Face ID per protegir la teva sessió.",
+    "NSLocalNetworkUsageDescription": "Expo Dev Launcher fa servir la xarxa local per trobar els servidors de desenvolupament del teu ordinador i connectar-s'hi."
+  }
+}
