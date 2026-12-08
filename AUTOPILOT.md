@@ -147,15 +147,24 @@ hosted project never show it.
   MCP `query_logs` (API, auth, Postgres) and `get_advisors` (security) for
   the production project.
 - PostgREST's «Warp server error: Thread killed by timeout manager» lines
-  are expected noise, not failed requests (MAR-443). Warp's timeout manager
-  closes keep-alive connections from Supabase's API gateway after 30–60 s
-  without a request, so the lines land on the manager's 30-second tick
-  (mostly at :08 and :38 past the minute), about 50 s after a burst of
-  requests, and rise and fall with traffic. Count failures in `edge_logs`
-  instead: a request PostgREST really cut off shows there as a 5xx on
-  `/rest/` or a response near the role's statement timeout. In the 24 hours
-  to 23:30 UTC on 8 December 2026, all 2,117 `/rest/` requests returned 200
-  (slowest 979 ms) while PostgREST logged 229 of these lines.
+  alone don't mean a request failed (MAR-443). They most likely come from
+  Warp's timeout manager closing keep-alive connections from Supabase's API
+  gateway after 30–60 s without a request: the logs don't say which
+  connection each line belongs to, but the lines fall on the manager's
+  30-second tick and rise and fall with traffic. In the 24 hours to 23:30
+  UTC on 8 December 2026 there were 229 of them, while all 2,117 `/rest/`
+  requests in `edge_logs` returned 200 (slowest 979 ms) and Postgres logged
+  no cancelled statement. In quiet hours each line came about 50 s after the
+  last request: a burst of `rpc/hit_mcp_rate_limit` calls ended 02:01:47
+  and the line followed at 02:02:38; another ended 17:01:30, line at
+  17:02:20.
+- So don't count these lines; look for the failures themselves. A stalled
+  upload or a response cut off midway can also end in this line, and the
+  gateway may still log it as 200. Check `edge_logs` for 5xx on `/rest/`
+  and for responses near the role's statement timeout, `postgres_logs` for
+  SQLSTATE `57014` («canceling statement due to statement timeout»), and
+  Vercel runtime errors for failed Supabase calls. A jump in these lines
+  without more traffic is worth a look too.
 - Logged-in check (production app: https://app.padelaso.com):
   - Session: the owner's account, limited to the **Test** group
     (`c17cb001-331b-4af7-a5ce-cc096ba7fafe`). The saved state holds only
