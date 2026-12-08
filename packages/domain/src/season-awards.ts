@@ -306,7 +306,7 @@ function unbeatenWeeks(input: QuarterInput): SeasonAward[] {
 
 /**
  * Every quarter's awards, oldest first: one table per quarter with at least
- * one eligible match (an empty `awards` when nobody qualifies). Pass the
+ * one standing (an empty `awards` when nobody qualifies). Pass the
  * group's full match history and its Elo events (computeGroupElo or
  * getGroupElo): awards read only the pre-match expectations and the ratings
  * of the quarter's own matches, never later ones.
