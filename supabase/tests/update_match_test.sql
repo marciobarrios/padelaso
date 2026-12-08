@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(61);
+SELECT plan(65);
 
 -- ------------------------------------------------------------
 -- Fixtures: two members of one group, an outsider with their own group, a
@@ -61,6 +61,21 @@ VALUES
     '[{"team1Score": 6, "team2Score": 0}]'
   );
 
+-- A deleted player's placeholder (MAR-257), still on team 1 of a past match.
+INSERT INTO public.players (id, name, emoji, group_id, deleted_at)
+VALUES ('50000000-0000-0000-0000-0000000000ca', 'Jugador eliminado', '👤', '20000000-0000-0000-0000-0000000000c1', now());
+
+INSERT INTO public.matches (id, group_id, created_by, date, team1, team2, sets)
+VALUES (
+  '60000000-0000-0000-0000-0000000000ca',
+  '20000000-0000-0000-0000-0000000000c1',
+  '10000000-0000-0000-0000-0000000000c1',
+  now() - interval '2 days',
+  ARRAY['50000000-0000-0000-0000-0000000000c1', '50000000-0000-0000-0000-0000000000ca']::uuid[],
+  ARRAY['50000000-0000-0000-0000-0000000000c3', '50000000-0000-0000-0000-0000000000c4']::uuid[],
+  '[{"team1Score": 6, "team2Score": 3}]'
+);
+
 INSERT INTO public.match_events (id, match_id, player_id, type, created_by)
 VALUES
   ('70000000-0000-0000-0000-0000000000c1', '60000000-0000-0000-0000-0000000000c1',
@@ -98,6 +113,22 @@ RETURNS jsonb
 LANGUAGE sql
 AS $function$
   SELECT pg_temp.request(jsonb_build_object('patch', p_patch) || p_fields);
+$function$;
+
+-- A team change for the placeholder's match at its current version.
+CREATE FUNCTION pg_temp.placeholder_teams(p_team1 jsonb, p_team2 jsonb, p_key text)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+AS $function$
+  SELECT jsonb_build_object(
+    'groupId', '20000000-0000-0000-0000-0000000000c1',
+    'matchId', '60000000-0000-0000-0000-0000000000ca',
+    'expectedVersion', (SELECT revision FROM native_private.match_state
+                        WHERE match_id = '60000000-0000-0000-0000-0000000000ca'),
+    'patch', jsonb_build_object('team1', p_team1, 'team2', p_team2),
+    'idempotencyKey', p_key
+  );
 $function$;
 
 CREATE FUNCTION pg_temp.match_row()
@@ -213,6 +244,21 @@ SELECT is(
   'a player of another group is refused and named'
 );
 SELECT is(
+  public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000ca"],
+                                      "team2": ["50000000-0000-0000-0000-0000000000c3", "50000000-0000-0000-0000-0000000000c4"]}')) - 'message',
+  '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-0000000000ca"]}'::jsonb,
+  'a deleted player cannot be brought into a match'
+);
+SELECT is(
+  public.update_match(pg_temp.placeholder_teams(
+    '["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c3"]',
+    '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000c4"]',
+    'update-key-placeholder-swap'
+  )) - 'message',
+  '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-0000000000ca"]}'::jsonb,
+  'a deleted player cannot move to the other team of a match they played'
+);
+SELECT is(
   public.update_match(pg_temp.patch('{"team1": ["50000000-0000-0000-0000-0000000000c1", "50000000-0000-0000-0000-0000000000c2"],
                                       "team2": ["50000000-0000-0000-0000-0000000000c5", "50000000-0000-0000-0000-0000000000c4"]}')) - 'message',
   '{"status": "rejected", "code": "PLAYER_HAS_EVENTS", "playerIds": ["50000000-0000-0000-0000-0000000000c3"]}'::jsonb,
@@ -250,6 +296,26 @@ SELECT is(
 );
 SELECT is((SELECT count(*) FROM match_private.update_receipts), 0::bigint, 'no refused request saved a receipt');
 SET LOCAL ROLE authenticated;
+
+-- ------------------------------------------------------------
+-- A match with a deleted player stays editable
+-- ------------------------------------------------------------
+INSERT INTO saved VALUES ('placeholder', public.update_match(pg_temp.placeholder_teams(
+  '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000c2"]',
+  '["50000000-0000-0000-0000-0000000000c3", "50000000-0000-0000-0000-0000000000c4"]',
+  'update-key-placeholder-stays'
+)));
+
+SELECT is(
+  (SELECT result ->> 'status' FROM saved WHERE name = 'placeholder'),
+  'updated',
+  'a team change that keeps the deleted player on their team is accepted'
+);
+SELECT is(
+  (SELECT result #> '{match,team1}' FROM saved WHERE name = 'placeholder'),
+  '["50000000-0000-0000-0000-0000000000ca", "50000000-0000-0000-0000-0000000000c2"]'::jsonb,
+  'and saves the new team'
+);
 
 -- ------------------------------------------------------------
 -- Correcting the score only

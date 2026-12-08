@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(45);
+SELECT plan(46);
 
 -- ------------------------------------------------------------
 -- Fixtures: two members of one group, an outsider with their own group, a
@@ -57,6 +57,21 @@ VALUES
     ARRAY['50000000-0000-0000-0000-000000000088', '50000000-0000-0000-0000-000000000089']::uuid[],
     '[{"team1Score": 6, "team2Score": 0}]'
   );
+
+-- A deleted player's placeholder (MAR-257) keeps its place in a past match.
+INSERT INTO public.players (id, name, emoji, group_id, deleted_at)
+VALUES ('50000000-0000-0000-0000-00000000008a', 'Jugador eliminado', '👤', '20000000-0000-0000-0000-000000000081', now());
+
+INSERT INTO public.matches (id, group_id, created_by, date, team1, team2, sets)
+VALUES (
+  '60000000-0000-0000-0000-00000000008a',
+  '20000000-0000-0000-0000-000000000081',
+  '10000000-0000-0000-0000-000000000081',
+  '2026-11-16T19:00:00Z',
+  ARRAY['50000000-0000-0000-0000-000000000081', '50000000-0000-0000-0000-00000000008a']::uuid[],
+  ARRAY['50000000-0000-0000-0000-000000000083', '50000000-0000-0000-0000-000000000084']::uuid[],
+  '[{"team1Score": 6, "team2Score": 3}]'
+);
 
 -- An event recorded earlier, of a type since retired: it stays.
 INSERT INTO public.match_events (id, match_id, player_id, type, created_by)
@@ -220,6 +235,14 @@ SELECT is(
   )) - 'message',
   '{"status": "rejected", "code": "INVALID_EVENTS", "playerIds": ["50000000-0000-0000-0000-000000000085"]}'::jsonb,
   'a group player who did not play the match is refused and named'
+);
+SELECT is(
+  public.add_match_events(pg_temp.request(
+    '{"matchId": "60000000-0000-0000-0000-00000000008a",
+      "events": [{"playerId": "50000000-0000-0000-0000-00000000008a", "type": "ace"}]}'
+  )) - 'message',
+  '{"status": "rejected", "code": "INVALID_EVENTS", "playerIds": ["50000000-0000-0000-0000-00000000008a"]}'::jsonb,
+  'a deleted player gets no new events, even in a match they played'
 );
 
 RESET ROLE;
