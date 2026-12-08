@@ -1,6 +1,7 @@
 const uuid =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-const destination = new RegExp(`^/(matches/${uuid}|join/[A-Za-z0-9_-]{4,64})$`);
+// An invite may carry a personal invite's token (`?p=`, MAR-309), and nothing else.
+const destination = new RegExp(`^/(matches/${uuid}|join/[A-Za-z0-9_-]{4,64}(\\?p=[0-9a-f]{32})?)$`);
 // The group's competition screens: season, «Nivel Elo», a player and the Hall of Fame.
 const groupScreen = new RegExp(`^/groups/${uuid}(/elo|/hall-of-fame|/players/${uuid})?$`);
 // Only the group screen takes a query: `temporada` opens that season («2026-Q1»).
@@ -56,15 +57,24 @@ export function opensFromAccount(raw: string, scheme: string, webOrigin: string 
 }
 
 /**
- * The app path for the link «Compartir resumen» shares
- * (`/temporada?grupo=…&temporada=…`) on `origin`. Null for any other URL.
+ * The app path for a web link the app opens on `origin`: the link «Compartir
+ * resumen» shares (`/temporada?grupo=…&temporada=…`) and group invites
+ * (`/join/CODE`, optionally `?p=TOKEN`). Null for any other URL.
  */
 export function appPathForWebLink(raw: string, origin: string | null): string | null {
   if (!origin) return null;
   try {
     const url = new URL(raw);
-    if (url.origin !== origin || url.username || url.password || url.hash || url.pathname !== "/temporada") return null;
+    if (url.origin !== origin || url.username || url.password || url.hash) return null;
     const params = [...url.searchParams.keys()];
+    if (url.pathname.startsWith("/join/")) {
+      if (params.some((name) => name !== "p")) return null;
+      const tokens = url.searchParams.getAll("p");
+      if (tokens.length > 1) return null;
+      // Tokens are lowercase hex; a link typed or forwarded in capitals still works.
+      return pendingPath(tokens[0] === undefined ? url.pathname : `${url.pathname}?p=${tokens[0].toLowerCase()}`);
+    }
+    if (url.pathname !== "/temporada") return null;
     const group = url.searchParams.get("grupo");
     const season = url.searchParams.get("temporada");
     if (params.length !== 2 || !group || !season) return null;
