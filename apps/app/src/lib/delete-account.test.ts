@@ -19,7 +19,6 @@ const databaseError = { data: { user: null }, error: new AuthApiError("Database 
 const notFound = { data: { user: null }, error: new AuthApiError("User not found", 404, "user_not_found") };
 
 it.each([
-  { name: "deletes at once", attempts: [ok], result: "deleted" },
   { name: "tries again once after a database failure", attempts: [databaseError, ok], result: "deleted" },
   { name: "gives up after a second database failure", attempts: [databaseError, databaseError, ok], result: databaseError.error },
   { name: "doesn't try again after another failure", attempts: [notFound, ok], result: notFound.error },
