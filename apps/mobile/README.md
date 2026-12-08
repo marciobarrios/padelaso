@@ -142,6 +142,7 @@ Only these public names are supported in `apps/mobile/.env.local`:
 | `EXPO_PUBLIC_APP_ENV` | `development` (default) or `test` |
 | `EXPO_PUBLIC_SUPABASE_URL` | HTTPS origin of the selected backend, or blank. Debug development builds also accept `http://` to a local stack (localhost or a private LAN address) |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Corresponding `sb_publishable_…` client key, or blank |
+| `EXPO_PUBLIC_WEB_URL` | Optional. The web app (`apps/app`) on the same backend, for server routes such as deleting the account. HTTPS, or `http://` to a local `next dev` in debug development builds. Without it, development and test builds hide **Eliminar cuenta**. Production always uses `https://app.padelaso.com` |
 
 Set both backend fields or neither. To sign in against the local Supabase
 stack, seed its test accounts with `pnpm --filter @padelaso/mobile seed:local`

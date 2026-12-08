@@ -485,6 +485,48 @@ export class AuthController {
       this.update({ busy: false });
     }
   };
+  /**
+   * Deletes the account through the web app's server, the same steps as
+   * Settings on the web (MAR-421), then signs out here. `groupIds` are the
+   * groups the person was told would be deleted.
+   */
+  deleteAccount = async (
+    serverOrigin: string,
+    groupIds: string[],
+  ): Promise<"deleted" | "groupsChanged" | "failed"> => {
+    if (this.state.busy) return "failed";
+    this.update({ busy: true, message: null });
+    try {
+      let response: Response;
+      try {
+        const { data } = await this.client.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return "failed";
+        response = await fetch(`${serverOrigin}/api/native/v1/account`, {
+          method: "DELETE",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ groupIds }),
+        });
+      } catch {
+        return "failed";
+      }
+      if (response.status === 409) return "groupsChanged";
+      if (!response.ok) return "failed";
+      try {
+        await this.clearLocal();
+        // Auth already ended every session, so a failed revocation means nothing.
+        this.update({ message: null });
+      } catch {
+        this.update({ status: "error", session: null, message: "storage" });
+      }
+      return "deleted";
+    } finally {
+      this.update({ busy: false });
+    }
+  };
   /** Clears the pending link; with `expected`, only while that is still the pending one. */
   dismissPending = async (expected?: string) => {
     if (expected !== undefined && this.state.pending !== expected) return;

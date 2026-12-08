@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parsePublicSettings } from "../src/config/public-settings.ts";
+import { parsePublicSettings, parseServerOrigin } from "../src/config/public-settings.ts";
 
 test("a fresh checkout works without credentials", () => {
   assert.deepEqual(parsePublicSettings({}), {
@@ -75,4 +75,21 @@ test("unsafe and incomplete settings fail without echoing values", () => {
     ].map((url) => ({ url, publishableKey: "sb_publishable_example" })),
   ])
     assert.deepEqual(parsePublicSettings(input), { status: "invalid" });
+});
+
+test("production calls app.padelaso.com; other builds call only a web app they are given", () => {
+  for (const [input, expected] of [
+    [{ environment: "production", url: "https://evil.example/" }, "https://app.padelaso.com"],
+    [{ environment: "production" }, "https://app.padelaso.com"],
+    [{ environment: "test" }, null],
+    [{ environment: "test", url: "https://test.padelaso.example/" }, "https://test.padelaso.example"],
+    [{ environment: "test", url: "http://127.0.0.1:3000", debug: true }, null],
+    [{ url: "http://10.0.2.2:3000", debug: true }, "http://10.0.2.2:3000"],
+    [{ url: "http://127.0.0.1:3000", debug: false }, null],
+    [{ url: "http://example.com:3000", debug: true }, null],
+    [{ url: "https://web.example/path" }, null],
+    [{ url: "https://user:pass@web.example" }, null],
+    [{ environment: "staging", url: "https://web.example" }, null],
+  ])
+    assert.equal(parseServerOrigin(input), expected, JSON.stringify(input));
 });
