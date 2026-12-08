@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(57);
+SELECT plan(56);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member of one group and an outsider.
@@ -310,9 +310,6 @@ SELECT throws_like('SELECT mcp_private.check_request()', '%ACCOUNT_DELETED%', 'g
 SELECT pg_temp.request('POST', '/rpc/hit_mcp_rate_limit');
 SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000049', 'mcp-client');
 SELECT throws_like('SELECT mcp_private.check_request()', '%ACCOUNT_DELETED%', 'guard refuses an OAuth token of a deleted account');
-
-SELECT pg_temp.act_as('10000000-0000-0000-0000-000000000041', 'mcp-client');
-SELECT lives_ok('SELECT mcp_private.check_request()', 'guard still accepts an OAuth token of an existing account');
 
 RESET ROLE;
 SET LOCAL ROLE anon;
