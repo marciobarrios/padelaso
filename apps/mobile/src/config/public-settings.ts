@@ -62,17 +62,30 @@ export function parsePublicSettings(input: {
     !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)
   )
     return { status: "invalid" };
+  const origin = secureOrigin(url, environment, input.debug);
+  if (!origin) return { status: "invalid" };
+  return {
+    status: "configured",
+    environment,
+    url: origin,
+    publishableKey,
+    local: isLocalHost(new URL(origin).hostname),
+  };
+}
+/**
+ * `url` as a bare origin, or null. Use HTTPS for device-accessible
+ * development/test servers. Only a debug development build may use plain HTTP,
+ * and only to this computer or its network.
+ */
+function secureOrigin(url: string, environment: AppEnvironment, debug?: boolean) {
   try {
     const parsed = new URL(url);
-    const local = isLocalHost(parsed.hostname);
-    // Use HTTPS for device-accessible development/test backends. Only a
-    // debug development build may use plain HTTP, and only to a local stack.
     const secure =
       parsed.protocol === "https:" ||
       (parsed.protocol === "http:" &&
-        local &&
+        isLocalHost(parsed.hostname) &&
         environment === "development" &&
-        input.debug === true);
+        debug === true);
     if (
       !secure ||
       parsed.username ||
@@ -81,16 +94,10 @@ export function parsePublicSettings(input: {
       parsed.hash ||
       parsed.pathname !== "/"
     )
-      return { status: "invalid" };
-    return {
-      status: "configured",
-      environment,
-      url: parsed.origin,
-      publishableKey,
-      local,
-    };
+      return null;
+    return parsed.origin;
   } catch {
-    return { status: "invalid" };
+    return null;
   }
 }
 /**
@@ -109,26 +116,5 @@ export function parseServerOrigin(input: {
   if (!isAppEnvironment(environment)) return null;
   if (environment === "production") return webOrigins.production;
   const url = input.url?.trim();
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    const secure =
-      parsed.protocol === "https:" ||
-      (parsed.protocol === "http:" &&
-        isLocalHost(parsed.hostname) &&
-        environment === "development" &&
-        input.debug === true);
-    if (
-      !secure ||
-      parsed.username ||
-      parsed.password ||
-      parsed.search ||
-      parsed.hash ||
-      parsed.pathname !== "/"
-    )
-      return null;
-    return parsed.origin;
-  } catch {
-    return null;
-  }
+  return url ? secureOrigin(url, environment, input.debug) : null;
 }
