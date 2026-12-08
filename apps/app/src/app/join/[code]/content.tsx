@@ -21,22 +21,33 @@ import { cn, whoAreYouPath } from "@/lib/utils";
  */
 const JOIN_INTENT_KEY = "padelaso:join-intent";
 
-/** Keyed by the exact link, token included, so another personal link never joins by itself. */
-function rememberJoinIntent(link: string) {
+type JoinChoice = "plain" | "personal";
+
+/**
+ * Keyed by the exact link, token included, so another personal link never
+ * joins by itself. Also keeps which join was tapped: a plain «Unirme» on a
+ * personal link that wasn't linking stays plain, even if its player became
+ * free during sign-in (MAR-407).
+ */
+function rememberJoinIntent(link: string, choice: JoinChoice) {
   try {
-    sessionStorage.setItem(JOIN_INTENT_KEY, link);
+    sessionStorage.setItem(JOIN_INTENT_KEY, JSON.stringify({ link, choice }));
   } catch {
     // Without storage the visitor taps «Unirme» once more after signing in.
   }
 }
 
-function takeJoinIntent(link: string): boolean {
+function takeJoinIntent(link: string): JoinChoice | null {
   try {
     const stored = sessionStorage.getItem(JOIN_INTENT_KEY);
     sessionStorage.removeItem(JOIN_INTENT_KEY);
-    return stored === link;
+    const intent: unknown = stored ? JSON.parse(stored) : null;
+    if (typeof intent !== "object" || intent === null) return null;
+    const { link: storedLink, choice } = intent as { link?: unknown; choice?: unknown };
+    if (storedLink !== link) return null;
+    return choice === "personal" ? "personal" : "plain";
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -66,11 +77,11 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
   const started = useRef(false);
   const link = invitePath(code, playerToken);
 
-  async function join() {
+  async function join(choice: JoinChoice) {
     setStatus("joining");
     setError(null);
     try {
-      if (personal && playerToken) {
+      if (choice === "personal" && personal && playerToken) {
         const { group, linkedPlayerId } = await joinGroupByPlayerInvite(code, playerToken);
         invalidate(keys.groups());
         setActiveGroup(group);
@@ -102,21 +113,25 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
       takeJoinIntent(link);
       setActiveGroupId(memberGroupId);
       router.replace("/");
-    } else if (signedIn && takeJoinIntent(link)) {
-      started.current = true;
-      void join();
+    } else if (signedIn) {
+      const choice = takeJoinIntent(link);
+      if (choice) {
+        started.current = true;
+        void join(choice);
+      }
     }
     // Runs once per page load; join() and the router are stable enough here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleJoin() {
+    const choice: JoinChoice = personal ? "personal" : "plain";
     if (signedIn) {
-      await join();
+      await join(choice);
       return;
     }
     setStatus("signing-in");
-    rememberJoinIntent(link);
+    rememberJoinIntent(link, choice);
     try {
       await signInWithGoogle(link);
     } catch {
