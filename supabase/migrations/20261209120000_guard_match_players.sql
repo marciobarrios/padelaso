@@ -9,8 +9,11 @@
 --
 -- * matches: every player on a team must be an active player of the match's
 --   group. An update may keep a player who was already on that same team
---   (a deleted player stays on the matches they played).
--- * match_events: the player must be one of the match's players and active.
+--   (a deleted player stays on the matches they played). A client can't tell
+--   a placeholder from another group's player (RLS hides both), so this also
+--   keeps a player of another group already on that team; it never adds one.
+-- * match_events: a new event's player must be one of the match's players
+--   and active. Clients can't update events.
 --
 -- Clients see only their groups' active players ("Deleted players are hidden"
 -- and the group policies), so the lookups below fail for anyone else.
@@ -111,6 +114,6 @@ revoke all on function private.guard_match_event_player() from public, anon, aut
 -- then sees deleted_at, or waits and removes the new event with the others.
 drop trigger if exists match_events_guard_player on public.match_events;
 create trigger match_events_guard_player
-  after insert or update of match_id, player_id on public.match_events
+  after insert on public.match_events
   for each row
   execute function private.guard_match_event_player();

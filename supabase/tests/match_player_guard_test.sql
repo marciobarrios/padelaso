@@ -6,7 +6,7 @@ SELECT plan(15);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member of one group, an outsider with their own group, five
--- active players and a deleted placeholder in the first group, one player in
+-- active players and two deleted placeholders in the first group, one player in
 -- the second. The past match has the placeholder on team 1.
 -- ------------------------------------------------------------
 INSERT INTO auth.users (id, email)
@@ -32,6 +32,7 @@ VALUES
   ('50000000-0000-0000-0000-000000000424', 'Marta', 'M', '20000000-0000-0000-0000-000000000425', null),
   ('50000000-0000-0000-0000-000000000425', 'Jose', 'J', '20000000-0000-0000-0000-000000000425', null),
   ('50000000-0000-0000-0000-0000000004de', 'Jugador eliminado', '👤', '20000000-0000-0000-0000-000000000425', now()),
+  ('50000000-0000-0000-0000-0000000004df', 'Jugador eliminado', '👤', '20000000-0000-0000-0000-000000000425', now()),
   ('50000000-0000-0000-0000-000000000426', 'Oscar', 'O', '20000000-0000-0000-0000-000000000426', null);
 
 INSERT INTO public.matches (id, group_id, created_by, team1, team2, sets)
@@ -123,11 +124,10 @@ SELECT throws_ok(
 );
 SELECT throws_ok(
   $$ UPDATE public.matches
-     SET team1 = ARRAY['50000000-0000-0000-0000-000000000421', '50000000-0000-0000-0000-000000000422']::uuid[],
-         team2 = ARRAY['50000000-0000-0000-0000-000000000423', '50000000-0000-0000-0000-0000000004de']::uuid[]
+     SET team2 = ARRAY['50000000-0000-0000-0000-000000000423', '50000000-0000-0000-0000-0000000004df']::uuid[]
      WHERE id = '60000000-0000-0000-0000-000000000425' $$,
   '42501', NULL,
-  'a team change cannot bring a deleted player onto a team they did not play for'
+  'a team change cannot bring in a deleted player who did not play the match'
 );
 
 -- ------------------------------------------------------------
