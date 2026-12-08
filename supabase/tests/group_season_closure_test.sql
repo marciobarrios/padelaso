@@ -363,19 +363,36 @@ RESET ROLE;
 -- Group 5: two members' reads close the same quarter at once.
 -- Group 6: a correction arrives while the closure is still committing.
 -- Each has one Q3 2026 match, so with today's clock Q3 is closed.
+-- lock_timeout makes a race connection that waits on a lock fail instead of
+-- hanging: Postgres can't detect a deadlock that goes through dblink.
 CREATE FUNCTION pg_temp.local_db_connection_string() RETURNS text LANGUAGE sql
 AS $function$
   SELECT format(
-    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=-csearch_path=',
+    'hostaddr=%s port=%s dbname=%L user=postgres password=postgres options=''-csearch_path= -clock_timeout=10s''',
     inet_server_addr(),
     inet_server_port(),
     current_database()
   );
 $function$;
 
+-- The race fixtures are committed through dblink, outside this test's
+-- transaction. Drop them before writing them too, so a run interrupted
+-- before its cleanup doesn't break the next one.
+CREATE FUNCTION pg_temp.drop_race_fixtures()
+RETURNS text
+LANGUAGE sql
+AS $function$
+  SELECT $sql$
+    DELETE FROM public.matches WHERE group_id IN ('20000000-0000-0000-0000-000000002405', '20000000-0000-0000-0000-000000002406');
+    DELETE FROM public.groups WHERE id IN ('20000000-0000-0000-0000-000000002405', '20000000-0000-0000-0000-000000002406');
+    DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000002405';
+  $sql$;
+$function$;
+
 DO $setup$
 BEGIN
   PERFORM extensions.dblink_connect('closure_setup', pg_temp.local_db_connection_string());
+  PERFORM extensions.dblink_exec('closure_setup', pg_temp.drop_race_fixtures());
   PERFORM extensions.dblink_exec(
     'closure_setup',
     $sql$
@@ -481,11 +498,7 @@ BEGIN
   PERFORM extensions.dblink_disconnect('closure_two');
   PERFORM extensions.dblink_exec(
     'closure_setup',
-    $sql$
-      DELETE FROM public.matches WHERE group_id IN ('20000000-0000-0000-0000-000000002405', '20000000-0000-0000-0000-000000002406');
-      DELETE FROM public.groups WHERE id IN ('20000000-0000-0000-0000-000000002405', '20000000-0000-0000-0000-000000002406');
-      DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000002405';
-    $sql$
+    pg_temp.drop_race_fixtures()
   );
   PERFORM extensions.dblink_disconnect('closure_setup');
 END;
