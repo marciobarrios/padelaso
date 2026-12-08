@@ -3,7 +3,7 @@
 -- tokens fall back to a plain group join.
 BEGIN;
 
-SELECT plan(22);
+SELECT plan(23);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -216,8 +216,10 @@ SELECT is(
   'the old code no longer joins at all'
 );
 SELECT pg_temp.as_user('10000000-0000-0000-0000-000000000391');
+INSERT INTO tokens VALUES
+  ('code_changed', public.create_player_invite('30000000-0000-0000-0000-000000000395') ->> 'token');
 SELECT isnt(
-  public.create_player_invite('30000000-0000-0000-0000-000000000395') ->> 'token',
+  (SELECT token FROM tokens WHERE player = 'code_changed'),
   (SELECT token FROM tokens WHERE player = 'code_changes'),
   'a new invite after the code changes gets a new token'
 );
@@ -228,6 +230,23 @@ SELECT is(
   NULL,
   'the player stays free after the retired token was tried'
 );
+
+-- MAR-407: linked another way, then unlinked. The older personal link stays
+-- retired.
+UPDATE public.players SET user_id = '10000000-0000-0000-0000-000000000393'
+WHERE id = '30000000-0000-0000-0000-000000000395';
+UPDATE public.players SET user_id = NULL
+WHERE id = '30000000-0000-0000-0000-000000000395';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('10000000-0000-0000-0000-000000000396');
+SELECT results_eq(
+  $$ SELECT (SELECT count(*) FROM public.get_player_invite((SELECT code FROM new_code), (SELECT token FROM tokens WHERE player = 'code_changed'))),
+            public.join_group_by_player_invite((SELECT code FROM new_code), (SELECT token FROM tokens WHERE player = 'code_changed'))
+              ->> 'linked_player_id' $$,
+  $$ VALUES (0::bigint, NULL::text) $$,
+  'a personal link for a player linked another way, then unlinked, shows and links nothing'
+);
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;

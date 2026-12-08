@@ -111,6 +111,24 @@ describe("InviteContent", () => {
     expect(calls.join).toEqual([]);
   });
 
+  it("keeps a plain «Unirme» plain through sign-in, even if the link's player became free meanwhile", async () => {
+    const token = "0123456789abcdef0123456789abcdef";
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(
+      <InviteContent code="ABC123" preview={preview} signedIn={false} memberGroupId={null} playerToken={token} personal={null} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Unirme al grupo" }));
+    unmount();
+
+    renderWithIntl(
+      <InviteContent code="ABC123" preview={preview} signedIn memberGroupId={null}
+        playerToken={token} personal={{ playerName: "Juan", inviterName: "Marcio" }} />,
+    );
+    await waitFor(() => expect(calls.replace).toEqual(["/groups/g1/who-are-you"]));
+    expect(calls.join).toEqual(["ABC123"]);
+    expect(calls.personalJoin).toEqual([]);
+  });
+
   it("joins without a second tap when back from sign-in after tapping «Unirme»", async () => {
     const user = userEvent.setup();
     const { unmount } = renderWithIntl(
