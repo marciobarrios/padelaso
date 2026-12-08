@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(63);
+SELECT plan(64);
 
 -- ------------------------------------------------------------
 -- Fixtures
@@ -30,6 +30,10 @@ VALUES
   ('50000000-0000-0000-0000-000000000034', 'Marta', 'M', '20000000-0000-0000-0000-000000000031'),
   ('50000000-0000-0000-0000-000000000035', 'Jose', 'J', '20000000-0000-0000-0000-000000000031'),
   ('50000000-0000-0000-0000-000000000039', 'Elsewhere', 'E', '20000000-0000-0000-0000-000000000032');
+
+-- The placeholder a deleted player leaves behind (MAR-257).
+INSERT INTO public.players (id, name, emoji, group_id, deleted_at)
+VALUES ('50000000-0000-0000-0000-000000000036', 'Jugador eliminado', '👤', '20000000-0000-0000-0000-000000000031', now());
 
 -- A valid request, with p_fields merged over it.
 CREATE FUNCTION pg_temp.request(p_fields jsonb DEFAULT '{}')
@@ -130,6 +134,14 @@ SELECT is(
   )) - 'message',
   '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-000000000039"]}'::jsonb,
   'a player from another group is refused and named'
+);
+
+SELECT is(
+  public.create_match(pg_temp.request(
+    '{"team2": ["50000000-0000-0000-0000-000000000033", "50000000-0000-0000-0000-000000000036"]}'
+  )) - 'message',
+  '{"status": "rejected", "code": "PLAYER_NOT_IN_GROUP", "playerIds": ["50000000-0000-0000-0000-000000000036"]}'::jsonb,
+  'a deleted player is refused like a player from another group'
 );
 
 SELECT is(
