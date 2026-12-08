@@ -842,6 +842,7 @@
   "shortcut.spoken.saveEventFailed": "Error al guardar el evento.",
   "shortcut.spoken.scoreFailed": "No pude actualizar el marcador.",
   "shortcut.spoken.scoreMatchNotFound": "No encuentro el partido activo.",
+  "shortcut.spoken.scoreTooHigh": "Un set no puede pasar de 99 juegos.",
   "shortcut.spoken.somePlayer": "el jugador",
   "shortcut.spoken.unavailable": "El servicio no está disponible. Inténtalo de nuevo.",
   "shortcut.spoken.unknownEvent": "Tipo de evento desconocido.",

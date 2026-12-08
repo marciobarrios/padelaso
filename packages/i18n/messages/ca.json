@@ -1068,6 +1068,7 @@
       "saveEventFailed": "Error en desar l'esdeveniment.",
       "scoreFailed": "No he pogut actualitzar el marcador.",
       "scoreMatchNotFound": "No trobo el partit actiu.",
+      "scoreTooHigh": "Un set no pot passar de 99 jocs.",
       "somePlayer": "el jugador",
       "unavailable": "El servei no està disponible. Torna-ho a provar.",
       "unknownEvent": "Tipus d'esdeveniment desconegut.",
