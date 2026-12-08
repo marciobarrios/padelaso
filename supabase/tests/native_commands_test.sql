@@ -76,7 +76,7 @@ AS $function$
   SELECT public.native_apply_command(command) FROM pg_temp.sent WHERE name = p_name;
 $function$;
 
-SELECT plan(62);
+SELECT plan(63);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -393,6 +393,27 @@ SELECT is(
   'INVALID_REQUEST',
   'an event cannot have a retired type'
 );
+
+-- MAR-426: a deleted player's placeholder stays in the match but gets no events.
+RESET ROLE;
+UPDATE public.players SET deleted_at = now() WHERE id = '50000000-0000-0000-0000-000000000022';
+SET LOCAL ROLE authenticated;
+
+SELECT is(
+  public.native_apply_command(pg_temp.command(
+    'a0000000-0000-0000-0000-000000000091', 6, 5,
+    '{"kind": "event.create", "eventId": "e0000000-0000-0000-0000-000000000003", "playerId": "50000000-0000-0000-0000-000000000022", "type": "ace"}'
+  )) - 'commandId' - 'occurredAt',
+  public.native_apply_command(pg_temp.command(
+    'a0000000-0000-0000-0000-000000000092', 6, 5,
+    '{"kind": "event.create", "eventId": "e0000000-0000-0000-0000-000000000003", "playerId": "50000000-0000-0000-0000-000000000023", "type": "ace"}'
+  )) - 'commandId' - 'occurredAt',
+  'an event cannot name a deleted player, with the error for a player outside the match'
+);
+
+RESET ROLE;
+UPDATE public.players SET deleted_at = NULL WHERE id = '50000000-0000-0000-0000-000000000022';
+SET LOCAL ROLE authenticated;
 
 SELECT is(
   public.native_apply_command(pg_temp.command(
