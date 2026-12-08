@@ -95,9 +95,10 @@ workflow itself. On a PR, a cheap **changes** job checks the same paths: a
 web-only PR skips every build. Run it by hand from the Actions tab
 (`workflow_dispatch`).
 
-The **Native** job is the required check on `main`. It passes when the jobs
-it waits for passed or were skipped, and fails when any of them failed or was
-cancelled, so a broken iPhone, Watch or Android build blocks the merge while
+The **Native** job is the required check on `main`. It passes when the
+builds passed or were skipped, and fails when **changes** or a build failed or
+was cancelled (a failed **fingerprint** job doesn't count: the builds then run
+anyway), so a broken iPhone, Watch or Android build blocks the merge while
 web-only PRs still merge without building.
 
 | Job | What it checks |

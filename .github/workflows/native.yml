@@ -64,7 +64,7 @@ jobs:
             exit 0
           fi
           # Assigned first so a failed diff fails the job instead of skipping the builds.
-          files=$(git diff --name-only HEAD^1 HEAD)
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           mobile=false
           while IFS= read -r file; do
             case "$file" in
@@ -244,9 +244,10 @@ jobs:
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
           test -f app/build/outputs/apk/release/app-release-unsigned.apk
 
-  # The required check on main. Passes when every job above passed or was
-  # skipped (a web-only PR, or an unchanged native fingerprint) and fails when
-  # any of them failed or was cancelled.
+  # The required check on main. Passes when the builds passed or were skipped
+  # (a web-only PR, or an unchanged native fingerprint) and fails when `changes`
+  # or a build failed or was cancelled. A failed fingerprint doesn't count: the
+  # builds then run anyway.
   native:
     name: Native
     needs: [changes, fingerprint, ios, android]
@@ -258,7 +259,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          failed=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | "\(.key): \(.value.result)"' <<< "$RESULTS")
+          failed=$(jq -r 'to_entries[] | select(.key != "fingerprint") | select(.value.result == "failure" or .value.result == "cancelled") | "\(.key): \(.value.result)"' <<< "$RESULTS")
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
           if [ -n "$failed" ]; then
             echo "::error::Native jobs didn't pass: $(echo $failed)"
