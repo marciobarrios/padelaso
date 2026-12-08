@@ -506,7 +506,10 @@
       "signIn": "Bei Padelaso anmelden",
       "authCallback": "Anmeldung",
       "createGroup": "Gruppe erstellen",
-      "joinGroup": "Gruppe beitreten"
+      "joinGroup": "Gruppe beitreten",
+      "players": "Spieler",
+      "newPlayer": "Neuer Spieler",
+      "editPlayer": "Spieler bearbeiten"
     },
     "sample": {
       "subtitle": "Der Court gehört euch.",
@@ -686,6 +689,27 @@
       "regenerateFailed": "Der Code konnte nicht geändert werden. Prüf die Verbindung und versuch es noch mal.",
       "leaveFailed": "Du konntest die Gruppe nicht verlassen. Prüf die Verbindung und versuch es noch mal.",
       "notAdmin": "Nur Admins der Gruppe können das ändern."
+    },
+    "players": {
+      "loading": "Spieler werden geladen…",
+      "failed": "Die Spieler konnten nicht geladen werden. Prüf die Verbindung.",
+      "open": "Spieler",
+      "openHint": "Öffnet die Spielerliste der Gruppe",
+      "add": "Spieler hinzufügen",
+      "rowHint": "Öffnet sein Profil",
+      "linkedToYou": "Mit deinem Konto verknüpft",
+      "linkedToAccount": "Mit einem Konto verknüpft",
+      "unlinked": "Kein Konto verknüpft",
+      "edit": "Name und Avatar bearbeiten",
+      "saving": "Wird gespeichert…",
+      "creating": "Wird erstellt…",
+      "nameRequired": "Gib einen Namen für den Spieler ein.",
+      "nameTooLong": "Der Name darf höchstens {max} Zeichen haben.",
+      "duplicateName": "In der Gruppe gibt es schon einen Spieler mit diesem Namen.",
+      "createFailed": "Der Spieler konnte nicht erstellt werden. Prüf die Verbindung und versuch es noch mal.",
+      "saveFailed": "Die Änderungen konnten nicht gespeichert werden. Prüf die Verbindung und versuch es noch mal.",
+      "notMember": "Du bist nicht mehr in dieser Gruppe.",
+      "notAllowed": "Nur wer diesen Spieler erstellt hat oder das verknüpfte Konto kann ihn bearbeiten."
     }
   },
   "nav": {
