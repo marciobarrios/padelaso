@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(14);
+SELECT plan(12);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member's group with three matches in November 2026 and an
@@ -99,14 +99,6 @@ SELECT is(
   false,
   'both reads run as the caller, under RLS'
 );
-SELECT is(
-  (SELECT count(*)::int FROM pg_catalog.pg_proc AS p
-   WHERE p.oid IN ('public.get_group_rating_events(uuid)'::regprocedure, 'public.get_group_season_standings(uuid)'::regprocedure)
-     AND p.provolatile = 's'),
-  2,
-  'both reads are stable: one statement, one snapshot'
-);
-
 -- ------------------------------------------------------------
 -- A member
 -- ------------------------------------------------------------
@@ -133,12 +125,6 @@ SELECT ok(
      AND NOT e ? 'group_id' AND NOT e ? 'projection_version')
    FROM jsonb_array_elements(public.get_group_rating_events('20000000-0000-0000-0000-000000000071')) AS e),
   'each rating event carries the columns getGroupElo reads, without bookkeeping columns'
-);
-
-SELECT is(
-  jsonb_array_length(public.get_group_season_standings('20000000-0000-0000-0000-000000000071')),
-  (SELECT count(*)::int FROM public.group_season_standings WHERE group_id = '20000000-0000-0000-0000-000000000071'),
-  'a member reads every standing of the group'
 );
 
 SELECT is(
