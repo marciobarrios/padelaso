@@ -46,7 +46,10 @@ beforeAll(() => {
 
 afterAll(async () => {
   if (!admin) return;
-  for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
+  for (const id of createdGroups) {
+    await admin.from("players").delete().eq("group_id", id);
+    await admin.from("groups").delete().eq("id", id);
+  }
   for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
 });
 

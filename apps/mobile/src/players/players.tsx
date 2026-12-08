@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 import {
   createGroupPlayer,
   isGroupPermissionError,
+  listGroupPlayers,
   updateGroupPlayer,
   type GroupPlayer,
 } from "@padelaso/data/queries";
@@ -15,7 +16,7 @@ import {
   cleanPlayerName,
   playerNameProblem,
 } from "@padelaso/domain/players";
-import { Action, Body, Card, ErrorText, Field, Screen, TextLink, styles as ui } from "../components/ui";
+import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink, styles as ui } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { useGroupRoster, type GroupLoadState, type GroupRosterData } from "../competition/use-group-season";
@@ -170,18 +171,32 @@ function PlayerForm({ groupId, players, player }: { groupId: string; players: Gr
 
   async function submit() {
     if (busy || !supabase || !userId) return;
-    // Checked against the players loaded with the form; the database allows the same name twice.
-    const problem = playerNameProblem(name, players, player?.id);
+    const cleanName = cleanPlayerName(name);
+    const nameChanged = cleanName !== player?.name;
+    // The database allows the same name twice, so the form checks it.
+    const problem = nameChanged ? playerNameProblem(name, players, player?.id) : null;
     if (problem) {
       setError(NAME_FAILURES[problem]);
       return;
     }
     setBusy(true);
     setError(null);
-    const details = { name: cleanPlayerName(name), emoji };
     try {
-      if (player) await updateGroupPlayer(supabase, player.id, details);
-      else await createGroupPlayer(supabase, { groupId, userId, ...details });
+      if (nameChanged) {
+        // Someone may have added or renamed a player since the form opened.
+        const latest = playerNameProblem(name, await listGroupPlayers(supabase, groupId), player?.id);
+        if (latest) {
+          if (!mounted.current) return;
+          setError(NAME_FAILURES[latest]);
+          setBusy(false);
+          return;
+        }
+      }
+      if (player) {
+        // Only what changed, so a new avatar doesn't undo a rename someone saved meanwhile.
+        const changes = { ...(nameChanged ? { name: cleanName } : {}), ...(emoji !== player.emoji ? { emoji } : {}) };
+        if (Object.keys(changes).length) await updateGroupPlayer(supabase, player.id, changes);
+      } else await createGroupPlayer(supabase, { groupId, userId, name: cleanName, emoji });
       // The list, the player card and the group screen read again, even if this one was closed meanwhile.
       announceGroupChange(groupId);
       if (mounted.current) router.back();
@@ -204,7 +219,6 @@ function PlayerForm({ groupId, players, player }: { groupId: string; players: Gr
             if (error) setError(null);
           }}
           onSubmitEditing={() => void submit()}
-          maxLength={PLAYER_NAME_MAX_LENGTH}
           autoCapitalize="words"
           autoCorrect={false}
           autoFocus
@@ -234,6 +248,8 @@ export function PlayerAccount({ groupId, player }: { groupId: string; player: Gr
   const accountLine = useAccountLine();
   return (
     <View style={styles.account}>
+      {/* The header clips a long name; here it wraps at any text size. */}
+      <Heading>{`${player.emoji} ${player.name}`}</Heading>
       <Body muted>{accountLine(player)}</Body>
       {canEditPlayer(player, userId) && (
         <Action

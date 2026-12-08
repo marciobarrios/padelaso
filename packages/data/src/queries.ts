@@ -159,7 +159,7 @@ export async function createGroupPlayer(client: SupabaseClient,
  * (or a player deleted meanwhile) gets an isGroupPermissionError.
  */
 export async function updateGroupPlayer(client: SupabaseClient, playerId: string,
-  details: { name: string; emoji: string }): Promise<GroupPlayer> {
+  details: { name?: string; emoji?: string }): Promise<GroupPlayer> {
   const { data, error } = await client.from('players').update(details)
     .eq('id', uuid.parse(playerId)).select(PLAYER_COLUMNS);
   if (error) throw error;
