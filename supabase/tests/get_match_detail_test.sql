@@ -61,7 +61,7 @@ VALUES
 INSERT INTO public.match_events (id, match_id, player_id, type, created_by)
 VALUES
   ('70000000-0000-0000-0000-000000000062', '60000000-0000-0000-0000-000000000061',
-   '50000000-0000-0000-0000-000000000063', 'smash', '10000000-0000-0000-0000-000000000061');
+   '50000000-0000-0000-0000-000000000063', 'remate', '10000000-0000-0000-0000-000000000061');
 
 CREATE FUNCTION pg_temp.act_as(p_user uuid, p_client_id text DEFAULT NULL)
 RETURNS void
@@ -151,7 +151,7 @@ SELECT is(
     jsonb_build_object('id', '70000000-0000-0000-0000-000000000061',
       'playerId', '50000000-0000-0000-0000-000000000061', 'type', 'vibora'),
     jsonb_build_object('id', '70000000-0000-0000-0000-000000000062',
-      'playerId', '50000000-0000-0000-0000-000000000063', 'type', 'smash')
+      'playerId', '50000000-0000-0000-0000-000000000063', 'type', 'remate')
   ),
   'events come with their IDs, in recorded order'
 );
@@ -221,7 +221,7 @@ SELECT is(
 );
 
 INSERT INTO public.match_events (match_id, player_id, type, created_by)
-VALUES ('60000000-0000-0000-0000-000000000061', '50000000-0000-0000-0000-000000000062', 'smash',
+VALUES ('60000000-0000-0000-0000-000000000061', '50000000-0000-0000-0000-000000000062', 'remate',
         '10000000-0000-0000-0000-000000000061');
 INSERT INTO versions
 SELECT 'event added', (pg_temp.detail('20000000-0000-0000-0000-000000000061', '60000000-0000-0000-0000-000000000061') ->> 'version')::bigint;

@@ -149,7 +149,7 @@ SELECT throws_ok(
 
 SELECT throws_ok(
   $$INSERT INTO public.match_events (match_id, player_id, type, created_by)
-    VALUES ('60000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000342', 'smash',
+    VALUES ('60000000-0000-0000-0000-000000000041', '50000000-0000-0000-0000-000000000342', 'remate',
             '10000000-0000-0000-0000-000000000041')$$,
   '42501', NULL, 'OAuth token cannot insert match events directly'
 );
