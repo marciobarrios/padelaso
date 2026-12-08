@@ -92,6 +92,8 @@ function ReadyScreen({
  */
 export function EloRankingScreen({ id }: { id: string }) {
   const { state, refreshing, refresh, retry } = useGroupElo(id);
+  // A player renamed from its card: read again, so back shows the new name.
+  useGroupChange(id, refresh);
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);
   const t = useTranslations("native.elo");
