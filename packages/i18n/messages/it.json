@@ -108,7 +108,17 @@
       "final": "Non assegnato: chi occupa questa posizione non è arrivato a {matches} partite, e nessuno sale al suo posto.",
       "live": "Libero: chi occupa questa posizione non arriva ancora a {matches} partite."
     },
-    "progress": "{award}: sei a {matches} partite su {required}"
+    "progress": "{award}: sei a {matches} partite su {required}",
+    "recapCard": {
+      "topMoment": "Momento top",
+      "share": "Condividi immagine",
+      "preparing": "Preparazione dell'immagine…",
+      "ready": "Immagine pronta. Tocca di nuovo per condividerla.",
+      "failed": "Impossibile creare l'immagine. Riprova.",
+      "downloaded": "Immagine scaricata. Inviala nella chat del gruppo.",
+      "previewTitle": "Riepilogo in immagine",
+      "retry": "Riprova"
+    }
   },
   "common": {
     "appName": "Padelaso",
@@ -874,6 +884,16 @@
       "allTime": "Tutto lo storico",
       "footnote": "Attributi = eventi positivi, negativi e divertenti registrati. Il marchio di fabbrica è l'evento più ripetuto.",
       "thisSeason": "Questa stagione"
+    },
+    "cardImage": {
+      "matches": "Partite",
+      "wins": "Vittorie",
+      "winRate": "% di vittorie",
+      "noSignature": "Marchio di fabbrica in arrivo",
+      "funAwards": "Traguardi",
+      "download": "Immagine della figurina",
+      "story": "9:16 · Storie",
+      "square": "1:1 · Chat"
     },
     "invite": {
       "whatsapp": "Invita {name} su WhatsApp",

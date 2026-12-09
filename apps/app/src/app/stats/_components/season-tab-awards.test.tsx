@@ -252,6 +252,6 @@ describe("SeasonTab awards and recap", () => {
     renderTab({ selected: q3, snapshots: [snapshot("2026-Q3", 1, "closure", [tally("ana", 1, 6, 2)], [])] });
     await user.click(screen.getByRole("button", { name: "Compartir resumen" }));
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/temporada?grupo=g-1&temporada=2026-Q3`);
-    expect(screen.getByRole("status").textContent).toBe("Enlace copiado. Solo lo abren los miembros del grupo.");
+    expect(screen.getByText("Enlace copiado. Solo lo abren los miembros del grupo.").getAttribute("role")).toBe("status");
   });
 });
