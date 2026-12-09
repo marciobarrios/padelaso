@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { listGroupMatchEvents } from "@padelaso/data/queries";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { shortcutFailure } from "../../_language";
@@ -33,21 +34,18 @@ export async function GET(request: NextRequest) {
     ...(match.team1 as string[]),
     ...(match.team2 as string[]),
   ];
-  const [{ data: playerRows }, { data: eventRows }] = await Promise.all([
+  const [{ data: playerRows }, eventRows] = await Promise.all([
     // A deleted player stays in past matches as a hidden placeholder (MAR-257).
     admin.from("players").select("id, name, emoji, user_id").in("id", orderedIds).is("deleted_at", null),
-    admin
-      .from("match_events")
-      .select("type, matches!inner(group_id)")
-      .eq("matches.group_id", match.group_id as string),
+    // Every event of the group, past the API's row cap (MAR-248); usage only orders the picker.
+    listGroupMatchEvents(admin, match.group_id as string).catch(() => []),
   ]);
 
   // Sort the vocabulary by group-wide usage (config order as tie-breaker),
   // mirroring QuickEventRow, so the Watch list leads with the usual suspects.
   const counts = new Map<string, number>();
-  for (const row of eventRows ?? []) {
-    const t = row.type as string;
-    counts.set(t, (counts.get(t) ?? 0) + 1);
+  for (const { type } of eventRows) {
+    counts.set(type, (counts.get(type) ?? 0) + 1);
   }
   const sortedConfigs = EVENT_CONFIGS.map((cfg, originalIndex) => ({
     cfg,

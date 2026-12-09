@@ -2,9 +2,12 @@ import {
   createGroup,
   getGroupMembership,
   isGroupPermissionError,
+  isLastAdminError,
   joinGroupByCode,
   leaveGroup,
   regenerateGroupInviteCode,
+  removeGroupMember,
+  setGroupMemberRole,
   updateGroupDetails,
 } from "@padelaso/data/queries";
 import { afterAll, describe, expect, it } from "vitest";
@@ -50,5 +53,17 @@ describe("group settings on the real stack", () => {
     await expect(getGroupMembership(friend.client, group.id)).resolves.toBeNull();
     // Leaving never takes anyone else out.
     expect((await getGroupMembership(owner.client, group.id))?.members).toEqual([{ userId: owner.id, role: "admin" }]);
+  });
+
+  // MAR-396: the apps tell these refusals apart by the shared calls' error checks (rules: pgTAP).
+  it("reports a non-admin's and a last admin's member changes as refusals", async () => {
+    const owner = await createUser("role-owner");
+    const friend = await createUser("role-friend");
+    const group = await createGroup(owner.client, { name: `Roles ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
+    trackGroup(group.id);
+    await joinGroupByCode(friend.client, group.inviteCode);
+
+    await expect(removeGroupMember(friend.client, group.id, owner.id)).rejects.toSatisfy(isGroupPermissionError);
+    await expect(setGroupMemberRole(owner.client, group.id, owner.id, "member")).rejects.toSatisfy(isLastAdminError);
   });
 });

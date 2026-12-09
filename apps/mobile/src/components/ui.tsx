@@ -75,12 +75,15 @@ export function Action({
   onPress,
   disabled = false,
   outline = false,
+  destructive = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   /** A secondary action inside a card, like the web's outline button. */
   outline?: boolean;
+  /** An action that deletes something for good, like the web's destructive button. */
+  destructive?: boolean;
 }) {
   return (
     <Pressable
@@ -91,6 +94,7 @@ export function Action({
       style={({ pressed }) => [
         styles.action,
         outline && styles.outline,
+        destructive && styles.destructive,
         (pressed || disabled) && styles.pressed,
       ]}
     >
@@ -98,11 +102,25 @@ export function Action({
         style={[
           styles.actionText,
           outline && styles.outlineText,
+          destructive && styles.destructiveText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
         ]}
       >
         {label}
       </Text>
+    </Pressable>
+  );
+}
+/** A centred text link, like the group screen's ways in to its other screens. */
+export function TextLink({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+    >
+      <Text style={[styles.linkText, !isLoaded(theme.font.body) && { fontFamily: undefined }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -212,5 +230,9 @@ export const styles = StyleSheet.create({
   },
   outline: { backgroundColor: "transparent", borderColor: theme.color.border, borderWidth: 1 },
   outlineText: { color: theme.color.text },
+  destructive: { backgroundColor: "transparent", borderColor: theme.color.danger, borderWidth: 1 },
+  destructiveText: { color: theme.color.danger },
   pressed: { opacity: 0.75 },
+  link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
+  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
 });

@@ -1,19 +1,18 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { finishMatch, getMemberGroupSettings, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
+import { finishMatch, getMemberGroupSettings } from "@padelaso/data/queries";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Action, Body, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
-import { useTeamName } from "../i18n/team";
 import { useMessage } from "../i18n/message";
 import { MatchRatingCard } from "./match-elo";
 import { useGroupElo } from "./use-group-season";
 
 /**
- * What a match means for the competition: the teams, «Finalizar partido» while
+ * What a match means for the competition: «Finalizar partido» while
  * live scoring is open, and once finished its season points and «Variación de
  * Elo». `onFinished` gets the finish time the server stored; «Finalizando…»
  * shows until it settles.
@@ -29,30 +28,8 @@ export function MatchCompetition({
   onFinished: (finishedAt: string) => Promise<void>;
 }) {
   const t = useTranslations("native.match");
-  const teamName = useTeamName();
-  const common = useTranslations("common");
-  // The teams need only the players: a failed rating history must not hide them.
-  const [roster, setRoster] = useState<PlayerSummary[] | null>(null);
-  useEffect(() => {
-    let current = true;
-    if (!supabase) return;
-    listGroupPlayers(supabase, match.groupId).then(
-      (list) => current && setRoster(list),
-      () => {},
-    );
-    return () => {
-      current = false;
-    };
-  }, [match.groupId]);
-  const nameOf = (playerId: string) => roster?.find((player) => player.id === playerId)?.name ?? common("deletedPlayer");
-
   return (
     <>
-      {roster && (
-        <Body>
-          {t("teams", { team1: teamName(match.team1.map(nameOf)), team2: teamName(match.team2.map(nameOf)) })}
-        </Body>
-      )}
       {match.finishedAt === null ? (
         <LiveMatch match={match} onFinished={onFinished} />
       ) : !scoreCurrent ? (
@@ -60,7 +37,7 @@ export function MatchCompetition({
         <Body muted>{t("eloAfterScore")}</Body>
       ) : (
         // Mounted once finished, so it reads the rating history the finish replayed.
-        <FinishedMatchElo match={match} onPlayers={(list) => setRoster((current) => current ?? list)} />
+        <FinishedMatchElo match={match} />
       )}
     </>
   );
@@ -120,17 +97,12 @@ function LiveMatch({
   );
 }
 
-function FinishedMatchElo({ match, onPlayers }: { match: Match; onPlayers: (players: PlayerSummary[]) => void }) {
+function FinishedMatchElo({ match }: { match: Match }) {
   const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const data = state.status === "ready" ? state.data : null;
   const stale = state.status === "ready" && state.stale;
-  // If the teams line's own player read failed, these names fill it in.
-  useEffect(() => {
-    if (data) onPlayers(data.players);
-  }, [data, onPlayers]);
-
   if (state.status === "loading" || refreshing) return <Body muted>{t("elo.loading")}</Body>;
   if (state.status === "missing") return <Body muted>{t("season.missingGroup")}</Body>;
   if (data && !stale) {

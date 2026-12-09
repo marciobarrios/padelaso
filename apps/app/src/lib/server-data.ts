@@ -1,13 +1,9 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { listMatches } from "@padelaso/data/queries";
+import { listGroupMatchEvents, listGroupMatchVotes, listMatches } from "@padelaso/data/queries";
 import { createServerSupabaseClient } from "./supabase-server";
-import { mapPlayer, mapMatchEvent, mapMatchVote } from "./mappers";
+import { mapPlayer } from "./mappers";
 import { getServerAuth } from "./server-auth";
-import {
-  MATCH_EVENTS_GROUP_SELECT,
-  MATCH_VOTES_GROUP_SELECT,
-} from "./supabase-selects";
 import type {
   GroupId,
   Match,
@@ -33,32 +29,26 @@ export const fetchGroupListData = cache(
     const [
       matches,
       { data: playersData },
-      { data: eventsData },
-      { data: votesData },
+      events,
+      votes,
     ] = await Promise.all([
-      // Same paged read as useMatches; a failed read still renders an empty list.
+      // Same paged reads as the client hooks; a failed read still renders an empty list.
       listMatches(supabase, groupId).catch(() => []),
       supabase
         .from("players")
         .select("*")
         .eq("group_id", groupId)
         .order("name"),
-      supabase
-        .from("match_events")
-        .select(MATCH_EVENTS_GROUP_SELECT)
-        .eq("matches.group_id", groupId),
-      supabase
-        .from("match_votes")
-        .select(MATCH_VOTES_GROUP_SELECT)
-        .eq("matches.group_id", groupId),
+      listGroupMatchEvents(supabase, groupId).catch(() => []),
+      listGroupMatchVotes(supabase, groupId).catch(() => []),
     ]);
 
     return {
       groupId,
       matches,
       players: playersData?.map(mapPlayer) ?? [],
-      events: eventsData?.map(mapMatchEvent) ?? [],
-      votes: votesData?.map(mapMatchVote) ?? [],
+      events,
+      votes,
     };
   }
 );

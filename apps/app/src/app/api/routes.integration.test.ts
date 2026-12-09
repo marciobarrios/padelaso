@@ -380,7 +380,9 @@ describe("native routes on the real stack", () => {
     const { error } = await admin.auth.admin.deleteUser(deleted.id);
     if (error) throw error;
     const response = await send(tap(state, 1), deleted.jwt);
-    expect(response.status).toBe(403);
+    // The Data API refuses the token itself now (MAR-432), not only the membership.
+    expect(response.status).toBe(401);
+    expect((await response.json()).code).toBe("AUTH_EXPIRED");
     expect(await matchSets(matchId)).toEqual([{ team1Score: 0, team2Score: 0 }]);
   });
 });

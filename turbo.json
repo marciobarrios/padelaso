@@ -56,7 +56,8 @@
       "env": [
         "EXPO_PUBLIC_APP_ENV",
         "EXPO_PUBLIC_SUPABASE_URL",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "EXPO_PUBLIC_WEB_URL"
       ],
       "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
@@ -66,7 +67,8 @@
       "env": [
         "EXPO_PUBLIC_APP_ENV",
         "EXPO_PUBLIC_SUPABASE_URL",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "EXPO_PUBLIC_WEB_URL"
       ]
     }
   }

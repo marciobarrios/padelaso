@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as Sentry from "@sentry/nextjs";
-import type { AuthInfo } from "@modelcontextprotocol/server";
+import { OAuthError, type AuthInfo } from "@modelcontextprotocol/server";
 
 export const toolAudit = new AsyncLocalStorage<{ outcome: "ok" | "denied" | "error" }>();
 const names = new Set(["list_groups", "list_players", "list_matches", "get_match", "get_player_stats", "get_group_stats", "compare_players", "get_pair_stats", "get_season_standings", "get_elo_ratings", "create_match", "add_match_events", "remove_match_event", "update_match"]);
@@ -35,7 +35,12 @@ export async function auditMcpRequest(request: Request, auth: AuthInfo | undefin
         state.outcome = "error";
       }
       return response;
-    } catch {
+    } catch (error) {
+      // An auth refusal after verification (MAR-432) is answered by withMcpAuth with 401.
+      if (OAuthError.isInstance(error)) {
+        state.outcome = "denied";
+        throw error;
+      }
       state.outcome = "error";
       return Response.json({ jsonrpc: "2.0", id: body.id ?? null,
         error: { code: -32603, message: "MCP tool unavailable" } });

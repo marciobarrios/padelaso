@@ -313,6 +313,16 @@
     "leaveAction": "Surt",
     "leaveConfirm": "Segur que vols sortir de \"{name}\"? Podràs tornar-t'hi a unir amb el codi d'invitació.",
     "leaveGroup": "Surt del grup",
+    "memberActions": {
+      "makeAdmin": "Fer admin",
+      "removeAdmin": "Treure admin",
+      "remove": "Treure del grup",
+      "removeConfirm": "Vols treure {name} de \"{group}\"? Els seus jugadors, partits i estadístiques es queden al grup, i hi podrà tornar amb el codi d'invitació.",
+      "removeAction": "Treure",
+      "failed": "No s'ha pogut fer el canvi. Revisa la connexió i torna-ho a provar.",
+      "lastAdmin": "El grup necessita almenys un admin. Fes admin una altra persona primer.",
+      "notAdmin": "Només els admins del grup poden fer aquest canvi."
+    },
     "memberCount": "{count, plural, one {# membre} other {# membres}}",
     "members": "Membres",
     "namePlaceholder": "Nom del grup",
@@ -323,6 +333,8 @@
       "welcome": "Benvingut a Padelaso"
     },
     "regenerateCode": "Regenera el codi",
+    "copyCode": "Copia el codi",
+    "editGroup": "Edita el grup",
     "save": "Desa",
     "settings": "Configuració del grup",
     "unknownMember": "Usuari",
@@ -507,7 +519,10 @@
       "signIn": "Entra a Padelaso",
       "authCallback": "Accés",
       "createGroup": "Crea un grup",
-      "joinGroup": "Uneix-te a un grup"
+      "joinGroup": "Uneix-te a un grup",
+      "players": "Jugadors",
+      "newPlayer": "Nou jugador",
+      "editPlayer": "Edita el jugador"
     },
     "sample": {
       "subtitle": "La pista és vostra.",
@@ -533,6 +548,14 @@
       "finishing": "Finalitzant…",
       "finishFailed": "No hem pogut finalitzar el partit. Revisa la connexió i torna-ho a provar.",
       "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat."
+    },
+    "matches": {
+      "open": "Partits",
+      "openHint": "Obre la llista de partits del grup",
+      "loading": "Carregant els partits…",
+      "failed": "No hem pogut carregar els partits. Revisa la connexió.",
+      "rowHint": "Obre el partit",
+      "winner": "🏆 {team}"
     },
     "settings": {
       "accountFallback": "Compte de Padelaso",
@@ -687,6 +710,27 @@
       "regenerateFailed": "No s'ha pogut canviar el codi. Revisa la connexió i torna-ho a provar.",
       "leaveFailed": "No s'ha pogut sortir del grup. Revisa la connexió i torna-ho a provar.",
       "notAdmin": "Només els admins del grup poden fer aquest canvi."
+    },
+    "players": {
+      "loading": "Carregant els jugadors…",
+      "failed": "No hem pogut carregar els jugadors. Revisa la connexió.",
+      "open": "Jugadors",
+      "openHint": "Obre la llista de jugadors del grup",
+      "add": "Afegeix un jugador",
+      "rowHint": "Obre la seva fitxa",
+      "linkedToYou": "Vinculat al teu compte",
+      "linkedToAccount": "Vinculat a un compte",
+      "unlinked": "Sense compte vinculat",
+      "edit": "Edita el nom i l'avatar",
+      "saving": "Desant…",
+      "creating": "Creant…",
+      "nameRequired": "Escriu un nom per al jugador.",
+      "nameTooLong": "El nom pot tenir fins a {max} caràcters.",
+      "duplicateName": "Ja hi ha un jugador amb aquest nom al grup.",
+      "createFailed": "No s'ha pogut crear el jugador. Revisa la connexió i torna-ho a provar.",
+      "saveFailed": "No s'han pogut desar els canvis. Revisa la connexió i torna-ho a provar.",
+      "notMember": "Ja no formes part d'aquest grup.",
+      "notAllowed": "Només qui va crear aquest jugador o el compte vinculat el poden editar."
     }
   },
   "nav": {

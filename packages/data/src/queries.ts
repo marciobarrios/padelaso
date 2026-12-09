@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
-import { mapGroup, mapMatch } from './mappers';
+import { mapGroup, mapMatch, mapMatchEvent, mapMatchVote } from './mappers';
+import { MATCH_EVENTS_GROUP_SELECT, MATCH_VOTES_GROUP_SELECT } from './selects';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
@@ -51,6 +52,18 @@ async function readAll<T>(page: (from: number, to: number) => Page, map: (row: R
 }
 
 const readAllMatches = (page: (from: number, to: number) => Page) => readAll(page, mapMatch, (row) => row.id);
+
+/** Every match event of a group (oldest first), past the API's max_rows cap (MAR-248). */
+export function listGroupMatchEvents(client: SupabaseClient, groupId: string) {
+  return readAll((from, to) => client.from('match_events').select(MATCH_EVENTS_GROUP_SELECT, { count: 'exact' })
+    .eq('matches.group_id', groupId).order('created_at').order('id').range(from, to), mapMatchEvent, (row) => row.id);
+}
+
+/** Every MVP and award vote of a group (oldest first), past the API's max_rows cap (MAR-248). */
+export function listGroupMatchVotes(client: SupabaseClient, groupId: string) {
+  return readAll((from, to) => client.from('match_votes').select(MATCH_VOTES_GROUP_SELECT, { count: 'exact' })
+    .eq('matches.group_id', groupId).order('created_at').order('id').range(from, to), mapMatchVote, (row) => row.id);
+}
 
 /** Legacy RPC: NOT idempotent. Never automatically retry after an unknown outcome. */
 export async function incrementMatchScore(client: SupabaseClient, matchId: string,
@@ -145,16 +158,56 @@ export async function getMemberGroupSettings(
   };
 }
 
-export async function listGroupPlayers(client: SupabaseClient, groupId: string): Promise<PlayerSummary[]> {
-  const { data, error } = await client.from('players').select('id,name,emoji,user_id')
+/** A group's player; who created it decides, with its linked account, who may edit it. */
+export interface GroupPlayer extends PlayerSummary {
+  createdBy: string | null;
+}
+
+const PLAYER_COLUMNS = 'id,name,emoji,user_id,created_by';
+
+const groupPlayer = (row: Record<string, unknown>): GroupPlayer => ({
+  id: row.id as string,
+  name: row.name as string,
+  emoji: row.emoji as string,
+  userId: (row.user_id as string | null) ?? null,
+  createdBy: (row.created_by as string | null) ?? null,
+});
+
+/** A group's players, by name, with who created each one. Empty for a group the caller doesn't belong to. */
+export async function listGroupPlayers(client: SupabaseClient, groupId: string): Promise<GroupPlayer[]> {
+  const { data, error } = await client.from('players').select(PLAYER_COLUMNS)
     .eq('group_id', uuid.parse(groupId)).order('name').order('id');
   if (error) throw error;
-  return (data ?? []).map((row) => ({
-    id: row.id as string,
-    name: row.name as string,
-    emoji: row.emoji as string,
-    userId: (row.user_id as string | null) ?? null,
-  }));
+  return (data ?? []).map(groupPlayer);
+}
+
+/**
+ * Adds a player to the group, created by the caller and linked to no account.
+ * A caller who doesn't belong to the group gets an isGroupPermissionError.
+ */
+export async function createGroupPlayer(client: SupabaseClient,
+  { groupId, userId, name, emoji }: { groupId: string; userId: string; name: string; emoji: string },
+): Promise<GroupPlayer> {
+  const { data, error } = await client.from('players')
+    .insert({ name, emoji, created_by: uuid.parse(userId), group_id: uuid.parse(groupId) })
+    .select(PLAYER_COLUMNS).single();
+  if (error) throw error;
+  return groupPlayer(data);
+}
+
+/**
+ * Renames a player or changes its avatar. The database lets its creator, the
+ * account linked to it, or any member while no account is linked; anyone else
+ * (or a player deleted meanwhile) gets an isGroupPermissionError.
+ */
+export async function updateGroupPlayer(client: SupabaseClient, playerId: string,
+  details: { name?: string; emoji?: string }): Promise<GroupPlayer> {
+  const { data, error } = await client.from('players').update(details)
+    .eq('id', uuid.parse(playerId)).select(PLAYER_COLUMNS);
+  if (error) throw error;
+  // RLS skips the row instead of failing.
+  if (!data?.length) throw refused('You can\'t edit this player');
+  return groupPlayer(data[0]);
 }
 
 function groupMatches(client: SupabaseClient, groupId: string, playerId: string | undefined,
@@ -873,16 +926,22 @@ export async function getGroupMembership(client: SupabaseClient, groupId: string
   };
 }
 
-/** Thrown when the database refuses a group change because the caller isn't one of its admins. */
-const notAdmin = () => Object.assign(new Error('Only group admins can change the group'), { code: '42501' });
+/** Thrown when RLS skips a change instead of failing it: the caller isn't allowed to make it. */
+function refused(message: string) {
+  return Object.assign(new Error(message), { code: '42501' });
+}
+const notAdmin = () => refused('Only group admins can change the group');
 
 /**
- * Whether a group change failed because the caller isn't an admin (or no
- * longer belongs), as opposed to a network or server failure.
+ * Whether a group or player change failed because the caller isn't allowed to
+ * make it (not an admin, no longer a member), as opposed to a network or
+ * server failure.
  */
 export function isGroupPermissionError(error: unknown): boolean {
-  return (error as { code?: unknown } | null)?.code === '42501';
+  return hasCode(error, '42501');
 }
+
+const hasCode = (error: unknown, code: string) => (error as { code?: unknown } | null)?.code === code;
 
 /** Renames a group or changes its icon. Admins only: anyone else gets an isGroupPermissionError. */
 export async function updateGroupDetails(client: SupabaseClient, groupId: string,
@@ -902,9 +961,43 @@ export async function regenerateGroupInviteCode(client: SupabaseClient, groupId:
   return z.string().min(1).parse(data);
 }
 
+/** Whether a member change failed because it would leave the group without an admin. */
+export function isLastAdminError(error: unknown): boolean {
+  return hasCode(error, 'PA001');
+}
+
+/**
+ * Makes a member an admin, or an admin a plain member (MAR-396). Admins only
+ * (isGroupPermissionError otherwise); demoting the last admin fails with
+ * isLastAdminError.
+ */
+export async function setGroupMemberRole(client: SupabaseClient, groupId: string, userId: string, role: GroupRole): Promise<void> {
+  const { error } = await client.rpc('set_group_member_role', {
+    target_group_id: uuid.parse(groupId),
+    target_user_id: uuid.parse(userId),
+    new_role: role,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Takes someone else out of the group (MAR-396). Their players, matches and
+ * stats stay; they can come back with the invite code. Admins only
+ * (isGroupPermissionError otherwise); removing the last admin fails with
+ * isLastAdminError. Safe to retry.
+ */
+export async function removeGroupMember(client: SupabaseClient, groupId: string, userId: string): Promise<void> {
+  const { error } = await client.rpc('remove_group_member', {
+    target_group_id: uuid.parse(groupId),
+    target_user_id: uuid.parse(userId),
+  });
+  if (error) throw error;
+}
+
 /**
  * Takes the caller out of the group. Their players, matches and stats stay;
- * they can come back with the invite code. Safe to retry.
+ * they can come back with the invite code. If they were its last admin, the
+ * longest-standing member becomes admin. Safe to retry.
  */
 export async function leaveGroup(client: SupabaseClient, groupId: string, userId: string): Promise<void> {
   const { error } = await client.from('group_members').delete()

@@ -37,6 +37,8 @@ import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
 import { useGroupChange } from "../groups/group-changes";
 import { GroupSettingsLink } from "../groups/group-settings";
+import { MatchesLink } from "../matches/matches";
+import { PlayersLink } from "../players/players";
 import { theme } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -90,6 +92,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         <Action label={common("retry")} onPress={retry} />
         {/* The Elo screen loads on its own and checks membership itself. */}
         <EloLink groupId={id} />
+        <MatchesLink groupId={id} />
+        <PlayersLink groupId={id} />
         <GroupSettingsLink groupId={id} />
       </Screen>
     );
@@ -119,6 +123,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         onRefresh={refresh}
       />
       <EloLink groupId={group.id} />
+      <MatchesLink groupId={group.id} />
+      <PlayersLink groupId={group.id} />
       <GroupSettingsLink groupId={group.id} />
     </Screen>
   );

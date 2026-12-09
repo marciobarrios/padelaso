@@ -1,25 +1,40 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 import { GROUP_EMOJIS } from "@padelaso/domain/groups";
+import { PLAYER_EMOJIS } from "@padelaso/domain/players";
 import { Body } from "../components/ui";
 import { theme } from "../theme";
 
-/** The group icon choice, when creating a group and in its settings. */
-export function GroupEmojiPicker({
-  value,
-  onChange,
-  disabled,
-}: {
+type PickerProps = {
   value: string;
   onChange: (emoji: string) => void;
   disabled: boolean;
-}) {
+};
+
+/** The group icon choice, when creating a group and in its settings. */
+export function GroupEmojiPicker(props: PickerProps) {
   const t = useTranslations("groups");
+  return <EmojiPicker label={t("icon")} options={GROUP_EMOJIS} {...props} />;
+}
+
+/** A player's avatar choice, when adding or editing one. */
+export function PlayerEmojiPicker(props: PickerProps) {
+  const t = useTranslations("players");
+  return <EmojiPicker label={t("pickAvatar")} options={PLAYER_EMOJIS} {...props} />;
+}
+
+function EmojiPicker({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: PickerProps & { label: string; options: readonly string[] }) {
   return (
-    <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={t("icon")}>
-      <Body muted>{t("icon")}</Body>
+    <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <Body muted>{label}</Body>
       <View style={styles.emojis}>
-        {GROUP_EMOJIS.map((option) => {
+        {options.map((option) => {
           const selected = option === value;
           return (
             <Pressable

@@ -18,10 +18,12 @@ import {
   type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
-import { Action, Body, Screen, styles as ui } from "../components/ui";
+import { Action, Body, Screen, TextLink, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
+import { useGroupChange } from "../groups/group-changes";
+import { PlayerAccount } from "../players/players";
 import { useGroupElo, type GroupEloData, type GroupLoadState } from "./use-group-season";
 
 /** Loading, missing and failed states shared by the Elo screens; null when the data is ready. */
@@ -90,6 +92,8 @@ function ReadyScreen({
  */
 export function EloRankingScreen({ id }: { id: string }) {
   const { state, refreshing, refresh, retry } = useGroupElo(id);
+  // A player renamed from its card: read again, so back shows the new name.
+  useGroupChange(id, refresh);
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);
   const t = useTranslations("native.elo");
@@ -195,6 +199,8 @@ function EloRow({
 /** A player's «Nivel Elo» card (§4.11): rating, calibration, trend by period and the highest rating reached. */
 export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string }) {
   const { state, refreshing, refresh, retry } = useGroupElo(id);
+  // Renamed in its edit form: read again, so back shows the new name.
+  useGroupChange(id, refresh);
   const [period, setPeriod] = useState<EloTrendPeriod>("recent");
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const history = useMemo(() => playerRatingHistory(events ?? [], playerId), [events, playerId]);
@@ -223,6 +229,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   return (
     <ReadyScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
+      <PlayerAccount groupId={id} player={player} />
       <View style={[ui.card, styles.card]}>
         {/* Sentence case: the copy says «Elo», never «ELO». */}
         <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
@@ -376,14 +383,11 @@ function HelpSection({ title, paragraphs }: { title: string; paragraphs: string[
 export function EloLink({ groupId }: { groupId: string }) {
   const t = useTranslations("native.elo");
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityHint={t("openHint")}
+    <TextLink
+      label={t("open")}
+      hint={t("openHint")}
       onPress={() => router.push({ pathname: "/groups/[id]/elo", params: { id: groupId } })}
-      style={({ pressed }) => [styles.link, styles.centered, pressed && ui.pressed]}
-    >
-      <Text style={styles.linkText}>{t("open")}</Text>
-    </Pressable>
+    />
   );
 }
 

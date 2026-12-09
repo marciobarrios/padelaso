@@ -313,6 +313,16 @@
     "leaveAction": "Salir",
     "leaveConfirm": "¿Seguro que quieres salir de \"{name}\"? Podrás volver a unirte con el código de invitación.",
     "leaveGroup": "Salir del grupo",
+    "memberActions": {
+      "makeAdmin": "Hacer admin",
+      "removeAdmin": "Quitar admin",
+      "remove": "Quitar del grupo",
+      "removeConfirm": "¿Quitar a {name} de \"{group}\"? Sus jugadores, partidos y estadísticas se quedan en el grupo, y podrá volver con el código de invitación.",
+      "removeAction": "Quitar",
+      "failed": "No se pudo hacer el cambio. Revisa la conexión e inténtalo de nuevo.",
+      "lastAdmin": "El grupo necesita al menos un admin. Haz admin a otra persona primero.",
+      "notAdmin": "Solo los admins del grupo pueden hacer este cambio."
+    },
     "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
     "members": "Miembros",
     "namePlaceholder": "Nombre del grupo",
@@ -323,6 +333,8 @@
       "welcome": "Bienvenido a Padelaso"
     },
     "regenerateCode": "Regenerar código",
+    "copyCode": "Copiar código",
+    "editGroup": "Editar grupo",
     "save": "Guardar",
     "settings": "Ajustes del grupo",
     "unknownMember": "Usuario",
@@ -507,7 +519,10 @@
       "signIn": "Entrar en Padelaso",
       "authCallback": "Acceso",
       "createGroup": "Crear grupo",
-      "joinGroup": "Unirse a grupo"
+      "joinGroup": "Unirse a grupo",
+      "players": "Jugadores",
+      "newPlayer": "Nuevo jugador",
+      "editPlayer": "Editar jugador"
     },
     "sample": {
       "subtitle": "La pista es vuestra.",
@@ -533,6 +548,14 @@
       "finishing": "Finalizando…",
       "finishFailed": "No pudimos finalizar el partido. Revisa la conexión e inténtalo de nuevo.",
       "eloAfterScore": "Verás la variación de Elo cuando actualicemos el resultado."
+    },
+    "matches": {
+      "open": "Partidos",
+      "openHint": "Abre la lista de partidos del grupo",
+      "loading": "Cargando los partidos…",
+      "failed": "No pudimos cargar los partidos. Revisa la conexión.",
+      "rowHint": "Abre el partido",
+      "winner": "🏆 {team}"
     },
     "settings": {
       "accountFallback": "Cuenta de Padelaso",
@@ -687,6 +710,27 @@
       "regenerateFailed": "No se pudo cambiar el código. Revisa la conexión e inténtalo de nuevo.",
       "leaveFailed": "No se pudo salir del grupo. Revisa la conexión e inténtalo de nuevo.",
       "notAdmin": "Solo los admins del grupo pueden hacer este cambio."
+    },
+    "players": {
+      "loading": "Cargando los jugadores…",
+      "failed": "No pudimos cargar los jugadores. Revisa la conexión.",
+      "open": "Jugadores",
+      "openHint": "Abre la lista de jugadores del grupo",
+      "add": "Añadir jugador",
+      "rowHint": "Abre su ficha",
+      "linkedToYou": "Vinculado a tu cuenta",
+      "linkedToAccount": "Vinculado a una cuenta",
+      "unlinked": "Sin cuenta vinculada",
+      "edit": "Editar nombre y avatar",
+      "saving": "Guardando…",
+      "creating": "Creando…",
+      "nameRequired": "Escribe un nombre para el jugador.",
+      "nameTooLong": "El nombre puede tener hasta {max} caracteres.",
+      "duplicateName": "Ya hay un jugador con ese nombre en el grupo.",
+      "createFailed": "No se pudo crear el jugador. Revisa la conexión e inténtalo de nuevo.",
+      "saveFailed": "No se pudieron guardar los cambios. Revisa la conexión e inténtalo de nuevo.",
+      "notMember": "Ya no formas parte de este grupo.",
+      "notAllowed": "Solo quien creó este jugador o la cuenta vinculada pueden editarlo."
     }
   },
   "nav": {

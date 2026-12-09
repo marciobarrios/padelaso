@@ -24,8 +24,8 @@ export function MatchesPageContent() {
         title={t("title")}
         action={
           <Link href="/matches/new">
-            <Button size="icon" variant="ghost">
-              <Plus className="size-5" />
+            <Button size="icon" variant="ghost" aria-label={t("newMatch")}>
+              <Plus className="size-5" aria-hidden="true" />
             </Button>
           </Link>
         }

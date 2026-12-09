@@ -77,10 +77,13 @@ run side by side. `pnpm exec portless list` shows the running URLs, and
 Database tests require the disposable local stack to be running:
 
 ```bash
-pnpm exec supabase start
+pnpm db:start
 pnpm test:db
-pnpm exec supabase stop
+pnpm db:stop
 ```
+
+`pnpm db:start` runs `supabase start`, and first starts Colima when Docker is
+not running and Colima is installed.
 
 `pnpm check` includes `pnpm test:db`, so start the local stack before running the
 complete gate. CI creates and tears down its own stack automatically.

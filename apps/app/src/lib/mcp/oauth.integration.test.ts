@@ -5,7 +5,9 @@ import { EVENT_CONFIGS } from "@padelaso/domain/events";
 import { eloLeaderboard, shownElo } from "@padelaso/domain/elo-display";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/mcp/route";
+import { deleteAccount } from "@/lib/delete-account";
 import { anonClient as dataClient, integrationFixtures, must, type TestUser } from "@/test/integration";
+import { DELETE as deleteAccountRoute } from "@/app/api/native/v1/account/route";
 import { canUseMcpClient } from "./client-admission";
 
 /**
@@ -201,6 +203,16 @@ describe("MCP over Supabase OAuth on the real stack", () => {
     }
   });
 
+  it("refuses to delete the account with an MCP client's token (MAR-421)", async () => {
+    const response = await deleteAccountRoute(new Request(`${ORIGIN}/api/native/v1/account`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${oauthToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ groupIds: [groupId] }),
+    }));
+    expect(response.status).toBe(401);
+    expect((await admin.auth.admin.getUserById(memberId)).error).toBeNull();
+  });
+
   it("admits a DCR client registered with Grok Bot's Cursor callbacks", async () => {
     const response = await fetch(registrationEndpoint, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -278,6 +290,25 @@ describe("MCP over Supabase OAuth on the real stack", () => {
       expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("refuses tokens issued before the account was deleted, before they expire (MAR-432)", async () => {
+    const user = await createUser("deleted");
+    const flow = await authorize(user);
+    const { access_token } = await exchange(flow.redirect.searchParams.get("code")!, flow.verifier);
+    expect((await rpc({ jsonrpc: "2.0", id: 1, method: "tools/list" }, access_token)).status).toBe(200);
+
+    expect(await deleteAccount(user.id, [])).toBe("deleted");
+
+    for (const method of ["tools/list", "tools/call"]) {
+      const response = await rpc({ jsonrpc: "2.0", id: 1, method, params: { name: "list_groups", arguments: {} } }, access_token);
+      expect(response.status).toBe(401);
+      expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+    }
+    for (const token of [access_token, user.jwt]) {
+      const { error, status } = await dataClient(token).from("profiles").select("id");
+      expect({ status, code: error?.code }).toEqual({ status: 401, code: "ACCOUNT_DELETED" });
     }
   });
 
