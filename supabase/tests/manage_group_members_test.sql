@@ -2,7 +2,7 @@
 -- can, and a group never loses its last admin.
 BEGIN;
 
-SELECT plan(19);
+SELECT plan(22);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -72,6 +72,12 @@ SELECT throws_ok(
   $$ SELECT public.set_group_member_role('20000000-0000-0000-0000-000000003961', '10000000-0000-0000-0000-000000003961', 'member') $$,
   '42501', 'Only group admins can change members',
   'a plain member can''t demote the admin'
+);
+
+SELECT throws_ok(
+  $$ SELECT public.set_group_member_role('20000000-0000-0000-0000-000000003961', '10000000-0000-0000-0000-000000003962', 'owner') $$,
+  '42501', 'Only group admins can change members',
+  'a plain member is refused whatever role they send'
 );
 
 SELECT throws_ok(
@@ -167,6 +173,25 @@ SELECT is(
   '20000000-0000-0000-0000-000000003961',
   'their player stays in the group'
 );
+
+-- The only member of Elsewhere leaves; whoever joins next becomes its admin.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('10000000-0000-0000-0000-000000003964');
+DELETE FROM public.group_members
+WHERE group_id = '20000000-0000-0000-0000-000000003962' AND user_id = '10000000-0000-0000-0000-000000003964';
+RESET ROLE;
+
+INSERT INTO public.group_members (group_id, user_id, role)
+VALUES ('20000000-0000-0000-0000-000000003962', '10000000-0000-0000-0000-000000003963', 'member');
+
+SELECT is(pg_temp.role_of('20000000-0000-0000-0000-000000003962', '10000000-0000-0000-0000-000000003963'), 'admin',
+  'someone joining a group with no admin joins as its admin');
+
+INSERT INTO public.group_members (group_id, user_id, role)
+VALUES ('20000000-0000-0000-0000-000000003962', '10000000-0000-0000-0000-000000003962', 'member');
+
+SELECT is(pg_temp.role_of('20000000-0000-0000-0000-000000003962', '10000000-0000-0000-0000-000000003962'), 'member',
+  'the next one joins as a plain member');
 
 SELECT * FROM finish();
 ROLLBACK;

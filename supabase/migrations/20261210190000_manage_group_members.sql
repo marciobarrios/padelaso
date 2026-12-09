@@ -11,6 +11,8 @@
 --   * When a group's last admin leaves and members remain, the member who has
 --     been in the group longest becomes admin, as when an admin deletes their
 --     account (MAR-409, MAR-431).
+--   * Someone joining a group with no admin (its last member left) joins as
+--     its admin.
 --
 -- Everyone else gets 42501: plain members, non-members, signed-out callers.
 -- group_members still has no insert or update grant and its delete policy
@@ -89,11 +91,11 @@ as $$
 declare
   v_target_role text;
 begin
+  -- Callers who aren't admins get 42501 whatever role they send.
+  v_target_role := private.lock_member_change(target_group_id, target_user_id, new_role = 'member');
   if new_role is null or new_role not in ('admin', 'member') then
     raise exception 'A member''s role is admin or member' using errcode = '22023';
   end if;
-
-  v_target_role := private.lock_member_change(target_group_id, target_user_id, new_role = 'member');
   if v_target_role is null then
     raise exception 'Not a member of this group' using errcode = 'P0002';
   end if;
@@ -206,3 +208,37 @@ $$;
 
 comment on function private.keep_group_admin_after_account_deletion() is
   'MAR-431, MAR-396: when the last admin of a group with members leaves or deletes their account, makes the longest-standing member admin.';
+
+-- A group whose last member left keeps existing, and its invite code still
+-- works: whoever joins it next becomes its admin. Every way in (create_group,
+-- the invite joins) inserts here. It takes the handover trigger's lock, so a
+-- join and a last admin leaving at the same time can't both miss each other.
+create function private.admin_joins_adminless_group()
+returns trigger
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $$
+begin
+  if new.role is distinct from 'admin' then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('keep_group_admin:' || new.group_id::text, 0));
+    if not exists (
+      select 1 from public.group_members as gm where gm.group_id = new.group_id and gm.role = 'admin'
+    ) then
+      new.role := 'admin';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+comment on function private.admin_joins_adminless_group() is
+  'MAR-396: someone joining a group that has no admin joins as its admin.';
+
+revoke all on function private.admin_joins_adminless_group() from public, anon, authenticated;
+
+create trigger admin_joins_adminless_group
+  before insert on public.group_members
+  for each row
+  execute function private.admin_joins_adminless_group();
