@@ -12,6 +12,7 @@ describe("app link files", () => {
             appIDs: ["ABCDE12345.com.padelaso.mobile"],
             components: [
               { "/": "/temporada", comment: "A shared season" },
+              { "/": "/compartido/*", comment: "A link shared with an image card" },
               { "/": "/join/*", comment: "A group invite" },
             ],
           },

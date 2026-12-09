@@ -97,6 +97,52 @@ Build the path with `cardImagePath({ card, groupId, format, params })` from
 `/api/cards/sample?group=<id>&format=story`, answers only under `next dev`.
 Open it while signed in to see changes to the base.
 
+## Sharing a card (MAR-481)
+
+A card is shared from its screen with one component, on each platform:
+
+```tsx
+// Web (apps/app)
+import { ShareCardButton } from "@/components/cards/share-card";
+// Native (apps/mobile)
+import { ShareCardButton } from "../cards/share-card";
+
+<ShareCardButton
+  card="match"
+  groupId={group.id}
+  params={{ match: match.id }}
+  link={{ kind: "match", groupId: group.id, matchId: match.id }}
+/>
+```
+
+It opens a sheet with the preview, the 9:16 / 1:1 choice and «Compartir»
+(the system share sheet with the PNG as an image and the link back),
+«Guardar imagen» on the web, and «Copiar enlace».
+
+- **Web:** `navigator.share({ files, text })` when the browser can share
+  files; otherwise «Guardar imagen» downloads the PNG and the text says so.
+  The PNG is fetched when the sheet opens, because Safari only opens the
+  share sheet straight from a tap.
+- **Native:** the PNG is downloaded to the cache with the session's bearer
+  token (`expo-file-system`). iOS shares the file and the link together
+  (React Native's `Share`); Android's share sheet takes a file or text, not
+  both, so `expo-sharing` sends the image and the link goes to the clipboard
+  first to paste as the caption.
+- **The link back** (`link`, a `ShareTarget` from
+  `@padelaso/domain/share-links`): a match, a player or a season. A season
+  keeps `/temporada?…`; the others are `/compartido/<partido|jugador>?grupo=…&…`.
+  Installed apps open them (Universal Links and App Links claim
+  `/temporada` and `/compartido/*`); in a browser they land on
+  `/compartido/<kind>`, which sends a member to the screen in that group
+  and shows anyone else only what kind of thing it is and a sign-in button.
+  Its link preview (`opengraph-image.tsx`, 1200×630) names only the kind:
+  chat apps fetch it signed out.
+- **Usage:** each share, save or link copy inserts a row in
+  `card_shares` (group, card, size, action, platform; no user). Members
+  can only insert; read it with SQL.
+- Cancelling a share sheet is not an error and records nothing (Android
+  can't tell, so it records the share either way).
+
 ## Components (`components.tsx`)
 
 All take `layout` and finished text (translate first with `t` or `write`).

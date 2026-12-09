@@ -125,6 +125,52 @@
       "retry": "Noch mal versuchen"
     }
   },
+  "cards": {
+    "share": {
+      "button": "Bild teilen",
+      "title": "Bild teilen",
+      "description": "Wähl die Größe und schick es an deine Gruppe.",
+      "formatLabel": "Größe",
+      "formats": {
+        "story": "Status 9:16",
+        "square": "Chat 1:1"
+      },
+      "previewAlt": "Bildvorschau",
+      "loading": "Bild wird vorbereitet…",
+      "loadFailed": "Das Bild konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "share": "Teilen",
+      "save": "Bild speichern",
+      "close": "Schließen",
+      "linkCopiedForCaption": "Link kopiert: Füg ihn in deine Nachricht ein.",
+      "copyLink": "Link kopieren",
+      "linkCopied": "Link kopiert",
+      "copyFailed": "Kopieren fehlgeschlagen. Der Link: {url}",
+      "shareFailed": "Teilen fehlgeschlagen. Speichere das Bild und schick es selbst.",
+      "noFileShare": "Dieser Browser kann keine Bilder teilen: Speichere es und kopiere den Link.",
+      "text": "Sieh es dir auf Padelaso an: {url}"
+    },
+    "landing": {
+      "match": {
+        "title": "Jemand hat ein Match mit dir geteilt",
+        "metadataTitle": "Ein Match auf Padelaso"
+      },
+      "player": {
+        "title": "Jemand hat eine Spielerkarte mit dir geteilt",
+        "metadataTitle": "Eine Spielerkarte auf Padelaso"
+      },
+      "season": {
+        "title": "Jemand hat eine Saison mit dir geteilt",
+        "metadataTitle": "Eine Saison auf Padelaso"
+      },
+      "membersOnly": "Nur Mitglieder der Gruppe können es sehen",
+      "metadataDescription": "Nur Mitglieder der Gruppe können es sehen. Öffne es auf Padelaso.",
+      "signInToOpen": "Nur Mitglieder der Gruppe können es sehen. Melde dich an, um es zu öffnen.",
+      "notMember": "Dieser Link gehört zu einer Gruppe, in der du nicht bist.",
+      "signIn": "Anmelden",
+      "goToApp": "Zu Padelaso"
+    }
+  },
   "common": {
     "appName": "Padelaso",
     "back": "Zurück",

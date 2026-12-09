@@ -125,6 +125,52 @@
       "retry": "Riprova"
     }
   },
+  "cards": {
+    "share": {
+      "button": "Condividi immagine",
+      "title": "Condividi immagine",
+      "description": "Scegli la dimensione e mandala al tuo gruppo.",
+      "formatLabel": "Dimensione",
+      "formats": {
+        "story": "Stato 9:16",
+        "square": "Chat 1:1"
+      },
+      "previewAlt": "Anteprima dell'immagine",
+      "loading": "Preparo l'immagine…",
+      "loadFailed": "Impossibile caricare l'immagine.",
+      "retry": "Riprova",
+      "share": "Condividi",
+      "save": "Salva immagine",
+      "close": "Chiudi",
+      "linkCopiedForCaption": "Link copiato: incollalo nel messaggio.",
+      "copyLink": "Copia link",
+      "linkCopied": "Link copiato",
+      "copyFailed": "Impossibile copiare. Il link: {url}",
+      "shareFailed": "Impossibile condividere. Salva l'immagine e mandala tu.",
+      "noFileShare": "Questo browser non condivide immagini: salvala e copia il link.",
+      "text": "Guardalo su Padelaso: {url}"
+    },
+    "landing": {
+      "match": {
+        "title": "Ti hanno condiviso una partita",
+        "metadataTitle": "Una partita su Padelaso"
+      },
+      "player": {
+        "title": "Ti hanno condiviso una figurina",
+        "metadataTitle": "Una figurina su Padelaso"
+      },
+      "season": {
+        "title": "Ti hanno condiviso una stagione",
+        "metadataTitle": "Una stagione su Padelaso"
+      },
+      "membersOnly": "Solo i membri del gruppo possono vederlo",
+      "metadataDescription": "Solo i membri del gruppo possono vederlo. Aprilo su Padelaso.",
+      "signInToOpen": "Solo i membri del gruppo possono vederlo. Accedi per aprirlo.",
+      "notMember": "Questo link è di un gruppo di cui non fai parte.",
+      "signIn": "Accedi",
+      "goToApp": "Vai a Padelaso"
+    }
+  },
   "common": {
     "appName": "Padelaso",
     "back": "Indietro",

@@ -2,6 +2,8 @@
 // card's PNG lives. The web app renders them (`apps/app/src/cards`), the web
 // and the native app download them. See `apps/app/src/cards/README.md`.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 /** The PNG sizes, in pixels. */
 export const CARD_FORMATS = {
   /** 9:16, for WhatsApp status and stories. */
@@ -32,4 +34,38 @@ export function cardImagePath({ card, groupId, format, params = {} }: CardImageR
     .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
     .join("&");
   return `/api/cards/${card}?${query}`;
+}
+
+/** The sizes people pick when sharing (MAR-481); `og` is only for link previews. */
+export const SHARE_FORMATS = ["story", "square"] as const satisfies readonly CardFormat[];
+
+export type ShareFormat = (typeof SHARE_FORMATS)[number];
+
+export interface CardShareEvent {
+  groupId: string;
+  /** The card's route name. */
+  card: string;
+  format: ShareFormat;
+  /** Sent to the share sheet, saved as a file, or only its link copied. */
+  action: "share" | "save" | "copy_link";
+  platform: "web" | "ios" | "android";
+}
+
+/**
+ * Counts a share for usage analytics (MAR-481): no user and nothing the card
+ * shows, only the group, card, size, action and platform. Members can only
+ * insert, never read. Never throws: a lost count must not spoil the share.
+ */
+export async function recordCardShare(client: SupabaseClient, event: CardShareEvent): Promise<void> {
+  try {
+    await client.from("card_shares").insert({
+      group_id: event.groupId,
+      card: event.card,
+      format: event.format,
+      action: event.action,
+      platform: event.platform,
+    });
+  } catch {
+    // Analytics only.
+  }
 }

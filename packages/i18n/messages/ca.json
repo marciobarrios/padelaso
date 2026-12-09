@@ -125,6 +125,52 @@
       "retry": "Torna-ho a provar"
     }
   },
+  "cards": {
+    "share": {
+      "button": "Compartir imatge",
+      "title": "Compartir imatge",
+      "description": "Tria la mida i envia-la al teu grup.",
+      "formatLabel": "Mida",
+      "formats": {
+        "story": "Estat 9:16",
+        "square": "Xat 1:1"
+      },
+      "previewAlt": "Previsualització de la imatge",
+      "loading": "Preparant la imatge…",
+      "loadFailed": "No s'ha pogut carregar la imatge.",
+      "retry": "Torna-ho a provar",
+      "share": "Compartir",
+      "save": "Desar imatge",
+      "close": "Tancar",
+      "linkCopiedForCaption": "Enllaç copiat: enganxa'l al missatge.",
+      "copyLink": "Copiar enllaç",
+      "linkCopied": "Enllaç copiat",
+      "copyFailed": "No s'ha pogut copiar. L'enllaç: {url}",
+      "shareFailed": "No s'ha pogut compartir. Desa la imatge i envia-la tu.",
+      "noFileShare": "Aquest navegador no comparteix imatges: desa-la i copia l'enllaç.",
+      "text": "Mira-ho a Padelaso: {url}"
+    },
+    "landing": {
+      "match": {
+        "title": "T'han compartit un partit",
+        "metadataTitle": "Un partit a Padelaso"
+      },
+      "player": {
+        "title": "T'han compartit un cromo",
+        "metadataTitle": "Un cromo a Padelaso"
+      },
+      "season": {
+        "title": "T'han compartit una temporada",
+        "metadataTitle": "Una temporada a Padelaso"
+      },
+      "membersOnly": "Només ho veuen els membres del grup",
+      "metadataDescription": "Només ho veuen els membres del grup. Obre-ho a Padelaso.",
+      "signInToOpen": "Només ho veuen els membres del grup. Inicia la sessió per obrir-ho.",
+      "notMember": "Aquest enllaç és d'un grup del qual no formes part.",
+      "signIn": "Iniciar sessió",
+      "goToApp": "Anar a Padelaso"
+    }
+  },
   "common": {
     "appName": "Padelaso",
     "back": "Torna",
