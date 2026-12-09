@@ -496,6 +496,13 @@
     },
     "events": {
       "empty": "Keine Events eingetragen"
+    },
+    "shareCard": {
+      "draw": "Unentschieden",
+      "seasonPoints": "{points, plural, one {+# Punkt} other {+# Punkte}}",
+      "title": "Bild zum Teilen",
+      "story": "Story 9:16",
+      "square": "Chat 1:1"
     }
   },
   "native": {

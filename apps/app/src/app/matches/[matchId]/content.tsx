@@ -25,6 +25,7 @@ import { getBrowserClient } from "@/lib/supabase";
 import { MatchEventType, MatchEventId } from "@padelaso/domain/types";
 import { buildPlayerMap, getSetWins } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
+import { MatchShareImage } from "@/components/match/match-share-image";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
@@ -367,6 +368,8 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             />
           ))}
         </div>
+
+        {match.finishedAt !== null && <MatchShareImage groupId={match.groupId} matchId={match.id} />}
 
         {/* Events */}
         <div>

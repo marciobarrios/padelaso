@@ -1,7 +1,7 @@
 // Match events, votes and fun awards. Their names live in the shared catalog's
 // `events` namespace (MAR-318): `label` and `title` are messages.
 import { message, messageKeyOf, type Message, type MessageValue } from "./message";
-import { MatchEventType, VoteType } from "./types";
+import { MatchEventType, PlayerId, VoteType } from "./types";
 
 export interface EventConfig {
   type: MatchEventType;
@@ -126,3 +126,68 @@ export const FUN_AWARD_CONFIGS: FunAwardConfig[] = ([
   { id: "cerrajero", emoji: "🚪", events: ["por_la_puerta", "por_la_puerta"] },
   { id: "fuegoAmigo", emoji: "🏓", events: ["raquetazo_companero", "pelotazo"] },
 ] satisfies Omit<FunAwardConfig, "title">[]).map((award) => ({ ...award, title: message(`events.funAwards.${award.id}`) }));
+
+/** A match's MVP (or any vote) needs this many votes before it has a winner. */
+export const MIN_VOTES_FOR_WINNER = 3;
+
+/**
+ * Who won a vote in one match: nobody until MIN_VOTES_FOR_WINNER votes are in,
+ * then the most voted, every one of them on a tie. `votes` may hold other
+ * categories and other matches' votes only if the caller filtered by match.
+ */
+export function voteWinners(
+  votes: readonly { voteType: string; votedForPlayerId: PlayerId }[],
+  type: VoteType,
+): PlayerId[] {
+  const tally = new Map<PlayerId, number>();
+  let total = 0;
+  for (const vote of votes) {
+    if (vote.voteType !== type) continue;
+    total++;
+    tally.set(vote.votedForPlayerId, (tally.get(vote.votedForPlayerId) ?? 0) + 1);
+  }
+  if (total < MIN_VOTES_FOR_WINNER) return [];
+  const max = Math.max(...tally.values());
+  return [...tally].filter(([, count]) => count === max).map(([id]) => id);
+}
+
+export interface MatchHighlight {
+  type: MatchEventType;
+  playerId: PlayerId;
+  /** How many times this player did it in the match. */
+  count: number;
+}
+
+const SENTIMENT_RANK: Record<EventConfig["sentiment"], number> = { fun: 0, positive: 1, negative: 2 };
+
+/**
+ * A match's standout moments for its share card: each player's events of one
+ * type counted together, Showtime (fun) first, then hits, then misses; within
+ * each, the most repeated, then the one that happened first.
+ */
+export function matchHighlights(
+  events: readonly { type: MatchEventType; playerId: PlayerId; createdAt: string | Date }[],
+  limit = 3,
+): MatchHighlight[] {
+  const groups = new Map<string, MatchHighlight & { first: number }>();
+  for (const event of events) {
+    const key = `${event.playerId}\u0000${event.type}`;
+    const at = new Date(event.createdAt).getTime();
+    const group = groups.get(key);
+    if (group) {
+      group.count++;
+      group.first = Math.min(group.first, at);
+    } else {
+      groups.set(key, { type: event.type, playerId: event.playerId, count: 1, first: at });
+    }
+  }
+  return [...groups.values()]
+    .sort(
+      (a, b) =>
+        SENTIMENT_RANK[getEventConfig(a.type).sentiment] - SENTIMENT_RANK[getEventConfig(b.type).sentiment] ||
+        b.count - a.count ||
+        a.first - b.first,
+    )
+    .slice(0, limit)
+    .map(({ type, playerId, count }) => ({ type, playerId, count }));
+}

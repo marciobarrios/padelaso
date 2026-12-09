@@ -496,6 +496,13 @@
     },
     "events": {
       "empty": "Cap esdeveniment registrat"
+    },
+    "shareCard": {
+      "draw": "Empat",
+      "seasonPoints": "{points, plural, one {+# punt} other {+# punts}}",
+      "title": "Imatge per compartir",
+      "story": "Història 9:16",
+      "square": "Xat 1:1"
     }
   },
   "native": {

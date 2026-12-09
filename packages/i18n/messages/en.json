@@ -496,6 +496,13 @@
     },
     "events": {
       "empty": "No events logged"
+    },
+    "shareCard": {
+      "draw": "Draw",
+      "seasonPoints": "{points, plural, one {+# point} other {+# points}}",
+      "title": "Image to share",
+      "story": "Story 9:16",
+      "square": "Chat 1:1"
     }
   },
   "native": {
