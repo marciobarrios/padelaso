@@ -262,17 +262,19 @@ $function$;
 CREATE TEMP TABLE race_results (side text, result text, error text);
 
 -- The first side writes inside an open transaction. The second starts, and the
--- first commits once the second waits on a lock or has finished.
+-- first commits once the second waits on it or has finished.
 CREATE FUNCTION pg_temp.race(p_first text, p_second text)
 RETURNS void
 LANGUAGE plpgsql
 AS $function$
 DECLARE
+  v_first_pid integer;
   v_second_pid integer;
   v_result text;
   v_deadline timestamptz := clock_timestamp() + interval '10 seconds';
 BEGIN
   DELETE FROM race_results;
+  SELECT pid INTO v_first_pid FROM extensions.dblink(p_first, 'SELECT pg_backend_pid()') AS r(pid integer);
   SELECT pid INTO v_second_pid FROM extensions.dblink(p_second, 'SELECT pg_backend_pid()') AS r(pid integer);
 
   PERFORM extensions.dblink_exec(p_first, 'BEGIN');
@@ -281,15 +283,11 @@ BEGIN
 
   PERFORM extensions.dblink_send_query(p_second, pg_temp.race_query(p_second));
   WHILE extensions.dblink_is_busy(p_second) = 1
-    AND NOT EXISTS (
-      SELECT 1 FROM pg_stat_activity
-      WHERE pid = v_second_pid AND wait_event_type = 'Lock'
-    )
+    AND NOT v_first_pid = ANY(pg_blocking_pids(v_second_pid))
   LOOP
     IF clock_timestamp() > v_deadline THEN
       RAISE EXCEPTION 'the second side neither waited nor finished';
     END IF;
-    PERFORM pg_stat_clear_snapshot();
   END LOOP;
   PERFORM extensions.dblink_exec(p_first, 'COMMIT');
 
