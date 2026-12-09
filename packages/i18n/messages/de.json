@@ -941,10 +941,7 @@
       "wins": "Siege",
       "winRate": "Siegquote",
       "noSignature": "Markenzeichen kommt noch",
-      "funAwards": "Erfolge",
-      "download": "Bild der Spielerkarte",
-      "story": "9:16 · Storys",
-      "square": "1:1 · Chat"
+      "funAwards": "Erfolge"
     },
     "invite": {
       "whatsapp": "{name} per WhatsApp einladen",

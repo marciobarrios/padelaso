@@ -941,10 +941,7 @@
       "wins": "Wins",
       "winRate": "Win rate",
       "noSignature": "Signature move to come",
-      "funAwards": "Achievements",
-      "download": "Player card image",
-      "story": "9:16 · Stories",
-      "square": "1:1 · Chat"
+      "funAwards": "Achievements"
     },
     "invite": {
       "whatsapp": "Invite {name} on WhatsApp",

@@ -941,10 +941,7 @@
       "wins": "Victoires",
       "winRate": "% de victoires",
       "noSignature": "Coup signature à venir",
-      "funAwards": "Succès",
-      "download": "Image de la carte joueur",
-      "story": "9:16 · Stories",
-      "square": "1:1 · Discussion"
+      "funAwards": "Succès"
     },
     "invite": {
       "whatsapp": "Inviter {name} par WhatsApp",

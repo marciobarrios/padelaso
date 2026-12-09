@@ -941,10 +941,7 @@
       "wins": "Victorias",
       "winRate": "% de victorias",
       "noSignature": "Sello por estrenar",
-      "funAwards": "Logros",
-      "download": "Imagen del cromo",
-      "story": "9:16 · Historias",
-      "square": "1:1 · Chat"
+      "funAwards": "Logros"
     },
     "invite": {
       "whatsapp": "Invitar a {name} por WhatsApp",

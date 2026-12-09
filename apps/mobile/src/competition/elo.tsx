@@ -24,6 +24,7 @@ import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { useGroupChange } from "../groups/group-changes";
 import { PlayerAccount } from "../players/players";
+import { ShareCardButton } from "../cards/share-card";
 import { useGroupElo, type GroupEloData, type GroupLoadState } from "./use-group-season";
 
 /** Loading, missing and failed states shared by the Elo screens; null when the data is ready. */
@@ -230,6 +231,12 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
     <ReadyScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
       <PlayerAccount groupId={id} player={player} />
+      <ShareCardButton
+        card="player"
+        groupId={id}
+        params={{ player: player.id }}
+        link={{ kind: "player", groupId: id, playerId: player.id }}
+      />
       <View style={[ui.card, styles.card]}>
         {/* Sentence case: the copy says «Elo», never «ELO». */}
         <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
