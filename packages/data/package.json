@@ -9,6 +9,7 @@
     "./queries": "./src/queries.ts",
     "./contracts": "./src/contracts.ts",
     "./native": "./src/native.ts",
+    "./cards": "./src/cards.ts",
     "./fixtures/*": "./fixtures/*"
   },
   "scripts": {
