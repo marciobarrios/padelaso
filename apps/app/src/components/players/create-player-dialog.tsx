@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
+import { isDuplicatePlayerNameError } from "@padelaso/data/queries";
 import { EmojiPicker } from "./emoji-picker";
 import { createPlayer } from "@/lib/supabase-mutations";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -20,16 +21,25 @@ import { invalidate, keys } from "@/lib/supabase-hooks";
 
 export function CreatePlayerDialog() {
   const t = useTranslations("players");
+  const failures = useTranslations("native.players");
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("😎");
+  const [duplicate, setDuplicate] = useState(false);
 
   async function handleCreate() {
     if (!name.trim() || !user || !activeGroup) return;
-    await createPlayer(name.trim(), emoji, user.id, activeGroup.id);
+    try {
+      await createPlayer(name.trim(), emoji, user.id, activeGroup.id);
+    } catch (error) {
+      // Another member saved a player with this name first (MAR-430).
+      if (!isDuplicatePlayerNameError(error)) throw error;
+      setDuplicate(true);
+      return;
+    }
     invalidate(keys.players(activeGroup.id));
     setName("");
     setEmoji("😎");
@@ -49,10 +59,18 @@ export function CreatePlayerDialog() {
           <Input
             placeholder={t("namePlaceholder")}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setDuplicate(false);
+            }}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
             autoFocus
           />
+          {duplicate && (
+            <p role="alert" className="text-sm text-destructive">
+              {failures("duplicateName")}
+            </p>
+          )}
           <EmojiPicker value={emoji} onChange={setEmoji} />
           <Button onClick={handleCreate} disabled={!name.trim()} className="w-full">
             {t("create.submit")}

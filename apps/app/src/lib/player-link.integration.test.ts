@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createLinkedPlayer, linkPlayer } from "@padelaso/data/queries";
+import { createLinkedPlayer, isDuplicatePlayerNameError, linkPlayer } from "@padelaso/data/queries";
 import { integrationFixtures, must, type TestUser } from "@/test/integration";
 
 // MAR-307: «¿Quién eres?» links a new member to a player against real RLS.
@@ -94,6 +94,15 @@ it("creates a player already linked to the member", async () => {
   const profile = must(await admin.from("profiles").select("player_id").eq("id", id).single()) as { player_id: string | null };
   expect(profile.player_id).toBe(result.playerId);
   must(await admin.from("group_members").delete().eq("group_id", groupId).eq("user_id", id));
+});
+
+it("refuses a name the group already has instead of taking it for a retry (MAR-430)", async () => {
+  await newPlayer("Iker");
+  await signedInUser("dora");
+  must(await admin.from("group_members").insert({ group_id: groupId, user_id: users.dora.id }));
+
+  await expect(createLinkedPlayer(users.dora.client, { name: `IKER ${run}`, emoji: "🦁", userId: users.dora.id, groupId }))
+    .rejects.toSatisfy(isDuplicatePlayerNameError);
 });
 
 it("doesn't let someone outside the group link its players", async () => {

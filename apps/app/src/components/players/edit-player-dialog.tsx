@@ -14,6 +14,7 @@ import { EmojiPicker } from "./emoji-picker";
 import { updatePlayer } from "@/lib/supabase-mutations";
 import { invalidate, matchAll } from "@/lib/supabase-hooks";
 import { Player } from "@padelaso/domain/types";
+import { isDuplicatePlayerNameError } from "@padelaso/data/queries";
 
 interface EditPlayerDialogProps {
   player: Player;
@@ -27,15 +28,24 @@ export function EditPlayerDialog({
   onOpenChange,
 }: EditPlayerDialogProps) {
   const t = useTranslations("players");
+  const failures = useTranslations("native.players");
   const [name, setName] = useState(player.name);
   const [emoji, setEmoji] = useState(player.emoji);
+  const [duplicate, setDuplicate] = useState(false);
 
   async function handleSave() {
     if (!name.trim()) return;
-    await updatePlayer(player.id, {
-      name: name.trim(),
-      emoji,
-    });
+    try {
+      await updatePlayer(player.id, {
+        name: name.trim(),
+        emoji,
+      });
+    } catch (error) {
+      // Another player in the group already has this name (MAR-430).
+      if (!isDuplicatePlayerNameError(error)) throw error;
+      setDuplicate(true);
+      return;
+    }
     invalidate(matchAll.players);
     onOpenChange(false);
   }
@@ -50,10 +60,18 @@ export function EditPlayerDialog({
           <Input
             placeholder={t("namePlaceholder")}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setDuplicate(false);
+            }}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
             autoFocus
           />
+          {duplicate && (
+            <p role="alert" className="text-sm text-destructive">
+              {failures("duplicateName")}
+            </p>
+          )}
           <EmojiPicker value={emoji} onChange={setEmoji} />
           <Button onClick={handleSave} disabled={!name.trim()} className="w-full">
             {t("edit.save")}

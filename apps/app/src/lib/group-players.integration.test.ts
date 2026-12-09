@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   createGroup,
   createGroupPlayer,
+  isDuplicatePlayerNameError,
   isGroupPermissionError,
   joinGroupByCode,
   linkPlayer,
@@ -87,5 +88,28 @@ describe("group players on the real stack", () => {
       .resolves.toMatchObject({ name: "Owner R.", userId: owner.id });
     await expect(updateGroupPlayer(owner.client, mine.id, { name: "Owner", emoji: "🏆" }))
       .resolves.toMatchObject({ name: "Owner", emoji: "🏆" });
+  });
+
+  it("keeps one player per name when two members save it at the same moment (MAR-430)", async () => {
+    const owner = await createUser("racer-a");
+    const friend = await createUser("racer-b");
+    const group = await createGroup(owner.client, { name: `Race ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
+    createdGroups.push(group.id);
+    await joinGroupByCode(friend.client, group.inviteCode);
+
+    const saves = await Promise.allSettled([
+      createGroupPlayer(owner.client, { groupId: group.id, userId: owner.id, name: "Lucía", emoji: "🦊" }),
+      createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "lucia", emoji: "🦁" }),
+    ]);
+    expect(saves.filter((save) => save.status === "fulfilled")).toHaveLength(1);
+    const refused = saves.find((save) => save.status === "rejected");
+    expect(isDuplicatePlayerNameError(refused?.reason)).toBe(true);
+
+    const other = await createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "Lucas", emoji: "🐯" });
+    await expect(updateGroupPlayer(friend.client, other.id, { name: " LUCÍA " }))
+      .rejects.toSatisfy(isDuplicatePlayerNameError);
+    // A refusal for another reason isn't reported as a duplicate name.
+    await expect(createGroupPlayer(friend.client, { groupId: randomUUID(), userId: friend.id, name: "Lucía", emoji: "🦊" }))
+      .rejects.not.toSatisfy(isDuplicatePlayerNameError);
   });
 });

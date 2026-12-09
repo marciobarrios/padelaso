@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { UserPlus } from "lucide-react";
-import type { LinkPlayerResult } from "@padelaso/data/queries";
+import { isDuplicatePlayerNameError, type LinkPlayerResult } from "@padelaso/data/queries";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
@@ -22,6 +22,7 @@ import { claimPlayer, createOwnPlayer } from "@/lib/supabase-mutations";
  */
 export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const t = useTranslations("join.who");
+  const playerCopy = useTranslations("native.players");
   const router = useRouter();
   const { user } = useAuth();
   const { groups } = useGroup();
@@ -76,8 +77,8 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     setError(null);
     try {
       await finish(await createOwnPlayer(name.trim(), emoji, user.id, groupId));
-    } catch {
-      setError(t("failed"));
+    } catch (cause) {
+      setError(isDuplicatePlayerNameError(cause) ? playerCopy("duplicateName") : t("failed"));
       setBusy(null);
     }
   }
