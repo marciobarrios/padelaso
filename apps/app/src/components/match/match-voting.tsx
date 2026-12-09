@@ -9,11 +9,9 @@ import { Check } from "lucide-react";
 import { invalidate, keys } from "@/lib/db-hooks";
 import { castMatchVote, removeMatchVote } from "@/lib/supabase-mutations";
 import { Match, MatchVote, Player, PlayerId } from "@padelaso/domain/types";
-import { VoteConfig } from "@padelaso/domain/events";
+import { MIN_VOTES_FOR_WINNER, VoteConfig, voteWinners } from "@padelaso/domain/events";
 import { cn } from "@/lib/utils";
 import { useMessage } from "@/i18n/message";
-
-const MIN_VOTES_FOR_WINNER = 3;
 
 interface MatchVotingProps {
   match: Match;
@@ -61,14 +59,9 @@ export function MatchVoting({
     tally.set(v.votedForPlayerId, (tally.get(v.votedForPlayerId) ?? 0) + 1);
   }
 
-  // Determine winner(s) only when >= MIN_VOTES_FOR_WINNER votes are in
+  // Winner(s) only once MIN_VOTES_FOR_WINNER votes are in, as the share card shows them
   const hasEnoughVotes = totalVotes >= MIN_VOTES_FOR_WINNER;
-  const maxVoteCount = hasEnoughVotes ? Math.max(0, ...tally.values()) : 0;
-  const winnerIds = hasEnoughVotes
-    ? [...tally.entries()]
-        .filter(([, count]) => count === maxVoteCount)
-        .map(([id]) => id)
-    : [];
+  const winnerIds = voteWinners(categoryVotes, config.type);
 
   async function handleVote(playerId: PlayerId) {
     if (!currentUserPlayerId || loading) return;

@@ -511,6 +511,13 @@
     },
     "events": {
       "empty": "Sin eventos registrados"
+    },
+    "shareCard": {
+      "draw": "Empate",
+      "seasonPoints": "{points, plural, one {+# punto} other {+# puntos}}",
+      "title": "Imagen para compartir",
+      "story": "Historia 9:16",
+      "square": "Chat 1:1"
     }
   },
   "native": {

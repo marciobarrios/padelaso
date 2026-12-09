@@ -511,6 +511,13 @@
     },
     "events": {
       "empty": "Aucun événement noté"
+    },
+    "shareCard": {
+      "draw": "Match nul",
+      "seasonPoints": "{points, plural, one {+# point} other {+# points}}",
+      "title": "Image à partager",
+      "story": "Story 9:16",
+      "square": "Discussion 1:1"
     }
   },
   "native": {
