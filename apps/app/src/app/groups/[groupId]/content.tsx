@@ -136,8 +136,8 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
         back
         action={
           isAdmin && !editing ? (
-            <Button variant="ghost" size="icon" onClick={startEdit}>
-              <Pencil className="size-4" />
+            <Button variant="ghost" size="icon" onClick={startEdit} aria-label={t("editGroup")}>
+              <Pencil className="size-4" aria-hidden="true" />
             </Button>
           ) : undefined
         }
@@ -201,7 +201,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
               <span className="text-2xl font-heading font-bold tracking-[0.3em] font-mono">
                 {group.inviteCode}
               </span>
-              <Button variant="ghost" size="icon" onClick={copyCode}>
+              <Button variant="ghost" size="icon" onClick={copyCode} aria-label={t("copyCode")}>
                 {copied ? (
                   <Check className="size-4 text-primary" />
                 ) : (

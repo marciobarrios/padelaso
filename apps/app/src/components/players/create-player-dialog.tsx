@@ -38,8 +38,8 @@ export function CreatePlayerDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="icon" variant="ghost" />}>
-        <Plus className="size-5" />
+      <DialogTrigger render={<Button size="icon" variant="ghost" aria-label={t("create.title")} />}>
+        <Plus className="size-5" aria-hidden="true" />
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
