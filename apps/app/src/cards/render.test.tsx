@@ -55,7 +55,7 @@ describe("card base", () => {
   });
 
   it("sends no name text to Google Fonts, whatever the script", async () => {
-    const element = await sample("square", "es", "Los 木曜日 del Ελλάς ש ع ไ 🎾 Àlex Жора");
+    const element = await sample("square", "es", "Los 木曜日 del Ελλάς ש ع ไ 🎾 Àlex\u202FЖора ♥ soft\u00ADhyphen");
     await renderCard(element, "square", "card.png");
     const requested = vi.mocked(fetch).mock.calls.map(([url]) => decodeURIComponent(String(url)));
     expect(requested.filter((url) => !url.includes("twemoji"))).toEqual([]);

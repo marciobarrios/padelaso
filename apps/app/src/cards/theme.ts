@@ -51,8 +51,8 @@ export const CARD_FONT = "Geist";
 const fontFile = (file: string) =>
   readFile(join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans", file)).catch(() => null);
 
-// next/og's built-in font covers Basic Latin and Latin-1.
-const BUILT_IN_COVERAGE = new Set(Array.from({ length: 0xff - 0x20 + 1 }, (_, i) => 0x20 + i));
+// Only if Geist can't be read: next/og's built-in font surely has printable ASCII.
+const BUILT_IN_COVERAGE = new Set(Array.from({ length: 0x7e - 0x20 + 1 }, (_, i) => 0x20 + i));
 
 const fonts = Promise.all([fontFile("Geist-Regular.ttf"), fontFile("Geist-Bold.ttf")]).then(([regular, bold]) => {
   const loaded = [

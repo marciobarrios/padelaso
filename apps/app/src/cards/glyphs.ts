@@ -1,6 +1,6 @@
 // For a character no font has, `next/og` downloads a fallback from Google
 // Fonts and sends the missing characters in the URL (`?text=…`), so part of a
-// private group or player name would leave Padelaso. `keepToGeist` replaces
+// private group or player name would leave Padelaso. `keepTextCovered` replaces
 // those characters before rendering. Geist covers Latin and Cyrillic; Greek,
 // CJK, Hebrew, Arabic, Thai… come out as «?». Emojis stay: Satori draws them
 // from Twemoji, by code point only.
@@ -42,10 +42,15 @@ export function fontCodePoints(font: ArrayBufferLike): Set<number> {
   return points;
 }
 
-// Built from a string: the `v` flag needs ES2024, above the project's target.
-const EMOJI = new RegExp("\\p{RGI_Emoji}", "gv");
+// Emojis Satori draws from Twemoji: full sequences, and pictographs written
+// without the emoji selector (♥). Built from a string: the `v` flag needs
+// ES2024, above the project's target.
+const EMOJI = new RegExp("\\p{RGI_Emoji}|\\p{Extended_Pictographic}\\uFE0F?", "gv");
 
-/** `text` with every character outside `covered` (other than whitespace and emojis) replaced by «?». */
+/**
+ * `text` with every character outside `covered` replaced: whitespace by a
+ * plain space, anything else but emojis by «?».
+ */
 export function keepCovered(text: string, covered: ReadonlySet<number>): string {
   let result = "";
   let last = 0;
@@ -58,7 +63,7 @@ export function keepCovered(text: string, covered: ReadonlySet<number>): string 
 
 function replaceUncovered(text: string, covered: ReadonlySet<number>): string {
   let result = "";
-  for (const char of text) result += /\s/.test(char) || covered.has(char.codePointAt(0)!) ? char : "?";
+  for (const char of text) result += covered.has(char.codePointAt(0)!) ? char : /\s/.test(char) ? " " : "?";
   return result;
 }
 
