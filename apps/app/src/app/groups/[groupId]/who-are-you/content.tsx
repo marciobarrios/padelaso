@@ -32,6 +32,8 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const [emoji, setEmoji] = useState("😎");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The name the database refused, so the message goes once the field changes.
+  const [takenName, setTakenName] = useState<string | null>(null);
 
   const group = groups.find((g) => g.id === groupId);
   const alreadyLinked = !!user && players.some((p) => p.userId === user.id);
@@ -63,6 +65,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     if (!user || busy) return;
     setBusy(playerId);
     setError(null);
+    setTakenName(null);
     try {
       await finish(await claimPlayer(playerId, user.id), playerName);
     } catch {
@@ -72,13 +75,16 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   }
 
   async function create() {
-    if (!user || busy || !name.trim()) return;
+    const submitted = name.trim();
+    if (!user || busy || !submitted) return;
     setBusy("create");
     setError(null);
+    setTakenName(null);
     try {
-      await finish(await createOwnPlayer(name.trim(), emoji, user.id, groupId));
+      await finish(await createOwnPlayer(submitted, emoji, user.id, groupId));
     } catch (cause) {
-      setError(isDuplicatePlayerNameError(cause) ? playerCopy("duplicateName") : t("failed"));
+      if (isDuplicatePlayerNameError(cause)) setTakenName(submitted);
+      else setError(t("failed"));
       setBusy(null);
     }
   }
@@ -153,9 +159,9 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
           </div>
         )}
 
-        {error && (
+        {(error || takenName === name.trim()) && (
           <p role="alert" className="text-sm text-center text-destructive">
-            {error}
+            {error ?? playerCopy("duplicateName")}
           </p>
         )}
 
