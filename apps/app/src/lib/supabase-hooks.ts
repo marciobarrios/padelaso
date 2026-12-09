@@ -7,6 +7,8 @@ import {
   getGroupSeasonSnapshots,
   getGroupSeasonStandings,
   getGroupSeasons,
+  listGroupMatchEvents,
+  listGroupMatchVotes,
   listMatches,
   type SeasonSnapshot,
   type StoredSeasonAward,
@@ -35,10 +37,6 @@ import {
   mapMatchVote,
   mapGroupMember,
 } from "./mappers";
-import {
-  MATCH_EVENTS_GROUP_SELECT,
-  MATCH_VOTES_GROUP_SELECT,
-} from "./supabase-selects";
 
 const KEY_PREFIXES = {
   groups: "groups",
@@ -306,13 +304,7 @@ export function useAllMatchEvents(
 ): { events: MatchEvent[]; loaded: boolean } {
   const { data, isLoading } = useSWR(
     groupId ? keys.allMatchEvents(groupId) : null,
-    async () => {
-      const { data } = await getSupabase()
-        .from("match_events")
-        .select(MATCH_EVENTS_GROUP_SELECT)
-        .eq("matches.group_id", groupId!);
-      return data?.map(mapMatchEvent) ?? [];
-    }
+    () => listGroupMatchEvents(getSupabase(), groupId!),
   );
 
   return { events: data ?? [], loaded: !isLoading };
@@ -323,13 +315,7 @@ export function useAllMatchVotes(
 ): { votes: MatchVote[]; loaded: boolean } {
   const { data, isLoading } = useSWR(
     groupId ? keys.allMatchVotes(groupId) : null,
-    async () => {
-      const { data } = await getSupabase()
-        .from("match_votes")
-        .select(MATCH_VOTES_GROUP_SELECT)
-        .eq("matches.group_id", groupId!);
-      return data?.map(mapMatchVote) ?? [];
-    }
+    () => listGroupMatchVotes(getSupabase(), groupId!),
   );
 
   return { votes: data ?? [], loaded: !isLoading };

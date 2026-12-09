@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
-import { mapGroup, mapMatch } from './mappers';
+import { mapGroup, mapMatch, mapMatchEvent, mapMatchVote } from './mappers';
+import { MATCH_EVENTS_GROUP_SELECT, MATCH_VOTES_GROUP_SELECT } from './selects';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
@@ -51,6 +52,18 @@ async function readAll<T>(page: (from: number, to: number) => Page, map: (row: R
 }
 
 const readAllMatches = (page: (from: number, to: number) => Page) => readAll(page, mapMatch, (row) => row.id);
+
+/** Every match event of a group (oldest first), past the API's max_rows cap (MAR-248). */
+export function listGroupMatchEvents(client: SupabaseClient, groupId: string) {
+  return readAll((from, to) => client.from('match_events').select(MATCH_EVENTS_GROUP_SELECT, { count: 'exact' })
+    .eq('matches.group_id', groupId).order('created_at').order('id').range(from, to), mapMatchEvent, (row) => row.id);
+}
+
+/** Every MVP and award vote of a group (oldest first), past the API's max_rows cap (MAR-248). */
+export function listGroupMatchVotes(client: SupabaseClient, groupId: string) {
+  return readAll((from, to) => client.from('match_votes').select(MATCH_VOTES_GROUP_SELECT, { count: 'exact' })
+    .eq('matches.group_id', groupId).order('created_at').order('id').range(from, to), mapMatchVote, (row) => row.id);
+}
 
 /** Legacy RPC: NOT idempotent. Never automatically retry after an unknown outcome. */
 export async function incrementMatchScore(client: SupabaseClient, matchId: string,
