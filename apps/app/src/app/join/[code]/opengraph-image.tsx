@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import * as Sentry from "@sentry/nextjs";
 import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
 import { getRequestLocale } from "@/i18n/request-locale";
 import { getMessageWriter, getTranslator } from "@/i18n/translator";
+import { readCardFont } from "@/cards/theme";
 import { readInvitePreview } from "./_lib/invite-preview";
 
 // WhatsApp drops previews whose image is over ~300KB; a flat 1200×630 PNG
@@ -19,10 +19,11 @@ const PRIMARY = "#7ccf00";
 const MUTED = "#a1a39a";
 
 // The group name in Geist Bold, as in the app. If the file can't be read the
-// preview still renders, in the default font.
-const geistBold = await readFile(
-  join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans/Geist-Bold.ttf"),
-).catch(() => null);
+// preview still renders, in the default font, and Sentry hears about it.
+const geistBold = await readCardFont("Geist-Bold.ttf").catch((error: unknown) => {
+  Sentry.captureException(error, { tags: { operation: "invite-preview-font" } });
+  return null;
+});
 
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
   const code = normalizeInviteCode((await params).code);

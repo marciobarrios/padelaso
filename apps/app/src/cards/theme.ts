@@ -45,31 +45,47 @@ export function cardLayout(format: CardFormat): CardLayout {
   return { format, ...CARD_FORMATS[format], ...LAYOUTS[format] };
 }
 
-/** Geist, as in the app. Fonts that can't be read fall back to next/og's own, so the card still renders. */
+/** Geist, as in the app. */
 export const CARD_FONT = "Geist";
 
-const fontFile = (file: string) =>
-  readFile(join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans", file)).catch(() => null);
+/**
+ * Geist's TTFs, copied from the `geist` package into the app. Read from the
+ * app's own folder: Vercel's function bundle has the package's files but not
+ * pnpm's `node_modules/geist` link, so a path through it fails there (MAR-492).
+ */
+export const readCardFont = (file: "Geist-Regular.ttf" | "Geist-Bold.ttf") =>
+  readFile(join(process.cwd(), "src/cards/fonts", file));
 
-// Only if Geist can't be read: next/og's built-in font surely has printable ASCII.
-const BUILT_IN_COVERAGE = new Set(Array.from({ length: 0x7e - 0x20 + 1 }, (_, i) => 0x20 + i));
-
-const fonts = Promise.all([fontFile("Geist-Regular.ttf"), fontFile("Geist-Bold.ttf")]).then(([regular, bold]) => {
-  const loaded = [
-    ...(regular ? [{ name: CARD_FONT, data: regular, weight: 400 as const, style: "normal" as const }] : []),
-    ...(bold ? [{ name: CARD_FONT, data: bold, weight: 700 as const, style: "normal" as const }] : []),
+async function loadFonts() {
+  // No fallback: next/og's own font draws only ASCII, so the cards would show «a?n».
+  const [regular, bold] = await Promise.all([
+    readCardFont("Geist-Regular.ttf"),
+    readCardFont("Geist-Bold.ttf"),
+  ]);
+  const fonts = [
+    { name: CARD_FONT, data: regular, weight: 400 as const, style: "normal" as const },
+    { name: CARD_FONT, data: bold, weight: 700 as const, style: "normal" as const },
   ];
-  if (loaded.length === 0) return { fonts: undefined, covered: BUILT_IN_COVERAGE };
   const covered = new Set<number>();
-  for (const font of loaded) {
+  for (const font of fonts) {
     for (const point of fontCodePoints(font.data.buffer.slice(font.data.byteOffset, font.data.byteOffset + font.data.byteLength))) {
       covered.add(point);
     }
   }
-  return { fonts: loaded, covered };
-});
+  return { fonts, covered };
+}
 
-/** The fonts for `ImageResponse`, read once per server, and the characters they draw. */
+let fonts: ReturnType<typeof loadFonts> | undefined;
+
+/**
+ * The fonts for `ImageResponse`, read once per server, and the characters they
+ * draw. Rejects when a file can't be read: the route reports it to Sentry and
+ * answers 500, and the next card tries again.
+ */
 export function cardFonts() {
+  fonts ??= loadFonts().catch((error: unknown) => {
+    fonts = undefined;
+    throw error;
+  });
   return fonts;
 }
