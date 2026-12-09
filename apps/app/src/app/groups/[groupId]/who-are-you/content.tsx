@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { UserPlus } from "lucide-react";
-import type { LinkPlayerResult } from "@padelaso/data/queries";
+import { isDuplicatePlayerNameError, type LinkPlayerResult } from "@padelaso/data/queries";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
@@ -22,6 +22,7 @@ import { claimPlayer, createOwnPlayer } from "@/lib/supabase-mutations";
  */
 export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const t = useTranslations("join.who");
+  const playerCopy = useTranslations("native.players");
   const router = useRouter();
   const { user } = useAuth();
   const { groups } = useGroup();
@@ -31,6 +32,8 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const [emoji, setEmoji] = useState("😎");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The name the database refused, so the message goes once the field changes.
+  const [takenName, setTakenName] = useState<string | null>(null);
 
   const group = groups.find((g) => g.id === groupId);
   const alreadyLinked = !!user && players.some((p) => p.userId === user.id);
@@ -71,13 +74,16 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   }
 
   async function create() {
-    if (!user || busy || !name.trim()) return;
+    const submitted = name.trim();
+    if (!user || busy || !submitted) return;
     setBusy("create");
     setError(null);
+    setTakenName(null);
     try {
-      await finish(await createOwnPlayer(name.trim(), emoji, user.id, groupId));
-    } catch {
-      setError(t("failed"));
+      await finish(await createOwnPlayer(submitted, emoji, user.id, groupId));
+    } catch (cause) {
+      if (isDuplicatePlayerNameError(cause)) setTakenName(submitted);
+      else setError(t("failed"));
       setBusy(null);
     }
   }
@@ -152,9 +158,9 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
           </div>
         )}
 
-        {error && (
+        {(error || (mode === "create" && takenName === name.trim())) && (
           <p role="alert" className="text-sm text-center text-destructive">
-            {error}
+            {error ?? playerCopy("duplicateName")}
           </p>
         )}
 

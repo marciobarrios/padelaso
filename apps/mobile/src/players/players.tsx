@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
   createGroupPlayer,
+  isDuplicatePlayerNameError,
   isGroupPermissionError,
   listGroupPlayers,
   updateGroupPlayer,
@@ -184,8 +185,8 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
     setError(null);
     try {
       if (nameChanged) {
-        // The database allows the same name twice, so the form checks it against
-        // the players as they are now, not as they were when it opened.
+        // Checked against the players as they are now, not as they were when the
+        // form opened; the database still refuses a name saved meanwhile.
         const latest = playerNameProblem(name, await listGroupPlayers(supabase, groupId), player?.id);
         if (latest) {
           if (!mounted.current) return;
@@ -205,7 +206,13 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
     } catch (cause) {
       if (!mounted.current) return;
       const failures = player ? EDIT_FAILURES : CREATE_FAILURES;
-      setError(isGroupPermissionError(cause) ? failures.refused : failures.other);
+      setError(
+        isDuplicatePlayerNameError(cause)
+          ? "duplicateName"
+          : isGroupPermissionError(cause)
+            ? failures.refused
+            : failures.other,
+      );
       setBusy(false);
     }
   }

@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
+import { isDuplicatePlayerNameError } from "@padelaso/data/queries";
 import { EmojiPicker } from "./emoji-picker";
 import { createPlayer } from "@/lib/supabase-mutations";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -20,16 +21,27 @@ import { invalidate, keys } from "@/lib/supabase-hooks";
 
 export function CreatePlayerDialog() {
   const t = useTranslations("players");
+  const failures = useTranslations("native.players");
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("😎");
+  // The name the database refused, so the message goes once the field changes.
+  const [takenName, setTakenName] = useState<string | null>(null);
 
   async function handleCreate() {
-    if (!name.trim() || !user || !activeGroup) return;
-    await createPlayer(name.trim(), emoji, user.id, activeGroup.id);
+    const submitted = name.trim();
+    if (!submitted || !user || !activeGroup) return;
+    try {
+      await createPlayer(submitted, emoji, user.id, activeGroup.id);
+    } catch (error) {
+      // Another member saved a player with this name first (MAR-430).
+      if (!isDuplicatePlayerNameError(error)) throw error;
+      setTakenName(submitted);
+      return;
+    }
     invalidate(keys.players(activeGroup.id));
     setName("");
     setEmoji("😎");
@@ -53,6 +65,11 @@ export function CreatePlayerDialog() {
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
             autoFocus
           />
+          {takenName === name.trim() && (
+            <p role="alert" className="text-sm text-destructive">
+              {failures("duplicateName")}
+            </p>
+          )}
           <EmojiPicker value={emoji} onChange={setEmoji} />
           <Button onClick={handleCreate} disabled={!name.trim()} className="w-full">
             {t("create.submit")}

@@ -14,6 +14,7 @@ import { EmojiPicker } from "./emoji-picker";
 import { updatePlayer } from "@/lib/supabase-mutations";
 import { invalidate, matchAll } from "@/lib/supabase-hooks";
 import { Player } from "@padelaso/domain/types";
+import { isDuplicatePlayerNameError } from "@padelaso/data/queries";
 
 interface EditPlayerDialogProps {
   player: Player;
@@ -27,15 +28,26 @@ export function EditPlayerDialog({
   onOpenChange,
 }: EditPlayerDialogProps) {
   const t = useTranslations("players");
+  const failures = useTranslations("native.players");
   const [name, setName] = useState(player.name);
   const [emoji, setEmoji] = useState(player.emoji);
+  // The name the database refused, so the message goes once the field changes.
+  const [takenName, setTakenName] = useState<string | null>(null);
 
   async function handleSave() {
-    if (!name.trim()) return;
-    await updatePlayer(player.id, {
-      name: name.trim(),
-      emoji,
-    });
+    const submitted = name.trim();
+    if (!submitted) return;
+    try {
+      await updatePlayer(player.id, {
+        name: submitted,
+        emoji,
+      });
+    } catch (error) {
+      // Another player in the group already has this name (MAR-430).
+      if (!isDuplicatePlayerNameError(error)) throw error;
+      setTakenName(submitted);
+      return;
+    }
     invalidate(matchAll.players);
     onOpenChange(false);
   }
@@ -54,6 +66,11 @@ export function EditPlayerDialog({
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
             autoFocus
           />
+          {takenName === name.trim() && (
+            <p role="alert" className="text-sm text-destructive">
+              {failures("duplicateName")}
+            </p>
+          )}
           <EmojiPicker value={emoji} onChange={setEmoji} />
           <Button onClick={handleSave} disabled={!name.trim()} className="w-full">
             {t("edit.save")}

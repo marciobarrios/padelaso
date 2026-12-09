@@ -183,7 +183,8 @@ export async function listGroupPlayers(client: SupabaseClient, groupId: string):
 
 /**
  * Adds a player to the group, created by the caller and linked to no account.
- * A caller who doesn't belong to the group gets an isGroupPermissionError.
+ * A caller who doesn't belong to the group gets an isGroupPermissionError; a
+ * name another player in the group has, an isDuplicatePlayerNameError.
  */
 export async function createGroupPlayer(client: SupabaseClient,
   { groupId, userId, name, emoji }: { groupId: string; userId: string; name: string; emoji: string },
@@ -198,7 +199,8 @@ export async function createGroupPlayer(client: SupabaseClient,
 /**
  * Renames a player or changes its avatar. The database lets its creator, the
  * account linked to it, or any member while no account is linked; anyone else
- * (or a player deleted meanwhile) gets an isGroupPermissionError.
+ * (or a player deleted meanwhile) gets an isGroupPermissionError. A name
+ * another player in the group has gets an isDuplicatePlayerNameError.
  */
 export async function updateGroupPlayer(client: SupabaseClient, playerId: string,
   details: { name?: string; emoji?: string }): Promise<GroupPlayer> {
@@ -1119,6 +1121,17 @@ export type LinkPlayerResult =
 const UNIQUE_VIOLATION = '23505';
 
 /**
+ * Whether a player save failed because another live player in the group has
+ * the same name, ignoring spaces, accents and capitals (MAR-430). The apps
+ * check names first; this is the database refusing the second of two saves
+ * made at the same moment.
+ */
+export function isDuplicatePlayerNameError(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  return code === UNIQUE_VIOLATION && typeof message === 'string' && message.includes('players_group_name_key');
+}
+
+/**
  * Links an unlinked player to the signed-in user. The update only matches
  * while no account is linked, so of two members racing for the same player
  * exactly one wins, and a creator can't take a player someone already linked.
@@ -1151,6 +1164,8 @@ export async function createLinkedPlayer(client: SupabaseClient,
       .select('id').eq('group_id', groupId).eq('user_id', userId).maybeSingle();
     if (ownError) throw ownError;
     if (own) await setProfilePlayer(client, userId, own.id);
+    // Not a retry: another player in the group already has this name.
+    else if (isDuplicatePlayerNameError(error)) throw error;
     return { status: 'already_linked' };
   }
   if (error) throw error;
