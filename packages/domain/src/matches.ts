@@ -176,3 +176,44 @@ export function validateMatchDraft(draft: MatchDraft): MatchDraftIssue | null {
   }
   return null;
 }
+
+// ---------- A match's teams, as players see them ----------
+
+/** What a team slot shows of a player; a full `Player` fits. */
+export type TeamSlotPlayer = Pick<Player, "id" | "name" | "emoji">;
+
+export interface MatchTeamSlot<P extends TeamSlotPlayer = Player> {
+  id: PlayerId | null;
+  player: P | null;
+}
+
+/**
+ * Matches are created as two-player teams. Player deletion removes the player
+ * ID from the stored team, so pad shortened teams with an explicit historical
+ * placeholder instead of presenting them as one-player matches.
+ *
+ * Missing player records are handled the same way for older rows that still
+ * contain an ID whose player no longer exists.
+ */
+export function getMatchTeamSlots<P extends TeamSlotPlayer = Player>(
+  team: readonly PlayerId[],
+  playerMap: ReadonlyMap<PlayerId, P>,
+): MatchTeamSlot<P>[] {
+  const slots: MatchTeamSlot<P>[] = team.map((id) => ({
+    id,
+    player: playerMap.get(id) ?? null,
+  }));
+
+  while (slots.length < 2) {
+    slots.push({ id: null, player: null });
+  }
+
+  return slots;
+}
+
+/** «Ana · Luis»; `deletedLabel` (`common.deletedPlayer`) stands in for a deleted player. */
+export function getMatchTeamLabel(slots: readonly MatchTeamSlot<TeamSlotPlayer>[], deletedLabel: string): string {
+  return slots
+    .map(({ player }) => player?.name ?? deletedLabel)
+    .join(" · ");
+}
