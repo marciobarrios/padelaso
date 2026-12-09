@@ -89,9 +89,11 @@ export function MatchCardView({
 
   const mvps = new Set(voteWinners(votes, "mvp"));
   const roster = [...match.team1, ...match.team2];
-  const mvpNames = roster.filter((id) => mvps.has(id)).map(name);
-  // Each pair's emojis label its score line: names don't fit beside the sets, and the rows below name them.
-  const emojis = (slots: typeof team1) => slots.map(({ player }) => player?.emoji ?? DELETED_PLAYER_EMOJI).join(" ");
+  // First names where space is short (beside the sets, the MVP line); the rows below give full names.
+  const firstName = (player: { name: string } | null | undefined) =>
+    player ? player.name.trim().split(/\s+/)[0] : DELETED_PLAYER_EMOJI;
+  const mvpNames = roster.filter((id) => mvps.has(id)).map((id) => firstName(playerMap.get(id)));
+  const pairLabel = (slots: typeof team1) => slots.map(({ player }) => firstName(player)).join(" · ");
   const ratingOf = new Map((ratings ?? []).map((rating) => [rating.playerId, rating]));
   // The link preview (1.91:1) puts the score and the players side by side and leaves out the rest.
   const wide = layout.direction === "row";
@@ -104,7 +106,7 @@ export function MatchCardView({
         <SetScore
           layout={layout}
           sets={match.sets}
-          teams={[emojis(team1), emojis(team2)]}
+          teams={[pairLabel(team1), pairLabel(team2)]}
         />
         <div
           style={{

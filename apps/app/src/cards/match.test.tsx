@@ -102,7 +102,7 @@ describe("match card", () => {
       seasonsEnabled: false,
     };
     const text = await draw(quiet, "es", "square");
-    expect(text).toContain("miércoles, 9 de diciembre 🦅 🐍");
+    expect(text).toContain("miércoles, 9 de diciembre Ana · Bea Carla · 👤");
     expect(text).toContain("🤝 Empate");
     expect(text).not.toMatch(/MVP|puntos|Pista|·.*×/);
 
