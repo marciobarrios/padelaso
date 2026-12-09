@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { mapMatch } from "@padelaso/data/mappers";
+import { listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { useFormatter, useTranslations } from "use-intl";
@@ -9,6 +10,7 @@ import { supabase } from "./client";
 import { pendingPath } from "./links";
 import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
+import { MatchScoreboard, MatchWinner } from "../matches/matches";
 
 /** The match, or null when it doesn't exist or RLS hides it. */
 async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null> {
@@ -20,12 +22,21 @@ async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null
   return data ? mapMatch(data) : null;
 }
 
+/** The match and its group's players, for the teams' names; null as readMatch. */
+async function readMatchDetail(id: string, signal: AbortSignal) {
+  const match = await readMatch(id, signal);
+  if (!match || !supabase) return null;
+  const players = await listGroupPlayers(supabase, match.groupId);
+  return { match, players: new Map(players.map((player) => [player.id, player])) };
+}
+
 export function LinkedMatch({ id }: { id: string }) {
   const { controller, state } = useAuth();
   const t = useTranslations("native");
   const common = useTranslations("common");
   const format = useFormatter();
   const [match, setMatch] = useState<Match | null>(null);
+  const [players, setPlayers] = useState<ReadonlyMap<string, PlayerSummary>>(new Map());
   const [status, setStatus] = useState<
     "loading" | "missing" | "failed" | "ready"
   >("loading");
@@ -38,10 +49,11 @@ export function LinkedMatch({ id }: { id: string }) {
     const abort = new AbortController();
     if (!supabase || !valid) return;
     // No optimistic data: a valid UUID is not authorization. RLS decides access.
-    readMatch(id, abort.signal).then(
+    readMatchDetail(id, abort.signal).then(
       (data) => {
         if (abort.signal.aborted) return;
-        setMatch(data);
+        setMatch(data?.match ?? null);
+        if (data) setPlayers(data.players);
         setStatus(data ? "ready" : "missing");
       },
       () => {
@@ -82,14 +94,11 @@ export function LinkedMatch({ id }: { id: string }) {
             {format.dateTime(new Date(match.date), { dateStyle: "medium", timeStyle: "short" })}
             {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
           </Body>
-          {match.sets.map((set, index) => (
-            <Body key={index}>
-              {t("match.set", { number: index + 1, team1: set.team1Score, team2: set.team2Score })}
-            </Body>
-          ))}
+          <MatchScoreboard match={match} players={players} />
           {match.sets.length === 0 && (
             <Body>{t("match.noScore")}</Body>
           )}
+          <MatchWinner match={match} players={players} />
           {scoreStale && (
             <>
               <Body muted>{t("match.scoreStale")}</Body>

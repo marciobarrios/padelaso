@@ -8,7 +8,7 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { getSetWins } from "@/lib/utils";
 import { matchDay } from "@/i18n/config";
-import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
+import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 
 interface MatchCardProps {
   match: Match;
