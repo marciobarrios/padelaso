@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { Directory, File, Paths } from "expo-file-system";
@@ -31,6 +31,14 @@ const linkOrigin = webOrigin ?? serverOrigin;
 const platform: CardShareEvent["platform"] = Platform.OS === "ios" ? "ios" : "android";
 let downloads = 0;
 
+function remove(file: File) {
+  try {
+    file.delete();
+  } catch {
+    // The cache folder is the system's to clear.
+  }
+}
+
 /** The card's PNG as a file in the cache, fetched with the signed-in person's session. */
 async function downloadCard(props: ShareCardProps, format: ShareFormat, locale: Locale): Promise<File> {
   const token = (await supabase?.auth.getSession())?.data.session?.access_token;
@@ -51,31 +59,54 @@ async function downloadCard(props: ShareCardProps, format: ShareFormat, locale: 
 /**
  * «Compartir imagen» (MAR-481): a sheet with the card's preview, the 9:16 or
  * 1:1 choice, and «Compartir» to the system share sheet with the PNG as an
- * image. iOS sends the link back along with it; Android's share sheet takes a
- * file or text, not both, so the link goes to the clipboard first to paste as
- * the caption. «Copiar enlace» copies it on its own.
+ * image. The share sheets take a file or text, not both (React Native's
+ * `Share` can, on iOS, but never answers when a picked app is cancelled), so
+ * the link goes to the clipboard first, to paste as the caption. «Copiar
+ * enlace» copies it on its own.
  */
 export function ShareCardButton(props: ShareCardProps) {
   const t = useTranslations("cards.share");
-  const locale = useLocale() as Locale;
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Action outline label={t("button")} onPress={() => setOpen(true)} />
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+        {/* Mounted only while open; a different card starts afresh. */}
+        {open && (
+          <ShareSheet
+            key={JSON.stringify([props.card, props.groupId, props.params ?? {}])}
+            {...props}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </Modal>
+    </>
+  );
+}
+
+function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => void }) {
+  const t = useTranslations("cards.share");
+  const locale = useLocale() as Locale;
+  const [request] = useState(() => props);
   const [format, setFormat] = useState<ShareFormat>("story");
   const [images, setImages] = useState<Partial<Record<ShareFormat, Loaded>>>({});
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const files = useRef<File[]>([]);
+  const mounted = useRef(true);
   const image = images[format];
-  const { card, groupId } = props;
-  const paramsKey = JSON.stringify(props.params ?? {});
-  const linkUrl = linkOrigin ? `${linkOrigin}${shareLinkPath(props.link)}` : null;
+  const { card, groupId } = request;
+  const linkUrl = linkOrigin ? `${linkOrigin}${shareLinkPath(request.link)}` : null;
 
   useEffect(() => {
-    if (!open || images[format]) return;
+    if (images[format]) return;
     let current = true;
     setImages((loaded) => ({ ...loaded, [format]: { status: "loading" } }));
-    downloadCard({ ...props, params: JSON.parse(paramsKey) as Record<string, string> }, format, locale).then(
+    downloadCard(request, format, locale).then(
       (file) => {
+        // Downloads that land after the sheet closed go straight away.
+        if (!mounted.current) return remove(file);
         files.current.push(file);
         if (current) setImages((loaded) => ({ ...loaded, [format]: { status: "ready", file } }));
       },
@@ -85,23 +116,22 @@ export function ShareCardButton(props: ShareCardProps) {
     );
     return () => {
       current = false;
+      // A size left before its image arrived loads again when it's picked again.
+      setImages((loaded) => (loaded[format]?.status === "loading" ? { ...loaded, [format]: undefined } : loaded));
     };
-    // `images` is read only to skip formats already downloaded.
+    // `images` is read only to skip sizes already downloaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, format, card, groupId, paramsKey, locale, attempt]);
+  }, [format, attempt, request, locale]);
 
-  const close = () => {
-    setOpen(false);
-    setImages({});
-    setStatus(null);
-    for (const file of files.current.splice(0)) {
-      try {
-        file.delete();
-      } catch {
-        // The cache folder is the system's to clear.
-      }
-    }
-  };
+  // The PNGs are only for this sheet.
+  useEffect(() => {
+    mounted.current = true;
+    const downloaded = files.current;
+    return () => {
+      mounted.current = false;
+      downloaded.splice(0).forEach(remove);
+    };
+  }, []);
 
   const record = (action: CardShareEvent["action"]) => {
     if (supabase) void recordCardShare(supabase, { groupId, card, format, action, platform });
@@ -111,21 +141,12 @@ export function ShareCardButton(props: ShareCardProps) {
     setStatus(null);
     setSharing(true);
     try {
-      if (Platform.OS === "ios") {
-        const result = await Share.share({
-          url: file.uri,
-          message: linkUrl ? t("text", { url: linkUrl }) : undefined,
-        });
-        // Closing the share sheet is not an error.
-        if (result.action === Share.sharedAction) record("share");
-        return;
-      }
       if (linkUrl) {
         await Clipboard.setStringAsync(t("text", { url: linkUrl }));
         setStatus(t("linkCopiedForCaption"));
       }
-      // Android doesn't say whether the person sent it or backed out.
-      await Sharing.shareAsync(file.uri, { mimeType: "image/png", dialogTitle: t("title") });
+      // Resolves when the share sheet closes; it doesn't say whether the person sent it.
+      await Sharing.shareAsync(file.uri, { mimeType: "image/png", UTI: "public.png", dialogTitle: t("title") });
       record("share");
     } catch {
       setStatus(t("shareFailed"));
@@ -148,76 +169,71 @@ export function ShareCardButton(props: ShareCardProps) {
   const ready = image?.status === "ready" ? image : null;
 
   return (
-    <>
-      <Action outline label={t("button")} onPress={() => setOpen(true)} />
-      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-        <SafeAreaView style={styles.sheet} edges={["top", "left", "right", "bottom"]}>
-          <View style={styles.header}>
-            <Heading>{t("title")}</Heading>
-            <Pressable accessibilityRole="button" onPress={close} hitSlop={12} style={styles.close}>
-              <Text style={styles.closeText}>{t("close")}</Text>
-            </Pressable>
-          </View>
-          <Body muted>{t("description")}</Body>
+    <SafeAreaView style={styles.sheet} edges={["top", "left", "right", "bottom"]}>
+      <View style={styles.header}>
+        <Heading>{t("title")}</Heading>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.close}>
+          <Text style={styles.closeText}>{t("close")}</Text>
+        </Pressable>
+      </View>
+      <Body muted>{t("description")}</Body>
 
-          <View accessibilityRole="radiogroup" accessibilityLabel={t("formatLabel")} style={styles.formats}>
-            {SHARE_FORMATS.map((option) => (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: format === option }}
-                onPress={() => {
-                  setFormat(option);
-                  setStatus(null);
-                }}
-                style={[styles.format, format === option && styles.formatChosen]}
-              >
-                <Text style={[styles.formatText, format === option && styles.formatTextChosen]}>
-                  {t(`formats.${option}`)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <View style={styles.previewArea}>
-            <View style={[styles.preview, { aspectRatio: format === "story" ? 9 / 16 : 1 }]}>
-              {ready ? (
-                <Image
-                  source={{ uri: ready.file.uri }}
-                  style={styles.image}
-                  resizeMode="contain"
-                  accessibilityLabel={t("previewAlt")}
-                />
-              ) : image?.status === "failed" ? (
-                <View style={styles.centered}>
-                  <ErrorText>{t("loadFailed")}</ErrorText>
-                  <Action
-                    outline
-                    label={t("retry")}
-                    onPress={() => {
-                      setImages((loaded) => ({ ...loaded, [format]: undefined }));
-                      setAttempt((value) => value + 1);
-                    }}
-                  />
-                </View>
-              ) : (
-                <View style={styles.centered} accessibilityLabel={t("loading")}>
-                  <ActivityIndicator color={theme.color.accent} />
-                </View>
-              )}
-            </View>
-          </View>
-
-          <View style={styles.actions}>
-            <Action label={t("share")} disabled={!ready || sharing} onPress={() => ready && void share(ready.file)} />
-            {linkUrl && <Action outline label={t("copyLink")} onPress={() => void copyLink()} />}
-            <Text accessibilityLiveRegion="polite" style={styles.status}>
-              {status ?? ""}
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("formatLabel")} style={styles.formats}>
+        {SHARE_FORMATS.map((option) => (
+          <Pressable
+            key={option}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: format === option }}
+            onPress={() => {
+              setFormat(option);
+              setStatus(null);
+            }}
+            style={[styles.format, format === option && styles.formatChosen]}
+          >
+            <Text style={[styles.formatText, format === option && styles.formatTextChosen]}>
+              {t(`formats.${option}`)}
             </Text>
-          </View>
-        </SafeAreaView>
-      </Modal>
-    </>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.previewArea}>
+        <View style={[styles.preview, { aspectRatio: format === "story" ? 9 / 16 : 1 }]}>
+          {ready ? (
+            <Image
+              source={{ uri: ready.file.uri }}
+              style={styles.image}
+              resizeMode="contain"
+              accessibilityLabel={t("previewAlt")}
+            />
+          ) : image?.status === "failed" ? (
+            <View style={styles.centered}>
+              <ErrorText>{t("loadFailed")}</ErrorText>
+              <Action
+                outline
+                label={t("retry")}
+                onPress={() => {
+                  setImages((loaded) => ({ ...loaded, [format]: undefined }));
+                  setAttempt((value) => value + 1);
+                }}
+              />
+            </View>
+          ) : (
+            <View style={styles.centered} accessibilityLabel={t("loading")}>
+              <ActivityIndicator color={theme.color.accent} />
+            </View>
+          )}
+        </View>
+      </View>
+
+      <View style={styles.actions}>
+        <Action label={t("share")} disabled={!ready || sharing} onPress={() => ready && void share(ready.file)} />
+        {linkUrl && <Action outline label={t("copyLink")} onPress={() => void copyLink()} />}
+        <Text accessibilityLiveRegion="polite" style={styles.status}>
+          {status ?? ""}
+        </Text>
+      </View>
+    </SafeAreaView>
   );
 }
 

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SHARE_KIND_EMOJI, type ShareTargetKind } from "@padelaso/domain/share-links";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useAuth } from "@/components/auth/auth-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { useGroup } from "@/components/group/group-provider";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,8 @@ export function SharedLinkLanding({
   signInPath: string;
 }) {
   const t = useTranslations("cards.landing");
+  const router = useRouter();
+  const { signOut } = useAuth();
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-6 text-center">
@@ -48,9 +51,22 @@ export function SharedLinkLanding({
           </p>
         </div>
         {signedIn ? (
-          <Link href="/" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
-            {t("goToApp")}
-          </Link>
+          <div className="space-y-3">
+            {/* Signed in with another account: sign out and back in, then return here. */}
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={async () => {
+                await signOut();
+                router.replace(signInPath);
+              }}
+            >
+              {t("switchAccount")}
+            </Button>
+            <Link href="/" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
+              {t("goToApp")}
+            </Link>
+          </div>
         ) : (
           <Link href={signInPath} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
             {t("signIn")}

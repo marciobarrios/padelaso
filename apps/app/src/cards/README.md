@@ -124,10 +124,10 @@ It opens a sheet with the preview, the 9:16 / 1:1 choice and «Compartir»
   The PNG is fetched when the sheet opens, because Safari only opens the
   share sheet straight from a tap.
 - **Native:** the PNG is downloaded to the cache with the session's bearer
-  token (`expo-file-system`). iOS shares the file and the link together
-  (React Native's `Share`); Android's share sheet takes a file or text, not
-  both, so `expo-sharing` sends the image and the link goes to the clipboard
-  first to paste as the caption.
+  token (`expo-file-system`) and sent with `expo-sharing`. Its share sheet
+  takes a file, not a file and text, so the link goes to the clipboard first
+  to paste as the caption. (React Native's `Share` takes both on iOS but
+  never answers when the person picks an app and then cancels.)
 - **The link back** (`link`, a `ShareTarget` from
   `@padelaso/domain/share-links`): a match, a player or a season. A season
   keeps `/temporada?…`; the others are `/compartido/<partido|jugador>?grupo=…&…`.
@@ -140,8 +140,8 @@ It opens a sheet with the preview, the 9:16 / 1:1 choice and «Compartir»
 - **Usage:** each share, save or link copy inserts a row in
   `card_shares` (group, card, size, action, platform; no user). Members
   can only insert; read it with SQL.
-- Cancelling a share sheet is not an error and records nothing (Android
-  can't tell, so it records the share either way).
+- Cancelling a share sheet is not an error. The web records only finished
+  shares; the native share sheet doesn't say, so it records each one opened.
 
 ## Components (`components.tsx`)
 

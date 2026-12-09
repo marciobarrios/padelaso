@@ -1054,5 +1054,6 @@
   "cards.landing.signIn": "Iniciar sesión",
   "cards.landing.goToApp": "Ir a Padelaso",
   "cards.share.close": "Cerrar",
-  "cards.share.linkCopiedForCaption": "Enlace copiado: pégalo en el mensaje."
+  "cards.share.linkCopiedForCaption": "Enlace copiado: pégalo en el mensaje.",
+  "cards.landing.switchAccount": "Entrar con otra cuenta"
 }

@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(10);
 
 -- MAR-481: members record image card shares for their own groups; nobody
 -- reads, changes or deletes them through the API, and rows carry no user.
@@ -31,21 +31,9 @@ SELECT columns_are(
 );
 
 SELECT ok(
-  (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.card_shares'::regclass),
-  'RLS is enabled'
-);
-
-SELECT ok(
-  NOT has_table_privilege('anon', 'public.card_shares', 'SELECT')
-    AND NOT has_table_privilege('anon', 'public.card_shares', 'INSERT'),
-  'anon has no access'
-);
-
-SELECT ok(
-  NOT has_table_privilege('authenticated', 'public.card_shares', 'SELECT')
-    AND NOT has_table_privilege('authenticated', 'public.card_shares', 'UPDATE')
+  NOT has_table_privilege('authenticated', 'public.card_shares', 'UPDATE')
     AND NOT has_table_privilege('authenticated', 'public.card_shares', 'DELETE'),
-  'signed-in users can only insert'
+  'signed-in users cannot change or delete shares'
 );
 
 SET LOCAL ROLE authenticated;

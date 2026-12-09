@@ -168,6 +168,7 @@
       "signInToOpen": "Only the group's members can see it. Sign in to open it.",
       "notMember": "This link belongs to a group you're not in.",
       "signIn": "Sign in",
+      "switchAccount": "Sign in with another account",
       "goToApp": "Go to Padelaso"
     }
   },
