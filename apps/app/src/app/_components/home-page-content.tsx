@@ -4,11 +4,11 @@ import Link from "next/link";
 import { Plus, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Group } from "@padelaso/domain/types";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { MatchCard } from "@/components/match/match-card";
 import { useCompetition, useMatches, usePlayers } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
-import { buildPlayerMap } from "@/lib/utils";
+import { buildPlayerMap, cn } from "@/lib/utils";
 import { HomePageSkeleton } from "@/components/layout/skeletons";
 import { HomeSeasonCard } from "@/components/season/home-season-card";
 import { usePullToRefresh } from "./use-pull-to-refresh";
@@ -84,11 +84,12 @@ function HomeGroupContent({ group }: { group: Group | null }) {
 
       {group && <InvitePrompt group={group} />}
 
-      <Link href="/matches/new">
-        <Button size="lg" className="w-full text-lg h-14 mb-8">
-          <Plus className="size-5 mr-2" />
-          {t("newMatch")}
-        </Button>
+      <Link
+        href="/matches/new"
+        className={cn(buttonVariants({ size: "lg" }), "w-full text-lg h-14 mb-8")}
+      >
+        <Plus className="size-5 mr-2" />
+        {t("newMatch")}
       </Link>
 
       {competition && <HomeSeasonCard competition={competition} players={players} />}

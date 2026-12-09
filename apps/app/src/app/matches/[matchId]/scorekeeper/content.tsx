@@ -10,7 +10,7 @@ import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMatch, usePlayers, useAllMatchEvents, invalidate, keys } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
@@ -24,7 +24,7 @@ import {
   addMatchEvent,
   finishMatch,
 } from "@/lib/supabase-mutations";
-import { buildPlayerMap } from "@/lib/utils";
+import { buildPlayerMap, cn } from "@/lib/utils";
 import { matchDay } from "@/i18n/config";
 import { getBrowserClient } from "@/lib/supabase";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
@@ -214,8 +214,11 @@ function SetupView({ matchId }: { matchId: string }) {
             <p className="text-sm text-muted-foreground">
               {t("pinned.description")}
             </p>
-            <Link href={`/matches/${matchId}/scorekeeper?pinned=1`}>
-              <Button className="w-full">{t("pinned.open")}</Button>
+            <Link
+              href={`/matches/${matchId}/scorekeeper?pinned=1`}
+              className={cn(buttonVariants(), "w-full")}
+            >
+              {t("pinned.open")}
             </Link>
           </CardContent>
         </Card>
