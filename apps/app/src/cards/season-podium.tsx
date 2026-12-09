@@ -93,12 +93,13 @@ export function SeasonPodiumImage({
           }),
         )
       : write(championLine(champions, season.status, nameOf, locale));
+  const wide = layout.direction === "row";
+  // The wide link preview drops only the vacancy explanation; correction notes always show.
   const footnotes = [
-    ...(places.some((place) => place.points === null) ? [write(vacantPlaceNote(final))] : []),
+    ...(!wide && places.some((place) => place.points === null) ? [write(vacantPlaceNote(final))] : []),
     ...notes.map(write),
   ];
   const { text, gap } = layout;
-  const wide = layout.direction === "row";
   const bold = { fontFamily: CARD_FONT, fontWeight: 700 } as const;
 
   return (
@@ -130,26 +131,29 @@ export function SeasonPodiumImage({
       <CardPanel layout={layout} style={wide ? { flex: 1 } : undefined}>
         {places.map((place) => {
           const vacant = place.points === null;
+          // A shared place lists each holder on their own line, so a tie never cuts a name off the card.
           const names = vacant
-            ? final
-              ? t("awards.vacantPlace.final")
-              : t("awards.vacantPlace.provisional")
-            : write(joinNamesSorted(place.playerIds, nameOf, locale));
+            ? [final ? t("awards.vacantPlace.final") : t("awards.vacantPlace.provisional")]
+            : place.playerIds.map(nameOf);
           return (
             <div key={place.rank} style={{ display: "flex", alignItems: "center", gap: gap * 0.5, minWidth: 0 }}>
               <div style={{ display: "flex", width: layout.icon, justifyContent: "center", flexShrink: 0 }}>
                 <PodiumMedal layout={layout} place={place.rank as 1 | 2 | 3} />
               </div>
-              <div
-                style={{
-                  ...oneLine,
-                  flex: 1,
-                  ...(vacant ? {} : bold),
-                  fontSize: text.body,
-                  color: vacant ? CARD_COLORS.muted : place.rank === 1 ? CARD_COLORS.primary : CARD_COLORS.text,
-                }}
-              >
-                {names}
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+                {names.map((name, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      ...oneLine,
+                      ...(vacant ? {} : bold),
+                      fontSize: text.body,
+                      color: vacant ? CARD_COLORS.muted : place.rank === 1 ? CARD_COLORS.primary : CARD_COLORS.text,
+                    }}
+                  >
+                    {name}
+                  </div>
+                ))}
               </div>
               {!vacant && (
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexShrink: 0 }}>
@@ -160,12 +164,11 @@ export function SeasonPodiumImage({
             </div>
           );
         })}
-        {!wide &&
-          footnotes.map((note) => (
+        {footnotes.map((note) => (
             <div key={note} style={{ display: "flex", fontSize: text.small * 0.8, color: CARD_COLORS.muted, lineHeight: 1.3 }}>
-              {note}
-            </div>
-          ))}
+            {note}
+          </div>
+        ))}
       </CardPanel>
     </CardFrame>
   );

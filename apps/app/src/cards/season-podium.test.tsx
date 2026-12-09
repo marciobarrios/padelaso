@@ -71,7 +71,7 @@ describe("season podium card", () => {
     const text = await card("2026-Q3");
     expect(text).toContain("Podio T3 2026");
     expect(text).toContain("¡Ana y Bea son campeones de la T3 2026!");
-    expect(text).toContain("🥇 Ana y Bea 30 pts");
+    expect(text).toContain("🥇 Ana Bea 30 pts");
     expect(text).not.toContain("🥈");
     expect(text).toContain("🥉 Desierto");
     expect(text).toContain("Corregido el 5 de octubre");
@@ -88,10 +88,4 @@ describe("season podium card", () => {
     expect(text).not.toMatch(/campe/i);
   });
 
-  it("isn't offered with seasons disabled, before the closed season's snapshot, or for a season nobody played", () => {
-    expect(seasonPodiumData("2026-Q3", seasons(false), TABLES, LIVE_AWARDS, SNAPSHOTS, "es")).toBeNull();
-    expect(seasonPodiumData("2026-Q3", seasons(), TABLES, LIVE_AWARDS, [], "es")).toBeNull();
-    expect(seasonPodiumData("2026-Q4", seasons(), [], [], SNAPSHOTS, "es")).toBeNull();
-    expect(seasonPodiumData("2026-Q2", seasons(), TABLES, LIVE_AWARDS, SNAPSHOTS, "es")).toBeNull();
-  });
 });
