@@ -108,7 +108,17 @@
       "final": "Not awarded: the player in that place didn't reach {matches, plural, one {# match} other {# matches}}, and nobody moves up to take it.",
       "live": "Open: the player in that place hasn't reached {matches, plural, one {# match} other {# matches}} yet."
     },
-    "progress": "{award}: {matches} of {required} matches"
+    "progress": "{award}: {matches} of {required} matches",
+    "recapCard": {
+      "topMoment": "Top highlight",
+      "share": "Share image",
+      "preparing": "Preparing the image…",
+      "ready": "Image ready. Tap again to share it.",
+      "failed": "Couldn't create the image. Try again.",
+      "downloaded": "Image downloaded. Send it to the group chat.",
+      "previewTitle": "Recap image",
+      "retry": "Try again"
+    }
   },
   "common": {
     "appName": "Padelaso",

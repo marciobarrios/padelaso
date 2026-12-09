@@ -108,7 +108,17 @@
       "final": "Non attribuée\u00a0: la personne à cette place n'a pas atteint {matches} matchs, et personne ne monte à sa place.",
       "live": "Libre\u00a0: la personne à cette place n'a pas encore atteint {matches} matchs."
     },
-    "progress": "{award}\u00a0: tu en es à {matches} sur {required} matchs"
+    "progress": "{award}\u00a0: tu en es à {matches} sur {required} matchs",
+    "recapCard": {
+      "topMoment": "Temps fort n° 1",
+      "share": "Partager l'image",
+      "preparing": "Préparation de l'image…",
+      "ready": "Image prête. Touche à nouveau pour la partager.",
+      "failed": "Impossible de créer l'image. Réessaie.",
+      "downloaded": "Image téléchargée. Envoie-la dans le chat du groupe.",
+      "previewTitle": "Récap en image",
+      "retry": "Réessayer"
+    }
   },
   "common": {
     "appName": "Padelaso",

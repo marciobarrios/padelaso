@@ -108,7 +108,17 @@
       "final": "Desierto: quien ocupa ese puesto no llegó a {matches} partidos, y nadie sube en su lugar.",
       "live": "Sin ocupar: quien ocupa ese puesto aún no llega a {matches} partidos."
     },
-    "progress": "{award}: llevas {matches} de {required} partidos"
+    "progress": "{award}: llevas {matches} de {required} partidos",
+    "recapCard": {
+      "topMoment": "Momento estrella",
+      "share": "Compartir imagen",
+      "preparing": "Preparando la imagen…",
+      "ready": "Imagen lista. Toca otra vez para compartirla.",
+      "failed": "No se pudo crear la imagen. Inténtalo de nuevo.",
+      "downloaded": "Imagen descargada. Súbela al chat del grupo.",
+      "previewTitle": "Resumen en imagen",
+      "retry": "Reintentar"
+    }
   },
   "common": {
     "appName": "Padelaso",
