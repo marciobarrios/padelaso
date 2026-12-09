@@ -113,7 +113,17 @@
       "final": "Desierto: quien ocupa ese puesto no llegó a {matches} partidos, y nadie sube en su lugar.",
       "live": "Sin ocupar: quien ocupa ese puesto aún no llega a {matches} partidos."
     },
-    "progress": "{award}: llevas {matches} de {required} partidos"
+    "progress": "{award}: llevas {matches} de {required} partidos",
+    "recapCard": {
+      "topMoment": "Momento estrella",
+      "share": "Compartir imagen",
+      "preparing": "Preparando la imagen…",
+      "ready": "Imagen lista. Toca otra vez para compartirla.",
+      "failed": "No se pudo crear la imagen. Inténtalo de nuevo.",
+      "downloaded": "Imagen descargada. Súbela al chat del grupo.",
+      "previewTitle": "Resumen en imagen",
+      "retry": "Reintentar"
+    }
   },
   "common": {
     "appName": "Padelaso",
@@ -872,6 +882,16 @@
       "allTime": "Todo el historial",
       "footnote": "Atributos = eventos positivos, negativos y divertidos registrados. El sello es el evento más repetido.",
       "thisSeason": "Esta temporada"
+    },
+    "cardImage": {
+      "matches": "Partidos",
+      "wins": "Victorias",
+      "winRate": "% de victorias",
+      "noSignature": "Sello por estrenar",
+      "funAwards": "Logros",
+      "download": "Imagen del cromo",
+      "story": "9:16 · Historias",
+      "square": "1:1 · Chat"
     },
     "invite": {
       "whatsapp": "Invitar a {name} por WhatsApp",

@@ -44,6 +44,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
+import { ShareSeasonImageButton } from "./season-card";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
 
@@ -284,7 +285,14 @@ function SeasonView({
           nameOf={nameOf}
           recap={recap}
           notes={notes.podiumNotes}
-          share={final ? <ShareSeasonButton groupId={data.group.id} season={season} /> : undefined}
+          share={
+            final ? (
+              <>
+                <ShareSeasonImageButton groupId={data.group.id} season={season} />
+                <ShareSeasonButton groupId={data.group.id} season={season} />
+              </>
+            ) : undefined
+          }
         />
       )}
 
