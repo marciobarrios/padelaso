@@ -133,7 +133,7 @@ export function playerCardImage(
       <div style={{ position: "absolute", top: gap, left: gap, right: gap, bottom: gap, display: "flex", border: `3px solid ${CROMO.line}` }} />
       <div style={{ position: "absolute", top: "50%", left: gap, right: gap, display: "flex", borderTop: `3px solid ${CROMO.line}` }} />
       <div style={{ position: "absolute", left: "50%", top: gap, bottom: gap, display: "flex", borderLeft: `3px solid ${CROMO.line}` }} />
-      <div style={{ display: "flex", fontSize: text.hero * 1.5 }}>{player.emoji}</div>
+      <div style={{ display: "flex", fontSize: wide ? text.hero * 1.5 : ART_HEIGHT[layout.format] * 0.6 }}>{player.emoji}</div>
     </div>
   );
 
@@ -218,6 +218,8 @@ export function playerCardImage(
           display: "flex",
           flexDirection: "column",
           ...(wide ? { flex: 1, alignSelf: "stretch" } : {}),
+          // Too much content is cut inside the cromo, never its border.
+          flexShrink: 1,
           minHeight: 0,
           border: `${layout.format === "story" ? 8 : 6}px solid ${CARD_COLORS.primary}`,
           borderRadius: gap * 1.2,
@@ -253,7 +255,7 @@ export function playerCardImage(
 const bold: CSSProperties = { fontFamily: CARD_FONT, fontWeight: 700 };
 
 /** The court's height; in the link preview it fills its column instead. */
-const ART_HEIGHT: Record<CardLayout["format"], number> = { story: 280, square: 170, og: 0 };
+const ART_HEIGHT: Record<CardLayout["format"], number> = { story: 220, square: 170, og: 0 };
 
 /** A number with its label under it, on the panel colour. */
 function Figure({ layout, value, label, emoji, accent = false }: {

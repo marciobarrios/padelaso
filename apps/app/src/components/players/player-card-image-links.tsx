@@ -7,6 +7,7 @@ import { cardImagePath, type CardFormat } from "@padelaso/data/cards";
 import type { TimeRange } from "@padelaso/domain/stats";
 import { useGroup } from "@/components/group/group-provider";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const FORMATS = ["story", "square"] as const satisfies readonly CardFormat[];
 
@@ -30,7 +31,7 @@ export function PlayerCardImageLinks({ playerId, range = "all" }: { playerId: st
         {FORMATS.map((format) => (
           <a
             key={format}
-            className={buttonVariants({ variant: "outline" })}
+            className={cn(buttonVariants({ variant: "outline" }))}
             href={cardImagePath({ card: "player", groupId: activeGroup.id, format, params: { player: playerId, range } })}
             download={`padelaso-player-${format}.png`}
           >

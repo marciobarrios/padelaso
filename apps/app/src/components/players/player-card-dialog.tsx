@@ -49,7 +49,7 @@ export function PlayerCardDialog({
           </DialogDescription>
           <PlayerTradingCard player={player} matches={matches} events={events} period={period} season={season} />
           <PlayerCardImageLinks playerId={player.id} range={range} />
-          <Link className={buttonVariants({ variant: "outline" })} href={`/players/${player.id}`}>
+          <Link className={cn(buttonVariants({ variant: "outline" }))} href={`/players/${player.id}`}>
             {t("fullProfile")}
           </Link>
         </DialogContent>
