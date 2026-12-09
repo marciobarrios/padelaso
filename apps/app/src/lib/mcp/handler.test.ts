@@ -769,7 +769,7 @@ describe("group, pair and rivalry stats", () => {
   });
 
   it("lists every event type, with up to three leaders each", async () => {
-    const types = ["vibora", "globo", "ace", "bandeja", "remate", "cinta", "chiquita", "cano", "magic", "tomahawk", "pelotazo"];
+    const types = ["vibora", "globo", "ace", "puntazo", "remate", "cinta", "chiquita", "cano", "magic", "tomahawk", "pelotazo"];
     const events = types.flatMap((type, i) => Array.from({ length: types.length - i }, (_, n) => ({
       matchId: "m3", playerId: [ANA, PABLO, LUCIA, MARTA][n % 4], type,
     })));
@@ -778,7 +778,7 @@ describe("group, pair and rivalry stats", () => {
     expect(result.events.leaderboards.map((b: { type: string }) => b.type)).toEqual(types);
     expect(result.events.leaderboards[0].leaders).toHaveLength(3);
     // An event type Padelaso no longer offers keeps its stored name as its label.
-    expect(result.events.leaderboards.find((b: { type: string }) => b.type === "bandeja").label).toBe("bandeja");
+    expect(result.events.leaderboards.find((b: { type: string }) => b.type === "puntazo").label).toBe("puntazo");
     expect(result.mvp).toEqual({ range: "all", votes: 0, top: [] });
   });
 

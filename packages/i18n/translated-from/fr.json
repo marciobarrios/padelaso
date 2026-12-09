@@ -147,6 +147,7 @@
   "events.types.magic": "Punto mágico",
   "events.types.cano": "Caño",
   "events.types.setPerfecto": "Set perfecto",
+  "events.types.bandeja": "Bandeja maestra",
   "events.types.remateRed": "Remate a la red",
   "events.types.ace": "Ace",
   "events.types.dobleFalta": "Doble falta",

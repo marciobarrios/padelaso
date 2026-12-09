@@ -26,7 +26,7 @@ beforeAll(async () => {
   // tie-break keeps the pages from skipping or repeating rows (MAR-248).
   const at = new Date(Date.UTC(2026, 0, 1)).toISOString();
   must(await admin.from("match_events").insert(matches.map((m) => ({
-    match_id: m.id, player_id: a.id, type: "jugada_del_partido", created_by: user.id, created_at: at,
+    match_id: m.id, player_id: a.id, type: "ace", created_by: user.id, created_at: at,
   }))));
   must(await admin.from("match_votes").insert(matches.map((m) => ({
     match_id: m.id, voter_player_id: a.id, voted_for_player_id: b.id, vote_type: "mvp", created_at: at,

@@ -76,7 +76,7 @@ AS $function$
   SELECT public.native_apply_command(command) FROM pg_temp.sent WHERE name = p_name;
 $function$;
 
-SELECT plan(61);
+SELECT plan(63);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -373,6 +373,25 @@ SELECT is(
   )) ->> 'code',
   'INVALID_REQUEST',
   'an event cannot name a player outside the match'
+);
+
+-- MAR-69: only a type that may be recorded now, as the API's schema answers.
+SELECT is(
+  public.native_apply_command(pg_temp.command(
+    'a0000000-0000-0000-0000-0000000000f1', 6, 5,
+    '{"kind": "event.create", "eventId": "e0000000-0000-0000-0000-000000000003", "playerId": "50000000-0000-0000-0000-000000000021", "type": "puntazo"}'
+  )) ->> 'code',
+  'INVALID_REQUEST',
+  'an event cannot have a type Padelaso does not know'
+);
+
+SELECT is(
+  public.native_apply_command(pg_temp.command(
+    'a0000000-0000-0000-0000-0000000000f2', 6, 5,
+    '{"kind": "event.create", "eventId": "e0000000-0000-0000-0000-000000000004", "playerId": "50000000-0000-0000-0000-000000000021", "type": "bola_fuera"}'
+  )) ->> 'code',
+  'INVALID_REQUEST',
+  'an event cannot have a retired type'
 );
 
 -- MAR-426: a deleted player's placeholder stays in the match but gets no events.

@@ -63,7 +63,7 @@ describe('portable native contract', () => {
   it.each([
     'bola_fuera', 'bola_perdida', 'vibora', 'bajada_muro', 'caida_epica',
     'raquetazo_cristal', 'chiquita', 'remontada', 'raquetazo_companero',
-    'globo', 'magic', 'cano', 'set_perfecto',
+    'globo', 'magic', 'cano', 'set_perfecto', 'bandeja',
   ])('reads retired %s in snapshots and acknowledgements without allowing new ones', (type) => {
     const snapshot = { ...fixture, events: fixture.events.map(event => ({ ...event, type })) };
     expect(snapshotSchema.parse(snapshot)).toEqual(snapshot);

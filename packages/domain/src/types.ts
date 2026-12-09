@@ -95,7 +95,8 @@ export type MatchEventType =
   | "remontada"
   | "set_perfecto"
   | "remate"
-  | "magic";
+  | "magic"
+  | "bandeja";
 
 export type VoteType = "mvp" | "jugada_del_partido";
 
