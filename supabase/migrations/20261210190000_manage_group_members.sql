@@ -211,8 +211,11 @@ comment on function private.keep_group_admin_after_account_deletion() is
 
 -- A group whose last member left keeps existing, and its invite code still
 -- works: whoever joins it next becomes its admin. Every way in (create_group,
--- the invite joins) inserts here. It takes the handover trigger's lock, so a
--- join and a last admin leaving at the same time can't both miss each other.
+-- the invite joins) inserts here. It runs after the insert, so a join that
+-- finds the membership already there (on conflict do nothing) takes no lock.
+-- It takes the handover trigger's lock, so a join and a last admin leaving at
+-- the same time can't both miss each other; the leave can't see the
+-- uncommitted new row, so it never waits on it.
 create function private.admin_joins_adminless_group()
 returns trigger
 language plpgsql
@@ -226,10 +229,12 @@ begin
     if not exists (
       select 1 from public.group_members as gm where gm.group_id = new.group_id and gm.role = 'admin'
     ) then
-      new.role := 'admin';
+      update public.group_members as gm
+      set role = 'admin'
+      where gm.group_id = new.group_id and gm.user_id = new.user_id;
     end if;
   end if;
-  return new;
+  return null;
 end;
 $$;
 
@@ -239,6 +244,6 @@ comment on function private.admin_joins_adminless_group() is
 revoke all on function private.admin_joins_adminless_group() from public, anon, authenticated;
 
 create trigger admin_joins_adminless_group
-  before insert on public.group_members
+  after insert on public.group_members
   for each row
   execute function private.admin_joins_adminless_group();
