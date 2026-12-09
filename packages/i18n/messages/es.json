@@ -19,6 +19,11 @@
       "final": "Podio final",
       "provisional": "Podio provisional"
     },
+    "podiumCard": {
+      "title": "Podio {season}",
+      "champion": "¡{names} es campeón de la {season}!",
+      "champions": "¡{names} son campeones de la {season}!"
+    },
     "vacantPlace": {
       "final": "Desierto",
       "provisional": "Sin ocupar"
