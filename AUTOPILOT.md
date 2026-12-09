@@ -210,7 +210,10 @@ Production is the Supabase project `avznvjohrzroiskkypwf` ("Padelaso").
 
 **Apply route: the Supabase CLI**, logged in on the owner's machines, with
 `--project-ref avznvjohrzroiskkypwf`. It needs no database password (it
-uses a temporary login role) and no confirmation prompt. Never run
+uses a temporary login role). Since CLI 3.5 a write from an agent stops
+with `HostedMutationConsentRequiredError` until `--yes` is passed; the safe
+list below is the owner's consent, so pass `--yes` only for a migration that
+meets it, and never on a dry run. Never run
 `supabase link`, and never pass `--db-url` or a password. Don't apply with
 the Supabase MCP (`apply_migration`, or writes through `execute_sql`): its
 confirmation prompts expire after 10 minutes and ask again after the owner
@@ -280,7 +283,8 @@ green and nothing else blocks the merge:
    It must list exactly this PR's migration files and nothing else. If it
    lists another file, or fails (e.g. production has a migration this
    checkout doesn't), stop and ask; don't repair the history.
-3. Apply: the same command without `--dry-run`. It applies the files
+3. Apply: the same command with `--yes` in place of `--dry-run`:
+   `pnpm exec supabase db push --project-ref avznvjohrzroiskkypwf --yes`. It applies the files
    unchanged and records each under its file timestamp. Save the full
    output in `.autopilot/`. Delete `supabase/.temp/linked-project.json`
    afterwards if the CLI created it.
