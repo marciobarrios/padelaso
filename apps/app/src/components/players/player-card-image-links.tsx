@@ -16,11 +16,17 @@ const FORMATS = ["story", "square"] as const satisfies readonly CardFormat[];
  * 1:1 for the chat, for the same period as the cromo on screen. The session
  * cookie goes with the request, so only the group's members get it.
  */
-export function PlayerCardImageLinks({ playerId, range = "all" }: { playerId: string; range?: TimeRange }) {
+export function PlayerCardImageLinks({ playerId, range = "all", since = null }: {
+  playerId: string;
+  range?: TimeRange;
+  /** When `range` began on screen (ms), so the image counts the same matches. */
+  since?: number | null;
+}) {
   const t = useTranslations("players.cardImage");
   const { activeGroup } = useGroup();
   const labelId = useId();
   if (!activeGroup) return null;
+  const params = { player: playerId, range, ...(range !== "all" && since !== null ? { since: String(since) } : {}) };
 
   return (
     <div role="group" aria-labelledby={labelId} className="mx-auto w-full max-w-sm space-y-2">
@@ -32,7 +38,7 @@ export function PlayerCardImageLinks({ playerId, range = "all" }: { playerId: st
           <a
             key={format}
             className={cn(buttonVariants({ variant: "outline" }))}
-            href={cardImagePath({ card: "player", groupId: activeGroup.id, format, params: { player: playerId, range } })}
+            href={cardImagePath({ card: "player", groupId: activeGroup.id, format, params })}
             download={`padelaso-player-${format}.png`}
           >
             <Download className="size-4" aria-hidden="true" />

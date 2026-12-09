@@ -40,16 +40,22 @@ export interface PlayerCardData {
   matches: Match[];
   events: MatchEvent[];
   range: TimeRange;
+  /** When `range` began on the screen (ms), so the image counts the same matches; else from now. */
+  since?: number;
   /** Null when the group's ratings couldn't be read. */
   elo: GroupElo | null;
   /** The live season's standings, or null when seasons are off or none is live. */
   season: readonly SeasonStanding[] | null;
 }
 
-export const playerCard: CardDefinition<{ player: string; range: TimeRange }> = {
+export const playerCard: CardDefinition<{ player: string; range: TimeRange; since?: number }> = {
   name: "player",
-  params: z.object({ player: z.uuid(), range: z.enum(TIME_RANGES).default("all") }),
-  async render(context, { player: playerId, range }) {
+  params: z.object({
+    player: z.uuid(),
+    range: z.enum(TIME_RANGES).default("all"),
+    since: z.coerce.number().int().nonnegative().optional(),
+  }),
+  async render(context, { player: playerId, range, since }) {
     const { client, group } = context;
     const [players, matches, events, competition] = await Promise.all([
       listGroupPlayers(client, group.id),
@@ -66,6 +72,7 @@ export const playerCard: CardDefinition<{ player: string; range: TimeRange }> = 
       matches,
       events,
       range,
+      since,
       elo: found?.elo ?? null,
       season: live ? live.standings : null,
     });
@@ -75,10 +82,10 @@ export const playerCard: CardDefinition<{ player: string; range: TimeRange }> = 
 /** The card for `data`, in `layout`'s size and the reader's language. */
 export function playerCardImage(
   { group, layout, t, write }: { group: { name: string; emoji: string }; layout: CardLayout; t: CardTranslator; write: WriteMessage },
-  { player, matches, events, range, elo, season }: PlayerCardData,
+  { player, matches, events, range, since, elo, season }: PlayerCardData,
 ) {
   // The same period and numbers as the cromo on screen.
-  const periodMatches = filterMatchesFrom(matches, getTimeRangeCutoff(range));
+  const periodMatches = filterMatchesFrom(matches, range === "all" ? null : (since ?? getTimeRangeCutoff(range)));
   const periodEvents = filterEventsToMatches(events, periodMatches);
   const { results, aciertos, fallos, espectaculo, signature } = calculatePlayerCardStats(
     player.id,

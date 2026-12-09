@@ -68,6 +68,10 @@ describe("player card image", () => {
     expect(lastMonth).toContain("1 Partidos 1 Victorias 100% % de victorias");
     expect(lastMonth).toContain("🎯 2 Aciertos 🫠 1 Fallos ✨ 0 Espectáculo");
     expect(lastMonth).not.toContain("Showman");
+
+    // The window the screen computed when the range was picked, not one from now.
+    const pickedLongAgo = await card({ range: "30d", since: Date.now() - 300 * DAY });
+    expect(pickedLongAgo).toContain("2 Partidos 1 Victorias 50% % de victorias");
   });
 
   it("shows a neutral Sello and no achievements for a player without events", async () => {

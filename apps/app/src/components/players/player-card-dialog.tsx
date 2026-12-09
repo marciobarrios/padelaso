@@ -19,6 +19,7 @@ export function PlayerCardDialog({
   events,
   period,
   range = "all",
+  since = null,
   season,
   children,
 }: {
@@ -28,6 +29,8 @@ export function PlayerCardDialog({
   period: string;
   /** The period `matches` and `events` cover, for the cromo's image. */
   range?: TimeRange;
+  /** When `range` began (ms), as the page computed it. */
+  since?: number | null;
   /** «Esta temporada» on the card; null or absent when seasons are disabled. */
   season?: CurrentSeasonStandings | null;
   children: ReactNode;
@@ -48,7 +51,7 @@ export function PlayerCardDialog({
             {t("description", { name: player.name, period })}
           </DialogDescription>
           <PlayerTradingCard player={player} matches={matches} events={events} period={period} season={season} />
-          <PlayerCardImageLinks playerId={player.id} range={range} />
+          <PlayerCardImageLinks playerId={player.id} range={range} since={since} />
           <Link className={cn(buttonVariants({ variant: "outline" }))} href={`/players/${player.id}`}>
             {t("fullProfile")}
           </Link>

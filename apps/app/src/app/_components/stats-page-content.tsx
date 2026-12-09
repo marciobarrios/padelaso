@@ -247,6 +247,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
       events={timeFilteredEvents}
       period={period}
       range={timeRange}
+      since={cutoffMs}
       season={currentSeason && {
         standings: currentSeason.standings,
         nameOf: (id) => playerMap.get(id)?.name ?? tCommon("deletedPlayer"),
