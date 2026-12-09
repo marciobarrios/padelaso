@@ -522,7 +522,8 @@
       "joinGroup": "Uneix-te a un grup",
       "players": "Jugadors",
       "newPlayer": "Nou jugador",
-      "editPlayer": "Edita el jugador"
+      "editPlayer": "Edita el jugador",
+      "newMatch": "Nou partit"
     },
     "sample": {
       "subtitle": "La pista és vostra.",
@@ -731,6 +732,31 @@
       "saveFailed": "No s'han pogut desar els canvis. Revisa la connexió i torna-ho a provar.",
       "notMember": "Ja no formes part d'aquest grup.",
       "notAllowed": "Només qui va crear aquest jugador o el compte vinculat el poden editar."
+    },
+    "record": {
+      "progress": "Pas {current} de {total} · {step}",
+      "when": "Dia i pista",
+      "day": "Dia del partit",
+      "today": "Avui",
+      "yesterday": "Ahir",
+      "earlierDay": "Dia anterior",
+      "laterDay": "Dia següent",
+      "court": "Pista (opcional)",
+      "switchTeam": "El canvia a l'altre equip",
+      "removeSet": "Treu el set {number}",
+      "games": "Jocs de {team} al set {number}",
+      "saving": "Desant…",
+      "courtInvalid": "La pista és un número de l'1 al 99.",
+      "needFour": "Tria 4 jugadors per continuar.",
+      "setsCount": "Un partit té entre 1 i {sets} sets.",
+      "setScore": "Set {number}: els jocs són un número del 0 al {max}.",
+      "setEmpty": "El set {number} no té resultat. Treu els sets que no es van jugar.",
+      "saveFailed": "No s'ha pogut desar el partit. Revisa la connexió i torna-ho a provar.",
+      "notMember": "Ja no formes part d'aquest grup.",
+      "signedOut": "La teva sessió ha caducat. Torna a entrar per desar el partit.",
+      "playersChanged": "Algun d'aquests jugadors ja no és al grup. Revisa els jugadors i els equips.",
+      "dateInvalid": "El partit ha de ser de l'últim any i no pot ser del futur.",
+      "busy": "El grup està ocupat. Torna-ho a provar d'aquí a un moment."
     }
   },
   "nav": {

@@ -1,0 +1,521 @@
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import * as Crypto from "expo-crypto";
+import { useFormatter, useTranslations } from "use-intl";
+import { createMatchRecord, type CreateMatchRequest, type GroupPlayer } from "@padelaso/data/queries";
+import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
+import type { Match, MatchSet } from "@padelaso/domain/types";
+import { Action, Body, Card, ErrorText, Field, Heading, Screen, styles as ui } from "../components/ui";
+import { supabase } from "../auth/client";
+import { useGroupRoster } from "../competition/use-group-season";
+import { announceGroupChange, useGroupChange } from "../groups/group-changes";
+import { useMounted } from "../groups/use-mounted";
+import { useTeamName } from "../i18n/team";
+import { theme } from "../theme";
+import { MatchScoreboard } from "./matches";
+
+const STEPS = ["when", "players", "teams", "score", "confirm"] as const;
+type Step = (typeof STEPS)[number];
+
+/** The database refuses a match played more than a year ago; a day less keeps clear of that edge. */
+const MAX_DAYS_AGO = 364;
+const MATCH_DAY = { weekday: "long", day: "numeric", month: "long" } as const;
+
+type Failure =
+  | "courtInvalid"
+  | "needFour"
+  | "setsCount"
+  | "setScore"
+  | "setEmpty"
+  | "saveFailed"
+  | "notMember"
+  | "signedOut"
+  | "playersChanged"
+  | "dateInvalid"
+  | "busy";
+
+/** What create_match's refusals mean for the person holding the phone. */
+const REFUSALS: Record<string, Failure> = {
+  AUTH_REQUIRED: "signedOut",
+  GROUP_NOT_FOUND: "notMember",
+  INVALID_TEAMS: "playersChanged",
+  PLAYER_NOT_IN_GROUP: "playersChanged",
+  INVALID_DATE: "dateInvalid",
+  BUSY: "busy",
+};
+
+/** Typed games, «» while empty; anything but digits stays invalid, so it is never sent as a number. */
+type ScoreText = { team1: string; team2: string };
+
+const toScore = (text: string) => (text.trim() === "" ? 0 : /^\d+$/.test(text.trim()) ? Number(text) : NaN);
+
+/** A day `daysAgo` before now, at the current time, so ordering among today's matches stays the recording order. */
+function dayAgo(daysAgo: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  return date;
+}
+
+/**
+ * Records a finished match for the group, one step at a time: the day and
+ * court, four players, the two teams, then the sets (MAR-450). Saves through
+ * create_match, which checks the same rules as the web and the assistant.
+ */
+export function RecordMatchScreen({ id }: { id: string }) {
+  const { state, retry, refresh } = useGroupRoster(id);
+  // A player added from here, or changed elsewhere in the app: read the roster again.
+  useGroupChange(id, refresh);
+  // Once the form is open it stays, even if the roster drops below four, so nothing typed is lost.
+  const [started, setStarted] = useState(false);
+  const enough = state.status === "ready" && state.data.players.length >= 4;
+  if (enough && !started) setStarted(true);
+  const t = useTranslations("native");
+  const common = useTranslations("common");
+  const matches = useTranslations("matches");
+  if (state.status === "loading")
+    return (
+      <Screen>
+        <Body>{t("players.loading")}</Body>
+      </Screen>
+    );
+  if (state.status === "missing")
+    return (
+      <Screen>
+        <Body>{t("season.missingGroup")}</Body>
+      </Screen>
+    );
+  if (state.status === "failed")
+    return (
+      <Screen>
+        <Body>{t("players.failed")}</Body>
+        <Action label={common("retry")} onPress={retry} />
+      </Screen>
+    );
+  const { players } = state.data;
+  if (players.length < 4 && !started)
+    return (
+      <Screen>
+        <Heading>{matches("new.needPlayers")}</Heading>
+        <Body muted>{matches("new.addMore", { count: 4 - players.length })}</Body>
+        <Action
+          label={t("players.add")}
+          onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id } })}
+        />
+      </Screen>
+    );
+  return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} />;
+}
+
+function RecordMatchForm({
+  groupId,
+  players,
+  onPlayersChanged,
+}: {
+  groupId: string;
+  players: GroupPlayer[];
+  /** Reads the roster again, so a player removed elsewhere drops out of the choices. */
+  onPlayersChanged: () => void;
+}) {
+  const t = useTranslations("native.record");
+  const wizard = useTranslations("matches.wizard");
+  const copy = useTranslations("matches");
+  const native = useTranslations("native");
+  const format = useFormatter();
+  const teamName = useTeamName();
+  const mounted = useMounted();
+  const byId = new Map(players.map((player) => [player.id, player]));
+
+  const [step, setStep] = useState<Step>("when");
+  const [daysAgo, setDaysAgo] = useState(0);
+  const [court, setCourt] = useState("");
+  const [chosen, setSelected] = useState<string[]>([]);
+  const [team1, setTeam1] = useState<string[]>([]);
+  const [team2, setTeam2] = useState<string[]>([]);
+  const [sets, setSets] = useState<ScoreText[]>([{ team1: "", team2: "" }]);
+  const [error, setError] = useState<{ failure: Failure; set?: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  // One retry key per request: a retry of the same match replays it, a changed one is a new match.
+  const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(null);
+
+  // A player removed from the group since they were picked is no longer picked.
+  const selected = chosen.filter((playerId) => byId.has(playerId));
+  const index = STEPS.indexOf(step);
+  const courtNumber = court.trim() === "" ? null : /^\d+$/.test(court.trim()) ? Number(court) : NaN;
+  const scores: MatchSet[] = sets.map((set) => ({ team1Score: toScore(set.team1), team2Score: toScore(set.team2) }));
+  const names = (team: string[]) => teamName(team.map((playerId) => byId.get(playerId)?.name ?? ""));
+  const dayLabel =
+    daysAgo === 0 ? t("today") : daysAgo === 1 ? t("yesterday") : format.dateTime(dayAgo(daysAgo), MATCH_DAY);
+
+  const go = (next: Step) => {
+    setError(null);
+    setStep(next);
+  };
+
+  /** The problem that keeps this step from moving on, or null. */
+  function problem(at: Step): { failure: Failure; set?: number } | null {
+    if (at === "when" && courtNumber !== null && !(Number.isInteger(courtNumber) && courtNumber >= 1 && courtNumber <= 99))
+      return { failure: "courtInvalid" };
+    if (at === "players" && selected.length !== 4) return { failure: "needFour" };
+    if (at === "teams" && validateMatchTeams(team1, team2)) return { failure: "needFour" };
+    if (at === "teams" && ![...team1, ...team2].every((playerId) => byId.has(playerId))) return { failure: "playersChanged" };
+    if (at === "score") {
+      const issue = matchSetsProblem(scores);
+      if (issue)
+        return issue.problem === "count"
+          ? { failure: "setsCount" }
+          : { failure: issue.problem === "score" ? "setScore" : "setEmpty", set: issue.set };
+    }
+    return null;
+  }
+
+  function next() {
+    const issue = problem(step);
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    // Two of the chosen four per team, in the order they were picked, unless the same four are already split.
+    if (step === "players" && !(team1.length === 2 && [...team1, ...team2].every((p) => selected.includes(p)))) {
+      setTeam1(selected.slice(0, 2));
+      setTeam2(selected.slice(2, 4));
+    }
+    go(STEPS[index + 1]);
+  }
+
+  function togglePlayer(playerId: string) {
+    setError(null);
+    setSelected(
+      selected.includes(playerId)
+        ? selected.filter((id) => id !== playerId)
+        : selected.length < 4
+          ? [...selected, playerId]
+          : selected,
+    );
+  }
+
+  /** Swaps the player with the first player of the other team, as the web's team picker does. */
+  function switchTeam(playerId: string) {
+    const [from, to, setFrom, setTo] = team1.includes(playerId)
+      ? [team1, team2, setTeam1, setTeam2]
+      : [team2, team1, setTeam2, setTeam1];
+    const other = to[0];
+    setFrom(from.map((id) => (id === playerId ? other : id)));
+    setTo(to.map((id) => (id === other ? playerId : id)));
+  }
+
+  function setScore(setIndex: number, team: keyof ScoreText, value: string) {
+    setError(null);
+    setSets((current) => current.map((set, i) => (i === setIndex ? { ...set, [team]: value } : set)));
+  }
+
+  async function save() {
+    if (busy || !supabase) return;
+    const issue = problem("when") ?? problem("teams") ?? problem("score");
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    const choices: CreateMatchRequest = {
+      groupId,
+      team1,
+      team2,
+      sets: scores,
+      ...(daysAgo > 0 ? { date: dayAgo(daysAgo).toISOString() } : {}),
+      ...(courtNumber !== null ? { courtNumber } : {}),
+    };
+    // A retry of the same choices resends the very request, past date included, so the
+    // server replays a save whose reply was lost instead of refusing a reused key.
+    const signature = JSON.stringify({ ...choices, date: daysAgo });
+    if (receipt.current?.signature !== signature)
+      receipt.current = { signature, request: { ...choices, idempotencyKey: Crypto.randomUUID() } };
+    const { request } = receipt.current;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await createMatchRecord(supabase, request);
+      if (result.status === "rejected") {
+        if (!mounted.current) return;
+        const failure = REFUSALS[result.code] ?? "saveFailed";
+        if (failure === "playersChanged") onPlayersChanged();
+        setError({ failure });
+        setBusy(false);
+        return;
+      }
+      // The list, the season and the players read again, even if this screen was closed meanwhile.
+      announceGroupChange(groupId);
+      if (mounted.current) router.replace({ pathname: "/matches/[id]", params: { id: result.match.id } });
+    } catch {
+      if (!mounted.current) return;
+      setError({ failure: "saveFailed" });
+      setBusy(false);
+    }
+  }
+
+  const draft: Match = {
+    id: "draft",
+    groupId,
+    date: dayAgo(daysAgo).toISOString(),
+    createdAt: new Date().toISOString(),
+    courtNumber,
+    team1,
+    team2,
+    sets: scores,
+  };
+
+  return (
+    <Screen>
+      <Body muted>
+        {t("progress", { current: index + 1, total: STEPS.length, step: step === "when" ? t("when") : wizard(`steps.${step}`) })}
+      </Body>
+
+      {step === "when" && (
+        <Card>
+          <Body muted>{t("day")}</Body>
+          <View style={styles.stepper}>
+            <StepperButton
+              label="‹"
+              accessibilityLabel={t("earlierDay")}
+              disabled={daysAgo >= MAX_DAYS_AGO}
+              onPress={() => setDaysAgo((days) => Math.min(MAX_DAYS_AGO, days + 1))}
+            />
+            <Text style={styles.day} accessibilityLiveRegion="polite">
+              {dayLabel}
+            </Text>
+            <StepperButton
+              label="›"
+              accessibilityLabel={t("laterDay")}
+              disabled={daysAgo === 0}
+              onPress={() => setDaysAgo((days) => Math.max(0, days - 1))}
+            />
+          </View>
+          <Field
+            label={t("court")}
+            value={court}
+            onChangeText={(value) => {
+              setCourt(value);
+              if (error) setError(null);
+            }}
+            keyboardType="number-pad"
+            maxLength={2}
+            returnKeyType="done"
+          />
+        </Card>
+      )}
+
+      {step === "players" && (
+        <View style={styles.list}>
+          <Body>{wizard("pickPlayers", { selected: selected.length })}</Body>
+          {players.length < 4 && (
+            <Action
+              outline
+              label={native("players.add")}
+              onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id: groupId } })}
+            />
+          )}
+          {players.map((player) => {
+            const picked = selected.includes(player.id);
+            const full = !picked && selected.length === 4;
+            return (
+              <Pressable
+                key={player.id}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: picked, disabled: full }}
+                accessibilityLabel={player.name}
+                disabled={full}
+                onPress={() => togglePlayer(player.id)}
+                style={({ pressed }) => [ui.card, styles.row, picked && styles.chosen, (pressed || full) && ui.pressed]}
+              >
+                <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
+                  {player.emoji}
+                </Text>
+                <Text style={styles.name}>{player.name}</Text>
+                <Text style={styles.check}>{picked ? "✓" : ""}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      {step === "teams" && (
+        <View style={styles.list}>
+          <Body muted>{copy("teamPicker.hint")}</Body>
+          {([
+            [copy("team1"), team1],
+            [copy("team2"), team2],
+          ] as const).map(([label, team]) => (
+            <Card key={label}>
+              <Text style={styles.teamLabel} accessibilityRole="header">
+                {label}
+              </Text>
+              {team.map((playerId) => {
+                const player = byId.get(playerId);
+                return (
+                  <Pressable
+                    key={playerId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${player?.name ?? ""}. ${label}`}
+                    accessibilityHint={t("switchTeam")}
+                    onPress={() => switchTeam(playerId)}
+                    style={({ pressed }) => [styles.row, styles.teamRow, pressed && ui.pressed]}
+                  >
+                    <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
+                      {player?.emoji}
+                    </Text>
+                    <Text style={styles.name}>{player?.name}</Text>
+                    <Text style={styles.check}>⇅</Text>
+                  </Pressable>
+                );
+              })}
+            </Card>
+          ))}
+        </View>
+      )}
+
+      {step === "score" && (
+        <View style={styles.list}>
+          {sets.map((set, setIndex) => (
+            <Card key={setIndex}>
+              <View style={styles.setHeader}>
+                <Text style={styles.teamLabel} accessibilityRole="header">
+                  {copy("set", { number: setIndex + 1 })}
+                </Text>
+                {sets.length > 1 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("removeSet", { number: setIndex + 1 })}
+                    onPress={() => {
+                      setError(null);
+                      setSets((current) => current.filter((_, i) => i !== setIndex));
+                    }}
+                    style={({ pressed }) => [styles.remove, pressed && ui.pressed]}
+                  >
+                    <Text style={styles.removeText}>✕</Text>
+                  </Pressable>
+                )}
+              </View>
+              {(["team1", "team2"] as const).map((team) => (
+                <View key={team} style={styles.scoreRow}>
+                  <Text style={[styles.name, styles.scoreName]}>{names(team === "team1" ? team1 : team2)}</Text>
+                  <TextInput
+                    accessibilityLabel={t("games", {
+                      team: names(team === "team1" ? team1 : team2),
+                      number: setIndex + 1,
+                    })}
+                    value={set[team]}
+                    onChangeText={(value) => setScore(setIndex, team, value)}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    placeholder="0"
+                    placeholderTextColor={theme.color.muted}
+                    style={[ui.input, styles.scoreInput]}
+                  />
+                </View>
+              ))}
+            </Card>
+          ))}
+          {sets.length < MAX_RECORDED_SETS && (
+            <Action
+              outline
+              label={copy("addSet")}
+              onPress={() => {
+                setError(null);
+                setSets((current) => [...current, { team1: "", team2: "" }]);
+              }}
+            />
+          )}
+        </View>
+      )}
+
+      {step === "confirm" && (
+        <Card>
+          <View style={styles.meta}>
+            <Text style={styles.detail}>{format.dateTime(dayAgo(daysAgo), MATCH_DAY)}</Text>
+            {courtNumber ? <Text style={styles.detail}>{native("match.court", { number: courtNumber })}</Text> : null}
+          </View>
+          <MatchScoreboard match={draft} players={byId} />
+        </Card>
+      )}
+
+      {error && (
+        <ErrorText>
+          {t(error.failure, { number: error.set ?? 0, max: MAX_SET_SCORE, sets: MAX_RECORDED_SETS })}
+        </ErrorText>
+      )}
+
+      <View style={styles.actions}>
+        {step === "confirm" ? (
+          <Action label={busy ? t("saving") : wizard("save")} disabled={busy} onPress={() => void save()} />
+        ) : (
+          <Action label={wizard("next")} onPress={next} />
+        )}
+        {index > 0 && <Action outline label={wizard("back")} disabled={busy} onPress={() => go(STEPS[index - 1])} />}
+      </View>
+    </Screen>
+  );
+}
+
+function StepperButton({
+  label,
+  accessibilityLabel,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.stepperButton, (pressed || disabled) && ui.pressed]}
+    >
+      <Text style={[styles.stepperText, disabled && styles.disabledText]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: theme.space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
+  chosen: { borderColor: theme.color.accent },
+  teamRow: { minHeight: 48 },
+  emoji: { fontSize: 28 },
+  name: { flex: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+  check: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
+  teamLabel: { color: theme.color.muted, fontFamily: theme.font.heading, fontSize: 15, lineHeight: 20 },
+  stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  stepperButton: {
+    width: 48,
+    height: 48,
+    borderRadius: theme.radius,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepperText: { color: theme.color.text, fontSize: 24, lineHeight: 28 },
+  disabledText: { color: theme.color.muted },
+  day: {
+    flex: 1,
+    textAlign: "center",
+    color: theme.color.text,
+    fontFamily: theme.font.body,
+    fontSize: 17,
+    lineHeight: 24,
+  },
+  setHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
+  remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  removeText: { color: theme.color.muted, fontSize: 18 },
+  scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
+  scoreName: { minWidth: 0 },
+  scoreInput: { width: 72, textAlign: "center", fontVariant: ["tabular-nums"] },
+  meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
+  detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+  actions: { gap: theme.space.sm },
+});

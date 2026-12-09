@@ -522,7 +522,8 @@
       "joinGroup": "Rejoindre un groupe",
       "players": "Joueurs",
       "newPlayer": "Nouveau joueur",
-      "editPlayer": "Modifier le joueur"
+      "editPlayer": "Modifier le joueur",
+      "newMatch": "Nouveau match"
     },
     "sample": {
       "subtitle": "La piste est à vous.",
@@ -731,6 +732,31 @@
       "saveFailed": "Impossible d'enregistrer les modifications. Vérifie ta connexion et réessaie.",
       "notMember": "Tu ne fais plus partie de ce groupe.",
       "notAllowed": "Seule la personne qui a créé ce joueur ou le compte associé peut le modifier."
+    },
+    "record": {
+      "progress": "Étape {current} sur {total} · {step}",
+      "when": "Jour et piste",
+      "day": "Jour du match",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "earlierDay": "Jour précédent",
+      "laterDay": "Jour suivant",
+      "court": "Piste (facultatif)",
+      "switchTeam": "Le fait passer dans l'autre équipe",
+      "removeSet": "Retirer le set {number}",
+      "games": "Jeux de {team} au set {number}",
+      "saving": "Enregistrement…",
+      "courtInvalid": "La piste est un nombre de 1 à 99.",
+      "needFour": "Choisis 4 joueurs pour continuer.",
+      "setsCount": "Un match compte entre 1 et {sets} sets.",
+      "setScore": "Set {number}\u00a0: les jeux sont un nombre de 0 à {max}.",
+      "setEmpty": "Le set {number} n'a pas de score. Retire les sets qui n'ont pas été joués.",
+      "saveFailed": "Le match n'a pas pu être enregistré. Vérifie ta connexion et réessaie.",
+      "notMember": "Tu ne fais plus partie de ce groupe.",
+      "signedOut": "Ta session a expiré. Reconnecte-toi pour enregistrer le match.",
+      "playersChanged": "L'un de ces joueurs ne fait plus partie du groupe. Vérifie les joueurs et les équipes.",
+      "dateInvalid": "Le match doit dater de moins d'un an et ne peut pas être dans le futur.",
+      "busy": "Le groupe est occupé. Réessaie dans un instant."
     }
   },
   "nav": {

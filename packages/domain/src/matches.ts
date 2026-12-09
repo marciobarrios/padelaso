@@ -133,23 +133,36 @@ export function validateMatchTeams(team1: readonly PlayerId[], team2: readonly P
   return null;
 }
 
+/** Why a match's sets can't be recorded, as a code and the set number (from 1) for the app's own words. */
+export type MatchSetsProblem =
+  | { problem: "count" }
+  | { problem: "score"; set: number }
+  | { problem: "empty"; set: number };
+
+/** The first reason these sets can't be recorded, or null: the rule of validateMatchSets. */
+export function matchSetsProblem(sets: readonly MatchSet[]): MatchSetsProblem | null {
+  if (sets.length < 1 || sets.length > MAX_RECORDED_SETS) return { problem: "count" };
+  for (const [index, set] of sets.entries()) {
+    if (!isScore(set.team1Score) || !isScore(set.team2Score)) return { problem: "score", set: index + 1 };
+    if (set.team1Score === 0 && set.team2Score === 0) return { problem: "empty", set: index + 1 };
+  }
+  return null;
+}
+
 /**
  * 1 to 5 played sets with whole scores. The set rule of validateMatchDraft,
  * also used alone when a correction changes only the score (update_match).
  */
 export function validateMatchSets(sets: MatchSet[]): MatchDraftIssue | null {
-  if (sets.length < 1 || sets.length > MAX_RECORDED_SETS) {
-    return { code: "INVALID_SETS", message: `A match has between 1 and ${MAX_RECORDED_SETS} sets.` };
-  }
-  for (const [index, set] of sets.entries()) {
-    if (!isScore(set.team1Score) || !isScore(set.team2Score)) {
-      return { code: "INVALID_SETS", message: `Set ${index + 1}: scores must be whole numbers from 0 to ${MAX_SET_SCORE}.` };
-    }
-    if (set.team1Score === 0 && set.team2Score === 0) {
-      return { code: "INVALID_SETS", message: `Set ${index + 1} has no score. Remove sets that were not played.` };
-    }
-  }
-  return null;
+  const issue = matchSetsProblem(sets);
+  if (!issue) return null;
+  const message =
+    issue.problem === "count"
+      ? `A match has between 1 and ${MAX_RECORDED_SETS} sets.`
+      : issue.problem === "score"
+        ? `Set ${issue.set}: scores must be whole numbers from 0 to ${MAX_SET_SCORE}.`
+        : `Set ${issue.set} has no score. Remove sets that were not played.`;
+  return { code: "INVALID_SETS", message };
 }
 
 /**
