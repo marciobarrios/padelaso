@@ -127,6 +127,10 @@ const config: ExpoConfig = {
       : {}),
   },
   plugins: [
+    // The generated exp+<slug> scheme is the same in every environment, so the
+    // dev server's QR code could open Padelaso Test instead of Padelaso Dev.
+    // Without it, Expo CLI links to the environment's own scheme.
+    ["expo-dev-client", { addGeneratedScheme: false }],
     "expo-router",
     "expo-font",
     "expo-secure-store",
