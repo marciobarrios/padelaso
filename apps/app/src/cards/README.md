@@ -166,6 +166,11 @@ Rules for Satori: only flexbox, every element with more than one child needs
 
 - A deleted player's name is `t("common.deletedPlayer")`, as on the screens.
 - Names are cut on one line with «…».
+- Geist Regular and Bold live in `src/cards/fonts/` (copied from the `geist`
+  package, OFL). Don't read them through `node_modules/geist`: pnpm links it,
+  and Vercel's function bundle leaves the link out, so cards there fell back
+  to an ASCII-only font and showed «a?n» (MAR-492). A font that can't be read
+  makes the route answer 500 and report to Sentry; there's no fallback.
 - Geist covers Latin (every catalog language) and Cyrillic. For any other
   character, `next/og` would fetch a font from Google Fonts with those
   characters in the URL, leaking bits of private names. `renderCard` replaces
