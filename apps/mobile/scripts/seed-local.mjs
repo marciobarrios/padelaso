@@ -70,5 +70,6 @@ Admin:  ${ACCOUNTS.admin}
 Member: ${ACCOUNTS.member}
 Password for both: ${PASSWORD}
 
-Start Metro against this stack:
-EXPO_PUBLIC_SUPABASE_URL=${url} EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${env.PUBLISHABLE_KEY} pnpm --filter @padelaso/mobile dev`);
+Start Metro against this stack (it overrides apps/mobile/.env.local):
+EXPO_PUBLIC_APP_ENV=development EXPO_PUBLIC_SUPABASE_URL=${url} EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${env.PUBLISHABLE_KEY} pnpm --filter @padelaso/mobile dev --localhost --port 8081
+Use another --port if 8081 is busy. Then check that Metro prints "Padelaso mobile: Supabase backend ${new URL(url).host}".`);
