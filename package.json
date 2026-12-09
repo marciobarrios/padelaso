@@ -10,6 +10,8 @@
     "build": "turbo --cache-dir=.turbo/cache build",
     "lint": "turbo --cache-dir=.turbo/cache lint",
     "test": "turbo --cache-dir=.turbo/cache test",
+    "db:start": "sh scripts/db-start.sh",
+    "db:stop": "supabase stop",
     "test:db": "supabase test db",
     "test:integration": "pnpm --filter @padelaso/app test:integration",
     "typecheck": "turbo --cache-dir=.turbo/cache typecheck",
