@@ -45,7 +45,9 @@ export function fontCodePoints(font: ArrayBufferLike): Set<number> {
 // Emojis Satori draws from Twemoji: full sequences, and pictographs written
 // without the emoji selector (♥). Built from a string: the `v` flag needs
 // ES2024, above the project's target.
-const EMOJI = new RegExp("\\p{RGI_Emoji}|\\p{Extended_Pictographic}\\uFE0F?", "gv");
+// Only assigned emoji pictographs: Extended_Pictographic also reserves unassigned
+// code points, which Satori treats as text.
+const EMOJI = new RegExp("\\p{RGI_Emoji}|[\\p{Extended_Pictographic}&&\\p{Emoji}]\\uFE0F?", "gv");
 
 /**
  * `text` with every character outside `covered` replaced: whitespace by a
