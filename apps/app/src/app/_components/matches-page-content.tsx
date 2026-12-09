@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { MatchCard } from "@/components/match/match-card";
 import { useMatches, usePlayers } from "@/lib/db-hooks";
@@ -23,10 +23,12 @@ export function MatchesPageContent() {
       <PageHeader
         title={t("title")}
         action={
-          <Link href="/matches/new">
-            <Button size="icon" variant="ghost" aria-label={t("newMatch")}>
-              <Plus className="size-5" aria-hidden="true" />
-            </Button>
+          <Link
+            href="/matches/new"
+            className={buttonVariants({ size: "icon", variant: "ghost" })}
+            aria-label={t("newMatch")}
+          >
+            <Plus className="size-5" aria-hidden="true" />
           </Link>
         }
       />

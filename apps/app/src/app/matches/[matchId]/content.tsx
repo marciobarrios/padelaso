@@ -12,7 +12,7 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Pencil, Plus, Trash2, Radio, Flag } from "lucide-react";
 import { EventFeed } from "@/components/events/event-feed";
 import { useMatch, useMatchEvents, useMatchVotes, usePlayers, useGroupElo, invalidate, keys } from "@/lib/db-hooks";
@@ -204,10 +204,12 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         back
         action={
           <div className="flex gap-1">
-            <Link href={`/matches/${matchId}/scorekeeper`}>
-              <Button variant="ghost" size="icon" aria-label={tScorekeeper("title")}>
-                <Radio className="size-4" />
-              </Button>
+            <Link
+              href={`/matches/${matchId}/scorekeeper`}
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
+              aria-label={tScorekeeper("title")}
+            >
+              <Radio className="size-4" />
             </Link>
             <Button
               variant="ghost"
