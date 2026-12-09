@@ -322,6 +322,8 @@
       "welcome": "Welcome to Padelaso"
     },
     "regenerateCode": "New code",
+    "copyCode": "Copy code",
+    "editGroup": "Edit group",
     "save": "Save",
     "settings": "Group settings",
     "unknownMember": "User",

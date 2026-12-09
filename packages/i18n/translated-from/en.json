@@ -243,6 +243,8 @@
   "groups.onboarding.joinWithCode": "Unirse con código",
   "groups.onboarding.welcome": "Bienvenido a Padelaso",
   "groups.regenerateCode": "Regenerar código",
+  "groups.copyCode": "Copiar código",
+  "groups.editGroup": "Editar grupo",
   "groups.save": "Guardar",
   "groups.settings": "Ajustes del grupo",
   "groups.unknownMember": "Usuario",

@@ -213,15 +213,17 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               variant="ghost"
               size="icon"
               onClick={() => { setEditKey((k) => k + 1); setEditMounted(true); setEditOpen(true); }}
+              aria-label={t("edit.title")}
             >
-              <Pencil className="size-4" />
+              <Pencil className="size-4" aria-hidden="true" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => { setDeleteMounted(true); setDeleteOpen(true); }}
+              aria-label={t("detail.deleteTitle")}
             >
-              <Trash2 className="size-4 text-destructive" />
+              <Trash2 className="size-4 text-destructive" aria-hidden="true" />
             </Button>
           </div>
         }
