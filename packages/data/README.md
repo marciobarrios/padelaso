@@ -104,7 +104,7 @@ Foundation JSONDecoder/JSONSerialization. Tests cover serialization, score trans
 win statistics, malformed input, and injected Supabase HTTP responses. Authorization
 and database concurrency are covered by `supabase/tests/native_commands_test.sql`.
 `pnpm test:integration` runs the native and Shortcut route handlers against the local
-Supabase stack, with real JWTs (`pnpm exec supabase start` first).
+Supabase stack, with real JWTs (`pnpm db:start` first).
 
 ## Rollout and rollback
 
