@@ -93,7 +93,10 @@ export function MatchCardView({
   const firstName = (player: { name: string } | null | undefined) =>
     player ? player.name.trim().split(/\s+/)[0] : DELETED_PLAYER_EMOJI;
   const mvpNames = roster.filter((id) => mvps.has(id)).map((id) => firstName(playerMap.get(id)));
-  const pairLabel = (slots: typeof team1) => slots.map(({ player }) => firstName(player)).join(" · ");
+  const pairLabel = (slots: typeof team1, full: boolean) =>
+    slots.map(({ player }) => (full && player ? player.name : firstName(player))).join(" · ");
+  // Two pairs with the same first names: full names, which are unique in a group.
+  const sameFirstNames = pairLabel(team1, false) === pairLabel(team2, false);
   const ratingOf = new Map((ratings ?? []).map((rating) => [rating.playerId, rating]));
   // The link preview (1.91:1) puts the score and the players side by side and leaves out the rest.
   const wide = layout.direction === "row";
@@ -106,7 +109,7 @@ export function MatchCardView({
         <SetScore
           layout={layout}
           sets={match.sets}
-          teams={[pairLabel(team1), pairLabel(team2)]}
+          teams={[pairLabel(team1, sameFirstNames), pairLabel(team2, sameFirstNames)]}
         />
         <div
           style={{
@@ -120,7 +123,8 @@ export function MatchCardView({
           {outcome}
         </div>
         {!wide && mvpNames.length > 0 && (
-          <div style={{ ...oneLine, fontSize: layout.text.body }}>
+          // Wraps rather than cut a name: on a tie, everyone tied is MVP.
+          <div style={{ display: "flex", fontSize: layout.text.body }}>
             {`🏆 ${t("events.votes.mvp")} · ${mvpNames.join(", ")}`}
           </div>
         )}
