@@ -19,7 +19,8 @@
     "./season-awards": "./src/season-awards.ts",
     "./season-recap": "./src/season-recap.ts",
     "./invites": "./src/invites.ts",
-    "./groups": "./src/groups.ts"
+    "./groups": "./src/groups.ts",
+    "./players": "./src/players.ts"
   },
   "scripts": {
     "build": "tsc",

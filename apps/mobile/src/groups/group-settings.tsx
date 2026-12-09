@@ -14,7 +14,7 @@ import {
 } from "@padelaso/data/queries";
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { invitePath, inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
-import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { webOrigin } from "../config/settings";
@@ -335,20 +335,15 @@ export function GroupSettingsScreen({ id }: { id: string }) {
 export function GroupSettingsLink({ groupId }: { groupId: string }) {
   const t = useTranslations("native.groupSettings");
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityHint={t("openHint")}
+    <TextLink
+      label={t("open")}
+      hint={t("openHint")}
       onPress={() => router.push({ pathname: "/groups/[id]/settings", params: { id: groupId } })}
-      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-    >
-      <Text style={styles.linkText}>{t("open")}</Text>
-    </Pressable>
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
-  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
   header: { alignItems: "center", gap: theme.space.sm },
   headerEmoji: { fontSize: 48 },
   code: {

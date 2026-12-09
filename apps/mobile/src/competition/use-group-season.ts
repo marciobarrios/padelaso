@@ -10,6 +10,8 @@ import {
   isUuid,
   listAllGroupMatches,
   listGroupPlayers,
+  type GroupPlayer,
+  type GroupSummary,
 } from "@padelaso/data/queries";
 import { supabase } from "../auth/client";
 import {
@@ -80,6 +82,23 @@ async function loadElo(groupId: string): Promise<GroupEloData | null> {
   });
 }
 
+/** The players screens' reads: the group, and its players with who created each one. */
+export interface GroupRosterData {
+  group: GroupSummary;
+  players: GroupPlayer[];
+}
+
+async function loadRoster(groupId: string): Promise<GroupRosterData | null> {
+  if (!supabase || !isUuid(groupId)) return null;
+  const client = supabase;
+  const playersRead = listGroupPlayers(client, groupId);
+  // A non-member reads no players: membership decides «missing».
+  playersRead.catch(() => {});
+  const group = await getMemberGroup(client, groupId);
+  if (!group) return null;
+  return { group, players: await playersRead };
+}
+
 /**
  * The group's seasons, stored season standings and awards, closed seasons' snapshots,
  * players, Elo ratings and matches: what the web Temporada tab reads. `refresh` keeps the current data
@@ -94,6 +113,11 @@ export function useGroupSeason(groupId: string, onMember?: (groupId: string) => 
 /** «Campeones y salón de la fama»: membership, seasons, snapshots and players only. */
 export function useHallOfFame(groupId: string) {
   return useGroupLoad(groupId, loadHallOfFame);
+}
+
+/** The players list and the forms that add or edit one (MAR-376). */
+export function useGroupRoster(groupId: string) {
+  return useGroupLoad(groupId, loadRoster);
 }
 
 /** The «Nivel Elo» table and player cards: membership, seasons, players and the rating history. */
