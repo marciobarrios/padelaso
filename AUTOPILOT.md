@@ -173,35 +173,68 @@ hosted project never show it.
   without more traffic is worth a look too.
 - Logged-in check (production app: https://app.padelaso.com):
   - Session: the owner's account, limited to the **Test** group
-    (`c17cb001-331b-4af7-a5ce-cc096ba7fafe`). The saved state holds only
-    `app.padelaso.com` cookies and storage, no Google login.
-  - Load it with
-    `agent-browser --session autopilot-padelaso --state ~/.autopilot/auth/padelaso.json open https://app.padelaso.com/`.
+    (`c17cb001-331b-4af7-a5ce-cc096ba7fafe`). The saved state in
+    `~/.autopilot/auth/padelaso.json` holds only `app.padelaso.com` cookies
+    and storage, no Google login.
+  - **One run at a time.** Several runs can monitor production at once, and
+    they all load the same refresh token. Supabase rotates it on every
+    renewal, and a reused old token revokes the whole session (this logged
+    the session out on 9 December 2026). So run the check only through
+    `scripts/autopilot-prod-session.sh`, which holds the machine-wide lock
+    `~/.autopilot/auth/padelaso.lock` from loading the state to saving it.
+  - Start: `scripts/autopilot-prod-session.sh start "<PR or issue>"`. It
+    waits up to 5 minutes for the lock, loads the state into the
+    `autopilot-padelaso` browser session, opens the app, and prints a
+    `LOCK_TOKEN`. If it exits with 75, another run held the lock: skip the
+    check and say so in the report. Never load the state any other way, and
+    never pass `--state` or `--restore` yourself: a load outside the lock is
+    what revokes the session.
+  - Then drive the browser with
+    `agent-browser --session autopilot-padelaso ...` and work quickly: the
+    lock frees itself after 20 minutes, so a crashed run can't block the
+    others for longer.
   - Before every page, confirm the header shows the **Test** group. If
-    any other group appears, stop, take no screenshots, and report it.
-    Never use the group switcher.
+    any other group appears, stop, take no screenshots, finish (below), and
+    report it. Never use the group switcher.
   - Read-only: open the home, matches, players and stats pages. Never
     record a match, edit a group or player, or change settings.
-  - **Re-save after every check**, before closing the session:
-    `agent-browser --session autopilot-padelaso state save ~/.autopilot/auth/padelaso.json`
-    then `chmod 600` it. Supabase rotates the refresh token on renewal;
-    reusing an old one can revoke the session.
-  - Logged out (login page shown): skip the check, say so, and ask the
-    owner to refresh the session. Never type credentials or start a
+  - **Always finish**, including after a skip or an error:
+    `scripts/autopilot-prod-session.sh finish <LOCK_TOKEN>`. It saves the
+    renewed state (only `app.padelaso.com`, mode `600`), closes the browser
+    and releases the lock. Without the save, the next run would load a
+    token that's already been replaced.
+  - If `finish` says the lock expired, it did not save: say in the report
+    that the session may now be stale. If it says logged out, it kept the
+    old file.
+  - Logged out (login page shown): finish, skip the check, say so, and ask
+    the owner to refresh the session. Never type credentials or start a
     Google sign-in: Google blocks automated browsers.
   - All players and matches in the Test group are fake, so its
     screenshots may be used as PR evidence. Crop to the app; never show
     other groups, emails, or tokens.
-- Refreshing the session (owner, by hand): open
-  `open -na "Google Chrome" --args --user-data-dir="$HOME/.autopilot/auth/padelaso-chrome" --disable-sync --disable-extensions --no-first-run https://app.padelaso.com/login`,
-  sign in to the app with Google, pick the Test group, quit Chrome. If
-  Chrome offers to sign in to the browser or turn on sync, decline. Then
-  ask an agent to export it: relaunch that profile with the same flags
-  plus `--remote-debugging-port=9333`, `agent-browser --cdp 9333 state
-  save` to a temporary file, keep only `app.padelaso.com` cookies/storage
-  (plus the active group cookie) in `~/.autopilot/auth/padelaso.json`,
-  delete the temporary file, quit Chrome, and delete the
-  `padelaso-chrome` folder (it holds the Google login).
+- Refreshing the session (owner by hand, then an agent). This machine is
+  Linux; the browser is Chromium (`/usr/bin/chromium`).
+  1. Owner: start a throwaway profile with sync off and remote debugging
+     on, so the agent can export it without a relaunch:
+     `chromium --user-data-dir="$HOME/.autopilot/auth/padelaso-chrome" --disable-sync --disable-extensions --no-first-run --no-default-browser-check --remote-debugging-port=9333 https://app.padelaso.com/login`
+     Sign in to the app with Google and pick the Test group. If Chromium
+     offers to sign in to the browser or turn on sync, decline. Leave the
+     window open.
+  2. Agent, holding the lock so no run loads the old state meanwhile
+     (`flock -w 300 ~/.autopilot/auth/padelaso.lock ...`): run
+     `agent-browser --cdp 9333 state save` to a temporary file in
+     `~/.autopilot/auth/` (mode `600`), keep only the `app.padelaso.com`
+     cookies and storage (including the `padelaso_active_group_id` cookie)
+     in `~/.autopilot/auth/padelaso.json`, `chmod 600` it, and delete the
+     temporary file.
+  3. Owner: close that Chromium window right after the export (an open tab
+     renews the token within the hour, which would leave the saved one
+     behind), then
+     `rm -rf ~/.autopilot/auth/padelaso-chrome` (it holds the Google
+     login). Closing the window doesn't sign out, so the saved session stays
+     valid.
+  4. Agent: verify with a normal check (start, confirm the Test group on
+     the home page, finish).
 
 ## Migrations
 
