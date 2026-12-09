@@ -115,14 +115,7 @@
     },
     "progress": "{award}: {matches} von {required} Matches geschafft",
     "recapCard": {
-      "topMoment": "Top-Highlight",
-      "share": "Bild teilen",
-      "preparing": "Bild wird erstellt…",
-      "ready": "Bild fertig. Tipp noch mal, um es zu teilen.",
-      "failed": "Das Bild konnte nicht erstellt werden. Versuch es noch mal.",
-      "downloaded": "Bild heruntergeladen. Schick es in den Gruppenchat.",
-      "previewTitle": "Rückblick als Bild",
-      "retry": "Noch mal versuchen"
+      "topMoment": "Top-Highlight"
     }
   },
   "cards": {
@@ -561,9 +554,7 @@
     "shareCard": {
       "draw": "Unentschieden",
       "seasonPoints": "{points, plural, one {+# Punkt} other {+# Punkte}}",
-      "title": "Bild zum Teilen",
-      "story": "Story 9:16",
-      "square": "Chat 1:1"
+      "title": "Bild zum Teilen"
     }
   },
   "native": {

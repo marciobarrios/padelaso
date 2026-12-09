@@ -115,14 +115,7 @@
     },
     "progress": "{award}: sei a {matches} partite su {required}",
     "recapCard": {
-      "topMoment": "Momento top",
-      "share": "Condividi immagine",
-      "preparing": "Preparazione dell'immagine…",
-      "ready": "Immagine pronta. Tocca di nuovo per condividerla.",
-      "failed": "Impossibile creare l'immagine. Riprova.",
-      "downloaded": "Immagine scaricata. Inviala nella chat del gruppo.",
-      "previewTitle": "Riepilogo in immagine",
-      "retry": "Riprova"
+      "topMoment": "Momento top"
     }
   },
   "cards": {
@@ -561,9 +554,7 @@
     "shareCard": {
       "draw": "Pareggio",
       "seasonPoints": "{points, plural, one {+# punto} other {+# punti}}",
-      "title": "Immagine da condividere",
-      "story": "Storia 9:16",
-      "square": "Chat 1:1"
+      "title": "Immagine da condividere"
     }
   },
   "native": {

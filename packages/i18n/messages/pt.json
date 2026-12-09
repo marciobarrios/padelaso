@@ -115,14 +115,7 @@
     },
     "progress": "{award}: levas {matches} de {required} partidas",
     "recapCard": {
-      "topMoment": "Momento estrela",
-      "share": "Partilhar imagem",
-      "preparing": "A preparar a imagem…",
-      "ready": "Imagem pronta. Toca outra vez para a partilhar.",
-      "failed": "Não foi possível criar a imagem. Tenta outra vez.",
-      "downloaded": "Imagem transferida. Envia-a para o chat do grupo.",
-      "previewTitle": "Resumo em imagem",
-      "retry": "Tentar outra vez"
+      "topMoment": "Momento estrela"
     }
   },
   "cards": {
@@ -561,9 +554,7 @@
     "shareCard": {
       "draw": "Empate",
       "seasonPoints": "{points, plural, one {+# ponto} other {+# pontos}}",
-      "title": "Imagem para partilhar",
-      "story": "História 9:16",
-      "square": "Chat 1:1"
+      "title": "Imagem para partilhar"
     }
   },
   "native": {

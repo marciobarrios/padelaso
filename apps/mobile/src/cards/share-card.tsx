@@ -67,6 +67,8 @@ async function downloadCard(props: ShareCardProps, format: ShareFormat, locale: 
 export function ShareCardButton(props: ShareCardProps) {
   const t = useTranslations("cards.share");
   const [open, setOpen] = useState(false);
+  // A build with no web app has nothing to draw the card.
+  if (!serverOrigin) return null;
   return (
     <>
       <Action outline label={t("button")} onPress={() => setOpen(true)} />
