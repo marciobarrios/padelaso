@@ -76,7 +76,7 @@ SELECT throws_ok(
 
 SELECT throws_ok(
   $$ SELECT public.remove_group_member('20000000-0000-0000-0000-000000003961', '10000000-0000-0000-0000-000000003963') $$,
-  '42501', 'Only group admins can remove members',
+  '42501', 'Only group admins can change members',
   'a plain member can''t remove anyone'
 );
 
@@ -91,7 +91,7 @@ SELECT throws_ok(
 
 SELECT throws_ok(
   $$ SELECT public.remove_group_member('20000000-0000-0000-0000-000000003961', '10000000-0000-0000-0000-000000003962') $$,
-  '42501', 'Only group admins can remove members',
+  '42501', 'Only group admins can change members',
   'a non-member can''t remove anyone'
 );
 

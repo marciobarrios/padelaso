@@ -26,8 +26,12 @@
 -- turns, and the second finds they're no longer admin. A member leaving
 -- meanwhile holds their row, so the decision waits for them.
 
-create function public.set_group_member_role(target_group_id uuid, target_user_id uuid, new_role text)
-returns void
+-- Shared by both functions: checks the caller is an admin of the group, locks
+-- the group's memberships and checks again, then returns the target's role
+-- (null when they don't belong). Raises when the change would leave no admin
+-- and losing_admin is set. Not callable by anyone but its owner.
+create function private.lock_member_change(target_group_id uuid, target_user_id uuid, losing_admin boolean)
+returns text
 language plpgsql
 volatile
 security definer
@@ -40,14 +44,8 @@ begin
   if v_caller is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if new_role is null or new_role not in ('admin', 'member') then
-    raise exception 'A member''s role is admin or member' using errcode = '22023';
-  end if;
   -- Checked before taking any lock, so outsiders can't hold up a group.
-  if not exists (
-    select 1 from public.group_members as gm
-    where gm.group_id = target_group_id and gm.user_id = v_caller and gm.role = 'admin'
-  ) then
+  if target_group_id not in (select private.user_admin_group_ids(v_caller)) then
     raise exception 'Only group admins can change members' using errcode = '42501';
   end if;
 
@@ -67,25 +65,45 @@ begin
   select gm.role into v_target_role
   from public.group_members as gm
   where gm.group_id = target_group_id and gm.user_id = target_user_id;
-  if not found then
-    raise exception 'Not a member of this group' using errcode = 'P0002';
-  end if;
 
-  -- Any role but admin is a plain member.
-  if (v_target_role = 'admin') = (new_role = 'admin') then
-    return;
-  end if;
-
-  if new_role = 'member' and not exists (
+  if losing_admin and v_target_role = 'admin' and not exists (
     select 1 from public.group_members as gm
     where gm.group_id = target_group_id and gm.user_id <> target_user_id and gm.role = 'admin'
   ) then
     raise exception 'A group needs at least one admin' using errcode = 'PA001';
   end if;
 
-  update public.group_members as gm
-  set role = new_role
-  where gm.group_id = target_group_id and gm.user_id = target_user_id;
+  return v_target_role;
+end;
+$$;
+
+revoke all on function private.lock_member_change(uuid, uuid, boolean) from public, anon, authenticated;
+
+create function public.set_group_member_role(target_group_id uuid, target_user_id uuid, new_role text)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_target_role text;
+begin
+  if new_role is null or new_role not in ('admin', 'member') then
+    raise exception 'A member''s role is admin or member' using errcode = '22023';
+  end if;
+
+  v_target_role := private.lock_member_change(target_group_id, target_user_id, new_role = 'member');
+  if v_target_role is null then
+    raise exception 'Not a member of this group' using errcode = 'P0002';
+  end if;
+
+  -- Any role but admin is a plain member.
+  if (v_target_role = 'admin') <> (new_role = 'admin') then
+    update public.group_members as gm
+    set role = new_role
+    where gm.group_id = target_group_id and gm.user_id = target_user_id;
+  end if;
 end;
 $$;
 
@@ -102,47 +120,9 @@ volatile
 security definer
 set search_path = ''
 as $$
-declare
-  v_caller uuid := (select auth.uid());
-  v_target_role text;
 begin
-  if v_caller is null then
-    raise exception 'Authentication required' using errcode = '42501';
-  end if;
-  if not exists (
-    select 1 from public.group_members as gm
-    where gm.group_id = target_group_id and gm.user_id = v_caller and gm.role = 'admin'
-  ) then
-    raise exception 'Only group admins can remove members' using errcode = '42501';
-  end if;
-
-  perform 1 from public.group_members as gm
-  where gm.group_id = target_group_id
-  order by gm.user_id
-  for update;
-
-  if not exists (
-    select 1 from public.group_members as gm
-    where gm.group_id = target_group_id and gm.user_id = v_caller and gm.role = 'admin'
-  ) then
-    raise exception 'Only group admins can remove members' using errcode = '42501';
-  end if;
-
-  select gm.role into v_target_role
-  from public.group_members as gm
-  where gm.group_id = target_group_id and gm.user_id = target_user_id;
-  if not found then
-    -- Already gone: removing twice is fine.
-    return;
-  end if;
-
-  if v_target_role = 'admin' and not exists (
-    select 1 from public.group_members as gm
-    where gm.group_id = target_group_id and gm.user_id <> target_user_id and gm.role = 'admin'
-  ) then
-    raise exception 'A group needs at least one admin' using errcode = 'PA001';
-  end if;
-
+  -- Someone already gone has no row to delete: removing twice is fine.
+  perform private.lock_member_change(target_group_id, target_user_id, true);
   delete from public.group_members as gm
   where gm.group_id = target_group_id and gm.user_id = target_user_id;
 end;

@@ -938,8 +938,10 @@ const notAdmin = () => refused('Only group admins can change the group');
  * server failure.
  */
 export function isGroupPermissionError(error: unknown): boolean {
-  return (error as { code?: unknown } | null)?.code === '42501';
+  return hasCode(error, '42501');
 }
+
+const hasCode = (error: unknown, code: string) => (error as { code?: unknown } | null)?.code === code;
 
 /** Renames a group or changes its icon. Admins only: anyone else gets an isGroupPermissionError. */
 export async function updateGroupDetails(client: SupabaseClient, groupId: string,
@@ -961,7 +963,7 @@ export async function regenerateGroupInviteCode(client: SupabaseClient, groupId:
 
 /** Whether a member change failed because it would leave the group without an admin. */
 export function isLastAdminError(error: unknown): boolean {
-  return (error as { code?: unknown } | null)?.code === 'PA001';
+  return hasCode(error, 'PA001');
 }
 
 /**

@@ -177,36 +177,27 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     }
   }
 
-  async function changeMember(change: (client: NonNullable<typeof supabase>) => Promise<void>, onDone: (data: Loaded) => Partial<Loaded>) {
+  async function changeMember(change: (client: NonNullable<typeof supabase>) => Promise<void>) {
     if (busy || !supabase) return;
     setBusy("member");
     setError(null);
     try {
       await change(supabase);
-      changes.current++;
-      if (mounted.current) setState((previous) =>
-        previous.status === "ready" ? { status: "ready", data: { ...previous.data, ...onDone(previous.data) } } : previous);
     } catch (cause) {
-      if (!mounted.current) return;
-      setError(isLastAdminError(cause) ? "lastAdmin" : failure(cause, "memberFailed"));
-      // Show the roles as the database has them now.
-      setAttempt((value) => value + 1);
+      if (mounted.current) setError(isLastAdminError(cause) ? "lastAdmin" : failure(cause, "memberFailed"));
     } finally {
-      if (mounted.current) setBusy(null);
+      // Refused or not, show the members as the database has them now.
+      if (mounted.current) {
+        setBusy(null);
+        setAttempt((value) => value + 1);
+      }
     }
   }
 
   const setRole = (memberId: string, role: GroupRole) =>
-    changeMember(
-      (client) => setGroupMemberRole(client, id, memberId, role),
-      (data) => ({ members: data.members.map((member) => (member.userId === memberId ? { ...member, role } : member)) }),
-    );
+    changeMember((client) => setGroupMemberRole(client, id, memberId, role));
 
-  const remove = (memberId: string) =>
-    changeMember(
-      (client) => removeGroupMember(client, id, memberId),
-      (data) => ({ members: data.members.filter((member) => member.userId !== memberId) }),
-    );
+  const remove = (memberId: string) => changeMember((client) => removeGroupMember(client, id, memberId));
 
   async function leave() {
     if (busy || !supabase || !userId) return;
