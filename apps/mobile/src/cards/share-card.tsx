@@ -97,7 +97,8 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
   const mounted = useRef(true);
   const image = images[format];
   const { card, groupId } = request;
-  const linkUrl = linkOrigin ? `${linkOrigin}${shareLinkPath(request.link)}` : null;
+  // The link follows the caller; only the image request is fixed for the sheet.
+  const linkUrl = linkOrigin ? `${linkOrigin}${shareLinkPath(props.link)}` : null;
 
   useEffect(() => {
     if (images[format]) return;
