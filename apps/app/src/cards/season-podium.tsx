@@ -27,11 +27,15 @@ import {
   type SeasonSnapshot,
   type StoredSeasonAward,
 } from "@padelaso/data/queries";
+import type { CardFormat } from "@padelaso/data/cards";
 import type { CardContext, CardDefinition } from "./card-route";
 import { CardFrame, CardPanel, PodiumMedal, oneLine } from "./components";
 import { CARD_COLORS, CARD_FONT } from "./theme";
 
 type NameOf = (playerId: string) => string;
+
+/** The most names one podium place shows in each size: the rest go as «+N». */
+const MAX_NAMES: Record<CardFormat, number> = { story: 4, square: 3, og: 2 };
 
 /** What the podium card draws: one season's podium as the screens compute it. */
 export interface SeasonPodiumData {
@@ -131,10 +135,15 @@ export function SeasonPodiumImage({
       <CardPanel layout={layout} style={wide ? { flex: 1 } : undefined}>
         {places.map((place) => {
           const vacant = place.points === null;
-          // A shared place lists each holder on their own line, so a tie never cuts a name off the card.
+          // A shared place lists each holder on their own line, so a tie never cuts a name off the card;
+          // past MAX_NAMES holders the last line counts the rest («+3»), so the card keeps its notes.
+          const max = MAX_NAMES[layout.format];
+          const holders = place.playerIds.map(nameOf);
           const names = vacant
             ? [final ? t("awards.vacantPlace.final") : t("awards.vacantPlace.provisional")]
-            : place.playerIds.map(nameOf);
+            : holders.length > max
+              ? [...holders.slice(0, max - 1), `+${holders.length - max + 1}`]
+              : holders;
           return (
             <div key={place.rank} style={{ display: "flex", alignItems: "center", gap: gap * 0.5, minWidth: 0 }}>
               <div style={{ display: "flex", width: layout.icon, justifyContent: "center", flexShrink: 0 }}>
