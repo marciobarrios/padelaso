@@ -312,6 +312,16 @@
     "leaveAction": "Surt",
     "leaveConfirm": "Segur que vols sortir de \"{name}\"? Podràs tornar-t'hi a unir amb el codi d'invitació.",
     "leaveGroup": "Surt del grup",
+    "memberActions": {
+      "makeAdmin": "Fer admin",
+      "removeAdmin": "Treure admin",
+      "remove": "Treure del grup",
+      "removeConfirm": "Vols treure {name} de \"{group}\"? Els seus jugadors, partits i estadístiques es queden al grup, i hi podrà tornar amb el codi d'invitació.",
+      "removeAction": "Treure",
+      "failed": "No s'ha pogut fer el canvi. Revisa la connexió i torna-ho a provar.",
+      "lastAdmin": "El grup necessita almenys un admin. Fes admin una altra persona primer.",
+      "notAdmin": "Només els admins del grup poden fer aquest canvi."
+    },
     "memberCount": "{count, plural, one {# membre} other {# membres}}",
     "members": "Membres",
     "namePlaceholder": "Nom del grup",

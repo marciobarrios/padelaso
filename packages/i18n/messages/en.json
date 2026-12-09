@@ -312,6 +312,16 @@
     "leaveAction": "Leave",
     "leaveConfirm": "Are you sure you want to leave \"{name}\"? You can join again with the invite code.",
     "leaveGroup": "Leave group",
+    "memberActions": {
+      "makeAdmin": "Make admin",
+      "removeAdmin": "Remove admin",
+      "remove": "Remove from group",
+      "removeConfirm": "Remove {name} from \"{group}\"? Their players, matches and stats stay in the group, and they can come back with the invite code.",
+      "removeAction": "Remove",
+      "failed": "Couldn't make the change. Check your connection and try again.",
+      "lastAdmin": "The group needs at least one admin. Make someone else admin first.",
+      "notAdmin": "Only the group's admins can make this change."
+    },
     "memberCount": "{count, plural, one {# member} other {# members}}",
     "members": "Members",
     "namePlaceholder": "Group name",

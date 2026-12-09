@@ -1,4 +1,4 @@
-import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, setGroupSeasonsEnabled } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -51,6 +51,16 @@ export async function leaveGroup(groupId: GroupId, userId: string) {
     .eq("group_id", groupId)
     .eq("user_id", userId);
   if (error) throw error;
+}
+
+/** Admins only: makes a member admin or an admin a plain member. The group keeps at least one admin. */
+export function setGroupMemberRole(groupId: GroupId, userId: string, role: GroupRole) {
+  return setGroupMemberRoleQuery(supabase(), groupId, userId, role);
+}
+
+/** Admins only: takes someone else out of the group. Their players, matches and stats stay. */
+export function removeGroupMember(groupId: GroupId, userId: string) {
+  return removeGroupMemberQuery(supabase(), groupId, userId);
 }
 
 export async function updateGroup(

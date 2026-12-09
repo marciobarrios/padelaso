@@ -312,6 +312,16 @@
     "leaveAction": "Sair",
     "leaveConfirm": "Tens a certeza de que queres sair de «{name}»? Podes voltar a entrar com o código de convite.",
     "leaveGroup": "Sair do grupo",
+    "memberActions": {
+      "makeAdmin": "Tornar admin",
+      "removeAdmin": "Retirar admin",
+      "remove": "Remover do grupo",
+      "removeConfirm": "Remover {name} de «{group}»? Os seus jogadores, jogos e estatísticas ficam no grupo, e pode voltar com o código de convite.",
+      "removeAction": "Remover",
+      "failed": "Não foi possível fazer a alteração. Verifica a ligação e tenta novamente.",
+      "lastAdmin": "O grupo precisa de pelo menos um admin. Torna outra pessoa admin primeiro.",
+      "notAdmin": "Só os admins do grupo podem fazer esta alteração."
+    },
     "memberCount": "{count, plural, =1 {# membro} other {# membros}}",
     "members": "Membros",
     "namePlaceholder": "Nome do grupo",

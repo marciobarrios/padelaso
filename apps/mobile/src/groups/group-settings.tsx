@@ -5,11 +5,15 @@ import { useTranslations } from "use-intl";
 import {
   getGroupMembership,
   isGroupPermissionError,
+  isLastAdminError,
   leaveGroup,
   listGroupPlayers,
   regenerateGroupInviteCode,
+  removeGroupMember,
+  setGroupMemberRole,
   updateGroupDetails,
   type GroupMembership,
+  type GroupRole,
   type PlayerSummary,
 } from "@padelaso/data/queries";
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
@@ -30,7 +34,7 @@ type LoadState =
   | { status: "missing" }
   | { status: "failed" }
   | { status: "ready"; data: Loaded };
-type Failure = "nameRequired" | "notAdmin" | "saveFailed" | "regenerateFailed" | "leaveFailed";
+type Failure = "nameRequired" | "notAdmin" | "saveFailed" | "regenerateFailed" | "leaveFailed" | "lastAdmin" | "memberFailed";
 
 /** Why a change failed: the database's refusal, or anything else (network, server). */
 const failure = (error: unknown, otherwise: Failure): Failure =>
@@ -39,7 +43,8 @@ const failure = (error: unknown, otherwise: Failure): Failure =>
 /**
  * A group's settings, as on the web (MAR-375): its name and icon, the invite
  * code and its sharing, who belongs, and leaving. Only what the database lets
- * this person do is offered (admins: rename, new code); it checks every change.
+ * this person do is offered (admins: rename, new code, members' roles and
+ * removal, MAR-396); it checks every change.
  */
 export function GroupSettingsScreen({ id }: { id: string }) {
   const t = useTranslations("native.groupSettings");
@@ -59,7 +64,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
-  const [busy, setBusy] = useState<"save" | "regenerate" | "leave" | null>(null);
+  const [busy, setBusy] = useState<"save" | "regenerate" | "leave" | "member" | null>(null);
   const [error, setError] = useState<Failure | null>(null);
 
   const load = useCallback(async () => {
@@ -172,6 +177,28 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     }
   }
 
+  async function changeMember(change: (client: NonNullable<typeof supabase>) => Promise<void>) {
+    if (busy || !supabase) return;
+    setBusy("member");
+    setError(null);
+    try {
+      await change(supabase);
+    } catch (cause) {
+      if (mounted.current) setError(isLastAdminError(cause) ? "lastAdmin" : failure(cause, "memberFailed"));
+    } finally {
+      // Refused or not, show the members as the database has them now.
+      if (mounted.current) {
+        setBusy(null);
+        setAttempt((value) => value + 1);
+      }
+    }
+  }
+
+  const setRole = (memberId: string, role: GroupRole) =>
+    changeMember((client) => setGroupMemberRole(client, id, memberId, role));
+
+  const remove = (memberId: string) => changeMember((client) => removeGroupMember(client, id, memberId));
+
   async function leave() {
     if (busy || !supabase || !userId) return;
     setBusy("leave");
@@ -209,6 +236,23 @@ export function GroupSettingsScreen({ id }: { id: string }) {
       { text: common("cancel"), style: "cancel" },
       { text: groupsT("regenerateCode"), style: "destructive", onPress: () => void regenerate() },
     ]);
+  const confirmRemove = (memberId: string, memberName: string) =>
+    Alert.alert(
+      groupsT("memberActions.remove"),
+      groupsT("memberActions.removeConfirm", { name: memberName, group: group.name }),
+      [
+        { text: common("cancel"), style: "cancel" },
+        { text: groupsT("memberActions.removeAction"), style: "destructive", onPress: () => void remove(memberId) },
+      ],
+    );
+  const errorText = (value: Failure) =>
+    value === "nameRequired"
+      ? native("groupForm.nameRequired")
+      : value === "lastAdmin"
+        ? groupsT("memberActions.lastAdmin")
+        : value === "memberFailed"
+          ? groupsT("memberActions.failed")
+          : t(value);
   const confirmLeave = () =>
     Alert.alert(groupsT("leaveGroup"), groupsT("leaveConfirm", { name: group.name }), [
       { text: common("cancel"), style: "cancel" },
@@ -242,7 +286,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
             returnKeyType="done"
           />
           <GroupEmojiPicker value={emoji} onChange={setEmoji} disabled={!!busy} />
-          {error && <ErrorText>{error === "nameRequired" ? native("groupForm.nameRequired") : t(error)}</ErrorText>}
+          {error && <ErrorText>{errorText(error)}</ErrorText>}
           <Action
             label={busy === "save" ? t("saving") : groupsT("save")}
             disabled={!!busy}
@@ -281,7 +325,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
         </View>
       )}
       {stale && <Body muted>{native("season.stale")}</Body>}
-      {error && !editing && <ErrorText>{t(error as Exclude<Failure, "nameRequired">)}</ErrorText>}
+      {error && !editing && <ErrorText>{errorText(error)}</ErrorText>}
       <Card>
         <Body muted>{groupsT("inviteCode")}</Body>
         <Text selectable style={styles.code} accessibilityLabel={group.inviteCode.split("").join(" ")}>
@@ -302,18 +346,41 @@ export function GroupSettingsScreen({ id }: { id: string }) {
         <Body muted>{groupsT("members")}</Body>
         {members.map((member) => {
           const player = playerOf(member.userId);
+          const memberName = player?.name ?? groupsT("unknownMember");
           return (
             <View key={member.userId} style={styles.member}>
-              <Text style={styles.memberEmoji} maxFontSizeMultiplier={1.5}>
-                {player?.emoji ?? "👤"}
-              </Text>
-              <View style={styles.memberName}>
-                <Body>
-                  {player?.name ?? groupsT("unknownMember")}
-                  {member.userId === userId && ` ${groupsT("you")}`}
-                </Body>
+              <View style={styles.memberRow}>
+                <Text style={styles.memberEmoji} maxFontSizeMultiplier={1.5}>
+                  {player?.emoji ?? "👤"}
+                </Text>
+                <View style={styles.memberName}>
+                  <Body>
+                    {memberName}
+                    {member.userId === userId && ` ${groupsT("you")}`}
+                  </Body>
+                </View>
+                {member.role === "admin" && <Text style={styles.badge}>{groupsT("admin")}</Text>}
               </View>
-              {member.role === "admin" && <Text style={styles.badge}>{groupsT("admin")}</Text>}
+              {isAdmin && member.userId !== userId && (
+                <View style={styles.memberActions}>
+                  <View style={styles.memberAction}>
+                    <Action
+                      outline
+                      label={groupsT(member.role === "admin" ? "memberActions.removeAdmin" : "memberActions.makeAdmin")}
+                      disabled={!!busy}
+                      onPress={() => void setRole(member.userId, member.role === "admin" ? "member" : "admin")}
+                    />
+                  </View>
+                  <View style={styles.memberAction}>
+                    <Action
+                      outline
+                      label={groupsT("memberActions.remove")}
+                      disabled={!!busy}
+                      onPress={() => confirmRemove(member.userId, memberName)}
+                    />
+                  </View>
+                </View>
+              )}
             </View>
           );
         })}
@@ -355,8 +422,6 @@ const styles = StyleSheet.create({
   },
   section: { gap: theme.space.sm },
   member: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: theme.space.md,
     backgroundColor: theme.color.surface,
     borderColor: theme.color.border,
@@ -364,6 +429,9 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius,
     padding: theme.space.md,
   },
+  memberRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
+  memberActions: { flexDirection: "row", gap: theme.space.sm },
+  memberAction: { flex: 1 },
   memberEmoji: { fontSize: 22 },
   memberName: { flex: 1, minWidth: 0 },
   badge: {

@@ -10,7 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Copy, Check, RefreshCw, LogOut, Pencil, Crown, Trash2 } from "lucide-react";
+import { Copy, Check, RefreshCw, LogOut, Pencil, Crown, Trash2, UserMinus } from "lucide-react";
+import { isGroupPermissionError, isLastAdminError, type GroupRole } from "@padelaso/data/queries";
 import { useGroup } from "@/components/group/group-provider";
 import { useGroupMembers, usePlayers, invalidate, keys } from "@/lib/db-hooks";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -19,6 +20,8 @@ import {
   regenerateInviteCode,
   leaveGroup,
   deleteGroup,
+  setGroupMemberRole,
+  removeGroupMember,
 } from "@/lib/supabase-mutations";
 import { cn } from "@/lib/utils";
 import { SeasonsSetting } from "@/components/group/seasons-setting";
@@ -55,6 +58,11 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   const [leaveMounted, setLeaveMounted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteMounted, setDeleteMounted] = useState(false);
+  // One member change at a time; the member being removed waits in the confirm dialog.
+  const [memberBusy, setMemberBusy] = useState<string | null>(null);
+  const [memberError, setMemberError] = useState<"lastAdmin" | "notAdmin" | "failed" | null>(null);
+  const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
 
   function startEdit() {
     if (!group) return;
@@ -81,6 +89,27 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
+
+  async function changeMember(userId: string, change: () => Promise<void>) {
+    if (memberBusy) return;
+    setMemberBusy(userId);
+    setMemberError(null);
+    try {
+      await change();
+    } catch (error) {
+      setMemberError(isLastAdminError(error) ? "lastAdmin" : isGroupPermissionError(error) ? "notAdmin" : "failed");
+    } finally {
+      // Refused or not, show the roles as the database has them now.
+      await invalidate(keys.groupMembers(groupId));
+      setMemberBusy(null);
+    }
+  }
+
+  const setRole = (userId: string, role: GroupRole) =>
+    changeMember(userId, () => setGroupMemberRole(groupId, userId, role));
+
+  const removeMember = (userId: string) =>
+    changeMember(userId, () => removeGroupMember(groupId, userId));
 
   async function handleLeave() {
     if (!user) return;
@@ -228,26 +257,58 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
           <div className="space-y-2">
             {members.map((member) => (
               <Card key={member.userId}>
-                <CardContent className="p-3 flex items-center gap-3">
-                  <span className="text-xl">{getMemberEmoji(member.userId)}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm truncate">
-                      {getMemberDisplayName(member.userId)}
-                      {member.userId === user?.id && (
-                        <span className="text-muted-foreground"> {t("you")}</span>
-                      )}
-                    </p>
+                <CardContent className="p-3 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">{getMemberEmoji(member.userId)}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">
+                        {getMemberDisplayName(member.userId)}
+                        {member.userId === user?.id && (
+                          <span className="text-muted-foreground"> {t("you")}</span>
+                        )}
+                      </p>
+                    </div>
+                    {member.role === "admin" && (
+                      <Badge variant="secondary" className="gap-1">
+                        <Crown className="size-3" />
+                        {t("admin")}
+                      </Badge>
+                    )}
                   </div>
-                  {member.role === "admin" && (
-                    <Badge variant="secondary" className="gap-1">
-                      <Crown className="size-3" />
-                      {t("admin")}
-                    </Badge>
+                  {isAdmin && member.userId !== user?.id && (
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        disabled={!!memberBusy}
+                        onClick={() => setRole(member.userId, member.role === "admin" ? "member" : "admin")}
+                      >
+                        <Crown className="size-4" />
+                        {member.role === "admin" ? t("memberActions.removeAdmin") : t("memberActions.makeAdmin")}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="flex-1 text-destructive hover:text-destructive"
+                        disabled={!!memberBusy}
+                        onClick={() => {
+                          setRemoving({ userId: member.userId, name: getMemberDisplayName(member.userId) });
+                          setRemoveOpen(true);
+                        }}
+                      >
+                        <UserMinus className="size-4" />
+                        {t("memberActions.remove")}
+                      </Button>
+                    </div>
                   )}
                 </CardContent>
               </Card>
             ))}
           </div>
+          {memberError && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {t(`memberActions.${memberError}`)}
+            </p>
+          )}
         </div>
 
         {/* Leave / Delete group */}
@@ -281,6 +342,16 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
           description={t("leaveConfirm", { name: group.name })}
           confirmLabel={t("leaveAction")}
           onConfirm={handleLeave}
+        />
+      )}
+      {removing && (
+        <ConfirmDialog
+          open={removeOpen}
+          onOpenChange={setRemoveOpen}
+          title={t("memberActions.remove")}
+          description={t("memberActions.removeConfirm", { name: removing.name, group: group.name })}
+          confirmLabel={t("memberActions.removeAction")}
+          onConfirm={() => void removeMember(removing.userId)}
         />
       )}
       {deleteMounted && (

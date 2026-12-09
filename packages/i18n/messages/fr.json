@@ -312,6 +312,16 @@
     "leaveAction": "Quitter",
     "leaveConfirm": "Tu veux vraiment quitter «\u00a0{name}\u00a0»\u00a0? Tu pourras revenir avec le code d'invitation.",
     "leaveGroup": "Quitter le groupe",
+    "memberActions": {
+      "makeAdmin": "Nommer admin",
+      "removeAdmin": "Retirer admin",
+      "remove": "Retirer du groupe",
+      "removeConfirm": "Retirer {name} de « {group} » ? Ses joueurs, matchs et stats restent dans le groupe, et cette personne pourra revenir avec le code d'invitation.",
+      "removeAction": "Retirer",
+      "failed": "Impossible de faire ce changement. Vérifie ta connexion et réessaie.",
+      "lastAdmin": "Le groupe doit garder au moins un admin. Nomme d'abord quelqu'un d'autre admin.",
+      "notAdmin": "Seuls les admins du groupe peuvent faire ce changement."
+    },
     "memberCount": "{count, plural, one {# membre} other {# membres}}",
     "members": "Membres",
     "namePlaceholder": "Nom du groupe",

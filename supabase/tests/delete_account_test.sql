@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(30);
+SELECT plan(31);
 
 -- ------------------------------------------------------------
 -- Fixtures. Leaver (…4091) is:
@@ -318,17 +318,25 @@ SELECT is(
   'and the handover is recorded for the new admin'
 );
 
--- Leaving a group is not deleting an account: it hands nothing over.
+-- MAR-396: an only admin leaving hands the group to the longest-standing
+-- member too, but leaving isn't deleting an account, so nothing is recorded
+-- for the deleted-account notice.
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('10000000-0000-0000-0000-000000004315');
 DELETE FROM public.group_members
 WHERE group_id = '20000000-0000-0000-0000-000000004312' AND user_id = '10000000-0000-0000-0000-000000004315';
 RESET ROLE;
 
+SELECT is(
+  ARRAY(SELECT user_id::text FROM public.group_members
+        WHERE group_id = '20000000-0000-0000-0000-000000004312' AND role = 'admin'),
+  ARRAY['10000000-0000-0000-0000-000000004313'],
+  'An only admin leaving a group makes the longest-standing member admin'
+);
+
 SELECT ok(
-  NOT EXISTS (SELECT 1 FROM public.group_members WHERE group_id = '20000000-0000-0000-0000-000000004312' AND role = 'admin')
-    AND NOT EXISTS (SELECT 1 FROM account_private.group_admin_handovers WHERE group_id = '20000000-0000-0000-0000-000000004312'),
-  'An only admin leaving a group hands nothing over'
+  NOT EXISTS (SELECT 1 FROM account_private.group_admin_handovers WHERE group_id = '20000000-0000-0000-0000-000000004312'),
+  'and records no account-deletion handover'
 );
 
 SELECT * FROM finish();
