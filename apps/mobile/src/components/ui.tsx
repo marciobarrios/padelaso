@@ -111,6 +111,19 @@ export function Action({
     </Pressable>
   );
 }
+/** A centred text link, like the group screen's ways in to its other screens. */
+export function TextLink({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+    >
+      <Text style={[styles.linkText, !isLoaded(theme.font.body) && { fontFamily: undefined }]}>{label}</Text>
+    </Pressable>
+  );
+}
 /** A labelled text input; the label is also what screen readers announce. */
 export function Field({
   label,
@@ -220,4 +233,6 @@ export const styles = StyleSheet.create({
   destructive: { backgroundColor: "transparent", borderColor: theme.color.danger, borderWidth: 1 },
   destructiveText: { color: theme.color.danger },
   pressed: { opacity: 0.75 },
+  link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
+  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
 });

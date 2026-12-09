@@ -1,6 +1,6 @@
 // Pure parts of the group screens' loading, kept free of React Native and
 // Supabase imports so node tests can run them (tests/group-load.test.mjs).
-import type { GroupSummary, PlayerSummary, SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
+import type { GroupPlayer, GroupSummary, PlayerSummary, SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
 import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
@@ -31,7 +31,8 @@ export function settleGroupLoad<T>(
 export interface GroupEloData {
   group: GroupSummary;
   seasons: Pick<GroupSeasons, "seasonsEnabled" | "timezone">;
-  players: PlayerSummary[];
+  /** With who created each one: the player card offers editing to those the database lets. */
+  players: GroupPlayer[];
   elo: GroupElo;
 }
 
@@ -43,7 +44,7 @@ export interface GroupEloData {
  */
 export async function readGroupElo(reads: {
   member: () => Promise<(GroupSummary & Pick<GroupSeasons, "seasonsEnabled" | "timezone">) | null>;
-  players: () => Promise<PlayerSummary[]>;
+  players: () => Promise<GroupPlayer[]>;
   elo: () => Promise<GroupElo>;
 }): Promise<GroupEloData | null> {
   const rest = Promise.all([reads.players(), reads.elo()]);
