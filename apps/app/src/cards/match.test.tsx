@@ -77,11 +77,9 @@ describe("match card", () => {
   it("shows the result, pairs, highlights, MVP, season points and Elo as the match detail does, in the reader's language", async () => {
     const spanish = await draw(played, "es");
     expect(spanish).toContain("miércoles, 9 de diciembre · Pista 4");
-    expect(spanish).toContain("Ana · Bea");
-    expect(spanish).toContain("Carla · [Jugador eliminado]");
-    expect(spanish).toContain("🏆 Ana y Bea");
+    expect(spanish).toContain("🏆 Ana y Bea 🏆 MVP · Bea");
     // Bea has 2 of 3 MVP votes; Ana calibrates; Dani was deleted.
-    expect(spanish).toContain("Bea 🏆 MVP · +3 puntos");
+    expect(spanish).toContain("Bea +3 puntos");
     expect(spanish).toContain("Ana +3 puntos · Nivel en calibración");
     expect(spanish).toContain("[Jugador eliminado] +1 punto ↓ −9");
     // Showtime first, then hits by count; the miss doesn't fit in three. A deleted player's event shows no name.
@@ -91,7 +89,8 @@ describe("match card", () => {
     const english = await draw(played, "en");
     expect(english).toContain("Wednesday, December 9 · Court 4");
     expect(english).toContain("🏆 Ana and Bea");
-    expect(english).toContain("Bea 🏆 MVP · +3 points");
+    expect(english).toContain("🏆 MVP · Bea");
+    expect(english).toContain("Bea +3 points");
   });
 
   it("leaves out what wasn't recorded: highlights, votes, season points when seasons are off, Elo when unrated", async () => {
@@ -103,7 +102,7 @@ describe("match card", () => {
       seasonsEnabled: false,
     };
     const text = await draw(quiet, "es", "square");
-    expect(text).toContain("miércoles, 9 de diciembre Ana · Bea");
+    expect(text).toContain("miércoles, 9 de diciembre 🦅 🐍");
     expect(text).toContain("🤝 Empate");
     expect(text).not.toMatch(/MVP|puntos|Pista|·.*×/);
 

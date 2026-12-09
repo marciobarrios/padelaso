@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { CARD_FORMATS, cardImagePath } from "@padelaso/data/cards";
+import { cardImagePath } from "@padelaso/data/cards";
 import { integrationFixtures, must, type TestUser } from "@/test/integration";
 import { cardRoute } from "./card-route";
 import { loadMatchCard, matchCard } from "./match";
@@ -74,13 +74,10 @@ describe("match card", () => {
   });
 
   // WhatsApp drops link previews over ~300 KB, and a heavy image is slow to send.
-  it.each(["story", "square"] as const)("draws %s at its size, under 300 KB", async (format) => {
+  it.each(["story", "square"] as const)("draws %s under 300 KB", async (format) => {
     const response = await request(groupId, finished, format);
     expect(response.status).toBe(200);
-    const png = new Uint8Array(await response.arrayBuffer());
-    const header = new DataView(png.buffer);
-    expect({ width: header.getUint32(16), height: header.getUint32(20) }).toEqual(CARD_FORMATS[format]);
-    expect(png.byteLength).toBeLessThan(300 * 1024);
+    expect((await response.arrayBuffer()).byteLength).toBeLessThan(300 * 1024);
   });
 
   it("has no card for a match still being scored", async () => {

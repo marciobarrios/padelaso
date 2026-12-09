@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TIME_ZONE } from "@padelaso/i18n";
 import { getMatchRatingSummary, type MatchRatingChange } from "@padelaso/domain/elo-display";
 import { getEventConfig, matchHighlights, voteWinners, type MatchHighlight } from "@padelaso/domain/events";
-import { getMatchTeamLabel, getMatchTeamSlots, getSetWins } from "@padelaso/domain/matches";
+import { getMatchTeamSlots, getSetWins } from "@padelaso/domain/matches";
 import type { Match, MatchEvent, MatchVote, PlayerId } from "@padelaso/domain/types";
 import { mapMatch, mapMatchEvent, mapMatchVote } from "@padelaso/data/mappers";
 import { getGroupElo, getMemberGroupSettings, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
@@ -89,6 +89,9 @@ export function MatchCardView({
 
   const mvps = new Set(voteWinners(votes, "mvp"));
   const roster = [...match.team1, ...match.team2];
+  const mvpNames = roster.filter((id) => mvps.has(id)).map(name);
+  // Each pair's emojis label its score line: names don't fit beside the sets, and the rows below name them.
+  const emojis = (slots: typeof team1) => slots.map(({ player }) => player?.emoji ?? DELETED_PLAYER_EMOJI).join(" ");
   const ratingOf = new Map((ratings ?? []).map((rating) => [rating.playerId, rating]));
   // The link preview (1.91:1) puts the score and the players side by side and leaves out the rest.
   const wide = layout.direction === "row";
@@ -101,7 +104,7 @@ export function MatchCardView({
         <SetScore
           layout={layout}
           sets={match.sets}
-          teams={[getMatchTeamLabel(team1, t("common.deletedPlayer")), getMatchTeamLabel(team2, t("common.deletedPlayer"))]}
+          teams={[emojis(team1), emojis(team2)]}
         />
         <div
           style={{
@@ -114,51 +117,67 @@ export function MatchCardView({
         >
           {outcome}
         </div>
+        {!wide && mvpNames.length > 0 && (
+          <div style={{ ...oneLine, fontSize: layout.text.body }}>
+            {`🏆 ${t("events.votes.mvp")} · ${mvpNames.join(", ")}`}
+          </div>
+        )}
       </CardPanel>
 
       <CardPanel layout={layout} style={panel}>
         {roster.map((id, i) => {
           const rating = ratingOf.get(id);
           const detail = [
-            mvps.has(id) ? `🏆 ${t("events.votes.mvp")}` : null,
             rating && seasonsEnabled ? t("matches.shareCard.seasonPoints", { points: rating.points }) : null,
             rating?.provisional ? t("elo.changes.calibrating") : null,
           ].filter(Boolean);
           return (
-            <PlayerRow
-              key={`${id}-${i}`}
-              layout={layout}
-              leading={playerMap.get(id)?.emoji ?? DELETED_PLAYER_EMOJI}
-              name={name(id)}
-              detail={!wide && detail.length > 0 ? detail.join(" · ") : undefined}
-              eloChange={rating?.change}
-              highlight={mvps.has(id)}
-            />
+            <div key={`${id}-${i}`} style={{ display: "flex", flexDirection: "column", gap: layout.gap * 0.6 }}>
+              {/* A line between the pairs. */}
+              {i === match.team1.length && <div style={{ display: "flex", height: 2, background: CARD_COLORS.border }} />}
+              <PlayerRow
+                layout={layout}
+                leading={playerMap.get(id)?.emoji ?? DELETED_PLAYER_EMOJI}
+                name={name(id)}
+                detail={!wide && detail.length > 0 ? detail.join(" · ") : undefined}
+                eloChange={rating?.change}
+                highlight={mvps.has(id)}
+              />
+            </div>
           );
         })}
       </CardPanel>
 
-      {highlights.length > 0 && (
-        <MomentChips layout={layout}>
-          {highlights.map((highlight) => (
-            <MomentChip
-              key={`${highlight.playerId}-${highlight.type}`}
-              layout={layout}
-              emoji={getEventConfig(highlight.type).emoji}
-              label={highlightLabel(highlight)}
-              count={highlight.count}
-            />
-          ))}
-        </MomentChips>
-      )}
+      {highlights.length > 0 &&
+        (layout.format === "square" ? (
+          // No room for a second line in 1:1: one row, each chip cut with «…» when the names are long.
+          <div style={{ display: "flex", gap: layout.gap * 0.4, minWidth: 0 }}>
+            {highlights.map((highlight) => (
+              <div key={`${highlight.playerId}-${highlight.type}`} style={{ display: "flex", flexShrink: 1, minWidth: 0 }}>
+                {chip(highlight)}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <MomentChips layout={layout}>{highlights.map(chip)}</MomentChips>
+        ))}
     </CardFrame>
   );
 
-  /** «Víbora · Lucía»; just the event's name for a deleted player, as the match's event feed shows it. */
-  function highlightLabel(highlight: MatchHighlight) {
-    const label = write(getEventConfig(highlight.type).label);
+  /** «🐍 Víbora · Lucía ×2»; just the event's name for a deleted player, as the match's event feed shows it. */
+  function chip(highlight: MatchHighlight) {
+    const event = getEventConfig(highlight.type);
+    const label = write(event.label);
     const player = playerMap.get(highlight.playerId);
-    return player ? `${label} · ${player.name}` : label;
+    return (
+      <MomentChip
+        key={`${highlight.playerId}-${highlight.type}`}
+        layout={layout}
+        emoji={event.emoji}
+        label={player ? `${label} · ${player.name}` : label}
+        count={highlight.count}
+      />
+    );
   }
 }
 
