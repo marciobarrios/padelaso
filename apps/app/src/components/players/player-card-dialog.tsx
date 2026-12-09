@@ -40,7 +40,12 @@ export function PlayerCardDialog({
   const player = players.find((candidate) => candidate.id === playerId);
 
   return (
-    <Dialog>
+    <Dialog
+      onOpenChange={(open, details) => {
+        // Escape in the share sheet on top closes only that sheet, which marks the key as handled.
+        if (!open && details.reason === "escape-key" && details.event.defaultPrevented) details.cancel();
+      }}
+    >
       <PlayerCardContext.Provider value={setPlayerId}>
         {children}
       </PlayerCardContext.Provider>
