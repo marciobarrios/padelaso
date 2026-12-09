@@ -65,7 +65,6 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     if (!user || busy) return;
     setBusy(playerId);
     setError(null);
-    setTakenName(null);
     try {
       await finish(await claimPlayer(playerId, user.id), playerName);
     } catch {
@@ -159,7 +158,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
           </div>
         )}
 
-        {(error || takenName === name.trim()) && (
+        {(error || (mode === "create" && takenName === name.trim())) && (
           <p role="alert" className="text-sm text-center text-destructive">
             {error ?? playerCopy("duplicateName")}
           </p>

@@ -17,9 +17,10 @@
 -- lowercased. Whitespace is JavaScript's \s, listed by hand: Postgres's \s
 -- follows the locale and differs (it includes U+0085, not U+FEFF). The marks
 -- are listed from Unicode 17, as Node 26 sees \p{M} (Postgres's regular
--- expressions have no \p{M}); a mark added later keeps two names apart here
--- while the apps still refuse them, never the other way round. Immutable so
--- an index can use it. Not in an exposed schema: no RPC.
+-- expressions have no \p{M}). A runtime on another Unicode version can
+-- disagree on a mark added since: a newer one refuses a name this allows, an
+-- older one accepts a name this refuses. Immutable so an index can use it.
+-- Not in an exposed schema: no RPC.
 create function private.player_name_key(p_name text)
 returns text
 language sql
