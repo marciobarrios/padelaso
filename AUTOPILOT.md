@@ -87,7 +87,7 @@ hosted project never show it.
    Metro command for this stack.
 3. Start Metro from the worktree with the local values in the environment
    (don't edit the main checkout's `apps/mobile/.env.local`):
-   `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY from supabase status -o env> pnpm --filter @padelaso/mobile dev --localhost --port <free port>`.
+   `EXPO_PUBLIC_APP_ENV=development EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY from supabase status -o env> pnpm --filter @padelaso/mobile dev --localhost --port <free port>`.
    Values set in the shell win over `apps/mobile/.env.local`:
    `apps/mobile/metro.config.cjs` keeps the `.env` files out of the bundle,
    which otherwise let them win (MAR-412). Before opening the app, check that
