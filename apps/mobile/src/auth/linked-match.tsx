@@ -94,11 +94,11 @@ export function LinkedMatch({ id }: { id: string }) {
             {format.dateTime(new Date(match.date), { dateStyle: "medium", timeStyle: "short" })}
             {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
           </Body>
-          <MatchScoreboard match={match} players={players} />
+          <MatchScoreboard match={match} players={players} stale={scoreStale} />
           {match.sets.length === 0 && (
             <Body>{t("match.noScore")}</Body>
           )}
-          <MatchWinner match={match} players={players} />
+          {!scoreStale && <MatchWinner match={match} players={players} />}
           {scoreStale && (
             <>
               <Body muted>{t("match.scoreStale")}</Body>

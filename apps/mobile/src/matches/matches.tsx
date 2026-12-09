@@ -30,29 +30,34 @@ function winnerOf(match: Match): 1 | 2 | null {
 
 /**
  * Both teams with their avatars and names, each followed by its games in
- * every set, like a padel scoreboard. The winning team shows in the accent colour.
+ * every set, like a padel scoreboard. The winning team shows in the accent colour,
+ * unless `stale` says the score may be missing a set.
  */
-export function MatchScoreboard({ match, players }: { match: Match; players: Players }) {
+export function MatchScoreboard({ match, players, stale = false }: { match: Match; players: Players; stale?: boolean }) {
   const teamLabel = useTeamLabel();
-  const winner = winnerOf(match);
+  const score = useScoreSummary();
+  const winner = stale ? null : winnerOf(match);
   const teams = [
     { team: 1 as const, slots: getMatchTeamSlots(match.team1, players) },
     { team: 2 as const, slots: getMatchTeamSlots(match.team2, players) },
   ];
   return (
-    <View style={styles.board}>
+    <View style={styles.board} accessible accessibilityLabel={score(match, players)}>
       {teams.map(({ team, slots }) => (
         <View key={team} style={styles.team}>
-          <Text style={styles.avatars} maxFontSizeMultiplier={1.5}>
-            {slots.map(({ player }) => player?.emoji ?? "👤").join("")}
-          </Text>
-          <Text style={[styles.name, winner === team && styles.won]}>{teamLabel(slots)}</Text>
+          {/* Avatars above the names, so five sets still leave the names room on a narrow phone. */}
+          <View style={styles.players}>
+            <Text style={styles.avatars} maxFontSizeMultiplier={1.5}>
+              {slots.map(({ player }) => player?.emoji ?? "👤").join("")}
+            </Text>
+            <Text style={[styles.name, winner === team && styles.won]}>{teamLabel(slots)}</Text>
+          </View>
           <View style={styles.games}>
             {match.sets.map((set, index) => {
               const games = team === 1 ? set.team1Score : set.team2Score;
               const other = team === 1 ? set.team2Score : set.team1Score;
               return (
-                <Text key={index} style={[styles.game, games > other && styles.won]}>
+                <Text key={index} style={[styles.game, games > other && styles.won]} maxFontSizeMultiplier={1.5}>
                   {games}
                 </Text>
               );
@@ -74,22 +79,32 @@ export function MatchWinner({ match, players }: { match: Match; players: Players
   return <Text style={[ui.body, styles.won]}>{t("winner", { team: teamLabel(slots) })}</Text>;
 }
 
-/** What a screen reader says for a match row: its day, teams and every set. */
-function useMatchSummary() {
-  const t = useTranslations("native");
-  const format = useFormatter();
+/** What a screen reader says for a score: the teams, then every set. */
+function useScoreSummary() {
+  const t = useTranslations("native.match");
   const teamLabel = useTeamLabel();
   return (match: Match, players: Players) =>
     [
-      format.dateTime(new Date(match.date), MATCH_DAY),
-      match.courtNumber ? t("match.court", { number: match.courtNumber }) : null,
-      t("match.teams", {
+      t("teams", {
         team1: teamLabel(getMatchTeamSlots(match.team1, players)),
         team2: teamLabel(getMatchTeamSlots(match.team2, players)),
       }),
       ...match.sets.map((set, index) =>
-        t("match.set", { number: index + 1, team1: set.team1Score, team2: set.team2Score }),
+        t("set", { number: index + 1, team1: set.team1Score, team2: set.team2Score }),
       ),
+    ].join(". ");
+}
+
+/** What a screen reader says for a match row: its day, court, teams and every set. */
+function useMatchSummary() {
+  const t = useTranslations("native.match");
+  const format = useFormatter();
+  const score = useScoreSummary();
+  return (match: Match, players: Players) =>
+    [
+      format.dateTime(new Date(match.date), MATCH_DAY),
+      match.courtNumber ? t("court", { number: match.courtNumber }) : null,
+      score(match, players),
     ]
       .filter(Boolean)
       .join(". ");
@@ -195,11 +210,12 @@ const styles = StyleSheet.create({
   row: { gap: theme.space.sm },
   meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
-  board: { gap: theme.space.xs },
+  board: { gap: theme.space.sm },
   team: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  players: { flex: 1, minWidth: 0 },
   avatars: { fontSize: 20 },
-  name: { flex: 1, minWidth: 0, color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
-  games: { flexDirection: "row", gap: theme.space.md },
+  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
+  games: { flexDirection: "row", gap: theme.space.sm },
   game: {
     minWidth: 20,
     textAlign: "center",
