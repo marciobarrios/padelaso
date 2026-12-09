@@ -193,7 +193,7 @@ export function SeasonRecapCard({
             // Tied players read as one list; pairs (Pareja de oro) stay apart, so nobody seems paired with the wrong partner.
             const who = holders.every((h) => h.playerIds.length === 1)
               ? write(joinNamesSorted([...new Set(holders.flatMap((h) => h.playerIds))], nameOf, locale))
-              : [...new Set(holders.map((h) => write(joinNamesSorted(h.playerIds, nameOf, locale))))].join(" · ");
+              : holders.map((h) => write(joinNamesSorted(h.playerIds, nameOf, locale))).join(" · "); // awardGroups dedupes pairs by id.
             // One reason when every holder has the same one (a tie); otherwise just the names.
             const reasons = [...new Set(holders.map((h) => write(awardEvidenceText(h.award, nameOf, locale))))];
             return (
