@@ -86,8 +86,13 @@ hosted project never show it.
    «🎾 Grupo de prueba», both with password `padelaso-local`, and prints the
    Metro command for this stack.
 3. Start Metro from the worktree with the local values in the environment
-   (they override `apps/mobile/.env.local`; don't edit the main checkout's):
+   (don't edit the main checkout's `apps/mobile/.env.local`):
    `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY from supabase status -o env> pnpm --filter @padelaso/mobile dev --localhost --port <free port>`.
+   Values set in the shell win over `apps/mobile/.env.local`:
+   `apps/mobile/metro.config.cjs` keeps the `.env` files out of the bundle,
+   which otherwise let them win (MAR-412). Before opening the app, check that
+   Metro printed `Padelaso mobile: Supabase backend 127.0.0.1:54321`. Any
+   other host is a hosted project: stop Metro and don't sign in.
    Don't set `CI=1`: Metro then stops watching and serves stale code.
 4. Open the installed dev client at that Metro URL
    (`padelaso-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A<port>`),
