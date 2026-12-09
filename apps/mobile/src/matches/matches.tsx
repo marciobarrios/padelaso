@@ -33,7 +33,18 @@ function winnerOf(match: Match): 1 | 2 | null {
  * every set, like a padel scoreboard. The winning team shows in the accent colour,
  * unless `stale` says the score may be missing a set.
  */
-export function MatchScoreboard({ match, players, stale = false }: { match: Match; players: Players; stale?: boolean }) {
+export function MatchScoreboard({
+  match,
+  players,
+  stale = false,
+  spoken = true,
+}: {
+  match: Match;
+  players: Players;
+  stale?: boolean;
+  /** False inside a list row whose own label already says the score, so TalkBack doesn't stop on it twice. */
+  spoken?: boolean;
+}) {
   const teamLabel = useTeamLabel();
   const score = useScoreSummary();
   const winner = stale ? null : winnerOf(match);
@@ -42,7 +53,12 @@ export function MatchScoreboard({ match, players, stale = false }: { match: Matc
     { team: 2 as const, slots: getMatchTeamSlots(match.team2, players) },
   ];
   return (
-    <View style={styles.board} accessible accessibilityLabel={score(match, players)}>
+    <View
+      style={styles.board}
+      {...(spoken
+        ? { accessible: true, accessibilityLabel: score(match, players) }
+        : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
+    >
       {teams.map(({ team, slots }) => (
         <View key={team} style={styles.team}>
           {/* Avatars above the names, so five sets still leave the names room on a narrow phone. */}
@@ -182,7 +198,7 @@ export function MatchesScreen({ id }: { id: string }) {
                   <Text style={styles.detail}>{t("match.court", { number: match.courtNumber })}</Text>
                 ) : null}
               </View>
-              <MatchScoreboard match={match} players={players} />
+              <MatchScoreboard match={match} players={players} spoken={false} />
               {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
             </Pressable>
           ))}
