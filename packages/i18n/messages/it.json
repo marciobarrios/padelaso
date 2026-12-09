@@ -522,7 +522,8 @@
       "joinGroup": "Unisciti a un gruppo",
       "players": "Giocatori",
       "newPlayer": "Nuovo giocatore",
-      "editPlayer": "Modifica giocatore"
+      "editPlayer": "Modifica giocatore",
+      "newMatch": "Nuova partita"
     },
     "sample": {
       "subtitle": "Il campo è vostro.",
@@ -731,6 +732,31 @@
       "saveFailed": "Impossibile salvare le modifiche. Controlla la connessione e riprova.",
       "notMember": "Non fai più parte di questo gruppo.",
       "notAllowed": "Solo chi ha creato questo giocatore o l'account collegato può modificarlo."
+    },
+    "record": {
+      "progress": "Passo {current} di {total} · {step}",
+      "when": "Giorno e campo",
+      "day": "Giorno della partita",
+      "today": "Oggi",
+      "yesterday": "Ieri",
+      "earlierDay": "Giorno precedente",
+      "laterDay": "Giorno successivo",
+      "court": "Campo (facoltativo)",
+      "switchTeam": "Lo sposta nell'altra squadra",
+      "removeSet": "Rimuovi il set {number}",
+      "games": "Game di {team} nel set {number}",
+      "saving": "Salvataggio…",
+      "courtInvalid": "Il campo è un numero da 1 a 99.",
+      "needFour": "Scegli 4 giocatori per continuare.",
+      "setsCount": "Una partita ha da 1 a {sets} set.",
+      "setScore": "Set {number}: i game sono un numero da 0 a {max}.",
+      "setEmpty": "Il set {number} non ha punteggio. Rimuovi i set non giocati.",
+      "saveFailed": "Non è stato possibile salvare la partita. Controlla la connessione e riprova.",
+      "notMember": "Non fai più parte di questo gruppo.",
+      "signedOut": "La tua sessione è scaduta. Accedi di nuovo per salvare la partita.",
+      "playersChanged": "Uno di questi giocatori non è più nel gruppo. Controlla i giocatori e le squadre.",
+      "dateInvalid": "La partita deve essere dell'ultimo anno e non può essere nel futuro.",
+      "busy": "Il gruppo è occupato. Riprova tra un momento."
     }
   },
   "nav": {

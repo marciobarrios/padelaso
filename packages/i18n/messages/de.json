@@ -522,7 +522,8 @@
       "joinGroup": "Gruppe beitreten",
       "players": "Spieler",
       "newPlayer": "Neuer Spieler",
-      "editPlayer": "Spieler bearbeiten"
+      "editPlayer": "Spieler bearbeiten",
+      "newMatch": "Neues Match"
     },
     "sample": {
       "subtitle": "Der Court gehört euch.",
@@ -731,6 +732,31 @@
       "saveFailed": "Die Änderungen konnten nicht gespeichert werden. Prüf die Verbindung und versuch es noch mal.",
       "notMember": "Du bist nicht mehr in dieser Gruppe.",
       "notAllowed": "Nur wer diesen Spieler erstellt hat oder das verknüpfte Konto kann ihn bearbeiten."
+    },
+    "record": {
+      "progress": "Schritt {current} von {total} · {step}",
+      "when": "Tag und Court",
+      "day": "Spieltag",
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "earlierDay": "Vorheriger Tag",
+      "laterDay": "Nächster Tag",
+      "court": "Court (optional)",
+      "switchTeam": "Wechselt ins andere Team",
+      "removeSet": "Satz {number} entfernen",
+      "games": "Spiele von {team} in Satz {number}",
+      "saving": "Wird gespeichert…",
+      "courtInvalid": "Der Court ist eine Zahl von 1 bis 99.",
+      "needFour": "Wähle 4 Spieler aus, um weiterzumachen.",
+      "setsCount": "Ein Match hat 1 bis {sets} Sätze.",
+      "setScore": "Satz {number}: Spiele sind eine Zahl von 0 bis {max}.",
+      "setEmpty": "Satz {number} hat kein Ergebnis. Entferne Sätze, die nicht gespielt wurden.",
+      "saveFailed": "Das Match konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es noch einmal.",
+      "notMember": "Du bist nicht mehr in dieser Gruppe.",
+      "signedOut": "Deine Sitzung ist abgelaufen. Melde dich wieder an, um das Match zu speichern.",
+      "playersChanged": "Einer dieser Spieler ist nicht mehr in der Gruppe. Prüfe die Spieler und die Teams.",
+      "dateInvalid": "Das Match muss aus dem letzten Jahr sein und darf nicht in der Zukunft liegen.",
+      "busy": "Die Gruppe ist gerade beschäftigt. Versuche es gleich noch einmal."
     }
   },
   "nav": {

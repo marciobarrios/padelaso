@@ -522,7 +522,8 @@
       "joinGroup": "Entrar num grupo",
       "players": "Jogadores",
       "newPlayer": "Novo jogador",
-      "editPlayer": "Editar jogador"
+      "editPlayer": "Editar jogador",
+      "newMatch": "Nova partida"
     },
     "sample": {
       "subtitle": "O campo é vosso.",
@@ -731,6 +732,31 @@
       "saveFailed": "Não foi possível guardar as alterações. Verifica a ligação e tenta novamente.",
       "notMember": "Já não fazes parte deste grupo.",
       "notAllowed": "Só quem criou este jogador ou a conta associada o pode editar."
+    },
+    "record": {
+      "progress": "Passo {current} de {total} · {step}",
+      "when": "Dia e campo",
+      "day": "Dia da partida",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "earlierDay": "Dia anterior",
+      "laterDay": "Dia seguinte",
+      "court": "Campo (opcional)",
+      "switchTeam": "Passa-o para a outra equipa",
+      "removeSet": "Remover o set {number}",
+      "games": "Jogos de {team} no set {number}",
+      "saving": "A guardar…",
+      "courtInvalid": "O campo é um número de 1 a 99.",
+      "needFour": "Escolhe 4 jogadores para continuar.",
+      "setsCount": "Uma partida tem entre 1 e {sets} sets.",
+      "setScore": "Set {number}: os jogos são um número de 0 a {max}.",
+      "setEmpty": "O set {number} não tem resultado. Remove os sets que não se jogaram.",
+      "saveFailed": "Não foi possível guardar a partida. Verifica a ligação e tenta outra vez.",
+      "notMember": "Já não fazes parte deste grupo.",
+      "signedOut": "A tua sessão expirou. Volta a entrar para guardar a partida.",
+      "playersChanged": "Algum destes jogadores já não está no grupo. Revê os jogadores e as equipas.",
+      "dateInvalid": "A partida tem de ser do último ano e não pode ser no futuro.",
+      "busy": "O grupo está ocupado. Tenta outra vez daqui a pouco."
     }
   },
   "nav": {

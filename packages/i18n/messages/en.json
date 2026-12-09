@@ -522,7 +522,8 @@
       "joinGroup": "Join a group",
       "players": "Players",
       "newPlayer": "New player",
-      "editPlayer": "Edit player"
+      "editPlayer": "Edit player",
+      "newMatch": "New match"
     },
     "sample": {
       "subtitle": "The court is all yours.",
@@ -731,6 +732,31 @@
       "saveFailed": "Couldn't save the changes. Check your connection and try again.",
       "notMember": "You're no longer in this group.",
       "notAllowed": "Only whoever created this player or the linked account can edit it."
+    },
+    "record": {
+      "progress": "Step {current} of {total} · {step}",
+      "when": "Day and court",
+      "day": "Match day",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlierDay": "Previous day",
+      "laterDay": "Next day",
+      "court": "Court (optional)",
+      "switchTeam": "Moves them to the other team",
+      "removeSet": "Remove set {number}",
+      "games": "{team}'s games in set {number}",
+      "saving": "Saving…",
+      "courtInvalid": "The court is a number from 1 to 99.",
+      "needFour": "Pick 4 players to continue.",
+      "setsCount": "A match has between 1 and {sets} sets.",
+      "setScore": "Set {number}: games are a number from 0 to {max}.",
+      "setEmpty": "Set {number} has no score. Remove sets that weren't played.",
+      "saveFailed": "The match couldn't be saved. Check your connection and try again.",
+      "notMember": "You're no longer in this group.",
+      "signedOut": "Your session has expired. Sign in again to save the match.",
+      "playersChanged": "One of these players is no longer in the group. Check the players and the teams.",
+      "dateInvalid": "The match must be from the last year and can't be in the future.",
+      "busy": "The group is busy. Try again in a moment."
     }
   },
   "nav": {

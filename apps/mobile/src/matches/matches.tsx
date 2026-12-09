@@ -177,6 +177,10 @@ export function MatchesScreen({ id }: { id: string }) {
           <Body muted>{t("season.stale")}</Body>
         </View>
       )}
+      <Action
+        label={matches("newMatch")}
+        onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
+      />
       {data.matches.length === 0 ? (
         <Body muted>{matches("list.empty")}</Body>
       ) : (
