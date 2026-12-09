@@ -108,7 +108,17 @@
       "final": "Nicht vergeben: Wer auf diesem Platz steht, kam nicht auf {matches} Matches, und niemand rückt nach.",
       "live": "Noch frei: Wer auf diesem Platz steht, hat noch keine {matches} Matches."
     },
-    "progress": "{award}: {matches} von {required} Matches geschafft"
+    "progress": "{award}: {matches} von {required} Matches geschafft",
+    "recapCard": {
+      "topMoment": "Top-Highlight",
+      "share": "Bild teilen",
+      "preparing": "Bild wird erstellt…",
+      "ready": "Bild fertig. Tipp noch mal, um es zu teilen.",
+      "failed": "Das Bild konnte nicht erstellt werden. Versuch es noch mal.",
+      "downloaded": "Bild heruntergeladen. Schick es in den Gruppenchat.",
+      "previewTitle": "Rückblick als Bild",
+      "retry": "Noch mal versuchen"
+    }
   },
   "common": {
     "appName": "Padelaso",

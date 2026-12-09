@@ -108,7 +108,17 @@
       "final": "Desert: qui ocupa aquesta posició no va arribar a {matches} partits, i ningú no puja al seu lloc.",
       "live": "Sense ocupar: qui ocupa aquesta posició encara no arriba a {matches} partits."
     },
-    "progress": "{award}: portes {matches} de {required} partits"
+    "progress": "{award}: portes {matches} de {required} partits",
+    "recapCard": {
+      "topMoment": "Moment estrella",
+      "share": "Comparteix la imatge",
+      "preparing": "S'està preparant la imatge…",
+      "ready": "Imatge a punt. Torna a tocar per compartir-la.",
+      "failed": "No s'ha pogut crear la imatge. Torna-ho a provar.",
+      "downloaded": "Imatge baixada. Puja-la al xat del grup.",
+      "previewTitle": "Resum en imatge",
+      "retry": "Torna-ho a provar"
+    }
   },
   "common": {
     "appName": "Padelaso",

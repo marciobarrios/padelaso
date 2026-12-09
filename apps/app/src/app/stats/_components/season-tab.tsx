@@ -32,6 +32,7 @@ import { useMessage } from "@/i18n/message";
 import { SeasonPlace } from "@/components/season/season-place";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
+import { ShareSeasonImageButton } from "./share-season-image";
 import { RankingRow } from "./ranking-row";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
@@ -226,7 +227,14 @@ export function SeasonTab({
           nameOf={nameOf}
           recap={final ? m(seasonRecapLine(seasonMatches.length, standings.length)) : undefined}
           notes={podiumNotes}
-          share={final ? <ShareSeasonButton groupId={groupId} season={season} /> : undefined}
+          share={
+            final ? (
+              <div className="grid gap-2">
+                <ShareSeasonImageButton key={`${groupId}:${key}`} groupId={groupId} season={key} />
+                <ShareSeasonButton groupId={groupId} season={season} />
+              </div>
+            ) : undefined
+          }
         />
       )}
 
