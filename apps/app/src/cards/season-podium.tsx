@@ -121,7 +121,10 @@ export function SeasonPodiumImage({
         <div style={{ ...bold, fontSize: text.hero * 0.6, lineHeight: 1.1, textAlign: wide ? "left" : "center" }}>{title}</div>
         <div
           style={{
-            display: "flex",
+            // Two lines at most, cut with «…»: a big tie for first can't push the podium off the card.
+            display: "block",
+            lineClamp: 2,
+            maxWidth: "100%",
             fontSize: final ? text.body : text.small,
             color: crowned ? CARD_COLORS.gold : CARD_COLORS.muted,
             ...(final ? bold : {}),
