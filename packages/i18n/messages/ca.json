@@ -868,6 +868,16 @@
       "footnote": "Atributs = esdeveniments positius, negatius i divertits registrats. El segell és l'esdeveniment més repetit.",
       "thisSeason": "Aquesta temporada"
     },
+    "cardImage": {
+      "matches": "Partits",
+      "wins": "Victòries",
+      "winRate": "% de victòries",
+      "noSignature": "Segell per estrenar",
+      "funAwards": "Assoliments",
+      "download": "Imatge del cromo",
+      "story": "9:16 · Històries",
+      "square": "1:1 · Xat"
+    },
     "invite": {
       "whatsapp": "Convida {name} per WhatsApp",
       "failed": "No hem pogut crear la invitació. Torna-ho a provar."

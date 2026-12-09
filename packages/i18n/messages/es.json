@@ -868,6 +868,16 @@
       "footnote": "Atributos = eventos positivos, negativos y divertidos registrados. El sello es el evento más repetido.",
       "thisSeason": "Esta temporada"
     },
+    "cardImage": {
+      "matches": "Partidos",
+      "wins": "Victorias",
+      "winRate": "% de victorias",
+      "noSignature": "Sello por estrenar",
+      "funAwards": "Logros",
+      "download": "Imagen del cromo",
+      "story": "9:16 · Historias",
+      "square": "1:1 · Chat"
+    },
     "invite": {
       "whatsapp": "Invitar a {name} por WhatsApp",
       "failed": "No pudimos crear la invitación. Inténtalo de nuevo."

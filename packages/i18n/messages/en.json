@@ -868,6 +868,16 @@
       "footnote": "Attributes = positive, negative and fun events logged. The signature move is the most repeated event.",
       "thisSeason": "This season"
     },
+    "cardImage": {
+      "matches": "Matches",
+      "wins": "Wins",
+      "winRate": "Win rate",
+      "noSignature": "Signature move to come",
+      "funAwards": "Achievements",
+      "download": "Player card image",
+      "story": "9:16 · Stories",
+      "square": "1:1 · Chat"
+    },
     "invite": {
       "whatsapp": "Invite {name} on WhatsApp",
       "failed": "Couldn't create the invite. Try again."

@@ -4,10 +4,12 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Match, MatchEvent, Player, PlayerId } from "@padelaso/domain/types";
+import type { TimeRange } from "@padelaso/domain/stats";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PlayerTradingCard, type CurrentSeasonStandings } from "./player-trading-card";
+import { PlayerCardImageLinks } from "./player-card-image-links";
 
 const PlayerCardContext = createContext<((id: PlayerId) => void) | null>(null);
 
@@ -16,6 +18,7 @@ export function PlayerCardDialog({
   matches,
   events,
   period,
+  range = "all",
   season,
   children,
 }: {
@@ -23,6 +26,8 @@ export function PlayerCardDialog({
   matches: Match[];
   events: MatchEvent[];
   period: string;
+  /** The period `matches` and `events` cover, for the cromo's image. */
+  range?: TimeRange;
   /** «Esta temporada» on the card; null or absent when seasons are disabled. */
   season?: CurrentSeasonStandings | null;
   children: ReactNode;
@@ -43,6 +48,7 @@ export function PlayerCardDialog({
             {t("description", { name: player.name, period })}
           </DialogDescription>
           <PlayerTradingCard player={player} matches={matches} events={events} period={period} season={season} />
+          <PlayerCardImageLinks playerId={player.id} range={range} />
           <Link className={buttonVariants({ variant: "outline" })} href={`/players/${player.id}`}>
             {t("fullProfile")}
           </Link>

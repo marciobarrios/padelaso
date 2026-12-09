@@ -868,6 +868,16 @@
       "footnote": "Atributos = eventos positivos, negativos e divertidos registados. A imagem de marca é o evento mais repetido.",
       "thisSeason": "Esta temporada"
     },
+    "cardImage": {
+      "matches": "Partidas",
+      "wins": "Vitórias",
+      "winRate": "% de vitórias",
+      "noSignature": "Imagem de marca por estrear",
+      "funAwards": "Conquistas",
+      "download": "Imagem do cromo",
+      "story": "9:16 · Histórias",
+      "square": "1:1 · Conversa"
+    },
     "invite": {
       "whatsapp": "Convidar {name} por WhatsApp",
       "failed": "Não conseguimos criar o convite. Tenta novamente."
