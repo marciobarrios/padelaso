@@ -115,14 +115,53 @@
     },
     "progress": "{award}: {matches} of {required} matches",
     "recapCard": {
-      "topMoment": "Top highlight",
-      "share": "Share image",
-      "preparing": "Preparing the image…",
-      "ready": "Image ready. Tap again to share it.",
-      "failed": "Couldn't create the image. Try again.",
-      "downloaded": "Image downloaded. Send it to the group chat.",
-      "previewTitle": "Recap image",
-      "retry": "Try again"
+      "topMoment": "Top highlight"
+    }
+  },
+  "cards": {
+    "share": {
+      "button": "Share image",
+      "title": "Share image",
+      "description": "Pick a size and send it to your group.",
+      "formatLabel": "Size",
+      "formats": {
+        "story": "Status 9:16",
+        "square": "Chat 1:1"
+      },
+      "previewAlt": "Image preview",
+      "loading": "Getting the image ready…",
+      "loadFailed": "Couldn't load the image.",
+      "retry": "Try again",
+      "share": "Share",
+      "save": "Save image",
+      "close": "Close",
+      "linkCopiedForCaption": "Link copied: paste it into your message.",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "copyFailed": "Couldn't copy. The link: {url}",
+      "shareFailed": "Couldn't share. Save the image and send it yourself.",
+      "noFileShare": "This browser can't share images: save it and copy the link.",
+      "text": "See it on Padelaso: {url}"
+    },
+    "landing": {
+      "match": {
+        "title": "Someone shared a match with you",
+        "metadataTitle": "A match on Padelaso"
+      },
+      "player": {
+        "title": "Someone shared a player card with you",
+        "metadataTitle": "A player card on Padelaso"
+      },
+      "season": {
+        "title": "Someone shared a season with you",
+        "metadataTitle": "A season on Padelaso"
+      },
+      "membersOnly": "Only the group's members can see it",
+      "metadataDescription": "Only the group's members can see it. Open it on Padelaso.",
+      "signInToOpen": "Only the group's members can see it. Sign in to open it.",
+      "notMember": "This link belongs to a group you're not in.",
+      "signIn": "Sign in",
+      "goToApp": "Go to Padelaso"
     }
   },
   "common": {
@@ -515,9 +554,7 @@
     "shareCard": {
       "draw": "Draw",
       "seasonPoints": "{points, plural, one {+# point} other {+# points}}",
-      "title": "Image to share",
-      "story": "Story 9:16",
-      "square": "Chat 1:1"
+      "title": "Image to share"
     }
   },
   "native": {
@@ -895,10 +932,7 @@
       "wins": "Wins",
       "winRate": "Win rate",
       "noSignature": "Signature move to come",
-      "funAwards": "Achievements",
-      "download": "Player card image",
-      "story": "9:16 · Stories",
-      "square": "1:1 · Chat"
+      "funAwards": "Achievements"
     },
     "invite": {
       "whatsapp": "Invite {name} on WhatsApp",

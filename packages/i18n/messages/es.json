@@ -115,14 +115,53 @@
     },
     "progress": "{award}: llevas {matches} de {required} partidos",
     "recapCard": {
-      "topMoment": "Momento estrella",
-      "share": "Compartir imagen",
-      "preparing": "Preparando la imagen…",
-      "ready": "Imagen lista. Toca otra vez para compartirla.",
-      "failed": "No se pudo crear la imagen. Inténtalo de nuevo.",
-      "downloaded": "Imagen descargada. Súbela al chat del grupo.",
-      "previewTitle": "Resumen en imagen",
-      "retry": "Reintentar"
+      "topMoment": "Momento estrella"
+    }
+  },
+  "cards": {
+    "share": {
+      "button": "Compartir imagen",
+      "title": "Compartir imagen",
+      "description": "Elige el tamaño y mándala a tu grupo.",
+      "formatLabel": "Tamaño",
+      "formats": {
+        "story": "Estado 9:16",
+        "square": "Chat 1:1"
+      },
+      "previewAlt": "Vista previa de la imagen",
+      "loading": "Preparando la imagen…",
+      "loadFailed": "No se pudo cargar la imagen.",
+      "retry": "Reintentar",
+      "share": "Compartir",
+      "save": "Guardar imagen",
+      "close": "Cerrar",
+      "linkCopiedForCaption": "Enlace copiado: pégalo en el mensaje.",
+      "copyLink": "Copiar enlace",
+      "linkCopied": "Enlace copiado",
+      "copyFailed": "No se pudo copiar. El enlace: {url}",
+      "shareFailed": "No se pudo compartir. Guarda la imagen y mándala tú.",
+      "noFileShare": "Este navegador no comparte imágenes: guárdala y copia el enlace.",
+      "text": "Míralo en Padelaso: {url}"
+    },
+    "landing": {
+      "match": {
+        "title": "Te han compartido un partido",
+        "metadataTitle": "Un partido en Padelaso"
+      },
+      "player": {
+        "title": "Te han compartido un cromo",
+        "metadataTitle": "Un cromo en Padelaso"
+      },
+      "season": {
+        "title": "Te han compartido una temporada",
+        "metadataTitle": "Una temporada en Padelaso"
+      },
+      "membersOnly": "Solo lo ven los miembros del grupo",
+      "metadataDescription": "Solo lo ven los miembros del grupo. Ábrelo en Padelaso.",
+      "signInToOpen": "Solo lo ven los miembros del grupo. Inicia sesión para abrirlo.",
+      "notMember": "Este enlace es de un grupo del que no formas parte.",
+      "signIn": "Iniciar sesión",
+      "goToApp": "Ir a Padelaso"
     }
   },
   "common": {
@@ -515,9 +554,7 @@
     "shareCard": {
       "draw": "Empate",
       "seasonPoints": "{points, plural, one {+# punto} other {+# puntos}}",
-      "title": "Imagen para compartir",
-      "story": "Historia 9:16",
-      "square": "Chat 1:1"
+      "title": "Imagen para compartir"
     }
   },
   "native": {
@@ -895,10 +932,7 @@
       "wins": "Victorias",
       "winRate": "% de victorias",
       "noSignature": "Sello por estrenar",
-      "funAwards": "Logros",
-      "download": "Imagen del cromo",
-      "story": "9:16 · Historias",
-      "square": "1:1 · Chat"
+      "funAwards": "Logros"
     },
     "invite": {
       "whatsapp": "Invitar a {name} por WhatsApp",

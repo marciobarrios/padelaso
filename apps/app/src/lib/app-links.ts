@@ -1,7 +1,8 @@
 /**
  * Universal Links (iOS) and App Links (Android) for the production app.
  * The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath),
- * and group invites, /join/CODE (invitePath), open in the app when it's
+ * links shared with image cards, /compartido/… (shareLinkPath), and group
+ * invites, /join/CODE (invitePath), open in the app when it's
  * installed; without it they open on the web. Keep in sync with the
  * production entry in apps/mobile/app.config.ts.
  */
@@ -25,6 +26,7 @@ export function appleAppSiteAssociation(teamId = APPLE_TEAM_ID) {
           appIDs: [`${teamId}.${APP_ID}`],
           components: [
             { "/": "/temporada", comment: "A shared season" },
+            { "/": "/compartido/*", comment: "A link shared with an image card" },
             { "/": "/join/*", comment: "A group invite" },
           ],
         },

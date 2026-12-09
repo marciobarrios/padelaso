@@ -1,3 +1,5 @@
+import { parseShareLanding, SHARE_LANDING_PREFIX, shareTargetAppPath } from "@padelaso/domain/share-links";
+
 const uuid =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 // An invite may carry a personal invite's token (`?p=`, MAR-309), and nothing else.
@@ -58,7 +60,8 @@ export function opensFromAccount(raw: string, scheme: string, webOrigin: string 
 
 /**
  * The app path for a web link the app opens on `origin`: the link «Compartir
- * resumen» shares (`/temporada?grupo=…&temporada=…`) and group invites
+ * resumen» shares (`/temporada?grupo=…&temporada=…`), the links shared with
+ * image cards (`/compartido/<kind>?grupo=…&…`) and group invites
  * (`/join/CODE`, optionally `?p=TOKEN`). Null for any other URL.
  */
 export function appPathForWebLink(raw: string, origin: string | null): string | null {
@@ -73,6 +76,10 @@ export function appPathForWebLink(raw: string, origin: string | null): string | 
       if (tokens.length > 1) return null;
       // Tokens are lowercase hex; a link typed or forwarded in capitals still works.
       return pendingPath(tokens[0] === undefined ? url.pathname : `${url.pathname}?p=${tokens[0].toLowerCase()}`);
+    }
+    if (url.pathname.startsWith(SHARE_LANDING_PREFIX)) {
+      const target = parseShareLanding(url.pathname.slice(SHARE_LANDING_PREFIX.length), url.searchParams);
+      return target ? pendingPath(shareTargetAppPath(target)) : null;
     }
     if (url.pathname !== "/temporada") return null;
     const group = url.searchParams.get("grupo");

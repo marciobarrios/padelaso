@@ -18,8 +18,8 @@ function target(query: string) {
 }
 
 describe("/temporada", () => {
-  it("sends a shared season link to that season's recap", () => {
-    expect(target(`?grupo=${group}&temporada=2026-Q3`)).toBe(`/stats?grupo=${group}&temporada=2026-Q3`);
+  it("sends a shared season link through the shared-link landing", () => {
+    expect(target(`?grupo=${group}&temporada=2026-Q3`)).toBe(`/compartido/temporada?grupo=${group}&temporada=2026-Q3`);
   });
 
   it("sends anything else to the stats page on this site", () => {

@@ -444,6 +444,30 @@ test("shared web season links open the season screen, only on the build's own or
   assert.equal(parseIncomingLink(link, "padelaso-dev").kind, "ignore");
 });
 
+test("links shared with image cards open their screen, only with a valid query", () => {
+  const origin = "https://app.padelaso.com";
+  const group = "12345678-1234-1234-1234-123456789abc";
+  const other = "abcdef12-1234-1234-1234-123456789abc";
+  for (const [link, path] of [
+    [`${origin}/compartido/partido?grupo=${group}&partido=${other}`, `/matches/${other}`],
+    [`${origin}/compartido/jugador?grupo=${group}&jugador=${other}`, `/groups/${group}/players/${other}`],
+    [`${origin}/compartido/temporada?grupo=${group}&temporada=2026-Q3`, `/groups/${group}?temporada=2026-Q3`],
+    [`${origin}/compartido/partido?partido=${other.toUpperCase()}&grupo=${group}`, `/matches/${other}`],
+  ])
+    assert.equal(appPathForWebLink(link, origin), path, link);
+  for (const raw of [
+    `${origin}/compartido/partido?grupo=${group}`,
+    `${origin}/compartido/partido?grupo=${group}&jugador=${other}`,
+    `${origin}/compartido/partido?grupo=${group}&partido=../settings`,
+    `${origin}/compartido/partido?grupo=${group}&partido=${other}&next=//evil.com`,
+    `${origin}/compartido/partido?grupo=${group}&partido=${other}&partido=${other}`,
+    `${origin}/compartido/temporada?grupo=${group}&temporada=2026-Q9`,
+    `${origin}/compartido/otro?grupo=${group}&otro=${other}`,
+    `https://evil.com/compartido/partido?grupo=${group}&partido=${other}`,
+  ])
+    assert.equal(appPathForWebLink(raw, origin), null, raw);
+});
+
 test("web invite links open the invite screen, with a personal invite's token and nothing else", () => {
   const origin = "https://app.padelaso.com";
   const token = "0123456789abcdef0123456789abcdef";

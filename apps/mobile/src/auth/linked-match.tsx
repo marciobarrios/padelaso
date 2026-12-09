@@ -11,6 +11,7 @@ import { pendingPath } from "./links";
 import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
+import { ShareCardButton } from "../cards/share-card";
 
 /** The match, or null when it doesn't exist or RLS hides it. */
 async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null> {
@@ -120,6 +121,14 @@ export function LinkedMatch({ id }: { id: string }) {
             </>
           )}
         </Card>
+      )}
+      {match && match.finishedAt !== null && !scoreStale && (
+        <ShareCardButton
+          card="match"
+          groupId={match.groupId}
+          params={{ match: match.id }}
+          link={{ kind: "match", groupId: match.groupId, matchId: match.id }}
+        />
       )}
       {match && (
         <MatchCompetition

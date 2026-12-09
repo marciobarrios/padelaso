@@ -115,14 +115,53 @@
     },
     "progress": "{award}: sei a {matches} partite su {required}",
     "recapCard": {
-      "topMoment": "Momento top",
-      "share": "Condividi immagine",
-      "preparing": "Preparazione dell'immagine…",
-      "ready": "Immagine pronta. Tocca di nuovo per condividerla.",
-      "failed": "Impossibile creare l'immagine. Riprova.",
-      "downloaded": "Immagine scaricata. Inviala nella chat del gruppo.",
-      "previewTitle": "Riepilogo in immagine",
-      "retry": "Riprova"
+      "topMoment": "Momento top"
+    }
+  },
+  "cards": {
+    "share": {
+      "button": "Condividi immagine",
+      "title": "Condividi immagine",
+      "description": "Scegli la dimensione e mandala al tuo gruppo.",
+      "formatLabel": "Dimensione",
+      "formats": {
+        "story": "Stato 9:16",
+        "square": "Chat 1:1"
+      },
+      "previewAlt": "Anteprima dell'immagine",
+      "loading": "Preparo l'immagine…",
+      "loadFailed": "Impossibile caricare l'immagine.",
+      "retry": "Riprova",
+      "share": "Condividi",
+      "save": "Salva immagine",
+      "close": "Chiudi",
+      "linkCopiedForCaption": "Link copiato: incollalo nel messaggio.",
+      "copyLink": "Copia link",
+      "linkCopied": "Link copiato",
+      "copyFailed": "Impossibile copiare. Il link: {url}",
+      "shareFailed": "Impossibile condividere. Salva l'immagine e mandala tu.",
+      "noFileShare": "Questo browser non condivide immagini: salvala e copia il link.",
+      "text": "Guardalo su Padelaso: {url}"
+    },
+    "landing": {
+      "match": {
+        "title": "Ti hanno condiviso una partita",
+        "metadataTitle": "Una partita su Padelaso"
+      },
+      "player": {
+        "title": "Ti hanno condiviso una figurina",
+        "metadataTitle": "Una figurina su Padelaso"
+      },
+      "season": {
+        "title": "Ti hanno condiviso una stagione",
+        "metadataTitle": "Una stagione su Padelaso"
+      },
+      "membersOnly": "Solo i membri del gruppo possono vederlo",
+      "metadataDescription": "Solo i membri del gruppo possono vederlo. Aprilo su Padelaso.",
+      "signInToOpen": "Solo i membri del gruppo possono vederlo. Accedi per aprirlo.",
+      "notMember": "Questo link è di un gruppo di cui non fai parte.",
+      "signIn": "Accedi",
+      "goToApp": "Vai a Padelaso"
     }
   },
   "common": {
@@ -515,9 +554,7 @@
     "shareCard": {
       "draw": "Pareggio",
       "seasonPoints": "{points, plural, one {+# punto} other {+# punti}}",
-      "title": "Immagine da condividere",
-      "story": "Storia 9:16",
-      "square": "Chat 1:1"
+      "title": "Immagine da condividere"
     }
   },
   "native": {
@@ -895,10 +932,7 @@
       "wins": "Vittorie",
       "winRate": "% di vittorie",
       "noSignature": "Marchio di fabbrica in arrivo",
-      "funAwards": "Traguardi",
-      "download": "Immagine della figurina",
-      "story": "9:16 · Storie",
-      "square": "1:1 · Chat"
+      "funAwards": "Traguardi"
     },
     "invite": {
       "whatsapp": "Invita {name} su WhatsApp",
