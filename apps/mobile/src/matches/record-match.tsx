@@ -9,7 +9,7 @@ import type { Match, MatchSet } from "@padelaso/domain/types";
 import { Action, Body, Card, ErrorText, Field, Heading, Screen, styles as ui } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
-import { announceGroupChange } from "../groups/group-changes";
+import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
 import { theme } from "../theme";
@@ -64,6 +64,12 @@ function dayAgo(daysAgo: number) {
  */
 export function RecordMatchScreen({ id }: { id: string }) {
   const { state, retry, refresh } = useGroupRoster(id);
+  // A player added from here, or changed elsewhere in the app: read the roster again.
+  useGroupChange(id, refresh);
+  // Once the form is open it stays, even if the roster drops below four, so nothing typed is lost.
+  const [started, setStarted] = useState(false);
+  const enough = state.status === "ready" && state.data.players.length >= 4;
+  if (enough && !started) setStarted(true);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const matches = useTranslations("matches");
@@ -87,7 +93,7 @@ export function RecordMatchScreen({ id }: { id: string }) {
       </Screen>
     );
   const { players } = state.data;
-  if (players.length < 4)
+  if (players.length < 4 && !started)
     return (
       <Screen>
         <Heading>{matches("new.needPlayers")}</Heading>
@@ -130,7 +136,7 @@ function RecordMatchForm({
   const [error, setError] = useState<{ failure: Failure; set?: number } | null>(null);
   const [busy, setBusy] = useState(false);
   // One retry key per request: a retry of the same match replays it, a changed one is a new match.
-  const receipt = useRef<{ request: string; key: string } | null>(null);
+  const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(null);
 
   // A player removed from the group since they were picked is no longer picked.
   const selected = chosen.filter((playerId) => byId.has(playerId));
@@ -210,7 +216,7 @@ function RecordMatchForm({
       setError(issue);
       return;
     }
-    const request: CreateMatchRequest = {
+    const choices: CreateMatchRequest = {
       groupId,
       team1,
       team2,
@@ -218,13 +224,16 @@ function RecordMatchForm({
       ...(daysAgo > 0 ? { date: dayAgo(daysAgo).toISOString() } : {}),
       ...(courtNumber !== null ? { courtNumber } : {}),
     };
-    // The day moves with the clock; the key follows what the person chose, not the instant.
-    const signature = JSON.stringify({ ...request, date: daysAgo });
-    if (receipt.current?.request !== signature) receipt.current = { request: signature, key: Crypto.randomUUID() };
+    // A retry of the same choices resends the very request, past date included, so the
+    // server replays a save whose reply was lost instead of refusing a reused key.
+    const signature = JSON.stringify({ ...choices, date: daysAgo });
+    if (receipt.current?.signature !== signature)
+      receipt.current = { signature, request: { ...choices, idempotencyKey: Crypto.randomUUID() } };
+    const { request } = receipt.current;
     setBusy(true);
     setError(null);
     try {
-      const result = await createMatchRecord(supabase, { ...request, idempotencyKey: receipt.current.key });
+      const result = await createMatchRecord(supabase, request);
       if (result.status === "rejected") {
         if (!mounted.current) return;
         const failure = REFUSALS[result.code] ?? "saveFailed";
@@ -297,6 +306,13 @@ function RecordMatchForm({
       {step === "players" && (
         <View style={styles.list}>
           <Body>{wizard("pickPlayers", { selected: selected.length })}</Body>
+          {players.length < 4 && (
+            <Action
+              outline
+              label={native("players.add")}
+              onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id: groupId } })}
+            />
+          )}
           {players.map((player) => {
             const picked = selected.includes(player.id);
             const full = !picked && selected.length === 4;
