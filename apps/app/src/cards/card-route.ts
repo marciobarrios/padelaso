@@ -11,6 +11,7 @@ import { resolveLocale } from "@/i18n/locale";
 import { getMessageWriter, getTranslator } from "@/i18n/translator";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { createAnonSupabaseClient, createUserSupabaseClient } from "@/lib/supabase-user";
+import { keepTextCovered } from "./glyphs";
 import { cardFonts, cardLayout, type CardLayout } from "./theme";
 
 export type CardTranslator = Awaited<ReturnType<typeof getTranslator>>;
@@ -74,7 +75,7 @@ export function cardRoute<Params>(card: CardDefinition<Params>) {
       const element = await card.render({ client, group, layout, locale, t, write }, params.data);
       if (!element) return failure("not_found", 404);
 
-      return renderCard(element, base.data.format, `padelaso-${card.name}-${base.data.format}.png`);
+      return await renderCard(element, base.data.format, `padelaso-${card.name}-${base.data.format}.png`);
     } catch (error) {
       Sentry.captureException(error, { tags: { operation: "card-image", card: card.name } });
       return failure("failed", 500);
@@ -85,10 +86,12 @@ export function cardRoute<Params>(card: CardDefinition<Params>) {
 /** A card's PNG, private to whoever asked for it. */
 export async function renderCard(element: ReactElement, format: CardFormat, filename: string): Promise<Response> {
   const { width, height } = cardLayout(format);
-  const image = new ImageResponse(element, {
+  const { fonts, covered } = await cardFonts();
+  // Text the fonts lack would be sent to Google Fonts: see glyphs.ts.
+  const image = new ImageResponse(keepTextCovered(element, covered) as ReactElement, {
     width,
     height,
-    fonts: await cardFonts(),
+    fonts,
     headers: {
       // Overrides next/og's default of a public, year-long cache: a card shows a private group.
       "Cache-Control": "private, no-store",

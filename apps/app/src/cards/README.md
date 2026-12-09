@@ -29,8 +29,9 @@ differ by device.
 A card is one design. It takes every size from `context.layout`
 (`cardLayout(format)` in `theme.ts`: padding, gap, font sizes, icon size) and
 lays out by `layout.direction`: `column` for `story` and `square`, `row` for
-`og`. Leave out secondary blocks on smaller formats rather than shrinking
-text (the sample card drops the chips on `og` and shows the award only on `story`).
+`og`. `story` and `square` carry the same content; only the link preview
+(`og`) may leave out secondary blocks rather than shrink text (the sample
+card drops the chips, the fourth player and the award there).
 
 Every PNG must stay under ~300 KB: WhatsApp drops larger link previews.
 Flat colours keep them around 70–190 KB.
@@ -118,13 +119,16 @@ Rules for Satori: only flexbox, every element with more than one child needs
 ## Names, languages and emojis
 
 - A deleted player's name is `t("common.deletedPlayer")`, as on the screens.
-- Names are cut on one line with «…». Geist covers the Latin scripts of every
-  catalog language. Satori downloads a font for other scripts (CJK, Arabic)
-  when it meets them.
-- Emojis are Twemoji SVGs that Satori downloads from jsDelivr while rendering,
-  as the invite preview does. All event, fun award, award and medal emojis
-  render, including skin tones (🦵🏽) and variation selectors (🕸️). If
-  jsDelivr is down, emojis come out blank and the rest of the card still
-  renders.
+- Names are cut on one line with «…».
+- Geist covers Latin (every catalog language) and Cyrillic. For any other
+  character, `next/og` would fetch a font from Google Fonts with those
+  characters in the URL, leaking bits of private names. `renderCard` replaces
+  them with «?» first (`glyphs.ts`), so Greek, CJK, Hebrew, Arabic or Thai
+  names show as «?». Don't bypass `renderCard`.
+- Emojis are Twemoji SVGs that Satori downloads from jsDelivr while rendering
+  (only the emoji's code point is sent), as the invite preview does. All
+  event, fun award, award and medal emojis render, including skin tones (🦵🏽)
+  and variation selectors (🕸️). If jsDelivr can't be reached, the render
+  fails and the route answers 500.
 - Text comes from `@padelaso/i18n`. Only «Padelaso» and `padelaso.com` are
   fixed.

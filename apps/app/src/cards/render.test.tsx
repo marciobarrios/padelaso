@@ -16,10 +16,10 @@ const MAX_BYTES = 300 * 1024;
 // A long group name, so the header has to cut it.
 const group = { id: "g", name: "Los del jueves por la tarde en el club de pádel de siempre", emoji: "🎾" };
 
-async function sample(format: CardFormat, locale: Locale): Promise<ReactElement> {
+async function sample(format: CardFormat, locale: Locale, groupName = group.name): Promise<ReactElement> {
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
   const element = await sampleCard.render(
-    { client: {} as SupabaseClient, group, layout: cardLayout(format), locale, t, write },
+    { client: {} as SupabaseClient, group: { ...group, name: groupName }, layout: cardLayout(format), locale, t, write },
     {},
   );
   if (!element) throw new Error("no card");
@@ -44,7 +44,7 @@ describe("card base", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(cardFormats)("renders %s at its size, under 300 KB, private and unindexed", async (format) => {
+  it.each(cardFormats)("renders %s at its size and under 300 KB", async (format) => {
     const response = await renderCard(await sample(format, "es"), format, `padelaso-sample-${format}.png`);
     const png = new Uint8Array(await response.arrayBuffer());
     const header = new DataView(png.buffer);
@@ -52,8 +52,13 @@ describe("card base", () => {
     expect(response.headers.get("content-type")).toBe("image/png");
     expect({ width: header.getUint32(16), height: header.getUint32(20) }).toEqual(CARD_FORMATS[format]);
     expect(png.byteLength).toBeLessThan(MAX_BYTES);
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("sends no name text to Google Fonts, whatever the script", async () => {
+    const element = await sample("square", "es", "Los 木曜日 del Ελλάς ש ع ไ 🎾 Àlex Жора");
+    await renderCard(element, "square", "card.png");
+    const requested = vi.mocked(fetch).mock.calls.map(([url]) => decodeURIComponent(String(url)));
+    expect(requested.filter((url) => !url.includes("twemoji"))).toEqual([]);
   });
 
   it("writes in the reader's language and names deleted players as the app does", async () => {

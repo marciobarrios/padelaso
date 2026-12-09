@@ -41,6 +41,7 @@ describe("card images", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
   });
 

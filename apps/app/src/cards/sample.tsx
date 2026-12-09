@@ -69,7 +69,7 @@ export const sampleCard: CardDefinition<Record<string, never>> = {
             />
           ))}
         </CardPanel>
-        {layout.format === "story" && (
+        {!wide && (
           <AwardBlock
             layout={layout}
             icon={AWARD_LABEL.champion.icon}

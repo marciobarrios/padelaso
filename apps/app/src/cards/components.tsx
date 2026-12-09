@@ -79,6 +79,8 @@ export function CardFrame({
         style={{
           flex: 1,
           minHeight: 0,
+          // Content taller than the card is cut here instead of covering the header and footer.
+          overflow: "hidden",
           display: "flex",
           flexDirection: layout.direction,
           justifyContent: "center",

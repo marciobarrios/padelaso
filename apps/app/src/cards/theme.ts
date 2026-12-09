@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CARD_FORMATS, type CardFormat } from "@padelaso/data/cards";
+import { fontCodePoints } from "./glyphs";
 
 /** The app's dark theme, as in the invite preview (`join/[code]/opengraph-image.tsx`). */
 export const CARD_COLORS = {
@@ -36,7 +37,7 @@ export interface CardLayout {
 
 const LAYOUTS: Record<CardFormat, Omit<CardLayout, "format" | "width" | "height">> = {
   story: { padding: 88, gap: 40, direction: "column", text: { hero: 120, title: 64, body: 48, small: 36 }, icon: 72 },
-  square: { padding: 64, gap: 28, direction: "column", text: { hero: 96, title: 52, body: 40, small: 30 }, icon: 56 },
+  square: { padding: 56, gap: 20, direction: "column", text: { hero: 80, title: 48, body: 34, small: 26 }, icon: 48 },
   og: { padding: 48, gap: 20, direction: "row", text: { hero: 72, title: 40, body: 32, small: 24 }, icon: 40 },
 };
 
@@ -44,18 +45,31 @@ export function cardLayout(format: CardFormat): CardLayout {
   return { format, ...CARD_FORMATS[format], ...LAYOUTS[format] };
 }
 
-/** Geist, as in the app. Fonts that can't be read fall back to the default one, so the card still renders. */
+/** Geist, as in the app. Fonts that can't be read fall back to next/og's own, so the card still renders. */
 export const CARD_FONT = "Geist";
 
 const fontFile = (file: string) =>
   readFile(join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans", file)).catch(() => null);
 
-const fonts = Promise.all([fontFile("Geist-Regular.ttf"), fontFile("Geist-Bold.ttf")]).then(([regular, bold]) => [
-  ...(regular ? [{ name: CARD_FONT, data: regular, weight: 400 as const, style: "normal" as const }] : []),
-  ...(bold ? [{ name: CARD_FONT, data: bold, weight: 700 as const, style: "normal" as const }] : []),
-]);
+// next/og's built-in font covers Basic Latin and Latin-1.
+const BUILT_IN_COVERAGE = new Set(Array.from({ length: 0xff - 0x20 + 1 }, (_, i) => 0x20 + i));
 
-/** The fonts for `ImageResponse`, read once per server. */
+const fonts = Promise.all([fontFile("Geist-Regular.ttf"), fontFile("Geist-Bold.ttf")]).then(([regular, bold]) => {
+  const loaded = [
+    ...(regular ? [{ name: CARD_FONT, data: regular, weight: 400 as const, style: "normal" as const }] : []),
+    ...(bold ? [{ name: CARD_FONT, data: bold, weight: 700 as const, style: "normal" as const }] : []),
+  ];
+  if (loaded.length === 0) return { fonts: undefined, covered: BUILT_IN_COVERAGE };
+  const covered = new Set<number>();
+  for (const font of loaded) {
+    for (const point of fontCodePoints(font.data.buffer.slice(font.data.byteOffset, font.data.byteOffset + font.data.byteLength))) {
+      covered.add(point);
+    }
+  }
+  return { fonts: loaded, covered };
+});
+
+/** The fonts for `ImageResponse`, read once per server, and the characters they draw. */
 export function cardFonts() {
   return fonts;
 }
