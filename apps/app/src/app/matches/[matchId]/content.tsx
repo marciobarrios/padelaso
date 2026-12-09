@@ -29,7 +29,7 @@ import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import { matchDay } from "@/i18n/config";
-import { getMatchTeamLabel, getMatchTeamSlots } from "@/lib/match-team";
+import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 import { useMessage } from "@/i18n/message";
 import { MatchDetailSkeleton } from "@/components/match/match-detail-skeleton";
 

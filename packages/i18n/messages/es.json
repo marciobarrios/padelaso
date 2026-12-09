@@ -538,6 +538,14 @@
       "finishFailed": "No pudimos finalizar el partido. Revisa la conexión e inténtalo de nuevo.",
       "eloAfterScore": "Verás la variación de Elo cuando actualicemos el resultado."
     },
+    "matches": {
+      "open": "Partidos",
+      "openHint": "Abre la lista de partidos del grupo",
+      "loading": "Cargando los partidos…",
+      "failed": "No pudimos cargar los partidos. Revisa la conexión.",
+      "rowHint": "Abre el partido",
+      "winner": "🏆 {team}"
+    },
     "settings": {
       "accountFallback": "Cuenta de Padelaso",
       "providers": "Proveedores: {providers}",

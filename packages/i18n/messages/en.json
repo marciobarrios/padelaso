@@ -538,6 +538,14 @@
       "finishFailed": "We couldn't finish the match. Check your connection and try again.",
       "eloAfterScore": "You'll see the Elo change once we update the score."
     },
+    "matches": {
+      "open": "Matches",
+      "openHint": "Opens the group's list of matches",
+      "loading": "Loading the matches…",
+      "failed": "Couldn't load the matches. Check your connection.",
+      "rowHint": "Opens the match",
+      "winner": "🏆 {team}"
+    },
     "settings": {
       "accountFallback": "Padelaso account",
       "providers": "Providers: {providers}",

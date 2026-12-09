@@ -538,6 +538,14 @@
       "finishFailed": "Wir konnten das Match nicht beenden. Prüf die Verbindung und versuch es noch mal.",
       "eloAfterScore": "Die Elo-Veränderung siehst du, sobald wir das Ergebnis aktualisiert haben."
     },
+    "matches": {
+      "open": "Matches",
+      "openHint": "Öffnet die Matchliste der Gruppe",
+      "loading": "Matches werden geladen…",
+      "failed": "Die Matches konnten nicht geladen werden. Prüf die Verbindung.",
+      "rowHint": "Öffnet das Match",
+      "winner": "🏆 {team}"
+    },
     "settings": {
       "accountFallback": "Padelaso-Konto",
       "providers": "Anbieter: {providers}",
