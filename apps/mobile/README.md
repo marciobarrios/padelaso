@@ -144,7 +144,10 @@ Only these public names are supported in `apps/mobile/.env.local`:
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Corresponding `sb_publishable_…` client key, or blank |
 | `EXPO_PUBLIC_WEB_URL` | Optional. The web app (`apps/app`) on the same backend, for server routes such as deleting the account. HTTPS, or `http://` to a local `next dev` in debug development builds. Without it, development and test builds hide **Eliminar cuenta**. Production always uses `https://app.padelaso.com` |
 
-Set both backend fields or neither. To sign in against the local Supabase
+Set both backend fields or neither. A value set in the shell that starts
+Metro wins over the same name in `.env.local`, and Metro prints the backend
+host it bundles (`Padelaso mobile: Supabase backend …`). Restart Metro after
+editing `.env.local`. To sign in against the local Supabase
 stack, seed its test accounts with `pnpm --filter @padelaso/mobile seed:local`
 and use the **Development sign-in** form that debug builds show for a local
 URL (see "Signing in on the iOS Simulator" in `AUTOPILOT.md`). Use a separate test project for shared
