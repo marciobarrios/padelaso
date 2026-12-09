@@ -199,7 +199,7 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
       </View>
 
       <View style={styles.previewArea}>
-        <View style={[styles.preview, { aspectRatio: format === "story" ? 9 / 16 : 1 }]}>
+        <View style={[styles.preview, format === "story" ? styles.previewStory : styles.previewSquare]}>
           {ready ? (
             <Image
               source={{ uri: ready.file.uri }}
@@ -258,13 +258,15 @@ const styles = StyleSheet.create({
   preview: {
     maxHeight: "100%",
     maxWidth: "100%",
-    height: "100%",
     overflow: "hidden",
     borderRadius: theme.radius,
     borderWidth: 1,
     borderColor: theme.color.border,
     backgroundColor: theme.color.surface,
   },
+  // The story fills the height, the square the width; each keeps its shape.
+  previewStory: { height: "100%", aspectRatio: 9 / 16 },
+  previewSquare: { width: "100%", aspectRatio: 1 },
   image: { width: "100%", height: "100%" },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: theme.space.sm, padding: theme.space.md },
   actions: { gap: theme.space.sm },
