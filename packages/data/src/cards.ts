@@ -28,6 +28,8 @@ export interface CardImageRequest {
 /** The card's path on the web app, e.g. `/api/cards/sample?group=…&format=story`. */
 export function cardImagePath({ card, groupId, format, params = {} }: CardImageRequest): string {
   if (!/^[a-z][a-z0-9-]*$/.test(card)) throw new Error(`Invalid card name: ${card}`);
-  const query = new URLSearchParams({ ...params, group: groupId, format });
+  const query = Object.entries({ ...params, group: groupId, format })
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join("&");
   return `/api/cards/${card}?${query}`;
 }
