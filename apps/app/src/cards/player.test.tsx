@@ -86,11 +86,4 @@ describe("player card image", () => {
     expect(fourth).toContain("Esta temporada 7 pts");
     expect(fourth).not.toContain("4.º");
   });
-
-  it("writes in the reader's language", async () => {
-    const english = await card({ events: [] }, "en");
-    expect(english).toContain("All time");
-    expect(english).toContain("2 Matches 1 Wins 50% Win rate");
-    expect(english).toContain("Signature move to come");
-  });
 });

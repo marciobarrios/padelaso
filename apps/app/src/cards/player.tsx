@@ -87,7 +87,9 @@ export function playerCardImage(
   );
   const rating = elo?.ratings.find((r) => r.playerId === player.id);
   const standing = season?.find((s) => s.playerId === player.id);
-  const funAwards = computeFunAwards(periodEvents, FUN_AWARD_CONFIGS)
+  // Only the 9:16 card has room for them.
+  const ownEvents = periodEvents.filter((event) => event.playerId === player.id);
+  const funAwards = (layout.format === "story" ? computeFunAwards(ownEvents, FUN_AWARD_CONFIGS) : [])
     .flatMap((award) => {
       const count = award.leaders.find((leader) => leader.playerId === player.id)?.count ?? 0;
       return count > 0 ? [{ award, count }] : [];
@@ -244,7 +246,7 @@ export function playerCardImage(
             {!wide && attributes}
             {signatureLine}
             {!wide && level}
-            {layout.format === "story" && awards}
+            {awards}
           </div>
         </div>
       </div>
