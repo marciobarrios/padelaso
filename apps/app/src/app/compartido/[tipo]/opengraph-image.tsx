@@ -17,7 +17,8 @@ export const alt = "Padelaso";
  * results, whatever the link's query says.
  */
 export default async function Image({ params }: { params: Promise<{ tipo: string }> }) {
-  const kind = shareKindForSegment((await params).tipo) ?? "match";
+  const kind = shareKindForSegment((await params).tipo);
+  if (!kind) return new Response(null, { status: 404 });
   const [t, { fonts }] = await Promise.all([getTranslator(await getRequestLocale()), cardFonts()]);
 
   return new ImageResponse(

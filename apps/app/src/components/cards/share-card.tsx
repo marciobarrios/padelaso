@@ -154,8 +154,9 @@ export function ShareCardButton({ card, groupId, params, link }: ShareCardProps)
 
           <div
             className={cn(
-              "mx-auto flex w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted",
-              format === "story" ? "aspect-[9/16] max-w-[min(100%,14rem)]" : "aspect-square max-w-[min(100%,18rem)]",
+              "mx-auto flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted",
+              // Sized by height, so the whole card fits on a phone with the buttons below it.
+              format === "story" ? "aspect-[9/16] h-[min(44dvh,26rem)]" : "aspect-square h-[min(36dvh,18rem)]",
             )}
           >
             {ready ? (
