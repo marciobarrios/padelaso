@@ -9,6 +9,7 @@ import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerTradingCard } from "@/components/players/player-trading-card";
+import { PlayerCardImageLinks } from "@/components/players/player-card-image-links";
 import { PlayerInviteButton } from "@/components/players/player-invite-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -185,6 +186,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         <PlayerTradingCard player={player} matches={playerMatches} events={playerEvents} />
+        <PlayerCardImageLinks playerId={player.id} />
 
         {player.userId && (
           <div className="flex justify-center">
