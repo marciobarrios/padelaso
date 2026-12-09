@@ -312,6 +312,16 @@
     "leaveAction": "Salir",
     "leaveConfirm": "¿Seguro que quieres salir de \"{name}\"? Podrás volver a unirte con el código de invitación.",
     "leaveGroup": "Salir del grupo",
+    "memberActions": {
+      "makeAdmin": "Hacer admin",
+      "removeAdmin": "Quitar admin",
+      "remove": "Quitar del grupo",
+      "removeConfirm": "¿Quitar a {name} de \"{group}\"? Sus jugadores, partidos y estadísticas se quedan en el grupo, y podrá volver con el código de invitación.",
+      "removeAction": "Quitar",
+      "failed": "No se pudo hacer el cambio. Revisa la conexión e inténtalo de nuevo.",
+      "lastAdmin": "El grupo necesita al menos un admin. Haz admin a otra persona primero.",
+      "notAdmin": "Solo los admins del grupo pueden hacer este cambio."
+    },
     "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
     "members": "Miembros",
     "namePlaceholder": "Nombre del grupo",

@@ -959,5 +959,13 @@
   "stats.timeRange.all": "Todo",
   "stats.timeRange.label": "Rango de tiempo",
   "stats.timeRange.lastDays": "{days} días",
-  "stats.title": "Stats"
+  "stats.title": "Stats",
+  "groups.memberActions.makeAdmin": "Hacer admin",
+  "groups.memberActions.removeAdmin": "Quitar admin",
+  "groups.memberActions.remove": "Quitar del grupo",
+  "groups.memberActions.removeConfirm": "¿Quitar a {name} de \"{group}\"? Sus jugadores, partidos y estadísticas se quedan en el grupo, y podrá volver con el código de invitación.",
+  "groups.memberActions.removeAction": "Quitar",
+  "groups.memberActions.failed": "No se pudo hacer el cambio. Revisa la conexión e inténtalo de nuevo.",
+  "groups.memberActions.lastAdmin": "El grupo necesita al menos un admin. Haz admin a otra persona primero.",
+  "groups.memberActions.notAdmin": "Solo los admins del grupo pueden hacer este cambio."
 }

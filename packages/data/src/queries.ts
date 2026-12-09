@@ -959,9 +959,43 @@ export async function regenerateGroupInviteCode(client: SupabaseClient, groupId:
   return z.string().min(1).parse(data);
 }
 
+/** Whether a member change failed because it would leave the group without an admin. */
+export function isLastAdminError(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === 'PA001';
+}
+
+/**
+ * Makes a member an admin, or an admin a plain member (MAR-396). Admins only
+ * (isGroupPermissionError otherwise); demoting the last admin fails with
+ * isLastAdminError.
+ */
+export async function setGroupMemberRole(client: SupabaseClient, groupId: string, userId: string, role: GroupRole): Promise<void> {
+  const { error } = await client.rpc('set_group_member_role', {
+    target_group_id: uuid.parse(groupId),
+    target_user_id: uuid.parse(userId),
+    new_role: role,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Takes someone else out of the group (MAR-396). Their players, matches and
+ * stats stay; they can come back with the invite code. Admins only
+ * (isGroupPermissionError otherwise); removing the last admin fails with
+ * isLastAdminError. Safe to retry.
+ */
+export async function removeGroupMember(client: SupabaseClient, groupId: string, userId: string): Promise<void> {
+  const { error } = await client.rpc('remove_group_member', {
+    target_group_id: uuid.parse(groupId),
+    target_user_id: uuid.parse(userId),
+  });
+  if (error) throw error;
+}
+
 /**
  * Takes the caller out of the group. Their players, matches and stats stay;
- * they can come back with the invite code. Safe to retry.
+ * they can come back with the invite code. If they were its last admin, the
+ * longest-standing member becomes admin. Safe to retry.
  */
 export async function leaveGroup(client: SupabaseClient, groupId: string, userId: string): Promise<void> {
   const { error } = await client.from('group_members').delete()
