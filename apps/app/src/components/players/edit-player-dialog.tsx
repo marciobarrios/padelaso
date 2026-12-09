@@ -31,19 +31,21 @@ export function EditPlayerDialog({
   const failures = useTranslations("native.players");
   const [name, setName] = useState(player.name);
   const [emoji, setEmoji] = useState(player.emoji);
-  const [duplicate, setDuplicate] = useState(false);
+  // The name the database refused, so the message goes once the field changes.
+  const [takenName, setTakenName] = useState<string | null>(null);
 
   async function handleSave() {
-    if (!name.trim()) return;
+    const submitted = name.trim();
+    if (!submitted) return;
     try {
       await updatePlayer(player.id, {
-        name: name.trim(),
+        name: submitted,
         emoji,
       });
     } catch (error) {
       // Another player in the group already has this name (MAR-430).
       if (!isDuplicatePlayerNameError(error)) throw error;
-      setDuplicate(true);
+      setTakenName(submitted);
       return;
     }
     invalidate(matchAll.players);
@@ -60,14 +62,11 @@ export function EditPlayerDialog({
           <Input
             placeholder={t("namePlaceholder")}
             value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setDuplicate(false);
-            }}
+            onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
             autoFocus
           />
-          {duplicate && (
+          {takenName === name.trim() && (
             <p role="alert" className="text-sm text-destructive">
               {failures("duplicateName")}
             </p>

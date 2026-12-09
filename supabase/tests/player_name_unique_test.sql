@@ -4,7 +4,7 @@
 -- database closes the race between two members saving at once.
 BEGIN;
 
-SELECT plan(10);
+SELECT plan(13);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -45,6 +45,29 @@ SELECT throws_ok(
             ('ana maria', 'B', '10000000-0000-0000-0000-000000000431', '20000000-0000-0000-0000-000000000431') $$,
   '23505', NULL,
   'spaces inside the name collapse to one'
+);
+
+-- Whitespace and marks as JavaScript's \s and \p{M} see them, so the
+-- database never refuses a name the apps accept.
+SELECT throws_ok(
+  $$ INSERT INTO public.players (name, emoji, created_by, group_id)
+     VALUES ('Ana María', 'C', '10000000-0000-0000-0000-000000000431', '20000000-0000-0000-0000-000000000431'),
+            (E'Ana\uFEFFMar\u00EDa', 'C', '10000000-0000-0000-0000-000000000431', '20000000-0000-0000-0000-000000000431') $$,
+  '23505', NULL,
+  'U+FEFF counts as a space, as in JavaScript'
+);
+SELECT lives_ok(
+  $$ INSERT INTO public.players (name, emoji, created_by, group_id)
+     VALUES ('Ana María', 'D', '10000000-0000-0000-0000-000000000431', '20000000-0000-0000-0000-000000000431'),
+            (E'Ana\u0085Mar\u00EDa', 'D', '10000000-0000-0000-0000-000000000431', '20000000-0000-0000-0000-000000000431') $$,
+  'U+0085 is not a space in JavaScript, so the name is different'
+);
+SELECT throws_ok(
+  $$ INSERT INTO public.players (name, emoji, created_by, group_id)
+     VALUES (E'\u0645\u062D\u0645\u062F', 'E', '10000000-0000-0000-0000-000000000431', '20000000-0000-0000-0000-000000000431'),
+            (E'\u0645\u064F\u062D\u064E\u0645\u0651\u064E\u062F', 'F', '10000000-0000-0000-0000-000000000431', '20000000-0000-0000-0000-000000000431') $$,
+  '23505', NULL,
+  'marks outside the Latin accents, such as Arabic vowel signs, are ignored too'
 );
 
 INSERT INTO public.players (id, name, emoji, created_by, group_id)

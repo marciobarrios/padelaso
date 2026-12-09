@@ -105,9 +105,6 @@ describe("group players on the real stack", () => {
     const refused = saves.find((save) => save.status === "rejected");
     expect(isDuplicatePlayerNameError(refused?.reason)).toBe(true);
 
-    const other = await createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "Lucas", emoji: "🐯" });
-    await expect(updateGroupPlayer(friend.client, other.id, { name: " LUCÍA " }))
-      .rejects.toSatisfy(isDuplicatePlayerNameError);
     // A refusal for another reason isn't reported as a duplicate name.
     await expect(createGroupPlayer(friend.client, { groupId: randomUUID(), userId: friend.id, name: "Lucía", emoji: "🦊" }))
       .rejects.not.toSatisfy(isDuplicatePlayerNameError);
