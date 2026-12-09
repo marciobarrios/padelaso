@@ -116,7 +116,7 @@ export function SeasonRecapCard({
   const awards = final.awards;
   const champions = awards.filter((award) => award.award === "champion").map((award) => award.playerId);
   const places = seasonPodium(final.standings.standings, awards, nameOf, locale);
-  const { podiumNotes } = seasonAwardNotes(versions, true, season.timezone, locale);
+  const { podiumNotes, correctedNotes } = seasonAwardNotes(versions, true, season.timezone, locale);
   // The season's «Corregida el …» (as under its dates on screen), then the podium's notes, each once.
   const notes = [...new Set([correctedLabel(season, locale), ...podiumNotes].filter((note): note is Message => note !== null).map(write))];
   const subtitle = `${write(seasonShortName(season))} · ${write(seasonRecapLine(matches, final.standings.standings.length))}`;
@@ -185,9 +185,15 @@ export function SeasonRecapCard({
         <CardPanel layout={layout} style={{ gap: gap * 0.3 }}>
           {shown.map(({ award, holders }) => {
             const label = AWARD_LABEL[award];
+            // «Corregido el …» beside a trophy a correction changed, as on screen.
+            const corrected = correctedNotes.get(award);
+            const title = corrected ? `${write(label.name)} · ${write(corrected)}` : write(label.name);
             if (holders.length === 0)
-              return <AwardLine key={award} layout={layout} icon={label.icon} title={write(label.name)} detail={write(vacantAwardText(award, true))} vacant />;
-            const who = write(joinNamesSorted([...new Set(holders.flatMap((h) => h.playerIds))], nameOf, locale));
+              return <AwardLine key={award} layout={layout} icon={label.icon} title={title} detail={write(vacantAwardText(award, true))} vacant />;
+            // Tied players read as one list; pairs (Pareja de oro) stay apart, so nobody seems paired with the wrong partner.
+            const who = holders.every((h) => h.playerIds.length === 1)
+              ? write(joinNamesSorted([...new Set(holders.flatMap((h) => h.playerIds))], nameOf, locale))
+              : [...new Set(holders.map((h) => write(joinNamesSorted(h.playerIds, nameOf, locale))))].join(" · ");
             // One reason when every holder has the same one (a tie); otherwise just the names.
             const reasons = [...new Set(holders.map((h) => write(awardEvidenceText(h.award, nameOf, locale))))];
             return (
@@ -195,7 +201,7 @@ export function SeasonRecapCard({
                 key={award}
                 layout={layout}
                 icon={label.icon}
-                title={write(label.name)}
+                title={title}
                 detail={reasons.length === 1 ? `${who} · ${reasons[0]}` : who}
               />
             );

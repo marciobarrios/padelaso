@@ -37,14 +37,14 @@ export function ShareSeasonImageButton({ groupId, season }: { groupId: string; s
       try {
         await navigator.share({ files: [image] });
         setStatus("idle");
+        return;
       } catch (error) {
-        if (!(error instanceof DOMException)) setStatus("failed");
+        const name = error instanceof DOMException ? error.name : null;
+        if (name === "AbortError") return setStatus("idle"); // Closed the share sheet.
         // Waiting for the image can use up the tap that allows sharing (Safari):
-        // the image is kept, so the next tap shares it at once.
-        else if (error.name === "NotAllowedError") setStatus("ready");
-        else setStatus("idle"); // Closed the share sheet.
+        // the image is kept, so the next tap shares it at once. Failing again, download it.
+        if (name === "NotAllowedError" && status !== "ready") return setStatus("ready");
       }
-      return;
     }
     const url = URL.createObjectURL(image);
     const link = document.createElement("a");

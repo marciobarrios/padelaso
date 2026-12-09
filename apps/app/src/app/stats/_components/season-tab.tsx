@@ -230,7 +230,7 @@ export function SeasonTab({
           share={
             final ? (
               <div className="grid gap-2">
-                <ShareSeasonImageButton groupId={groupId} season={key} />
+                <ShareSeasonImageButton key={`${groupId}:${key}`} groupId={groupId} season={key} />
                 <ShareSeasonButton groupId={groupId} season={season} />
               </div>
             ) : undefined

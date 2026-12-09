@@ -103,11 +103,11 @@ describe("season recap card", () => {
     expect(story).toContain("T3 2026 · 14 partidos · 4 jugadores");
     expect(story).toContain("Campeones (empate): Ana y Luis");
     expect(story).toContain("Desierto");
-    expect(story).toContain("Pareja de oro Ana y Luis · 5 victorias en 6 partidos juntos");
+    expect(story).toContain("Pareja de oro · Corregido el 12 de octubre Ana y Luis · 5 victorias en 6 partidos juntos");
     expect(story).toContain("[Jugador eliminado] · 5 victorias seguidas");
     expect(story).toContain("Desierto: nadie llegó a 15 partidos");
-    // The season's correction and the podium's are the same day: said once.
-    expect(story.match(/Corregido el 12 de octubre/g)).toHaveLength(1);
+    // The season's correction and the podium's are the same day: said once in the footnote; then beside each trophy it changed, as on screen.
+    expect(story.match(/Corregido el 12 de octubre/g)).toHaveLength(3);
     expect(story).toContain("Víbora letal ×9");
 
     const english = await card("story", "en");

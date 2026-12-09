@@ -40,8 +40,6 @@ export function SeasonCardScreen({ id, season }: { id: string; season: string | 
   const locale = useLocale() as Locale;
   const token = useAuth().state.session?.access_token;
   const [status, setStatus] = useState<"loading" | "loaded" | "failed">("loading");
-  // A new key reloads the image after a failure.
-  const [attempt, setAttempt] = useState(0);
   if (!serverOrigin || !token || !season)
     return (
       <Screen>
@@ -64,16 +62,12 @@ export function SeasonCardScreen({ id, season }: { id: string; season: string | 
           <Body>{t("failed")}</Body>
           <Action
             label={t("retry")}
-            onPress={() => {
-              setStatus("loading");
-              setAttempt((n) => n + 1);
-            }}
+            onPress={() => setStatus("loading")}
           />
         </>
       ) : (
         <View style={styles.frame}>
           <Image
-            key={attempt}
             source={source}
             accessibilityLabel={t("previewTitle")}
             style={styles.image}
