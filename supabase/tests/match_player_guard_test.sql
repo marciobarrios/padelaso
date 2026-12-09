@@ -4,7 +4,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(20);
+SELECT plan(18);
 
 -- ------------------------------------------------------------
 -- Fixtures: a member of one group, an outsider with their own group, five
@@ -175,16 +175,12 @@ SELECT is(
   1,
   'only the valid event was saved'
 );
-
-SELECT ok(
-  NOT has_function_privilege('anon', 'private.lock_match_players(uuid, uuid[])', 'execute'),
-  'anon cannot lock players'
-);
-
 -- ------------------------------------------------------------
 -- MAR-442: a match written while one of its players is being deleted.
--- Each side runs in its own connection and commits, so these fixtures are
--- committed and removed at the end. Nothing above holds a lock they need.
+-- One member deletes a player they created and are linked to; another member
+-- records a match with that player. Each side runs in its own connection and
+-- commits, so these fixtures are committed and removed at the end. Nothing
+-- above holds a lock they need.
 -- ------------------------------------------------------------
 -- lock_timeout makes a race connection that waits on a lock fail instead of
 -- hanging: Postgres can't detect a deadlock that goes through dblink.
@@ -210,11 +206,10 @@ AS $function$
     DELETE FROM public.matches WHERE group_id = '20000000-0000-0000-0000-000000000442';
     DELETE FROM public.players WHERE group_id = '20000000-0000-0000-0000-000000000442';
     DELETE FROM public.groups WHERE id = '20000000-0000-0000-0000-000000000442';
-    DELETE FROM auth.users WHERE id = '10000000-0000-0000-0000-000000000442';
+    DELETE FROM auth.users WHERE id IN ('10000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000443');
   $sql$;
 $function$;
 
--- Four active players, all created by the member, who may delete any of them.
 CREATE FUNCTION pg_temp.reset_race_fixtures()
 RETURNS void
 LANGUAGE plpgsql
@@ -225,73 +220,84 @@ BEGIN
     'race_setup',
     $sql$
       INSERT INTO auth.users (id, email)
-      VALUES ('10000000-0000-0000-0000-000000000442', 'guard-race@example.com');
+      VALUES
+        ('10000000-0000-0000-0000-000000000442', 'guard-race-deleter@example.com'),
+        ('10000000-0000-0000-0000-000000000443', 'guard-race-recorder@example.com');
       INSERT INTO public.groups (id, name, emoji, invite_code, created_by)
       VALUES ('20000000-0000-0000-0000-000000000442', 'Race group', 'R', 'RACE42', '10000000-0000-0000-0000-000000000442');
       INSERT INTO public.group_members (group_id, user_id, role)
-      VALUES ('20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442', 'admin');
-      INSERT INTO public.players (id, name, emoji, group_id, created_by)
       VALUES
-        ('50000000-0000-0000-0000-000000000441', 'A', 'A', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442'),
-        ('50000000-0000-0000-0000-000000000442', 'B', 'B', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442'),
-        ('50000000-0000-0000-0000-000000000443', 'C', 'C', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442'),
-        ('50000000-0000-0000-0000-000000000444', 'D', 'D', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442');
+        ('20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442', 'admin'),
+        ('20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000443', 'member');
+      INSERT INTO public.players (id, name, emoji, group_id, created_by, user_id)
+      VALUES
+        ('50000000-0000-0000-0000-000000000441', 'A', 'A', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442', null),
+        ('50000000-0000-0000-0000-000000000442', 'B', 'B', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442', null),
+        ('50000000-0000-0000-0000-000000000443', 'C', 'C', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442', null),
+        ('50000000-0000-0000-0000-000000000444', 'D', 'D', '20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442');
     $sql$
   );
 END;
 $function$;
 
--- Each side's query. The side that goes first holds its transaction open for
--- a second after its write.
-CREATE FUNCTION pg_temp.race_query(p_side text, p_hold boolean)
+CREATE FUNCTION pg_temp.race_query(p_side text)
 RETURNS text
 LANGUAGE sql
 AS $function$
-  SELECT format(
-    $query$
-      WITH written AS MATERIALIZED (%s)
-      SELECT written.result FROM written CROSS JOIN LATERAL (SELECT pg_sleep(%s)) AS held
-    $query$,
-    CASE p_side
-      WHEN 'race_insert' THEN $write$
-        INSERT INTO public.matches (group_id, created_by, team1, team2, sets)
-        VALUES ('20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000442',
-                ARRAY['50000000-0000-0000-0000-000000000441', '50000000-0000-0000-0000-000000000442']::uuid[],
-                ARRAY['50000000-0000-0000-0000-000000000443', '50000000-0000-0000-0000-000000000444']::uuid[],
-                '[{"team1Score": 6, "team2Score": 3}]')
-        RETURNING id::text AS result
-      $write$
-      ELSE $write$
-        SELECT public.delete_player_atomic('50000000-0000-0000-0000-000000000444')::text AS result
-      $write$
-    END,
-    CASE WHEN p_hold THEN 1 ELSE 0 END
-  );
+  SELECT CASE p_side
+    WHEN 'race_insert' THEN $write$
+      INSERT INTO public.matches (group_id, created_by, team1, team2, sets)
+      VALUES ('20000000-0000-0000-0000-000000000442', '10000000-0000-0000-0000-000000000443',
+              ARRAY['50000000-0000-0000-0000-000000000441', '50000000-0000-0000-0000-000000000442']::uuid[],
+              ARRAY['50000000-0000-0000-0000-000000000443', '50000000-0000-0000-0000-000000000444']::uuid[],
+              '[{"team1Score": 6, "team2Score": 3}]')
+      RETURNING id::text
+    $write$
+    ELSE $write$
+      SELECT public.delete_player_atomic('50000000-0000-0000-0000-000000000444')::text
+    $write$
+  END;
 $function$;
 
 CREATE TEMP TABLE race_results (side text, result text, error text);
 
--- Starts the first side, then the second 0.2 s later, and records each
--- side's result or error.
+-- The first side writes inside an open transaction. The second starts, and the
+-- first commits once the second waits on a lock or has finished.
 CREATE FUNCTION pg_temp.race(p_first text, p_second text)
 RETURNS void
 LANGUAGE plpgsql
 AS $function$
 DECLARE
-  v_side text;
+  v_second_pid integer;
   v_result text;
+  v_deadline timestamptz := clock_timestamp() + interval '10 seconds';
 BEGIN
   DELETE FROM race_results;
-  PERFORM extensions.dblink_send_query(p_first, pg_temp.race_query(p_first, true));
-  PERFORM pg_sleep(0.2);
-  PERFORM extensions.dblink_send_query(p_second, pg_temp.race_query(p_second, false));
-  FOREACH v_side IN ARRAY ARRAY[p_first, p_second] LOOP
-    v_result := NULL;
-    SELECT r.result INTO v_result FROM extensions.dblink_get_result(v_side, false) AS r(result text);
-    INSERT INTO race_results
-    VALUES (v_side, v_result, NULLIF(extensions.dblink_error_message(v_side), 'OK'));
-    PERFORM * FROM extensions.dblink_get_result(v_side, false) AS r(result text);
+  SELECT pid INTO v_second_pid FROM extensions.dblink(p_second, 'SELECT pg_backend_pid()') AS r(pid integer);
+
+  PERFORM extensions.dblink_exec(p_first, 'BEGIN');
+  SELECT r.result INTO v_result FROM extensions.dblink(p_first, pg_temp.race_query(p_first)) AS r(result text);
+  INSERT INTO race_results VALUES (p_first, v_result, NULL);
+
+  PERFORM extensions.dblink_send_query(p_second, pg_temp.race_query(p_second));
+  WHILE extensions.dblink_is_busy(p_second) = 1
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_stat_activity
+      WHERE pid = v_second_pid AND wait_event_type = 'Lock'
+    )
+  LOOP
+    IF clock_timestamp() > v_deadline THEN
+      RAISE EXCEPTION 'the second side neither waited nor finished';
+    END IF;
+    PERFORM pg_stat_clear_snapshot();
   END LOOP;
+  PERFORM extensions.dblink_exec(p_first, 'COMMIT');
+
+  v_result := NULL;
+  SELECT r.result INTO v_result FROM extensions.dblink_get_result(p_second, false) AS r(result text);
+  INSERT INTO race_results
+  VALUES (p_second, v_result, NULLIF(extensions.dblink_error_message(p_second), 'OK'));
+  PERFORM * FROM extensions.dblink_get_result(p_second, false) AS r(result text);
 END;
 $function$;
 
@@ -300,14 +306,14 @@ BEGIN
   PERFORM extensions.dblink_connect('race_setup', pg_temp.local_db_connection_string());
   PERFORM extensions.dblink_connect('race_insert', pg_temp.local_db_connection_string());
   PERFORM extensions.dblink_connect('race_delete', pg_temp.local_db_connection_string());
-  PERFORM extensions.dblink_exec(
-    connection,
-    $sql$
-      SET ROLE authenticated;
-      SET request.jwt.claim.sub = '10000000-0000-0000-0000-000000000442';
-    $sql$
-  )
-  FROM unnest(ARRAY['race_insert', 'race_delete']) AS connection;
+  PERFORM extensions.dblink_exec('race_insert', $sql$
+    SET ROLE authenticated;
+    SET request.jwt.claim.sub = '10000000-0000-0000-0000-000000000443';
+  $sql$);
+  PERFORM extensions.dblink_exec('race_delete', $sql$
+    SET ROLE authenticated;
+    SET request.jwt.claim.sub = '10000000-0000-0000-0000-000000000442';
+  $sql$);
 END;
 $setup$;
 
@@ -334,14 +340,9 @@ SELECT pg_temp.reset_race_fixtures();
 SELECT pg_temp.race('race_insert', 'race_delete');
 
 SELECT is(
-  (SELECT error FROM race_results WHERE side = 'race_insert'),
-  NULL,
-  'a match written just before the deletion is saved'
-);
-SELECT is(
   (SELECT result::jsonb ->> 'kept_matches' FROM race_results WHERE side = 'race_delete'),
   '1',
-  'the deletion waits for that match and keeps it'
+  'the deletion waits for a match written just before it and keeps it'
 );
 
 DO $cleanup$

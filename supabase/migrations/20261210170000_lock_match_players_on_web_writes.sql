@@ -3,9 +3,9 @@
 -- the deletion keeps it.
 --
 -- private.guard_match_players (MAR-425) refuses deleted players, but it runs
--- as the caller and can't lock their rows: select ... for key share needs the
--- players update policy, which only the player's creator or linked user
--- passes. A deletion still in progress (delete_player_atomic holds the player
+-- as the caller and can't always lock their rows: select ... for key share
+-- needs the players update policy, which a linked player passes only for its
+-- creator or its linked user. A deletion still in progress (delete_player_atomic holds the player
 -- for update) was invisible to its check, so the match was saved with a
 -- player deleted a moment later. create_match takes this lock (MAR-260).
 --
