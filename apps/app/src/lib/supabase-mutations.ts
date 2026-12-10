@@ -1,4 +1,4 @@
-import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -90,30 +90,9 @@ export async function regenerateInviteCode(groupId: GroupId): Promise<string> {
 
 // ---------- Players ----------
 
-export async function createPlayer(
-  name: string,
-  emoji: string,
-  userId: string,
-  groupId: GroupId
-) {
-  const { error } = await supabase().from("players").insert({
-    name,
-    emoji,
-    created_by: userId,
-    group_id: groupId,
-  });
-  if (error) throw error;
-}
-
-export async function updatePlayer(
-  playerId: PlayerId,
-  data: { name?: string; emoji?: string }
-) {
-  const { error } = await supabase()
-    .from("players")
-    .update(data)
-    .eq("id", playerId);
-  if (error) throw error;
+/** Adds a player or edits one with the rules the phone shares; null once saved, or why not. */
+export function savePlayer(details: Parameters<typeof saveGroupPlayer>[1]) {
+  return saveGroupPlayer(supabase(), details);
 }
 
 export async function deletePlayer(playerId: PlayerId) {

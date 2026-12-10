@@ -783,14 +783,7 @@
       "unlinked": "Nessun account collegato",
       "edit": "Modifica nome e avatar",
       "saving": "Salvataggio…",
-      "creating": "Creazione…",
-      "nameRequired": "Scrivi un nome per il giocatore.",
-      "nameTooLong": "Il nome può avere al massimo {max} caratteri.",
-      "duplicateName": "C'è già un giocatore con questo nome nel gruppo.",
-      "createFailed": "Impossibile creare il giocatore. Controlla la connessione e riprova.",
-      "saveFailed": "Impossibile salvare le modifiche. Controlla la connessione e riprova.",
-      "notMember": "Non fai più parte di questo gruppo.",
-      "notAllowed": "Solo chi ha creato questo giocatore o l'account collegato può modificarlo."
+      "creating": "Creazione…"
     },
     "record": {
       "progress": "Passo {current} di {total} · {step}",
@@ -937,7 +930,14 @@
     "invite": {
       "whatsapp": "Invita {name} su WhatsApp",
       "failed": "Non siamo riusciti a creare l'invito. Riprova."
-    }
+    },
+    "nameRequired": "Scrivi un nome per il giocatore.",
+    "nameTooLong": "Il nome può avere al massimo {max} caratteri.",
+    "duplicateName": "C'è già un giocatore con questo nome nel gruppo.",
+    "createFailed": "Impossibile creare il giocatore. Controlla la connessione e riprova.",
+    "saveFailed": "Impossibile salvare le modifiche. Controlla la connessione e riprova.",
+    "notMember": "Non fai più parte di questo gruppo.",
+    "notAllowed": "Solo chi ha creato questo giocatore o l'account collegato può modificarlo."
   },
   "scorekeeper": {
     "title": "Scorekeeper",

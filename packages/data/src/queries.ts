@@ -8,6 +8,7 @@ import { MATCH_EVENTS_GROUP_SELECT, MATCH_VOTES_GROUP_SELECT } from './selects';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
+import { cleanPlayerName, playerNameProblem } from '@padelaso/domain/players';
 import type { Group } from '@padelaso/domain/types';
 
 /**
@@ -210,6 +211,50 @@ export async function updateGroupPlayer(client: SupabaseClient, playerId: string
   // RLS skips the row instead of failing.
   if (!data?.length) throw refused('You can\'t edit this player');
   return groupPlayer(data[0]);
+}
+
+/** Why a player wasn't saved; each is a message in the `players` catalog. */
+export type PlayerSaveFailure = 'nameRequired' | 'nameTooLong' | 'duplicateName' | 'createFailed' | 'saveFailed'
+  | 'notMember' | 'notAllowed';
+
+const NAME_FAILURES = { required: 'nameRequired', tooLong: 'nameTooLong', duplicate: 'duplicateName' } as const;
+/** A save the database refused (not a member, not allowed to edit this player), or any other failure. */
+const CREATE_FAILURES = { refused: 'notMember', other: 'createFailed' } as const;
+const EDIT_FAILURES = { refused: 'notAllowed', other: 'saveFailed' } as const;
+
+/**
+ * Adds a player to the group, or renames `player` and changes its avatar, with
+ * the name rules the web and the phone share (MAR-415). Returns null once
+ * saved, or why it wasn't; it never throws.
+ */
+export async function saveGroupPlayer(client: SupabaseClient,
+  { groupId, userId, player, name, emoji }: {
+    groupId: string; userId: string; player?: Pick<GroupPlayer, 'id' | 'name' | 'emoji'>; name: string; emoji: string;
+  }): Promise<PlayerSaveFailure | null> {
+  const cleanName = cleanPlayerName(name);
+  // An old name with extra spaces isn't a change, so an avatar edit leaves it alone.
+  const nameChanged = !player || cleanName !== cleanPlayerName(player.name);
+  // Empty or too long before any request; duplicates against the latest players below.
+  const problem = nameChanged ? playerNameProblem(name, [], player?.id) : null;
+  if (problem) return NAME_FAILURES[problem];
+  const failures = player ? EDIT_FAILURES : CREATE_FAILURES;
+  try {
+    if (nameChanged) {
+      // Checked against the players as they are now, not as they were when the
+      // form opened; the database still refuses a name saved meanwhile.
+      const latest = playerNameProblem(name, await listGroupPlayers(client, groupId), player?.id);
+      if (latest) return NAME_FAILURES[latest];
+    }
+    if (player) {
+      // Only what changed, so a new avatar doesn't undo a rename someone saved meanwhile.
+      const changes = { ...(nameChanged ? { name: cleanName } : {}), ...(emoji !== player.emoji ? { emoji } : {}) };
+      if (Object.keys(changes).length) await updateGroupPlayer(client, player.id, changes);
+    } else await createGroupPlayer(client, { groupId, userId, name: cleanName, emoji });
+    return null;
+  } catch (cause) {
+    return isDuplicatePlayerNameError(cause) ? 'duplicateName'
+      : isGroupPermissionError(cause) ? failures.refused : failures.other;
+  }
 }
 
 function groupMatches(client: SupabaseClient, groupId: string, playerId: string | undefined,
