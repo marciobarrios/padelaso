@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -23,9 +24,11 @@ export function EditPlayerDialog({
   onOpenChange,
 }: EditPlayerDialogProps) {
   const t = useTranslations("players");
+  // Closing mid-save would let a reopened form start a second save.
+  const [saving, setSaving] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>{t("edit.title")}</DialogTitle>
@@ -33,6 +36,7 @@ export function EditPlayerDialog({
         <PlayerForm
           groupId={player.groupId}
           player={player}
+          onBusyChange={setSaving}
           onSaved={() => {
             invalidate(matchAll.players);
             onOpenChange(false);

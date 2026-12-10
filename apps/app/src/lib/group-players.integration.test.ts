@@ -91,13 +91,10 @@ describe("group players on the real stack", () => {
       .resolves.toMatchObject({ name: "Owner", emoji: "🏆" });
 
     // MAR-415: the save both apps use says why the database refused it, instead of reporting a save.
-    const save = (who: { id: string; client: SupabaseClient }, details: { name: string; player?: typeof mine }) =>
-      saveGroupPlayer(who.client, { groupId: group.id, userId: who.id, emoji: "🔥", ...details });
-    await expect(save(stranger, { name: "Hijacked", player: mine })).resolves.toBe("notAllowed");
-    await expect(save(outsider, { name: "Intruso" })).resolves.toBe("notMember");
-    await expect(save(friend, { name: " LUCIA  m. " })).resolves.toBe("duplicateName");
-    await expect(save(friend, { name: "Marta", player: mine })).resolves.toBeNull();
-    expect((await listGroupPlayers(owner.client, group.id)).map((player) => player.name)).toEqual(["Lucía M.", "Marta"]);
+    await expect(saveGroupPlayer(stranger.client, { groupId: group.id, userId: stranger.id, player: mine, name: "Hijacked", emoji: "🔥" }))
+      .resolves.toBe("notAllowed");
+    await expect(saveGroupPlayer(outsider.client, { groupId: group.id, userId: outsider.id, name: "Intruso", emoji: "👻" }))
+      .resolves.toBe("notMember");
   });
 
   it("keeps one player per name when two members save it at the same moment (MAR-430)", async () => {

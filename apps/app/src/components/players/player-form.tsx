@@ -16,10 +16,12 @@ interface PlayerFormProps {
   /** The player being edited; none to add one. */
   player?: Player;
   onSaved: () => void;
+  /** While a save runs, so the dialog stays open until it settles. */
+  onBusyChange: (busy: boolean) => void;
 }
 
 /** The «Nuevo jugador» and «Editar jugador» form, with the phone's name rules and messages (MAR-415). */
-export function PlayerForm({ groupId, player, onSaved }: PlayerFormProps) {
+export function PlayerForm({ groupId, player, onSaved, onBusyChange }: PlayerFormProps) {
   const t = useTranslations("players");
   const { user } = useAuth();
   const [name, setName] = useState(player?.name ?? "");
@@ -31,9 +33,11 @@ export function PlayerForm({ groupId, player, onSaved }: PlayerFormProps) {
   async function handleSubmit() {
     if (busy || !user) return;
     setBusy(true);
+    onBusyChange(true);
     setError(null);
     const failure = await savePlayer({ groupId, userId: user.id, player, name, emoji });
     setBusy(false);
+    onBusyChange(false);
     if (failure) setError(failure);
     else onSaved();
   }

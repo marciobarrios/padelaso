@@ -22,9 +22,11 @@ export function CreatePlayerDialog() {
   const [open, setOpen] = useState(false);
   // A new form after each player, so the next one starts empty.
   const [formKey, setFormKey] = useState(0);
+  // Closing mid-save would let a reopened form start a second save.
+  const [saving, setSaving] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => !saving && setOpen(next)}>
       <DialogTrigger render={<Button size="icon" variant="ghost" aria-label={t("create.title")} />}>
         <Plus className="size-5" aria-hidden="true" />
       </DialogTrigger>
@@ -36,6 +38,7 @@ export function CreatePlayerDialog() {
           <PlayerForm
             key={formKey}
             groupId={activeGroup.id}
+            onBusyChange={setSaving}
             onSaved={() => {
               invalidate(keys.players(activeGroup.id));
               setFormKey((key) => key + 1);
