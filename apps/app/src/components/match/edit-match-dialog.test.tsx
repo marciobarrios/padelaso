@@ -9,7 +9,7 @@ import { EditMatchDialog } from "./edit-match-dialog";
 const { server } = vi.hoisted(() => ({
   server: {
     version: 3,
-    sets: [{ team1Score: 6, team2Score: 4 }],
+    sets: [{ team1Score: 6, team2Score: 2 }],
     requests: [] as UpdateMatchRequest[],
   },
 }));
@@ -41,8 +41,9 @@ const match: Match = {
 
 describe("EditMatchDialog", () => {
   beforeEach(() => {
+    // A phone corrected the score to 6-2 after this page loaded it as 6-4.
     server.version = 3;
-    server.sets = [{ team1Score: 6, team2Score: 4 }];
+    server.sets = [{ team1Score: 6, team2Score: 2 }];
     server.requests = [];
   });
 
@@ -68,7 +69,8 @@ describe("EditMatchDialog", () => {
     await user.click(save);
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(server.requests.map((r) => [r.expectedVersion, r.patch])).toEqual([
-      [3, { sets: [{ team1Score: 6, team2Score: 4 }] }],
+      // The score the dialog read with version 3, never the page's older 6-4.
+      [3, { sets: [{ team1Score: 6, team2Score: 2 }] }],
       [4, { sets: [{ team1Score: 7, team2Score: 5 }] }],
     ]);
   });

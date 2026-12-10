@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Match, MatchSet } from "@padelaso/domain/types";
+import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem } from "@padelaso/domain/matches";
 import type { UpdateMatchRequest } from "@padelaso/data/queries";
 import { ScoreInput } from "./score-input";
 import { getMatchForEdit, updateMatch } from "@/lib/supabase-mutations";
@@ -35,6 +36,8 @@ export function EditMatchDialog({
   onOpenChange,
 }: EditMatchDialogProps) {
   const t = useTranslations("matches");
+  // The same set rules as recording a match on the phone, in the shared catalog.
+  const rules = useTranslations("native.record");
   const [sets, setSets] = useState<MatchSet[]>(match.sets);
   const [version, setVersion] = useState<number | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -51,29 +54,36 @@ export function EditMatchDialog({
     );
   };
 
-  /** Reads the match's current score and version; `fresh` replaces what was typed. */
-  async function read(fresh: boolean) {
+  /**
+   * Reads the match's score and version together, so an edit never names a
+   * version newer than the score it started from. False when the read failed.
+   */
+  async function read() {
     try {
       const detail = await getMatchForEdit(match.groupId, match.id);
       if (detail.status === "rejected") {
         setProblem("missing");
-        return;
+        return false;
       }
-      if (fresh) setSets(detail.match.sets);
+      setSets(detail.match.sets);
       setVersion(detail.version);
+      return true;
     } catch {
       setProblem("saveFailed");
+      return false;
     }
   }
 
   useEffect(() => {
-    // The dialog mounts afresh each time it opens, so this reads the version once per edit.
-    void read(false);
+    // The dialog mounts afresh each time it opens, so this reads the match once per edit.
+    void read();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const setsIssue = matchSetsProblem(sets);
+
   async function handleSave() {
-    if (version === null || saving) return;
+    if (version === null || saving || setsIssue) return;
     const signature = JSON.stringify({ sets, version });
     if (receipt.current?.signature !== signature)
       receipt.current = { signature, key: crypto.randomUUID() };
@@ -91,9 +101,9 @@ export function EditMatchDialog({
       if (result.status === "rejected") {
         if (result.code === "STALE_VERSION") {
           // Someone changed it meanwhile: show what they saved, never write over it.
-          await read(true);
+          // If that read fails, the old version stays and the next save is refused again.
           refresh();
-          setProblem("stale");
+          if (await read()) setProblem("stale");
         } else {
           setProblem(result.code === "MATCH_NOT_FOUND" ? "missing" : "saveFailed");
         }
@@ -123,18 +133,23 @@ export function EditMatchDialog({
               if (problem === "saveFailed") setProblem(null);
             }}
           />
-          {problem && (
+          {problem ? (
             <p role="alert" className="text-sm text-destructive">
               {t(`edit.${problem}`)}
             </p>
-          )}
+          ) : setsIssue && version !== null ? (
+            <p role="alert" className="text-sm text-destructive">
+              {setsIssue.problem === "count"
+                ? rules("setsCount", { sets: MAX_RECORDED_SETS })
+                : rules(setsIssue.problem === "score" ? "setScore" : "setEmpty", {
+                    number: setsIssue.set,
+                    max: MAX_SET_SCORE,
+                  })}
+            </p>
+          ) : null}
           <Button
             onClick={handleSave}
-            disabled={
-              saving ||
-              version === null ||
-              sets.every((s) => s.team1Score === 0 && s.team2Score === 0)
-            }
+            disabled={saving || version === null || setsIssue !== null}
             className="w-full touch-manipulation"
           >
             {t("saveChanges")}

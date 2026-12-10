@@ -271,17 +271,21 @@ export function RecordMatchForm({
 
   async function saveEdit(match: Match, current: MatchEdit) {
     if (busy || !supabase) return;
-    const issue = problem("when") ?? problem("teams") ?? problem("score");
-    if (issue) {
-      setError(issue);
-      return;
-    }
-    // Only what changed, so a field nobody touched is never written back over someone else's change.
+    // Only what changed, so a field nobody touched is never written back over someone else's change,
+    // and only what changed is checked: an old match that breaks today's rules can still get its court fixed.
     const patch: UpdateMatchRequest["patch"] = {};
     if (daysAgo !== originalDaysAgo) patch.date = matchDate().toISOString();
     if (courtNumber !== match.courtNumber) patch.courtNumber = courtNumber;
     if (!sameTeam(team1, match.team1) || !sameTeam(team2, match.team2)) Object.assign(patch, { team1, team2 });
     if (JSON.stringify(scores) !== JSON.stringify(match.sets)) patch.sets = scores;
+    const issue =
+      ("courtNumber" in patch ? problem("when") : null) ??
+      (patch.team1 ? problem("teams") : null) ??
+      (patch.sets ? problem("score") : null);
+    if (issue) {
+      setError(issue);
+      return;
+    }
     if (Object.keys(patch).length === 0) {
       router.back();
       return;

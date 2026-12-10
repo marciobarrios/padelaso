@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { router } from "expo-router";
 import { mapMatch } from "@padelaso/data/mappers";
 import { listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
@@ -49,6 +50,13 @@ export function LinkedMatch({ id }: { id: string }) {
   const valid = !!supabase && !!pendingPath(`/matches/${id}`);
   // Corrected on the edit screen, or found changed by someone else there: read the match again.
   useGroupChange(match?.groupId ?? "", () => setAttempt((value) => value + 1));
+  // Corrected on another device while the app was in the background: read it again on return.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") setAttempt((value) => value + 1);
+    });
+    return () => subscription.remove();
+  }, []);
   useEffect(() => {
     const abort = new AbortController();
     if (!supabase || !valid) return;
