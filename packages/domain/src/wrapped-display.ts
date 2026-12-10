@@ -2,8 +2,23 @@
 // year opens on 1 December, as a "live" edition (wrapped.ts). Home shows its
 // banner until 31 January of the next year; afterwards it stays reachable
 // from Settings. Dates are the group's. Colours live in wrapped-palette.ts.
+// Also the tone rule both the story and the share images follow.
 
+import { getEventConfig } from "./events";
 import { getLocalDate } from "./seasons";
+import type { MatchEventType } from "./types";
+
+/** Fun events that are still one person's mistake. */
+const FUN_MISTAKES: ReadonlySet<MatchEventType> = new Set(["raquetazo_companero", "tocaste_techo"]);
+
+/**
+ * Whether the group's Wrapped, in the story or in a share image, may name who
+ * did this moment: teasing pairs and duels is fine, singling out one person's
+ * mistake never is (MAR-496).
+ */
+export function namesWhoDidIt(type: MatchEventType): boolean {
+  return getEventConfig(type).sentiment !== "negative" && !FUN_MISTAKES.has(type);
+}
 
 /** The first year with a Wrapped. */
 export const FIRST_WRAPPED_YEAR = 2026;

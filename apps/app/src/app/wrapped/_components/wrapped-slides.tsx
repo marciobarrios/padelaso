@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { getEventConfig } from "@padelaso/domain/events";
 import { messageKeyOf, type Message } from "@padelaso/domain/message";
 import type { MatchEventType, Player } from "@padelaso/domain/types";
+import { namesWhoDidIt } from "@padelaso/domain/wrapped-display";
 import type {
   GroupWrapped,
   GroupWrappedData,
@@ -252,12 +252,8 @@ type GroupSlideData = { [K in keyof GroupWrappedData]: { id: K; data: GroupWrapp
 /** How many moment types the group's «Momentazos del año» lists. */
 const GROUP_MOMENTS = 4;
 
-/** Fun events that are still one person's mistake. */
-const FUN_MISTAKES: ReadonlySet<MatchEventType> = new Set(["raquetazo_companero", "tocaste_techo"]);
-
 /** Group slides never name one person for a mistake. */
-const notAMistake = ({ type }: { type: MatchEventType }) =>
-  getEventConfig(type).sentiment !== "negative" && !FUN_MISTAKES.has(type);
+const notAMistake = ({ type }: { type: MatchEventType }) => namesWhoDidIt(type);
 
 /** The group's slides with data, in the domain's order, then the summary. */
 export function useGroupSlides(wrapped: GroupWrapped, group: { name: string; emoji: string }, people: WrappedPeople): (StorySlide & { id: GroupWrappedSlideId })[] {
