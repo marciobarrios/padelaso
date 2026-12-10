@@ -836,6 +836,20 @@
         "players": "Cambia giocatori e squadre",
         "score": "Cambia risultato"
       }
+    },
+    "live": {
+      "title": "🔴 Partita in diretta",
+      "none": "Non hai ancora scelto una partita in diretta. Sceglila da una partita in corso: è quella che segnerai dal telefono.",
+      "loading": "Caricamento della tua partita in diretta…",
+      "failed": "Non siamo riusciti a caricare la tua partita in diretta. Controlla la connessione.",
+      "missing": "Questa partita non esiste più o il tuo account non vi ha più accesso. Rimuovila e scegline un'altra.",
+      "finished": "Questa partita è già terminata.",
+      "choose": "Scegli come partita in diretta",
+      "chosen": "🔴 È la tua partita in diretta: ciò che segni dal telefono va a questa partita.",
+      "remove": "Rimuovi come partita in diretta",
+      "replaceTitle": "Cambiare partita in diretta?",
+      "replaceDescription": "Ciò che segnerai d'ora in poi andrà a questa partita. Ciò che hai già segnato resta nella precedente.",
+      "replace": "Cambia"
     }
   },
   "nav": {

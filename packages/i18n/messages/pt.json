@@ -836,6 +836,20 @@
         "players": "Alterar jogadores e equipas",
         "score": "Alterar resultado"
       }
+    },
+    "live": {
+      "title": "🔴 Jogo em direto",
+      "none": "Ainda não escolheste um jogo em direto. Escolhe-o num jogo a decorrer: é o que vais marcar a partir do telemóvel.",
+      "loading": "A carregar o teu jogo em direto…",
+      "failed": "Não conseguimos carregar o teu jogo em direto. Verifica a ligação.",
+      "missing": "Este jogo já não existe ou a tua conta já não tem acesso. Remove-o e escolhe outro.",
+      "finished": "Este jogo já está terminado.",
+      "choose": "Escolher como jogo em direto",
+      "chosen": "🔴 É o teu jogo em direto: o que marcares a partir do telemóvel vai para este jogo.",
+      "remove": "Remover como jogo em direto",
+      "replaceTitle": "Mudar de jogo em direto?",
+      "replaceDescription": "O que marcares a partir de agora vai para este jogo. O que já marcaste fica no anterior.",
+      "replace": "Mudar"
     }
   },
   "nav": {

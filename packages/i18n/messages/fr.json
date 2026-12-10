@@ -836,6 +836,20 @@
         "players": "Changer les joueurs et les équipes",
         "score": "Changer le score"
       }
+    },
+    "live": {
+      "title": "🔴 Match en direct",
+      "none": "Tu n'as pas encore choisi de match en direct. Choisis-le dans un match en cours\u00a0: c'est celui que tu marqueras depuis ton téléphone.",
+      "loading": "Chargement de ton match en direct…",
+      "failed": "Impossible de charger ton match en direct. Vérifie ta connexion.",
+      "missing": "Ce match n'existe plus ou ton compte n'y a plus accès. Retire-le et choisis-en un autre.",
+      "finished": "Ce match est déjà terminé.",
+      "choose": "Choisir comme match en direct",
+      "chosen": "🔴 C'est ton match en direct\u00a0: ce que tu marques depuis ton téléphone va à ce match.",
+      "remove": "Retirer comme match en direct",
+      "replaceTitle": "Changer de match en direct\u00a0?",
+      "replaceDescription": "Ce que tu marqueras désormais ira à ce match. Ce que tu as déjà marqué reste dans le précédent.",
+      "replace": "Changer"
     }
   },
   "nav": {

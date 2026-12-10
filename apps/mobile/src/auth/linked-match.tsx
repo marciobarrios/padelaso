@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
 import { router } from "expo-router";
-import { mapMatch } from "@padelaso/data/mappers";
-import { deleteMatch, isUuid, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
+import { deleteMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Card, ErrorText, Heading, Screen } from "../components/ui";
 import { useFormatter, useTranslations } from "use-intl";
@@ -16,24 +15,8 @@ import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { ShareCardButton } from "../cards/share-card";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
-
-/** The match, or null when it doesn't exist or RLS hides it. */
-async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null> {
-  if (!supabase) return null;
-  let query = supabase.from("matches").select("*").eq("id", id);
-  if (signal) query = query.abortSignal(signal);
-  const { data, error } = await query.maybeSingle();
-  if (error) throw error;
-  return data ? mapMatch(data) : null;
-}
-
-/** The match and its group's players, for the teams' names; null as readMatch. */
-async function readMatchDetail(id: string, signal: AbortSignal) {
-  const match = await readMatch(id, signal);
-  if (!match || !supabase) return null;
-  const players = await listGroupPlayers(supabase, match.groupId);
-  return { match, players: new Map(players.map((player) => [player.id, player])) };
-}
+import { readMatch, readMatchDetail } from "../matches/read-match";
+import { LiveMatchChoice } from "../live/live-match-card";
 
 /** Back to the group's match list, read again: the match is gone (MAR-452). */
 function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
@@ -183,6 +166,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           )}
         </Card>
       )}
+      {match && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
       {match && (
         <Action
           outline
