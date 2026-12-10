@@ -31,6 +31,7 @@ export function CardFrame({
   group,
   subtitle,
   colors = CARD_COLORS,
+  backdrop,
   children,
 }: {
   layout: CardLayout;
@@ -38,6 +39,8 @@ export function CardFrame({
   /** Under the group's name: the match's date, the season, … */
   subtitle?: string;
   colors?: CardColors;
+  /** An image URL drawn over the background colour, stretched to the card. */
+  backdrop?: string;
   children: ReactNode;
 }) {
   const { padding, gap, text, icon } = layout;
@@ -51,6 +54,7 @@ export function CardFrame({
         padding,
         gap,
         background: colors.background,
+        ...(backdrop && { backgroundImage: `url(${backdrop})`, backgroundSize: "100% 100%" }),
         color: colors.text,
         fontFamily: CARD_FONT,
         fontSize: text.body,

@@ -1,19 +1,20 @@
 // The Wrapped's colours (MAR-497, MAR-496): each slide has its own bright
 // background, the same in the web story and in its share image, so a slide
-// and its picture match. Eight colours, assigned per slide (never at random),
-// each with the text colour that passes WCAG AA on it (tested).
+// and its picture match. Eight colours, assigned per slide (never at random).
+// Each fades into a second colour, `front`, through a dithered gradient (the
+// retro grain); the text colour passes WCAG AA on both (tested).
 
 import type { GroupWrappedData, PlayerWrappedData } from "./wrapped";
 
 export const WRAPPED_PALETTE = {
-  lime: { background: "#C6F432", text: "#111111" },
-  pink: { background: "#FF4F9A", text: "#111111" },
-  blue: { background: "#2F5BFF", text: "#FFFFFF" },
-  orange: { background: "#FF7A1A", text: "#111111" },
-  violet: { background: "#7B2FF7", text: "#FFFFFF" },
-  yellow: { background: "#FFD60A", text: "#111111" },
-  mint: { background: "#1FE0B4", text: "#111111" },
-  red: { background: "#D4202B", text: "#FFFFFF" },
+  lime: { background: "#C6F432", front: "#1FE0B4", text: "#111111" },
+  pink: { background: "#FF4F9A", front: "#FF9E2C", text: "#111111" },
+  blue: { background: "#2F5BFF", front: "#8A1FE0", text: "#FFFFFF" },
+  orange: { background: "#FF7A1A", front: "#FF3D7F", text: "#111111" },
+  violet: { background: "#7B2FF7", front: "#C8146E", text: "#FFFFFF" },
+  yellow: { background: "#FFD60A", front: "#FF8A1F", text: "#111111" },
+  mint: { background: "#1FE0B4", front: "#C6F432", text: "#111111" },
+  red: { background: "#D4202B", front: "#7A1FA8", text: "#FFFFFF" },
 } as const;
 
 export type WrappedColorName = keyof typeof WRAPPED_PALETTE;

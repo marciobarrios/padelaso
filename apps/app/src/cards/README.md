@@ -158,8 +158,12 @@ summary card for each:
 - A slide the Wrapped doesn't show (below the minimums, no data) answers 404.
 - Each slide has its own bright background from the Wrapped palette
   (`@padelaso/domain/wrapped-palette`), the same colour as its slide in the
-  story; `CardFrame` takes it through `colors`. Every palette colour passes
-  WCAG AA with its text colour (tested in the domain).
+  story; `CardFrame` takes it through `colors`. It fades into the colour's
+  `front` through a dithered gradient (`dither.ts`: ordered 8×8 Bayer
+  dithering, a 1-bit PNG passed as `CardFrame`'s `backdrop`), a still frame of
+  the story's animated background (Paper's `Dithering` shader). Rows keep a
+  solid fill so small text never sits on the grain. Both ends of every
+  gradient pass WCAG AA with the text colour (tested in the domain).
 - `loadWrappedInput` reads what the Wrapped is computed from; the story uses
   it too, so both show the same numbers. Opt-outs from the group slides
   belong there once they're stored (MAR-496).
@@ -177,7 +181,7 @@ All take `layout` and finished text (translate first with `t` or `write`).
 
 | Component | What it draws |
 | --- | --- |
-| `CardFrame` | Background, header (group emoji and name, `subtitle`), footer (🎾 Padelaso · padelaso.com). The card's body goes inside. `colors` swaps the dark theme (the Wrapped's slides). |
+| `CardFrame` | Background, header (group emoji and name, `subtitle`), footer (🎾 Padelaso · padelaso.com). The card's body goes inside. `colors` swaps the dark theme and `backdrop` draws an image over it (the Wrapped's slides). |
 | `CardPanel` | A rounded block on the surface colour. |
 | `PlayerRow` | Optional `leading` emoji or medal, name (cut with «…»), optional `detail`, optional `eloChange`, `highlight` for the protagonist. |
 | `EloChange` | «↑ +11» green, «↓ −22» red, «= 0» grey (`formatEloChange`). |

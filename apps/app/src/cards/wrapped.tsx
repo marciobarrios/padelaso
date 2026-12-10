@@ -44,6 +44,7 @@ import {
   type WrappedColor,
 } from "@padelaso/domain/wrapped-palette";
 import type { CardContext, CardDefinition } from "./card-route";
+import { ditherBackground } from "./dither";
 import { CardFrame, oneLine } from "./components";
 import { CARD_FONT, type CardLayout } from "./theme";
 
@@ -183,7 +184,7 @@ export function playerWrappedImage({
   const data = shownData<PlayerWrappedData>(wrapped.slides);
   const kicker = t("wrapped.card.playerKicker", { year: wrapped.year, edition: wrapped.edition });
   const frame = (title: string, poster: Poster | null) =>
-    poster && <WrappedFrame context={context} color={playerSlideColor(slide)} kicker={kicker} title={title} poster={poster} />;
+    poster && <WrappedFrame context={context} color={playerSlideColor(slide)} seed={PLAYER_WRAPPED_SLIDES.indexOf(slide)} kicker={kicker} title={title} poster={poster} />;
 
   if (slide === "summary") return frame(name(wrapped.playerId), playerSummary(context, data, name, f));
   const shown = wrapped.slides.find((candidate) => candidate.id === slide);
@@ -323,7 +324,7 @@ export function groupWrappedImage({
   const data = shownData<GroupWrappedData>(wrapped.slides);
   const kicker = t("wrapped.card.groupKicker", { year: wrapped.year, edition: wrapped.edition });
   const frame = (title: string, poster: Poster | null) =>
-    poster && <WrappedFrame context={context} color={groupSlideColor(slide)} kicker={kicker} title={title} poster={poster} />;
+    poster && <WrappedFrame context={context} color={groupSlideColor(slide)} seed={GROUP_WRAPPED_SLIDES.indexOf(slide)} kicker={kicker} title={title} poster={poster} />;
 
   if (slide === "summary") return frame(t("wrapped.card.group.summary.title"), groupSummary(context, data, name, pair, f));
   const shown = wrapped.slides.find((candidate) => candidate.id === slide);
@@ -520,12 +521,15 @@ const bold: CSSProperties = { fontFamily: CARD_FONT, fontWeight: 700 };
 function WrappedFrame({
   context: { group, layout },
   color,
+  seed,
   kicker,
   title,
   poster: { hero, headline, lines = [], rows = [], tagline, summary },
 }: {
   context: Context;
   color: WrappedColor;
+  /** The slide's place in the story, so neighbouring slides' gradients differ. */
+  seed: number;
   kicker: string;
   title: string;
   poster: Poster;
@@ -540,8 +544,9 @@ function WrappedFrame({
     ? Math.max(text.title * 1.2, Math.min(text.hero * (square ? (shownRows.length ? 1.4 : 2) : 2.6), Math.floor(width / ([...hero].length * 0.62))))
     : 0;
   const colors = { background: color.background, surface: color.background, primary: color.text, text: color.text, muted: color.text };
+  const backdrop = ditherBackground({ width: layout.width, height: layout.height, back: color.background, front: color.front, cell: 8, seed: seed * 0.7 });
   return (
-    <CardFrame layout={layout} group={group} subtitle={kicker} colors={colors}>
+    <CardFrame layout={layout} group={group} subtitle={kicker} colors={colors} backdrop={backdrop}>
       <div style={{ display: "flex", flexDirection: "column", gap: gap * 0.5, minWidth: 0 }}>
         <div style={{ ...oneLine, ...bold, fontSize: text.small, letterSpacing: 2, textTransform: "uppercase" }}>{title}</div>
         {hero && <div style={{ ...oneLine, ...bold, fontSize: heroSize, lineHeight: 1.05, letterSpacing: -4 }}>{hero}</div>}
@@ -580,6 +585,8 @@ function RowLine({ layout, row, color }: { layout: CardLayout; row: Row; color: 
         padding: `${gap * 0.4}px ${gap * 0.6}px`,
         borderRadius: gap * 0.6,
         border: `4px solid ${color.text}`,
+        // Solid, so small text never sits on the dithered grain.
+        background: color.background,
         minWidth: 0,
       }}
     >
