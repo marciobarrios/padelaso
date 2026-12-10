@@ -10,6 +10,7 @@ import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem } from '@padelaso/domain/players';
 import type { Group } from '@padelaso/domain/types';
+import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
 /**
  * Every match of a group, newest recorded first. The caller supplies an
@@ -1272,5 +1273,34 @@ export async function setWrappedOptOut(client: SupabaseClient,
   const { error } = optedOut
     ? await client.from('wrapped_opt_outs').upsert(row, { onConflict: 'player_id', ignoreDuplicates: true })
     : await client.from('wrapped_opt_outs').delete().eq('player_id', row.player_id).eq('group_id', row.group_id);
+  if (error) throw error;
+}
+
+// ---------- Wrapped snapshots (MAR-498) ----------
+
+/**
+ * A group's stored final Wrapped of `year`, or null before its first read.
+ * Members only (RLS).
+ */
+export async function getWrappedSnapshot(client: SupabaseClient, groupId: string, year: number): Promise<WrappedSnapshot | null> {
+  const { data, error } = await client.from('wrapped_snapshots').select('snapshot')
+    .eq('group_id', uuid.parse(groupId)).eq('year', year).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const snapshot = data.snapshot as WrappedSnapshot;
+  if (snapshot.version !== WRAPPED_SNAPSHOT_VERSION || snapshot.year !== year) {
+    throw new Error(`Unreadable Wrapped snapshot for ${year}`);
+  }
+  return snapshot;
+}
+
+/**
+ * Stores a group's final Wrapped of the snapshot's year, unless one is already
+ * stored: the first one stays. Needs the service role (nobody writes it through
+ * the API); pass only what a member of the group read through RLS.
+ */
+export async function storeWrappedSnapshot(admin: SupabaseClient, groupId: string, snapshot: WrappedSnapshot): Promise<void> {
+  const { error } = await admin.from('wrapped_snapshots')
+    .upsert({ group_id: uuid.parse(groupId), year: snapshot.year, snapshot }, { onConflict: 'group_id,year', ignoreDuplicates: true });
   if (error) throw error;
 }

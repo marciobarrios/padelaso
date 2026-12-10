@@ -45,6 +45,7 @@ import {
   type PlayerWrappedSlideId,
   type WrappedColor,
 } from "@padelaso/domain/wrapped-palette";
+import { frozenWrappedInput } from "@/lib/wrapped-snapshot";
 import type { CardContext, CardDefinition } from "./card-route";
 import { ditherBackground } from "./dither";
 import { CardFrame, oneLine } from "./components";
@@ -79,7 +80,8 @@ export async function loadWrappedInput(
     // Who asked not to be named in the group's slides (MAR-496); a failed read fails the image.
     listWrappedOptOuts(client, groupId),
   ]);
-  return {
+  // From 1 January, the group's stored final edition (MAR-498).
+  return frozenWrappedInput(client, groupId, {
     year,
     timeZone: group.timezone,
     matches,
@@ -89,7 +91,7 @@ export async function loadWrappedInput(
     deletedPlayers: deletedPlayersOf(matches, new Set(players.map(({ id }) => id)), standings, group.timezone),
     excludedPlayers: new Set(optedOut),
     now,
-  };
+  });
 }
 
 /**
