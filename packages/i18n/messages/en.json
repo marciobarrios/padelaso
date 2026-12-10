@@ -1330,5 +1330,38 @@
       "lastDays": "{days} days"
     },
     "title": "Stats"
+  },
+  "wrapped": {
+    "edition": {
+      "live": "So far",
+      "final": "Final"
+    },
+    "hoursOnCourt": "{hours, plural, one {≈ # hour on court} other {≈ # hours on court}}",
+    "player": {
+      "slides": {
+        "sets": "Your sets this year",
+        "calendar": "Your calendar",
+        "hours": "Hours on court",
+        "elo": "Your year in Elo",
+        "partner": "Your partner of the year",
+        "rivals": "Your rivalries",
+        "signature": "Your signature move",
+        "moments": "Your highlights",
+        "archetype": "Your archetype"
+      }
+    },
+    "group": {
+      "slides": {
+        "totals": "The year in numbers",
+        "calendar": "The group's calendar",
+        "hours": "Hours on court",
+        "epicSet": "The most epic set",
+        "awards": "Group awards",
+        "champions": "Champions of each quarter",
+        "moments": "Highlights of the year",
+        "rivalries": "Rivalries of the year",
+        "pairs": "Top pairs and hopeless pairs"
+      }
+    }
   }
 }

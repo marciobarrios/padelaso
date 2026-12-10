@@ -1330,5 +1330,38 @@
       "lastDays": "{days} días"
     },
     "title": "Stats"
+  },
+  "wrapped": {
+    "edition": {
+      "live": "De momento",
+      "final": "Definitivo"
+    },
+    "hoursOnCourt": "{hours, plural, one {≈ # hora en pista} other {≈ # horas en pista}}",
+    "player": {
+      "slides": {
+        "sets": "Tus sets del año",
+        "calendar": "Tu calendario",
+        "hours": "Horas en pista",
+        "elo": "Tu año en Elo",
+        "partner": "Tu pareja del año",
+        "rivals": "Tus piques",
+        "signature": "Tu sello personal",
+        "moments": "Tus momentazos",
+        "archetype": "Tu arquetipo"
+      }
+    },
+    "group": {
+      "slides": {
+        "totals": "El año en números",
+        "calendar": "El calendario del grupo",
+        "hours": "Horas en pista",
+        "epicSet": "El set más épico",
+        "awards": "Premios del grupo",
+        "champions": "Campeones de cada trimestre",
+        "moments": "Momentazos del año",
+        "rivalries": "Piques del año",
+        "pairs": "Parejas top y parejas horrorosas"
+      }
+    }
   }
 }

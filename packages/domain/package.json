@@ -21,7 +21,8 @@
     "./invites": "./src/invites.ts",
     "./share-links": "./src/share-links.ts",
     "./groups": "./src/groups.ts",
-    "./players": "./src/players.ts"
+    "./players": "./src/players.ts",
+    "./wrapped": "./src/wrapped.ts"
   },
   "scripts": {
     "build": "tsc",

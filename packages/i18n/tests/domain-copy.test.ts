@@ -20,6 +20,7 @@ import {
   shownElo,
 } from "@padelaso/domain/elo-display";
 import { inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
+import * as wrapped from "@padelaso/domain/wrapped";
 import type { SeasonAward } from "@padelaso/domain/season-awards";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStanding } from "@padelaso/domain/seasons";
@@ -369,5 +370,28 @@ describe("season-recap", () => {
       expect(notes.podiumNotes).toEqual([write(notes.retroactiveNote)]);
       expect(notes.correctedNotes.size).toBe(0);
     });
+  });
+});
+
+describe("wrapped", () => {
+  it("has a catalog message for every slide title, edition and hours label", () => {
+    const sets = Array.from({ length: 10 }, (_, d) => {
+      const date = new Date(Date.UTC(2026, 2, 1 + d, 18)).toISOString();
+      return { id: `w${d}`, groupId: "g", date, createdAt: date, team1: ["a", "b"], team2: ["c", "d"], sets: [{ team1Score: 6, team2Score: 2 }] };
+    });
+    const input = {
+      year: 2026,
+      timeZone: "Europe/Madrid",
+      matches: sets,
+      events: [],
+      votes: [],
+      ratingEvents: [],
+      players: ["a", "b", "c", "d"].map((id) => ({ id, name: id })),
+    };
+    for (const now of [new Date("2026-06-01T00:00:00Z"), new Date("2027-01-02T00:00:00Z")]) {
+      // `write` throws on a key the catalog doesn't have.
+      vitestExpect(() => write(wrapped.computeGroupWrapped({ ...input, now }))).not.toThrow();
+      vitestExpect(() => write(wrapped.computePlayerWrapped({ ...input, now, playerId: "a" }))).not.toThrow();
+    }
   });
 });
