@@ -444,11 +444,10 @@ function groupSummary(
   f: Formats,
 ): Poster | null {
   const rows: Row[] = [];
-  const label = (key: "sets" | "players" | "moments" | "hours" | "topMoment" | "goldenPair" | "rivalry" | "mvp") => t(`wrapped.card.group.summary.${key}`);
+  // Six rows at most, so two that wrap onto a second line (long names) still fit the 9:16 card.
+  const label = (key: "sets" | "hours" | "topMoment" | "goldenPair" | "rivalry" | "mvp") => t(`wrapped.card.group.summary.${key}`);
   if (data.totals) {
     rows.push({ icon: "🎾", label: label("sets"), value: f.number(data.totals.sets), reduced: true });
-    rows.push({ icon: "👥", label: label("players"), value: f.number(data.totals.players) });
-    rows.push({ icon: "✨", label: label("moments"), value: f.number(data.totals.moments) });
   }
   if (data.hours) rows.push({ icon: "⏱️", label: label("hours"), value: write(data.hours.label), reduced: true });
   const topMoment = data.moments?.[0];
