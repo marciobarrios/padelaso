@@ -148,7 +148,8 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
 
   const zoneClass =
     "h-full cursor-default focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-[var(--story-fg)]";
-  const progress = reducedMotion ? 1 : Math.min(1, elapsed / SLIDE_MS);
+  // The last slide doesn't move on, so its bar would stay empty and look like another slide.
+  const progress = reducedMotion || index === last ? 1 : Math.min(1, elapsed / SLIDE_MS);
   const style = { "--story-bg": slide.color.background, "--story-fg": slide.color.text } as React.CSSProperties;
 
   return (

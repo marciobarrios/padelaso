@@ -76,8 +76,8 @@ export interface WrappedInput {
   matches: readonly Match[];
   events: readonly MatchEvent[];
   votes: readonly (StatsVote & { createdAt?: string | Date })[];
-  /** Current players. Anyone missing (deleted) is never named. */
-  players: readonly { id: PlayerId; name: string }[];
+  /** Current players. Anyone missing (deleted) is never named. `emoji` is how the story and its share image write the name. */
+  players: readonly { id: PlayerId; name: string; emoji?: string }[];
   /** Players who opted out of the group slides. */
   excludedPlayers?: ReadonlySet<PlayerId>;
   /** Deleted players and when, as for seasons (MAR-257). */

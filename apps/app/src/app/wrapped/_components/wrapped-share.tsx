@@ -25,9 +25,12 @@ export interface WrappedShareProps {
  */
 export function WrappedShare({ groupId, year, current, onOpenChange }: WrappedShareProps) {
   return (
-    // In the slide's colours and solid, so it reads over the dithered grain.
-    <div className="[&>button]:rounded-full [&>button]:border-2 [&>button]:border-[var(--story-fg)] [&>button]:bg-[var(--story-bg)] [&>button]:font-bold [&>button]:text-[var(--story-fg)]">
-      <ShareCardButton {...wrappedShareCard({ ...current, groupId, year })} onOpenChange={onOpenChange} />
-    </div>
+    <ShareCardButton
+      {...wrappedShareCard({ ...current, groupId, year })}
+      onOpenChange={onOpenChange}
+      // The outline button's hover turns the label into the app's foreground (white
+      // on a dark theme). On a bright slide that colour stays the slide's own.
+      className="rounded-full border-2 border-[var(--story-fg)] bg-[var(--story-bg)] font-bold text-[var(--story-fg)] hover:bg-[var(--story-bg)] hover:text-[var(--story-fg)] aria-expanded:bg-[var(--story-bg)] aria-expanded:text-[var(--story-fg)] dark:bg-[var(--story-bg)] dark:hover:bg-[var(--story-bg)] dark:hover:text-[var(--story-fg)] dark:aria-expanded:bg-[var(--story-bg)] dark:aria-expanded:text-[var(--story-fg)]"
+    />
   );
 }
