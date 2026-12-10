@@ -8,7 +8,9 @@
 //   set; the catalog says «sets», never «partidos».
 // - Edition: "live" during the year, "final" from 1 January. The final edition
 //   leaves out what was recorded or finished after the year ended, so a set
-//   added later doesn't change it; the apps may also store a snapshot.
+//   added later doesn't change it. The apps store what it read on its first
+//   read (WrappedSnapshot, MAR-498), so a set corrected or deleted later
+//   doesn't change it either.
 // - Minimums (WRAPPED_RULES): a Wrapped below them, or a slide without data,
 //   is not shown. Nothing is made up to fill a slide.
 // - Group slides never name a deleted player or one who opted out
@@ -153,6 +155,68 @@ function yearOf(input: WrappedInput): Year {
     votes: input.votes.filter((vote) => setIds.has(vote.matchId) && known(vote.createdAt)),
     playedAt: new Map(sets.map((match) => [match.id, toMicros(match.date)])),
     nameOf: (id) => names.get(id),
+  };
+}
+
+// ---------- Snapshot (MAR-498) ----------
+
+/**
+ * The data the final edition reads, as it was on its first read from
+ * 1 January: sets and moments known when the year ended, their votes, the
+ * deleted players. Stored per group and year, so a set corrected or deleted
+ * later doesn't change anyone's Wrapped. Names and opt-outs aren't in it:
+ * they're read live, so a player who opts out or is deleted later is never
+ * named. Plain JSON.
+ */
+export interface WrappedSnapshot {
+  version: typeof WRAPPED_SNAPSHOT_VERSION;
+  year: number;
+  timeZone: string;
+  matches: SnapshotMatch[];
+  events: SnapshotEvent[];
+  votes: StatsVote[];
+  deletedPlayers: [PlayerId, string][];
+}
+
+// Only what the Wrapped reads: no account ids (`createdBy`, the voter), which
+// deleting an account clears from the tables.
+type SnapshotMatch = Pick<Match, "id" | "groupId" | "date" | "team1" | "team2" | "sets" | "createdAt" | "finishedAt">;
+type SnapshotEvent = Pick<MatchEvent, "id" | "matchId" | "playerId" | "type" | "createdAt">;
+
+export const WRAPPED_SNAPSHOT_VERSION = 1;
+
+/** The final edition's snapshot of `input`. Throws during the year: the live edition is never stored. */
+export function takeWrappedSnapshot(input: WrappedInput): WrappedSnapshot {
+  const y = yearOf(input);
+  if (y.edition !== "final") throw new Error(`The ${y.year} Wrapped is still live`);
+  return {
+    version: WRAPPED_SNAPSHOT_VERSION,
+    year: y.year,
+    timeZone: y.timeZone,
+    // Every year's: the Elo is replayed over the whole history known then.
+    matches: y.known.map(({ id, groupId, date, team1, team2, sets, createdAt, finishedAt }) => ({ id, groupId, date, team1, team2, sets, createdAt, finishedAt })),
+    events: y.events.map(({ id, matchId, playerId, type, createdAt }) => ({ id, matchId, playerId, type, createdAt })),
+    votes: y.votes.map(({ matchId, voteType, votedForPlayerId }) => ({ matchId, voteType, votedForPlayerId })),
+    deletedPlayers: [...(input.deletedPlayers ?? [])].map(([id, at]) => [id, typeof at === "string" ? at : at.toISOString()]),
+  };
+}
+
+/** The input for the final edition from its snapshot, with today's names, opt-outs and rules. */
+export function fromWrappedSnapshot(
+  snapshot: WrappedSnapshot,
+  live: Pick<WrappedInput, "players" | "excludedPlayers" | "now" | "rules">,
+): WrappedInput {
+  return {
+    year: snapshot.year,
+    timeZone: snapshot.timeZone,
+    matches: snapshot.matches,
+    events: snapshot.events,
+    votes: snapshot.votes,
+    deletedPlayers: new Map(snapshot.deletedPlayers),
+    players: live.players,
+    excludedPlayers: live.excludedPlayers,
+    now: live.now,
+    rules: live.rules,
   };
 }
 
