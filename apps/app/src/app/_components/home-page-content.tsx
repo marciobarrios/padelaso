@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Plus, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -22,12 +23,13 @@ const REFRESH_MESSAGES = {
   error: "refreshFailed",
 } as const;
 
-export function HomePageContent() {
+/** `wrappedBanner`: the yearly Wrapped's banner (MAR-496), when the server decided to show it. */
+export function HomePageContent({ wrappedBanner }: { wrappedBanner?: ReactNode }) {
   const { activeGroup } = useGroup();
-  return <HomeGroupContent key={activeGroup?.id} group={activeGroup} />;
+  return <HomeGroupContent key={activeGroup?.id} group={activeGroup} wrappedBanner={wrappedBanner} />;
 }
 
-function HomeGroupContent({ group }: { group: Group | null }) {
+function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrappedBanner?: ReactNode }) {
   const groupId = group?.id;
   const t = useTranslations("matches");
   const { matches, loaded: matchesLoaded, refresh: refreshMatches } = useMatches(groupId);
@@ -81,6 +83,8 @@ function HomeGroupContent({ group }: { group: Group | null }) {
           <RefreshCw aria-hidden="true" className={refreshing ? "size-5 motion-safe:animate-spin" : "size-5"} />
         </Button>
       </div>
+
+      {wrappedBanner}
 
       {group && <InvitePrompt group={group} />}
 

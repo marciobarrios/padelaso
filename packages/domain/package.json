@@ -23,7 +23,8 @@
     "./groups": "./src/groups.ts",
     "./players": "./src/players.ts",
     "./wrapped": "./src/wrapped.ts",
-    "./wrapped-palette": "./src/wrapped-palette.ts"
+    "./wrapped-palette": "./src/wrapped-palette.ts",
+    "./wrapped-display": "./src/wrapped-display.ts"
   },
   "scripts": {
     "build": "tsc",

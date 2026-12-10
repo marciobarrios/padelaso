@@ -17,6 +17,7 @@
     "@padelaso/data": "workspace:*",
     "@padelaso/domain": "workspace:*",
     "@padelaso/i18n": "workspace:*",
+    "@paper-design/shaders-react": "0.0.82",
     "@sentry/nextjs": "^10.78.0",
     "@supabase/ssr": "^0.10.0",
     "@supabase/supabase-js": "^2.101.1",

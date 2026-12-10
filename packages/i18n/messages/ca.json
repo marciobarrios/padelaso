@@ -794,7 +794,14 @@
       "unlinked": "Sense compte vinculat",
       "edit": "Edita el nom i l'avatar",
       "saving": "Desant…",
-      "creating": "Creant…"
+      "creating": "Creant…",
+      "nameRequired": "Escriu un nom per al jugador.",
+      "nameTooLong": "El nom pot tenir fins a {max} caràcters.",
+      "duplicateName": "Ja hi ha un jugador amb aquest nom al grup.",
+      "createFailed": "No s'ha pogut crear el jugador. Revisa la connexió i torna-ho a provar.",
+      "saveFailed": "No s'han pogut desar els canvis. Revisa la connexió i torna-ho a provar.",
+      "notMember": "Ja no formes part d'aquest grup.",
+      "notAllowed": "Només qui va crear aquest jugador o el compte vinculat el poden editar."
     },
     "record": {
       "progress": "Pas {current} de {total} · {step}",
@@ -1221,6 +1228,19 @@
       "deleting": "Eliminant…",
       "failed": "No s'ha pogut eliminar el compte. Torna-ho a provar.",
       "groupsChanged": "Els teus grups han canviat. Revisa la llista i torna a confirmar."
+    },
+    "wrapped": {
+      "title": "Wrapped {year}",
+      "open": "Obre el Wrapped",
+      "bannerHidden": "Vas tancar l'avís del Wrapped a l'Inici.",
+      "showBanner": "Torna a mostrar l'avís a l'Inici",
+      "bannerShown": "L'avís torna a sortir a l'Inici.",
+      "saving": "S'està desant…",
+      "saveFailed": "No s'ha pogut desar. Torna-ho a provar.",
+      "namedHint": "El Wrapped de {group} et nomena en premis, parelles i piques.",
+      "unnamedHint": "El Wrapped de {group} no et nomena. Els teus sets continuen comptant als totals.",
+      "optOut": "No sortir amb el meu nom al Wrapped del grup",
+      "optIn": "Tornar a sortir amb el meu nom"
     }
   },
   "shortcut": {
@@ -1498,6 +1518,154 @@
           "mvp": "MVP de l'any"
         }
       }
+    },
+    "story": {
+      "roleStory": "història",
+      "roleSlide": "diapositiva",
+      "slideLabel": "{current} de {total}",
+      "close": "Tanca",
+      "pause": "Posa en pausa",
+      "play": "Continua",
+      "previous": "Diapositiva anterior",
+      "next": "Diapositiva següent",
+      "brand": "Padelaso Wrapped {year}",
+      "titlePlayer": "El teu Wrapped {year}",
+      "titleGroup": "El Wrapped del grup {year}",
+      "metaTitle": "Wrapped",
+      "editionLive": "{edition} · dades fins al {date}",
+      "seeGroup": "Mira el Wrapped del grup",
+      "seePlayer": "Mira el teu Wrapped",
+      "someone": "Algú",
+      "pair": "{first} i {second}",
+      "times": "{count, plural, one {# vegada} other {# vegades}}",
+      "hoursUnit": "{hours, plural, one {hora a pista} other {hores a pista}}",
+      "hoursDetail": "{days, plural, one {# dia de pàdel} other {# dies de pàdel}}, d'una hora i mitja cadascun",
+      "player": {
+        "cover": {
+          "headline": "El teu {year} a Padelaso, {name}",
+          "detail": "Deu xifres, zero excuses. Toca per començar."
+        },
+        "sets": {
+          "unit": "{played, plural, one {set jugat} other {sets jugats}}",
+          "detail": "{wins} guanyats · {losses} perduts{draws, plural, =0 {} one { · # empat} other { · # empats}}",
+          "headline": "N'has guanyat el {rate}. I ho saps."
+        },
+        "calendar": {
+          "month": "el teu mes amb més pista: {sets, plural, one {# set} other {# sets}}",
+          "weekday": "{weekday, select, 1 {Ets dels dilluns} 2 {Ets dels dimarts} 3 {Ets dels dimecres} 4 {Ets dels dijous} 5 {Ets dels divendres} 6 {Ets dels dissabtes} 7 {Ets dels diumenges} other {}}",
+          "weekdayDetail": "{sets, plural, one {# set} other {# sets}} aquell dia de la setmana. Ni la feina t'atura."
+        },
+        "elo": {
+          "unit": "el teu pic d'Elo",
+          "detail": "Vas començar a {start} i ara vas per {end}. El teu punt més baix: {low}.",
+          "comeback": "La remuntada de l'any: +{gain} des de {from} en {sets, plural, one {# set} other {# sets}}",
+          "headline": "Una muntanya russa, però amb pala."
+        },
+        "partner": {
+          "unit": "{rate} de victòries junts",
+          "detail": "{wins} de {sets} sets guanyats colze a colze",
+          "headline": "Química de la bona. Que no us separi ningú."
+        },
+        "rivals": {
+          "headline": "Els cara a cara que et treuen la son",
+          "dominated": "A qui domines",
+          "nemesis": "La teva bèstia negra",
+          "mostPlayed": "El teu duel més repetit",
+          "record": "{wins}–{losses} en {sets, plural, one {# set} other {# sets}}"
+        },
+        "signature": {
+          "headline": "Ho vas repetir {count, plural, one {# vegada} other {# vegades}}. Ja és marca de la casa."
+        },
+        "archetype": {
+          "headline": "{count, plural, one {# moment ho demostra} other {# moments ho demostren}}."
+        },
+        "hours": {
+          "headline": "Temps invertit, mai perdut."
+        },
+        "moments": {
+          "record": "El teu rècord: {count} × {moment} en un sol set"
+        },
+        "summary": {
+          "title": "El meu Wrapped {year}: {name}",
+          "sets": "Sets i victòries",
+          "partner": "Parella de l'any",
+          "nemesis": "Bèstia negra",
+          "signature": "Segell personal",
+          "archetype": "Arquetip",
+          "hours": "A la pista"
+        }
+      },
+      "group": {
+        "totals": {
+          "unit": "{sets, plural, one {set jugat} other {sets jugats}}",
+          "detail": "{players, plural, one {# jugador} other {# jugadors}} · {moments, plural, one {# moment} other {# moments}}",
+          "headline": "{group} no para ni a l'agost."
+        },
+        "calendar": {
+          "month": "el mes amb més pista: {sets, plural, one {# set} other {# sets}}",
+          "weekday": "{weekday, select, 1 {El grup és dels dilluns} 2 {El grup és dels dimarts} 3 {El grup és dels dimecres} 4 {El grup és dels dijous} 5 {El grup és dels divendres} 6 {El grup és dels dissabtes} 7 {El grup és dels diumenges} other {}}",
+          "weekdayDetail": "{sets, plural, one {# set} other {# sets}} aquell dia de la setmana. Sagrat."
+        },
+        "epicSet": {
+          "unit": "{moments, plural, one {moment en un sol set} other {moments en un sol set}}",
+          "teams": "{first} contra {second}: {score}",
+          "headline": "Això no va ser un set, va ser una pel·lícula."
+        },
+        "awards": {
+          "faithful": "El més fidel",
+          "faithfulNote": "{sets, plural, one {# set} other {# sets}} sense faltar-ne cap",
+          "showman": "El showman",
+          "showmanNote": "{moments, plural, one {# moment divertit} other {# moments divertits}}",
+          "mvp": "L'imant d'MVP",
+          "mvpNote": "{votes, plural, one {# vot MVP} other {# vots MVP}}",
+          "goldenPair": "La parella d'or"
+        },
+        "pairs": {
+          "record": "{rate} de victòries en {sets, plural, one {# set} other {# sets}}"
+        },
+        "champions": {
+          "headline": "Els que van manar cada trimestre",
+          "quarter": "{quarter, select, 1 {1r} 2 {2n} 3 {3r} other {4t}} trimestre",
+          "points": "{points, plural, one {# punt} other {# punts}}"
+        },
+        "hours": {
+          "headline": "Entre tots, una barbaritat de pàdel."
+        },
+        "moments": {
+          "record": "Rècord: {name}, {count} en un set"
+        },
+        "rivalries": {
+          "sets": "{sets, plural, one {# set cara a cara} other {# sets cara a cara}}",
+          "versus": "{first} contra {second}",
+          "headline": "El duel de l'any: {sets, plural, one {# set} other {# sets}} i cap dels dos afluixa."
+        },
+        "topPairs": {
+          "headline": "Les parelles que funcionen com un rellotge"
+        },
+        "horrorPairs": {
+          "headline": "Les parelles que mai no haurien d'haver existit",
+          "detail": "Amb estima: la culpa, a mitges."
+        },
+        "summary": {
+          "title": "El Wrapped de {group}, {year}",
+          "sets": "Sets jugats",
+          "hours": "A la pista",
+          "rivalry": "Duel de l'any"
+        }
+      },
+      "notYet": {
+        "title": "El teu any comença ara",
+        "player": "{missing, plural, one {Et falta # set} other {Et falten # sets}} per tenir el teu Wrapped. Cap a pista!",
+        "group": "El Wrapped del grup arriba amb {sets} sets i {players} jugadors a l'any. Falta poc."
+      }
+    },
+    "banner": {
+      "title": "El teu Wrapped {year} ja és aquí",
+      "body": "El teu any de pàdel en xifres: parelles, piques i moments.",
+      "open": "Mira el meu Wrapped",
+      "dismiss": "Tanca per sempre",
+      "dismissFailed": "No s'ha pogut tancar. Torna-ho a provar.",
+      "closed": "Tancat. El pots recuperar des de Configuració."
     }
   }
 }

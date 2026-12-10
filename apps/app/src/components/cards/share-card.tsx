@@ -18,6 +18,8 @@ export interface ShareCardProps {
   params?: Record<string, string>;
   /** What the link that goes with the image opens. */
   link: ShareTarget;
+  /** Told when the sheet opens or closes (the Wrapped story pauses meanwhile). */
+  onOpenChange?: (open: boolean) => void;
 }
 
 type Loaded = { status: "loading" } | { status: "failed" } | { status: "ready"; file: File; url: string };
@@ -40,7 +42,7 @@ function canShareFiles(file: File): boolean {
 export function ShareCardButton(props: ShareCardProps) {
   const t = useTranslations("cards.share");
   return (
-    <Drawer>
+    <Drawer onOpenChange={props.onOpenChange}>
       <DrawerTrigger asChild>
         <Button variant="outline" className="min-h-11 w-full">
           <ImageIcon className="size-4" aria-hidden="true" />

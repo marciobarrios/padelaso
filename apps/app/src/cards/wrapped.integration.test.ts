@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { CARD_FORMATS, cardImagePath, type CardFormat } from "@padelaso/data/cards";
 import { integrationFixtures, must, type TestUser } from "@/test/integration";
 import { cardRoute } from "./card-route";
-import { wrappedGroupCard, wrappedPlayerCard } from "./wrapped";
+import { loadWrappedInput, wrappedGroupCard, wrappedPlayerCard } from "./wrapped";
 
 const ORIGIN = "https://padelaso.test";
 const { admin, createUser, createGroup, cleanup } = integrationFixtures("wrapped-card");
@@ -111,5 +111,11 @@ describe("wrapped card images", () => {
     const response = await get(groupRoute, "wrapped-group", member, "story", { slide: "champions" }, group);
     expect(response.status).toBe(200);
   });
-});
 
+  // A player who asked not to be named in the group's slides (MAR-496) isn't named in their images either.
+  it("reads who opted out of the group's slides", async () => {
+    must(await admin.from("wrapped_opt_outs").insert({ player_id: playerId, group_id: groupId }).select("player_id"));
+    const input = await loadWrappedInput(member.client, groupId, Number(YEAR));
+    expect([...(input?.excludedPlayers ?? [])]).toEqual([playerId]);
+  });
+});

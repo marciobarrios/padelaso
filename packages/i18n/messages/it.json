@@ -794,7 +794,14 @@
       "unlinked": "Nessun account collegato",
       "edit": "Modifica nome e avatar",
       "saving": "Salvataggio…",
-      "creating": "Creazione…"
+      "creating": "Creazione…",
+      "nameRequired": "Scrivi un nome per il giocatore.",
+      "nameTooLong": "Il nome può avere al massimo {max} caratteri.",
+      "duplicateName": "C'è già un giocatore con questo nome nel gruppo.",
+      "createFailed": "Impossibile creare il giocatore. Controlla la connessione e riprova.",
+      "saveFailed": "Impossibile salvare le modifiche. Controlla la connessione e riprova.",
+      "notMember": "Non fai più parte di questo gruppo.",
+      "notAllowed": "Solo chi ha creato questo giocatore o l'account collegato può modificarlo."
     },
     "record": {
       "progress": "Passo {current} di {total} · {step}",
@@ -1221,6 +1228,19 @@
       "deleting": "Eliminazione…",
       "failed": "Impossibile eliminare l'account. Riprova.",
       "groupsChanged": "I tuoi gruppi sono cambiati. Controlla l'elenco e conferma di nuovo."
+    },
+    "wrapped": {
+      "title": "Wrapped {year}",
+      "open": "Apri il Wrapped",
+      "bannerHidden": "Hai chiuso l'avviso del Wrapped nella Home.",
+      "showBanner": "Mostra di nuovo l'avviso nella Home",
+      "bannerShown": "L'avviso torna a comparire nella Home.",
+      "saving": "Salvataggio…",
+      "saveFailed": "Impossibile salvare. Riprova.",
+      "namedHint": "Il Wrapped di {group} ti nomina nei premi, nelle coppie e nelle rivalità.",
+      "unnamedHint": "Il Wrapped di {group} non ti nomina. I tuoi set contano comunque nei totali.",
+      "optOut": "Non comparire con il mio nome nel Wrapped del gruppo",
+      "optIn": "Tornare a comparire con il mio nome"
     }
   },
   "shortcut": {
@@ -1498,6 +1518,154 @@
           "mvp": "MVP dell'anno"
         }
       }
+    },
+    "story": {
+      "roleStory": "storia",
+      "roleSlide": "diapositiva",
+      "slideLabel": "{current} di {total}",
+      "close": "Chiudi",
+      "pause": "Pausa",
+      "play": "Riprendi",
+      "previous": "Diapositiva precedente",
+      "next": "Diapositiva successiva",
+      "brand": "Padelaso Wrapped {year}",
+      "titlePlayer": "Il tuo Wrapped {year}",
+      "titleGroup": "Il Wrapped del gruppo {year}",
+      "metaTitle": "Wrapped",
+      "editionLive": "{edition} · dati fino al {date}",
+      "seeGroup": "Guarda il Wrapped del gruppo",
+      "seePlayer": "Guarda il tuo Wrapped",
+      "someone": "Qualcuno",
+      "pair": "{first} e {second}",
+      "times": "{count, plural, one {# volta} other {# volte}}",
+      "hoursUnit": "{hours, plural, one {ora in campo} other {ore in campo}}",
+      "hoursDetail": "{days, plural, one {# giorno di padel} other {# giorni di padel}}, di un'ora e mezza ciascuno",
+      "player": {
+        "cover": {
+          "headline": "Il tuo {year} su Padelaso, {name}",
+          "detail": "Dieci numeri, zero scuse. Tocca per iniziare."
+        },
+        "sets": {
+          "unit": "{played, plural, one {set giocato} other {set giocati}}",
+          "detail": "{wins} vinti · {losses} persi{draws, plural, =0 {} one { · # pareggio} other { · # pareggi}}",
+          "headline": "Ne hai vinti il {rate}. E lo sai."
+        },
+        "calendar": {
+          "month": "il tuo mese con più campo: {sets, plural, one {# set} other {# set}}",
+          "weekday": "{weekday, select, 1 {Sei uno da lunedì} 2 {Sei uno da martedì} 3 {Sei uno da mercoledì} 4 {Sei uno da giovedì} 5 {Sei uno da venerdì} 6 {Sei uno da sabato} 7 {Sei uno da domenica} other {}}",
+          "weekdayDetail": "{sets, plural, one {# set} other {# set}} in quel giorno della settimana. Nemmeno il lavoro ti ferma."
+        },
+        "elo": {
+          "unit": "il tuo picco di Elo",
+          "detail": "Sei partito da {start} e ora sei a {end}. Il tuo punto più basso: {low}.",
+          "comeback": "La rimonta dell'anno: +{gain} da {from} in {sets, plural, one {# set} other {# set}}",
+          "headline": "Un otto volante, ma con la racchetta."
+        },
+        "partner": {
+          "unit": "{rate} di vittorie insieme",
+          "detail": "{wins} set vinti su {sets}, spalla a spalla",
+          "headline": "Una bella chimica. Nessuno li separi."
+        },
+        "rivals": {
+          "headline": "Gli scontri diretti che ti tolgono il sonno",
+          "dominated": "Chi domini",
+          "nemesis": "La tua bestia nera",
+          "mostPlayed": "Il tuo duello più ripetuto",
+          "record": "{wins}–{losses} in {sets, plural, one {# set} other {# set}}"
+        },
+        "signature": {
+          "headline": "L'hai ripetuto {count, plural, one {# volta} other {# volte}}. Ormai è il tuo marchio di fabbrica."
+        },
+        "archetype": {
+          "headline": "{count, plural, one {# momento saliente lo dimostra} other {# momenti salienti lo dimostrano}}."
+        },
+        "hours": {
+          "headline": "Tempo investito, mai perso."
+        },
+        "moments": {
+          "record": "Il tuo record: {count} × {moment} in un solo set"
+        },
+        "summary": {
+          "title": "Il mio Wrapped {year}: {name}",
+          "sets": "Set e vittorie",
+          "partner": "Compagno dell'anno",
+          "nemesis": "Bestia nera",
+          "signature": "Marchio di fabbrica",
+          "archetype": "Archetipo",
+          "hours": "In campo"
+        }
+      },
+      "group": {
+        "totals": {
+          "unit": "{sets, plural, one {set giocato} other {set giocati}}",
+          "detail": "{players, plural, one {# giocatore} other {# giocatori}} · {moments, plural, one {# momento saliente} other {# momenti salienti}}",
+          "headline": "{group} non si ferma nemmeno ad agosto."
+        },
+        "calendar": {
+          "month": "il mese con più campo: {sets, plural, one {# set} other {# set}}",
+          "weekday": "{weekday, select, 1 {Il gruppo è da lunedì} 2 {Il gruppo è da martedì} 3 {Il gruppo è da mercoledì} 4 {Il gruppo è da giovedì} 5 {Il gruppo è da venerdì} 6 {Il gruppo è da sabato} 7 {Il gruppo è da domenica} other {}}",
+          "weekdayDetail": "{sets, plural, one {# set} other {# set}} in quel giorno della settimana. Sacro."
+        },
+        "epicSet": {
+          "unit": "{moments, plural, one {momento saliente in un solo set} other {momenti salienti in un solo set}}",
+          "teams": "{first} contro {second}: {score}",
+          "headline": "Questo non era un set, era un film."
+        },
+        "awards": {
+          "faithful": "Il più fedele",
+          "faithfulNote": "{sets, plural, one {# set} other {# set}} senza mai mancare",
+          "showman": "Lo showman",
+          "showmanNote": "{moments, plural, one {# momento saliente divertente} other {# momenti salienti divertenti}}",
+          "mvp": "Quello dell'MVP",
+          "mvpNote": "{votes, plural, one {# voto MVP} other {# voti MVP}}",
+          "goldenPair": "La coppia d'oro"
+        },
+        "pairs": {
+          "record": "{rate} di vittorie in {sets, plural, one {# set} other {# set}}"
+        },
+        "champions": {
+          "headline": "Chi ha comandato ogni trimestre",
+          "quarter": "{quarter, select, 1 {1º} 2 {2º} 3 {3º} other {4º}} trimestre",
+          "points": "{points, plural, one {# punto} other {# punti}}"
+        },
+        "hours": {
+          "headline": "Tutti insieme, una barca di padel."
+        },
+        "moments": {
+          "record": "Record: {name}, {count} in un set"
+        },
+        "rivalries": {
+          "sets": "{sets, plural, one {# set testa a testa} other {# set testa a testa}}",
+          "versus": "{first} contro {second}",
+          "headline": "Il duello dell'anno: {sets, plural, one {# set} other {# set}} e nessuno molla."
+        },
+        "topPairs": {
+          "headline": "Le coppie che vanno come un orologio"
+        },
+        "horrorPairs": {
+          "headline": "Le coppie che non dovevano mai nascere",
+          "detail": "Con affetto: la colpa è a metà."
+        },
+        "summary": {
+          "title": "Il Wrapped di {group}, {year}",
+          "sets": "Set giocati",
+          "hours": "In campo",
+          "rivalry": "Duello dell'anno"
+        }
+      },
+      "notYet": {
+        "title": "Il tuo anno inizia adesso",
+        "player": "{missing, plural, one {Ti manca # set} other {Ti mancano # set}} per avere il tuo Wrapped. In campo!",
+        "group": "Il Wrapped del gruppo arriva con {sets} set e {players} giocatori nell'anno. Manca poco."
+      }
+    },
+    "banner": {
+      "title": "Il tuo Wrapped {year} è pronto",
+      "body": "Il tuo anno di padel in numeri: coppie, rivalità e momenti salienti.",
+      "open": "Guarda il mio Wrapped",
+      "dismiss": "Chiudi per sempre",
+      "dismissFailed": "Impossibile chiudere. Riprova.",
+      "closed": "Chiuso. Puoi rivederlo da Impostazioni."
     }
   }
 }

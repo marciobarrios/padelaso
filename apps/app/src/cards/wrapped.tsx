@@ -20,9 +20,11 @@ import {
   listGroupMatchEvents,
   listGroupMatchVotes,
   listGroupPlayers,
+  listWrappedOptOuts,
 } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
 import { joinNames } from "@padelaso/domain/season-copy";
+import { namesWhoDidIt } from "@padelaso/domain/wrapped-display";
 import { computeSeasons, getSeasonDates } from "@padelaso/domain/seasons";
 import type { PlayerId } from "@padelaso/domain/types";
 import {
@@ -68,12 +70,14 @@ export async function loadWrappedInput(
 ): Promise<WrappedInput | null> {
   const group = await getMemberGroupSettings(client, groupId);
   if (!group) return null;
-  const [matches, events, votes, players, standings] = await Promise.all([
+  const [matches, events, votes, players, standings, optedOut] = await Promise.all([
     listAllGroupMatches(client, groupId),
     listGroupMatchEvents(client, groupId),
     listGroupMatchVotes(client, groupId),
     listGroupPlayers(client, groupId),
     getGroupSeasonStandings(client, groupId),
+    // Who asked not to be named in the group's slides (MAR-496); a failed read fails the image.
+    listWrappedOptOuts(client, groupId),
   ]);
   return {
     year,
@@ -83,6 +87,7 @@ export async function loadWrappedInput(
     votes,
     players: players.map(({ id, name }) => ({ id, name })),
     deletedPlayers: deletedPlayersOf(matches, new Set(players.map(({ id }) => id)), standings, group.timezone),
+    excludedPlayers: new Set(optedOut),
     now,
   };
 }
@@ -93,7 +98,7 @@ export async function loadWrappedInput(
  * player missing from the group who played in a quarter but has no stored
  * standing there was deleted by its start.
  */
-function deletedPlayersOf(
+export function deletedPlayersOf(
   matches: WrappedInput["matches"],
   current: ReadonlySet<PlayerId>,
   stored: readonly { season: string; standings: readonly { playerId: PlayerId }[] }[],
@@ -356,7 +361,8 @@ export function groupWrappedImage({
           t("wrapped.card.versus", { first: pair(team1), second: pair(team2) }),
           `${sets.map((set) => `${set.team1Score}-${set.team2Score}`).join(" · ")} · ${f.day(date, timeZone)}`,
         ],
-        rows: highlights.slice(0, 3).map(({ type, playerId, count }) => {
+        // Nobody named for a mistake (MAR-496).
+        rows: highlights.filter(({ type }) => namesWhoDidIt(type)).slice(0, 3).map(({ type, playerId, count }) => {
           const event = getEventConfig(type);
           return { icon: event.emoji, label: write(event.label), value: name(playerId), detail: count > 1 ? `×${count}` : undefined };
         }),
@@ -391,12 +397,13 @@ export function groupWrappedImage({
     case "moments": {
       const [first, ...rest] = shown.data;
       const event = getEventConfig(first.type);
+      // The group's totals for every moment, but only a good one names who did it most (MAR-496).
       const recordOf = (moment: (typeof shown.data)[number]) =>
-        t("wrapped.card.group.moments.record", { name: name(moment.record.playerId), count: moment.record.count });
+        namesWhoDidIt(moment.type) ? t("wrapped.card.group.moments.record", { name: name(moment.record.playerId), count: moment.record.count }) : undefined;
       return frame(title, {
         hero: event.emoji,
         headline: write(event.label),
-        lines: [t("wrapped.card.timesThisYear", { count: first.total }), recordOf(first)],
+        lines: [t("wrapped.card.timesThisYear", { count: first.total }), recordOf(first)].filter((line) => line !== undefined),
         rows: rest.slice(0, 3).map((moment) => {
           const other = getEventConfig(moment.type);
           return { icon: other.emoji, value: `${write(other.label)} ×${moment.total}`, detail: recordOf(moment) };

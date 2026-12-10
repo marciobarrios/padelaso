@@ -1232,3 +1232,45 @@ async function setProfilePlayer(client: SupabaseClient, userId: string, playerId
   const { error } = await client.from('profiles').update({ player_id: playerId }).eq('id', userId);
   if (error) throw error;
 }
+
+// ---------- Wrapped choices (MAR-496) ----------
+
+/**
+ * Whether the signed-in user closed the Wrapped banner of `year` on Home.
+ * Stored with the account, so it holds on every device. Pass the user's
+ * client: RLS returns only their own rows.
+ */
+export async function isWrappedBannerDismissed(client: SupabaseClient, year: number): Promise<boolean> {
+  const { data, error } = await client.from('wrapped_banner_dismissals').select('year').eq('year', year).maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+/** Closes the Wrapped banner of `year` for the signed-in user, or shows it again. Idempotent. */
+export async function setWrappedBannerDismissed(client: SupabaseClient, year: number, dismissed: boolean): Promise<void> {
+  const { error } = dismissed
+    // user_id defaults to auth.uid() in the database.
+    ? await client.from('wrapped_banner_dismissals').upsert({ year }, { onConflict: 'user_id,year', ignoreDuplicates: true })
+    : await client.from('wrapped_banner_dismissals').delete().eq('year', year);
+  if (error) throw error;
+}
+
+/** The players of a group who asked not to be named in its Wrapped slides. Members only (RLS). */
+export async function listWrappedOptOuts(client: SupabaseClient, groupId: string): Promise<string[]> {
+  const { data, error } = await client.from('wrapped_opt_outs').select('player_id').eq('group_id', uuid.parse(groupId));
+  if (error) throw error;
+  return (data ?? []).map((row) => row.player_id as string);
+}
+
+/**
+ * Opts the signed-in user's own player out of the group's Wrapped slides, or
+ * back in. RLS refuses any other player. Idempotent.
+ */
+export async function setWrappedOptOut(client: SupabaseClient,
+  { groupId, playerId, optedOut }: { groupId: string; playerId: string; optedOut: boolean }): Promise<void> {
+  const row = { group_id: uuid.parse(groupId), player_id: uuid.parse(playerId) };
+  const { error } = optedOut
+    ? await client.from('wrapped_opt_outs').upsert(row, { onConflict: 'player_id', ignoreDuplicates: true })
+    : await client.from('wrapped_opt_outs').delete().eq('player_id', row.player_id).eq('group_id', row.group_id);
+  if (error) throw error;
+}
