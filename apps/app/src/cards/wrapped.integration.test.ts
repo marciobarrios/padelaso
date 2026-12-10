@@ -15,8 +15,8 @@ let outsider: TestUser;
 let groupId: string;
 let playerId: string;
 
-const get = (route: typeof playerRoute, card: string, user: TestUser, format: CardFormat, params: Record<string, string>) =>
-  route(new Request(`${ORIGIN}${cardImagePath({ card, groupId, format, params: { year: YEAR, ...params } })}`, {
+const get = (route: typeof playerRoute, card: string, user: TestUser, format: CardFormat, params: Record<string, string>, group = groupId) =>
+  route(new Request(`${ORIGIN}${cardImagePath({ card, groupId: group, format, params: { year: YEAR, ...params } })}`, {
     headers: { authorization: `Bearer ${user.jwt}` },
   }));
 
@@ -79,4 +79,33 @@ describe("wrapped card images", () => {
     // Nobody recorded a moment: no signature move.
     expect((await get(playerRoute, "wrapped-player", member, "story", { player: playerId, slide: "signature" })).status).toBe(404);
   });
+
+  // Clients can't read when a player was deleted (MAR-257): without it, a
+  // player deleted in Q1 who led Q1 hid the champions the stored table has.
+  it("crowns a quarter's champions without the player deleted in it", async () => {
+    const group = await createGroup("Campeones", member.id);
+    const ids: string[] = [];
+    for (const name of ["Ana", "Bea", "Cris", "Dani", "Eli"]) {
+      ids.push((must(await admin.from("players").insert({ group_id: group, name, emoji: "🦊", created_by: member.id }).select("id").single()) as { id: string }).id);
+    }
+    const [a, b, c, d, e] = ids;
+    const at = (month: number, day: number) => new Date(Date.UTC(Number(YEAR), month, day, 18)).toISOString();
+    // Q1: Dani wins all six with each partner; Ana, Bea and Cris win two each.
+    const q1 = [[d, a, b, c], [d, a, b, c], [d, b, a, c], [d, b, a, c], [d, c, a, b], [d, c, a, b]].map(([p1, p2, p3, p4], i) => ({
+      group_id: group, created_by: member.id, team1: [p1, p2], team2: [p3, p4], date: at(1, 1 + i), finished_at: at(1, 1 + i), sets: [{ team1Score: 6, team2Score: 2 }],
+    }));
+    must(await admin.from("matches").insert(q1).select("id"));
+    // Dani was deleted in Q1: out of its table.
+    must(await member.client.rpc("delete_player_atomic", { p_player_id: d }));
+    must(await admin.from("players").update({ deleted_at: at(1, 20) }).eq("id", d).select("id"));
+    // One more Q1 set (it refreshes Q1's stored table: Ana and Bea lead it) and enough Q3 sets for the group's Wrapped.
+    const more = [at(1, 25), ...[1, 2, 3, 4].map((day) => at(6, day))].map((date) => ({
+      group_id: group, created_by: member.id, team1: [a, b], team2: [c, e], date, finished_at: date, sets: [{ team1Score: 6, team2Score: 2 }],
+    }));
+    must(await admin.from("matches").insert(more).select("id"));
+
+    const response = await get(groupRoute, "wrapped-group", member, "story", { slide: "champions" }, group);
+    expect(response.status).toBe(200);
+  });
 });
+

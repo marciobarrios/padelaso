@@ -14,6 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Locale } from "@padelaso/i18n";
 import {
+  getGroupSeasonStandings,
   getMemberGroupSettings,
   listAllGroupMatches,
   listGroupMatchEvents,
@@ -22,6 +23,7 @@ import {
 } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
 import { joinNames } from "@padelaso/domain/season-copy";
+import { computeSeasons, getSeasonDates } from "@padelaso/domain/seasons";
 import type { PlayerId } from "@padelaso/domain/types";
 import {
   computeGroupWrapped,
@@ -65,11 +67,12 @@ export async function loadWrappedInput(
 ): Promise<WrappedInput | null> {
   const group = await getMemberGroupSettings(client, groupId);
   if (!group) return null;
-  const [matches, events, votes, players] = await Promise.all([
+  const [matches, events, votes, players, standings] = await Promise.all([
     listAllGroupMatches(client, groupId),
     listGroupMatchEvents(client, groupId),
     listGroupMatchVotes(client, groupId),
     listGroupPlayers(client, groupId),
+    getGroupSeasonStandings(client, groupId),
   ]);
   return {
     year,
@@ -78,8 +81,33 @@ export async function loadWrappedInput(
     events,
     votes,
     players: players.map(({ id, name }) => ({ id, name })),
+    deletedPlayers: deletedPlayersOf(matches, new Set(players.map(({ id }) => id)), standings, group.timezone),
     now,
   };
+}
+
+/**
+ * When each deleted player left the season tables (MAR-257), so the quarters'
+ * champions match the stored standings. Clients can't read `deleted_at`: a
+ * player missing from the group who played in a quarter but has no stored
+ * standing there was deleted by its start.
+ */
+function deletedPlayersOf(
+  matches: WrappedInput["matches"],
+  current: ReadonlySet<PlayerId>,
+  stored: readonly { season: string; standings: readonly { playerId: PlayerId }[] }[],
+  timeZone: string,
+): Map<PlayerId, string> {
+  const listed = new Map(stored.map((table) => [table.season, new Set(table.standings.map((s) => s.playerId))]));
+  const deleted = new Map<PlayerId, string>();
+  for (const table of computeSeasons(matches, { timeZone })) {
+    for (const { playerId } of table.standings) {
+      if (current.has(playerId) || deleted.has(playerId) || listed.get(table.season)?.has(playerId)) continue;
+      // Midday UTC on the quarter's first day falls on that day in any of the groups' timezones.
+      deleted.set(playerId, `${getSeasonDates(table.season).start}T12:00:00Z`);
+    }
+  }
+  return deleted;
 }
 
 /** `/api/cards/wrapped-player?group=…&player=…&year=2026&slide=rivals|summary|…` */
@@ -116,8 +144,8 @@ interface Row {
   label?: string;
   value: string;
   detail?: string;
-  /** Kept on the 1:1 card, which has room for fewer rows. */
-  square?: boolean;
+  /** Kept on the 1:1 summary card, a reduced version of the story's. */
+  reduced?: boolean;
 }
 
 /** What a slide's image says: one idea, a huge number, a headline with a hook. */
@@ -128,6 +156,8 @@ interface Poster {
   rows?: Row[];
   /** A line the 1:1 card leaves out. */
   tagline?: string;
+  /** A summary: the 1:1 card keeps only its `reduced` rows. */
+  summary?: boolean;
 }
 
 // ---------- Player ----------
@@ -183,10 +213,10 @@ export function playerWrappedImage({
         hero: f.number(end),
         headline: t("wrapped.card.player.elo.headline", { start }),
         rows: [
-          { icon: "📈", label: t("wrapped.card.player.elo.peak"), value: f.number(peak), square: true },
+          { icon: "📈", label: t("wrapped.card.player.elo.peak"), value: f.number(peak) },
           { icon: "📉", label: t("wrapped.card.player.elo.low"), value: f.number(low) },
           ...(comeback
-            ? [{ icon: "🔥", label: t("wrapped.card.player.elo.comeback"), value: `+${f.number(comeback.gain)}`, detail: t("wrapped.card.sets", { sets: comeback.sets }), square: true }]
+            ? [{ icon: "🔥", label: t("wrapped.card.player.elo.comeback"), value: `+${f.number(comeback.gain)}`, detail: t("wrapped.card.sets", { sets: comeback.sets }) }]
             : []),
         ],
       });
@@ -202,7 +232,7 @@ export function playerWrappedImage({
     case "rivals": {
       const { dominated, nemesis, mostPlayed } = shown.data;
       const rival = (icon: string, label: string, r: typeof dominated): Row[] =>
-        r ? [{ icon, label, value: name(r.playerId), detail: t("wrapped.card.record", { wins: r.wins, losses: r.losses, sets: r.sets }), square: true }] : [];
+        r ? [{ icon, label, value: name(r.playerId), detail: t("wrapped.card.record", { wins: r.wins, losses: r.losses, sets: r.sets }) }] : [];
       return frame(title, {
         headline: t("wrapped.card.player.rivals.headline"),
         rows: [
@@ -234,7 +264,7 @@ export function playerWrappedImage({
         headline: t("wrapped.card.player.moments.headline"),
         rows: top.map(({ type, count }) => {
           const event = getEventConfig(type);
-          return { icon: event.emoji, value: write(event.label), detail: t("wrapped.card.timesThisYear", { count }), square: true };
+          return { icon: event.emoji, value: write(event.label), detail: t("wrapped.card.timesThisYear", { count }) };
         }),
         lines: [t("wrapped.card.player.moments.record", { count: record.count, moment: write(recordEvent.label) })],
       });
@@ -251,18 +281,18 @@ function playerSummary(
   const rows: Row[] = [];
   const label = (key: "sets" | "winRate" | "partner" | "nemesis" | "signature" | "archetype" | "hours") => t(`wrapped.card.player.summary.${key}`);
   if (data.sets) {
-    rows.push({ icon: "🎾", label: label("sets"), value: f.number(data.sets.played), square: true });
-    rows.push({ icon: "📊", label: label("winRate"), value: f.percent(data.sets.winRate), square: true });
+    rows.push({ icon: "🎾", label: label("sets"), value: f.number(data.sets.played), reduced: true });
+    rows.push({ icon: "📊", label: label("winRate"), value: f.percent(data.sets.winRate), reduced: true });
   }
-  if (data.partner) rows.push({ icon: "🤝", label: label("partner"), value: name(data.partner.playerId), square: true });
+  if (data.partner) rows.push({ icon: "🤝", label: label("partner"), value: name(data.partner.playerId), reduced: true });
   if (data.rivals?.nemesis) rows.push({ icon: "🖤", label: label("nemesis"), value: name(data.rivals.nemesis.playerId) });
   if (data.signature) {
     const event = getEventConfig(data.signature.type);
     rows.push({ icon: event.emoji, label: label("signature"), value: write(event.label) });
   }
-  if (data.archetype) rows.push({ icon: data.archetype.emoji, label: label("archetype"), value: write(data.archetype.title), square: true });
+  if (data.archetype) rows.push({ icon: data.archetype.emoji, label: label("archetype"), value: write(data.archetype.title), reduced: true });
   if (data.hours) rows.push({ icon: "⏱️", label: label("hours"), value: write(data.hours.label) });
-  return rows.length ? { rows } : null;
+  return rows.length ? { rows, summary: true } : null;
 }
 
 // ---------- Group ----------
@@ -286,7 +316,8 @@ export function groupWrappedImage({
   const f = formats(context.locale);
   // Group slides never name a deleted player or one who opted out: the domain hands them over as null.
   const name = (id: PlayerId | null) => (id === null ? t("wrapped.card.someone") : (names.get(id) ?? t("wrapped.card.someone")));
-  const pair = (ids: readonly (PlayerId | null)[]) => write(joinNames(ids.map(name)));
+  // Two names share a line: each is cut on its own, so a long first name can't hide the second.
+  const pair = (ids: readonly (PlayerId | null)[]) => write(joinNames(ids.map((id) => clip(name(id)))));
   const data = shownData<GroupWrappedData>(wrapped.slides);
   const kicker = t("wrapped.card.groupKicker", { year: wrapped.year, edition: wrapped.edition });
   const frame = (title: string, poster: Poster | null) =>
@@ -304,8 +335,8 @@ export function groupWrappedImage({
         hero: f.number(sets),
         headline: t("wrapped.card.setsPlayed", { sets }),
         rows: [
-          { icon: "👥", value: t("wrapped.card.group.totals.players", { players }), square: true },
-          { icon: "✨", value: t("wrapped.card.group.totals.moments", { moments }), square: true },
+          { icon: "👥", value: t("wrapped.card.group.totals.players", { players }) },
+          { icon: "✨", value: t("wrapped.card.group.totals.moments", { moments }) },
         ],
       });
     }
@@ -334,9 +365,9 @@ export function groupWrappedImage({
       return frame(title, {
         headline: t("wrapped.card.group.awards.headline"),
         rows: [
-          ...(faithful ? [{ icon: "🫶", label: award("faithful"), value: name(faithful.playerId), detail: t("wrapped.card.sets", { sets: faithful.sets }), square: true }] : []),
-          ...(showman ? [{ icon: "🤹", label: award("showman"), value: name(showman.playerId), detail: t("wrapped.card.momentsCount", { moments: showman.moments }), square: true }] : []),
-          ...(mvp ? [{ icon: "🏆", label: award("mvp"), value: name(mvp.playerId), detail: t("wrapped.card.group.awards.votes", { votes: mvp.votes }), square: true }] : []),
+          ...(faithful ? [{ icon: "🫶", label: award("faithful"), value: name(faithful.playerId), detail: t("wrapped.card.sets", { sets: faithful.sets }) }] : []),
+          ...(showman ? [{ icon: "🤹", label: award("showman"), value: name(showman.playerId), detail: t("wrapped.card.momentsCount", { moments: showman.moments }) }] : []),
+          ...(mvp ? [{ icon: "🏆", label: award("mvp"), value: name(mvp.playerId), detail: t("wrapped.card.group.awards.votes", { votes: mvp.votes }) }] : []),
           ...(goldenPair
             ? [{ icon: "💛", label: award("goldenPair"), value: pair(goldenPair.players), detail: t("wrapped.card.record", { wins: goldenPair.wins, losses: goldenPair.losses, sets: goldenPair.sets }) }]
             : []),
@@ -351,7 +382,6 @@ export function groupWrappedImage({
           label: t("wrapped.card.group.champions.quarter", { quarter }),
           value: pair(playerIds),
           detail: t("wrapped.card.group.champions.points", { points }),
-          square: true,
         })),
       });
     case "moments": {
@@ -365,7 +395,7 @@ export function groupWrappedImage({
         lines: [t("wrapped.card.timesThisYear", { count: first.total }), recordOf(first)],
         rows: rest.slice(0, 3).map((moment) => {
           const other = getEventConfig(moment.type);
-          return { icon: other.emoji, value: `${write(other.label)} ×${moment.total}`, detail: recordOf(moment), square: true };
+          return { icon: other.emoji, value: `${write(other.label)} ×${moment.total}`, detail: recordOf(moment) };
         }),
       });
     }
@@ -373,13 +403,12 @@ export function groupWrappedImage({
       const [first, ...rest] = shown.data.top;
       return frame(title, {
         hero: f.number(first.sets),
-        headline: t("wrapped.card.versus", { first: name(first.players[0]), second: name(first.players[1]) }),
+        headline: t("wrapped.card.versus", { first: clip(name(first.players[0])), second: clip(name(first.players[1])) }),
         lines: [t("wrapped.card.group.rivalries.score", { sets: first.sets, firstWins: first.wins[0], secondWins: first.wins[1] })],
         rows: rest.map((rivalry) => ({
           icon: "⚔️",
-          value: t("wrapped.card.versus", { first: name(rivalry.players[0]), second: name(rivalry.players[1]) }),
+          value: t("wrapped.card.versus", { first: clip(name(rivalry.players[0])), second: clip(name(rivalry.players[1])) }),
           detail: t("wrapped.card.record", { wins: rivalry.wins[0], losses: rivalry.wins[1], sets: rivalry.sets }),
-          square: true,
         })),
       });
     }
@@ -396,7 +425,6 @@ export function groupWrappedImage({
           icon: key === "topPairs" ? "💪" : "🙈",
           value: pair(p.players),
           detail: `${t("wrapped.card.record", { wins: p.wins, losses: p.losses, sets: p.sets })} · ${f.percent(p.winRate)}`,
-          square: true,
         })),
       });
     }
@@ -413,24 +441,30 @@ function groupSummary(
   const rows: Row[] = [];
   const label = (key: "sets" | "players" | "moments" | "hours" | "topMoment" | "goldenPair" | "rivalry" | "mvp") => t(`wrapped.card.group.summary.${key}`);
   if (data.totals) {
-    rows.push({ icon: "🎾", label: label("sets"), value: f.number(data.totals.sets), square: true });
+    rows.push({ icon: "🎾", label: label("sets"), value: f.number(data.totals.sets), reduced: true });
     rows.push({ icon: "👥", label: label("players"), value: f.number(data.totals.players) });
     rows.push({ icon: "✨", label: label("moments"), value: f.number(data.totals.moments) });
   }
-  if (data.hours) rows.push({ icon: "⏱️", label: label("hours"), value: write(data.hours.label), square: true });
+  if (data.hours) rows.push({ icon: "⏱️", label: label("hours"), value: write(data.hours.label), reduced: true });
   const topMoment = data.moments?.[0];
   if (topMoment) {
     const event = getEventConfig(topMoment.type);
-    rows.push({ icon: event.emoji, label: label("topMoment"), value: `${write(event.label)} ×${topMoment.total}`, square: true });
+    rows.push({ icon: event.emoji, label: label("topMoment"), value: `${write(event.label)} ×${topMoment.total}`, reduced: true });
   }
-  if (data.awards?.goldenPair) rows.push({ icon: "💛", label: label("goldenPair"), value: pair(data.awards.goldenPair.players), square: true });
+  if (data.awards?.goldenPair) rows.push({ icon: "💛", label: label("goldenPair"), value: pair(data.awards.goldenPair.players), reduced: true });
   const rivalry = data.rivalries?.mostRepeated;
-  if (rivalry) rows.push({ icon: "⚔️", label: label("rivalry"), value: t("wrapped.card.versus", { first: name(rivalry.players[0]), second: name(rivalry.players[1]) }) });
+  if (rivalry) rows.push({ icon: "⚔️", label: label("rivalry"), value: t("wrapped.card.versus", { first: clip(name(rivalry.players[0])), second: clip(name(rivalry.players[1])) }) });
   if (data.awards?.mvp) rows.push({ icon: "🏆", label: label("mvp"), value: name(data.awards.mvp.playerId) });
-  return rows.length ? { rows } : null;
+  return rows.length ? { rows, summary: true } : null;
 }
 
 // ---------- Shared ----------
+
+/** A name cut to `max` characters with «…», for lines that hold two names. */
+const clip = (text: string, max = 18) => {
+  const chars = [...text];
+  return chars.length > max ? `${chars.slice(0, max - 1).join("").trimEnd()}…` : text;
+};
 
 /** The data of every slide the Wrapped shows, by slide id. */
 function shownData<D>(slides: readonly { id: string; shown: boolean; data: unknown }[]): Partial<D> {
@@ -484,7 +518,7 @@ function WrappedFrame({
   color,
   kicker,
   title,
-  poster: { hero, headline, lines = [], rows = [], tagline },
+  poster: { hero, headline, lines = [], rows = [], tagline, summary },
 }: {
   context: Context;
   color: WrappedColor;
@@ -494,12 +528,12 @@ function WrappedFrame({
 }) {
   const { format, gap, text } = layout;
   const square = format !== "story";
-  const shownRows = square ? rows.filter((row) => row.square).slice(0, 3) : rows;
+  const shownRows = square && summary ? rows.filter((row) => row.reduced) : rows;
   // As big as fits on one line: a number or an emoji is huge, a word (a month, a name) shrinks
   // to the width (Geist Bold averages ~0.62 em a character), down to the headline's size.
   const width = layout.width - layout.padding * 2;
   const heroSize = hero
-    ? Math.max(text.title * 1.2, Math.min(text.hero * (square ? 2 : 2.6), Math.floor(width / ([...hero].length * 0.62))))
+    ? Math.max(text.title * 1.2, Math.min(text.hero * (square ? (shownRows.length ? 1.4 : 2) : 2.6), Math.floor(width / ([...hero].length * 0.62))))
     : 0;
   const colors = { background: color.background, surface: color.background, primary: color.text, text: color.text, muted: color.text };
   return (

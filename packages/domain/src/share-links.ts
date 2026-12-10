@@ -44,9 +44,16 @@ export function shareLinkPath(target: ShareTarget): string {
   return shareLandingPath(target);
 }
 
+/**
+ * Where a Wrapped link lands: outside `/compartido/`, which installed apps
+ * claim, because the Wrapped story is web-only for now (native: 2027).
+ */
+export const WRAPPED_LANDING_PATH = "/wrapped/compartido";
+
 /** The landing page for a target: public, with a preview that shows no group data. */
 export function shareLandingPath(target: ShareTarget): string {
   const { segment, param } = SEGMENTS[target.kind];
+  if (target.kind === "wrapped") return `${WRAPPED_LANDING_PATH}?${new URLSearchParams({ grupo: target.groupId, [param]: targetId(target) })}`;
   return `${SHARE_LANDING_PREFIX}${segment}?${new URLSearchParams({ grupo: target.groupId, [param]: targetId(target) })}`;
 }
 
@@ -106,7 +113,7 @@ export function shareTargetAppPath(target: ShareTarget): string {
     case "season":
       return `/groups/${target.groupId}?temporada=${target.season}`;
     case "wrapped":
-      // The native app has no Wrapped story yet (2027): open the group.
+      // Not reached: Wrapped links aren't under `/compartido/`. The native app has no story yet.
       return `/groups/${target.groupId}`;
   }
 }

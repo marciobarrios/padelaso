@@ -112,8 +112,8 @@ describe("wrapped cards", () => {
       expect(card).not.toContain("Eva");
       expect(card).not.toContain("gone");
     }
-    // Long names stay whole in the text; the line cuts them with «…» when drawn.
-    expect(await groupCard("epicSet")).toMatch(/Ana y Bea de los Santos Inocentes y Martínez-Villanueva vs Carla y Dani/);
+    // Two names on one line: a long first name is cut on its own, so the second still shows.
+    expect(await groupCard("epicSet")).toContain("Ana y Bea de los Santos… vs Carla y Dani");
   });
 
   it("has no image for a player below the minimum sets", async () => {
