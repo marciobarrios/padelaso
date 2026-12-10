@@ -212,29 +212,35 @@ hosted project never show it.
   - All players and matches in the Test group are fake, so its
     screenshots may be used as PR evidence. Crop to the app; never show
     other groups, emails, or tokens.
-- Refreshing the session (owner by hand, then an agent). This machine is
-  Linux; the browser is Chromium (`/usr/bin/chromium`).
-  1. Owner: start a throwaway profile with sync off and remote debugging
-     on, so the agent can export it without a relaunch:
-     `chromium --user-data-dir="$HOME/.autopilot/auth/padelaso-chrome" --disable-sync --disable-extensions --no-first-run --no-default-browser-check --remote-debugging-port=9333 https://app.padelaso.com/login`
-     Sign in to the app with Google and pick the Test group. If Chromium
-     offers to sign in to the browser or turn on sync, decline. Leave the
-     window open.
-  2. Agent, holding the lock so no run loads the old state meanwhile
-     (`flock -w 300 ~/.autopilot/auth/padelaso.lock ...`): run
-     `agent-browser --cdp 9333 state save` to a temporary file in
-     `~/.autopilot/auth/` (mode `600`), keep only the `app.padelaso.com`
-     cookies and storage (including the `padelaso_active_group_id` cookie)
-     in `~/.autopilot/auth/padelaso.json`, `chmod 600` it, and delete the
-     temporary file.
-  3. Owner: close that Chromium window right after the export (an open tab
-     renews the token within the hour, which would leave the saved one
-     behind), then
-     `rm -rf ~/.autopilot/auth/padelaso-chrome` (it holds the Google
-     login). Closing the window doesn't sign out, so the saved session stays
-     valid.
-  4. Agent: verify with a normal check (start, confirm the Test group on
-     the home page, finish).
+- Refreshing the session. The owner signs in on their Mac; the saved state
+  and autopilot runs live on the Linux machine, so the file is copied over.
+  1. Owner, on the Mac: open a throwaway Chrome profile with sync off and
+     the debugging port on:
+     `mkdir -p -m 700 ~/.autopilot/auth && open -na "Google Chrome" --args --user-data-dir="$HOME/.autopilot/auth/padelaso-chrome" --disable-sync --disable-extensions --no-first-run --no-default-browser-check --remote-debugging-port=9333 https://app.padelaso.com/login`
+     Sign in to the app with Google and pick the Test group. If Chrome
+     offers to sign in to the browser or turn on sync, decline.
+  2. Owner, on the Mac: export only `app.padelaso.com` (cookies, including
+     `padelaso_active_group_id`, and storage) and copy it to a staging name,
+     never straight over the live file:
+     ```sh
+     umask 077
+     npx -y agent-browser --cdp 9333 state save /tmp/padelaso-full.json \
+       && jq '{cookies: [.cookies[] | select(.domain == "app.padelaso.com" or .domain == ".app.padelaso.com")],
+               origins: [.origins[] | select(.origin == "https://app.padelaso.com")]}' \
+          /tmp/padelaso-full.json > /tmp/padelaso.json \
+       && rm /tmp/padelaso-full.json
+     scp /tmp/padelaso.json <linux-host>:.autopilot/auth/padelaso.incoming.json && rm /tmp/padelaso.json
+     ```
+  3. Owner: quit that Chrome instance right away (an open tab renews the
+     token within the hour and the copy goes stale), then
+     `rm -rf ~/.autopilot/auth/padelaso-chrome` (it holds the Google login).
+     Quitting doesn't sign out, so the copy stays valid.
+  4. Agent, on Linux: check the staging file holds only `app.padelaso.com`
+     and the Test group cookie (names and domains only, never values), then
+     install it under the lock so no run is mid-check:
+     `cd ~/.autopilot/auth && flock -w 300 padelaso.lock sh -c 'mv padelaso.incoming.json padelaso.json && chmod 600 padelaso.json'`.
+     Verify with a normal check (start, confirm the Test group on the home
+     page, finish).
 
 ## Migrations
 
