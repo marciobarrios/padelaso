@@ -182,7 +182,8 @@ export function RecordMatchForm({
   const [team1, setTeam1] = useState<string[]>(original?.team1 ?? []);
   const [team2, setTeam2] = useState<string[]>(original?.team2 ?? []);
   const [sets, setSets] = useState<ScoreText[]>(
-    original && original.sets.length > 0
+    // A match saved without a score keeps none until a set is added, so other corrections don't send one.
+    original
       ? original.sets.map((set) => ({ team1: String(set.team1Score), team2: String(set.team2Score) }))
       : [{ team1: "", team2: "" }],
   );

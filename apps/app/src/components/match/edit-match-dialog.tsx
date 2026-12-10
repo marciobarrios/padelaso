@@ -126,18 +126,24 @@ export function EditMatchDialog({
           <DialogTitle>{t("edit.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <ScoreInput
-            sets={sets}
-            onChange={(next) => {
-              setSets(next);
-              if (problem === "saveFailed") setProblem(null);
-            }}
-          />
-          {problem ? (
+          {/* Editable only once the versioned score has loaded, and not while it saves or reads again. */}
+          {version !== null && (
+            <fieldset disabled={saving} className="contents">
+              <ScoreInput
+                sets={sets}
+                onChange={(next) => {
+                  setSets(next);
+                  if (problem === "saveFailed") setProblem(null);
+                }}
+              />
+            </fieldset>
+          )}
+          {problem && (
             <p role="alert" className="text-sm text-destructive">
               {t(`edit.${problem}`)}
             </p>
-          ) : setsIssue && version !== null ? (
+          )}
+          {setsIssue && version !== null && (
             <p role="alert" className="text-sm text-destructive">
               {setsIssue.problem === "count"
                 ? rules("setsCount", { sets: MAX_RECORDED_SETS })
@@ -146,7 +152,7 @@ export function EditMatchDialog({
                     max: MAX_SET_SCORE,
                   })}
             </p>
-          ) : null}
+          )}
           <Button
             onClick={handleSave}
             disabled={saving || version === null || setsIssue !== null}
