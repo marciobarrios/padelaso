@@ -20,6 +20,13 @@ export const WRAPPED_PALETTE = {
 export type WrappedColorName = keyof typeof WRAPPED_PALETTE;
 export type WrappedColor = (typeof WRAPPED_PALETTE)[WrappedColorName];
 
+/**
+ * The story's animated background (MAR-496): Paper's `Dithering` shader with
+ * `colorBack` = `background` and `colorFront` = `front`. The share images are
+ * a still of it, so they stay PNGs.
+ */
+export const WRAPPED_DITHER = { shape: "warp", type: "4x4", size: 2, speed: 0.6 } as const;
+
 /** A player slide, or the final summary card. */
 export type PlayerWrappedSlideId = keyof PlayerWrappedData | "summary";
 /** A group slide, or the final summary card. */
