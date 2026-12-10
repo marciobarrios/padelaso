@@ -814,6 +814,16 @@ export async function updateMatch(client: SupabaseClient,
   return updateMatchResultSchema.parse(data);
 }
 
+/**
+ * Deletes a match and, through the foreign key, its events, as the web's
+ * delete does. Any member of the match's group may (RLS). A match already
+ * gone deletes nothing and is not an error, so a retry is safe.
+ */
+export async function deleteMatch(client: SupabaseClient, matchId: string): Promise<void> {
+  const { error } = await client.from('matches').delete().eq('id', uuid.parse(matchId));
+  if (error) throw error;
+}
+
 // ---------- Group seasons (MAR-233) ----------
 
 /**

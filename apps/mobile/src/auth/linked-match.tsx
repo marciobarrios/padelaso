@@ -1,19 +1,21 @@
-import { useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, AppState } from "react-native";
 import { router } from "expo-router";
 import { mapMatch } from "@padelaso/data/mappers";
-import { listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
+import { deleteMatch, isUuid, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Card, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, ErrorText, Heading, Screen } from "../components/ui";
 import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
+import type { AuthController } from "./controller";
 import { supabase } from "./client";
 import { pendingPath } from "./links";
 import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { ShareCardButton } from "../cards/share-card";
-import { useGroupChange } from "../groups/group-changes";
+import { announceGroupChange, useGroupChange } from "../groups/group-changes";
+import { useMounted } from "../groups/use-mounted";
 
 /** The match, or null when it doesn't exist or RLS hides it. */
 async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null> {
@@ -33,10 +35,26 @@ async function readMatchDetail(id: string, signal: AbortSignal) {
   return { match, players: new Map(players.map((player) => [player.id, player])) };
 }
 
-export function LinkedMatch({ id }: { id: string }) {
+/** Back to the group's match list, read again: the match is gone (MAR-452). */
+function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
+  announceGroupChange(groupId);
+  // A link to this match that brought the user here stops opening it.
+  const link = pendingPath(`/matches/${matchId}`);
+  if (link) void controller?.dismissPending(link);
+  // The list this screen was opened from, or a fresh one in its place after a link.
+  router.dismissTo({ pathname: "/groups/[id]/matches", params: { id: groupId } });
+}
+
+/**
+ * `listGroup` is the group whose match list opened this screen: if the match
+ * is gone by the time it loads, deleted on another device, that list is where
+ * the user goes back to.
+ */
+export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string }) {
   const { controller, state } = useAuth();
   const t = useTranslations("native");
   const common = useTranslations("common");
+  const matchesT = useTranslations("matches");
   const format = useFormatter();
   const [match, setMatch] = useState<Match | null>(null);
   const [players, setPlayers] = useState<ReadonlyMap<string, PlayerSummary>>(new Map());
@@ -47,6 +65,11 @@ export function LinkedMatch({ id }: { id: string }) {
   // After finishing, the re-read failed: the score shown may miss a set.
   const [scoreStale, setScoreStale] = useState(false);
   const [rereading, setRereading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const mounted = useMounted();
+  // The group of the match last shown: if a later read finds it gone, it was deleted elsewhere.
+  const shownGroup = useRef<string | null>(listGroup && isUuid(listGroup) ? listGroup : null);
   const valid = !!supabase && !!pendingPath(`/matches/${id}`);
   // Corrected on the edit screen, or found changed by someone else there: read the match again.
   useGroupChange(match?.groupId ?? "", () => setAttempt((value) => value + 1));
@@ -64,6 +87,11 @@ export function LinkedMatch({ id }: { id: string }) {
     readMatchDetail(id, abort.signal).then(
       (data) => {
         if (abort.signal.aborted) return;
+        if (!data && shownGroup.current) {
+          backToMatchList(controller, id, shownGroup.current);
+          return;
+        }
+        if (data) shownGroup.current = data.match.groupId;
         setMatch(data?.match ?? null);
         if (data) setPlayers(data.players);
         setStatus(data ? "ready" : "missing");
@@ -73,7 +101,29 @@ export function LinkedMatch({ id }: { id: string }) {
       },
     );
     return () => abort.abort();
-  }, [id, valid, state.session?.user.id, attempt]);
+  }, [id, valid, state.session?.user.id, attempt, controller]);
+  const remove = async (target: Match) => {
+    if (!supabase) return;
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      await deleteMatch(supabase, target.id);
+    } catch {
+      if (mounted.current) {
+        setDeleting(false);
+        setDeleteFailed(true);
+      }
+      return;
+    }
+    if (mounted.current) backToMatchList(controller, target.id, target.groupId);
+    else announceGroupChange(target.groupId);
+  };
+  // A second, explicit tap in the system dialog: one stray tap never deletes a match.
+  const confirmDelete = (target: Match) =>
+    Alert.alert(matchesT("detail.deleteTitle"), matchesT("detail.deleteDescription"), [
+      { text: common("cancel"), style: "cancel" },
+      { text: common("delete"), style: "destructive", onPress: () => void remove(target) },
+    ]);
   const back = async () => {
     await controller?.dismissPending();
     router.replace("/");
@@ -167,6 +217,15 @@ export function LinkedMatch({ id }: { id: string }) {
           }}
         />
       )}
+      {match && (
+        <Action
+          destructive
+          label={deleting ? t("match.deleting") : matchesT("detail.deleteTitle")}
+          disabled={deleting}
+          onPress={() => confirmDelete(match)}
+        />
+      )}
+      {deleteFailed && <ErrorText>{t("match.deleteFailed")}</ErrorText>}
       <Action
         label={t("app.backToAccount")}
         onPress={() => {

@@ -616,7 +616,9 @@
       "finishing": "Finishing…",
       "finishFailed": "We couldn't finish the match. Check your connection and try again.",
       "eloAfterScore": "You'll see the Elo change once we update the score.",
-      "edit": "Edit match"
+      "edit": "Edit match",
+      "deleting": "Deleting…",
+      "deleteFailed": "We couldn't delete the match. Check your connection and try again."
     },
     "matches": {
       "open": "Matches",
