@@ -4,7 +4,8 @@
 // its own bright colour from the Wrapped palette, the one its slide in the
 // story uses (`@padelaso/domain/wrapped-palette`). The numbers come from
 // `computePlayerWrapped` / `computeGroupWrapped` over the same data the story
-// reads (`loadWrappedInput`), so the image and the slide agree.
+// reads (`loadWrappedInput`). Each image repeats that slide: the same number
+// in the lead, the same list, and the story's own lines.
 //
 // A slide the Wrapped doesn't show (below the minimums, or without data) has
 // no image: the route answers 404.
@@ -85,7 +86,7 @@ export async function loadWrappedInput(
     matches,
     events,
     votes,
-    players: players.map(({ id, name }) => ({ id, name })),
+    players: players.map(({ id, name, emoji }) => ({ id, name, emoji })),
     deletedPlayers: deletedPlayersOf(matches, new Set(players.map(({ id }) => id)), standings, group.timezone),
     excludedPlayers: new Set(optedOut),
     now,
@@ -124,7 +125,7 @@ export const wrappedPlayerCard: CardDefinition<{ player: string; year: number; s
     const input = await loadWrappedInput(context.client, context.group.id, year);
     if (!input?.players.some(({ id }) => id === player)) return null;
     const wrapped = computePlayerWrapped({ ...input, playerId: player });
-    return playerWrappedImage({ context, wrapped, names: namesOf(input), slide });
+    return playerWrappedImage({ context, wrapped, names: namesOf(input), emojis: emojisOf(input), slide });
   },
 };
 
@@ -136,11 +137,13 @@ export const wrappedGroupCard: CardDefinition<{ year: number; slide: GroupWrappe
     const input = await loadWrappedInput(context.client, context.group.id, year);
     if (!input) return null;
     const wrapped = computeGroupWrapped(input);
-    return groupWrappedImage({ context, wrapped, names: namesOf(input), slide, timeZone: input.timeZone });
+    return groupWrappedImage({ context, wrapped, names: namesOf(input), emojis: emojisOf(input), slide, timeZone: input.timeZone });
   },
 };
 
 const namesOf = (input: WrappedInput) => new Map(input.players.map(({ id, name }) => [id, name]));
+const emojisOf = (input: WrappedInput) =>
+  new Map(input.players.flatMap(({ id, emoji }) => (emoji ? [[id, emoji] as const] : [])));
 
 type Context = Pick<CardContext, "group" | "layout" | "locale" | "t" | "write">;
 
@@ -152,6 +155,8 @@ interface Row {
   detail?: string;
   /** The value holds several names (a pair, «A vs B»): it wraps instead of cutting, so none is lost. */
   names?: boolean;
+  /** The label is a kicker, in capitals, as on the slide. */
+  caps?: boolean;
   /** Kept on the 1:1 summary card, a reduced version of the story's. */
   reduced?: boolean;
 }
@@ -164,6 +169,8 @@ interface Poster {
   rows?: Row[];
   /** A line the 1:1 card leaves out. */
   tagline?: string;
+  /** A line under the rows, on every size: the story's closing line. */
+  closing?: string;
   /** A summary: the 1:1 card keeps only its `reduced` rows. */
   summary?: boolean;
 }
@@ -175,23 +182,32 @@ export function playerWrappedImage({
   context,
   wrapped,
   names,
+  emojis = new Map(),
   slide,
 }: {
   context: Context;
   wrapped: PlayerWrapped;
   names: ReadonlyMap<PlayerId, string>;
+  /** The player's emoji, so a name reads as on the slide («🏄 Ana»). */
+  emojis?: ReadonlyMap<PlayerId, string>;
   slide: PlayerWrappedSlideId;
 }) {
   const { t, write } = context;
   if (!wrapped.available) return null;
   const f = formats(context.locale);
-  const name = (id: PlayerId) => names.get(id) ?? t("common.deletedPlayer");
+  const story = "wrapped.story.player" as const;
+  const name = (id: PlayerId) => {
+    const text = names.get(id);
+    if (!text) return t("wrapped.story.someone");
+    const emoji = emojis.get(id);
+    return emoji ? `${emoji} ${text}` : text;
+  };
   const data = shownData<PlayerWrappedData>(wrapped.slides);
   const kicker = t("wrapped.card.playerKicker", { year: wrapped.year, edition: wrapped.edition });
   const frame = (title: string, poster: Poster | null) =>
     poster && <WrappedFrame context={context} color={playerSlideColor(slide)} seed={PLAYER_WRAPPED_SLIDES.indexOf(slide)} kicker={kicker} title={title} poster={poster} />;
 
-  if (slide === "summary") return frame(name(wrapped.playerId), playerSummary(context, data, name, f));
+  if (slide === "summary") return frame(t("wrapped.story.brand", { year: wrapped.year }), playerSummary(context, wrapped.year, name(wrapped.playerId), data, name, f));
   const shown = wrapped.slides.find((candidate) => candidate.id === slide);
   if (!shown?.shown || !shown.data) return null;
   const title = write(shown.title);
@@ -200,81 +216,74 @@ export function playerWrappedImage({
     case "cover":
       return frame(title, {
         hero: String(shown.data.year),
-        headline: t("wrapped.card.player.cover.headline", { name: name(wrapped.playerId) }),
-        tagline: t("wrapped.card.player.cover.tagline"),
+        headline: t(`${story}.cover.headline`, { year: shown.data.year, name: name(wrapped.playerId) }),
+        lines: [t(`${story}.cover.detail`)],
       });
     case "sets": {
       const { played, wins, losses, draws, winRate } = shown.data;
       return frame(title, {
         hero: f.number(played),
-        headline: t("wrapped.card.setsPlayed", { sets: played }),
-        lines: [t("wrapped.card.player.sets.record", { wins, losses, draws }), t("wrapped.card.winRate", { rate: f.percent(winRate) })],
+        headline: t(`${story}.sets.unit`, { played }),
+        lines: [t(`${story}.sets.detail`, { wins, losses, draws })],
+        closing: t(`${story}.sets.headline`, { rate: f.percent(winRate) }),
       });
     }
     case "calendar":
       return frame(title, calendarPoster(context, shown.data, "player", f));
     case "hours":
-      return frame(title, hoursPoster(context, shown.data, f));
+      return frame(title, hoursPoster(context, shown.data, "player", f));
     case "elo": {
       const { start, end, peak, low, comeback } = shown.data;
       return frame(title, {
-        hero: f.number(end),
-        headline: t("wrapped.card.player.elo.headline", { start }),
-        rows: [
-          { icon: "📈", label: t("wrapped.card.player.elo.peak"), value: f.number(peak) },
-          { icon: "📉", label: t("wrapped.card.player.elo.low"), value: f.number(low) },
-          ...(comeback
-            ? [{ icon: "🔥", label: t("wrapped.card.player.elo.comeback"), value: `+${f.number(comeback.gain)}`, detail: t("wrapped.card.sets", { sets: comeback.sets }) }]
-            : []),
-        ],
+        hero: f.number(peak),
+        headline: t(`${story}.elo.unit`),
+        lines: [t(`${story}.elo.detail`, { start, end, low })],
+        closing: comeback
+          ? t(`${story}.elo.comeback`, { gain: comeback.gain, from: comeback.from, sets: comeback.sets })
+          : t(`${story}.elo.headline`),
       });
     }
     case "partner": {
       const { playerId, sets, wins, winRate } = shown.data;
       return frame(title, {
         hero: name(playerId),
-        headline: t("wrapped.card.player.partner.headline"),
-        lines: [t("wrapped.card.player.partner.record", { wins, sets }), t("wrapped.card.winRate", { rate: f.percent(winRate) })],
+        headline: t(`${story}.partner.unit`, { rate: f.percent(winRate) }),
+        lines: [t(`${story}.partner.detail`, { wins, sets })],
+        closing: t(`${story}.partner.headline`),
       });
     }
     case "rivals": {
       const { dominated, nemesis, mostPlayed } = shown.data;
-      const rival = (icon: string, label: string, r: typeof dominated): Row[] =>
-        r ? [{ icon, label, value: name(r.playerId), detail: t("wrapped.card.record", { wins: r.wins, losses: r.losses, sets: r.sets }) }] : [];
+      const rival = (key: "dominated" | "nemesis" | "mostPlayed", r: typeof dominated): Row[] =>
+        r ? [{ caps: true, label: t(`${story}.rivals.${key}`), value: name(r.playerId), detail: t(`${story}.rivals.record`, { wins: r.wins, losses: r.losses, sets: r.sets }) }] : [];
       return frame(title, {
-        headline: t("wrapped.card.player.rivals.headline"),
-        rows: [
-          ...rival("😈", t("wrapped.card.player.rivals.dominated"), dominated),
-          ...rival("🖤", t("wrapped.card.player.rivals.nemesis"), nemesis),
-          ...rival("⚔️", t("wrapped.card.player.rivals.mostPlayed"), mostPlayed),
-        ],
+        headline: t(`${story}.rivals.headline`),
+        rows: [...rival("dominated", dominated), ...rival("nemesis", nemesis), ...rival("mostPlayed", mostPlayed)],
       });
     }
     case "signature": {
       const event = getEventConfig(shown.data.type);
       return frame(title, {
-        hero: event.emoji,
+        hero: f.number(shown.data.count),
         headline: write(event.label),
-        lines: [t("wrapped.card.timesThisYear", { count: shown.data.count })],
-        tagline: t("wrapped.card.player.signature.tagline"),
+        closing: t(`${story}.signature.headline`, { count: shown.data.count }),
       });
     }
     case "archetype":
       return frame(title, {
         hero: shown.data.emoji,
         headline: write(shown.data.title),
-        lines: [t("wrapped.card.player.archetype.count", { count: shown.data.count })],
+        closing: t(`${story}.archetype.headline`, { count: shown.data.count }),
       });
     case "moments": {
       const { top, record } = shown.data;
-      const recordEvent = getEventConfig(record.type);
       return frame(title, {
-        headline: t("wrapped.card.player.moments.headline"),
-        rows: top.map(({ type, count }) => {
-          const event = getEventConfig(type);
-          return { icon: event.emoji, value: write(event.label), detail: t("wrapped.card.timesThisYear", { count }) };
-        }),
-        lines: [t("wrapped.card.player.moments.record", { count: record.count, moment: write(recordEvent.label) })],
+        rows: top.map(({ type, count }) => ({
+          caps: true,
+          label: t("wrapped.story.times", { count }),
+          value: write(getEventConfig(type).label),
+        })),
+        closing: t(`${story}.moments.record`, { count: record.count, moment: write(getEventConfig(record.type).label) }),
       });
     }
   }
@@ -282,25 +291,21 @@ export function playerWrappedImage({
 
 function playerSummary(
   { t, write }: Context,
+  year: number,
+  playerName: string,
   data: Partial<PlayerWrappedData>,
   name: (id: PlayerId) => string,
   f: Formats,
 ): Poster | null {
   const rows: Row[] = [];
-  const label = (key: "sets" | "winRate" | "partner" | "nemesis" | "signature" | "archetype" | "hours") => t(`wrapped.card.player.summary.${key}`);
-  if (data.sets) {
-    rows.push({ icon: "🎾", label: label("sets"), value: f.number(data.sets.played), reduced: true });
-    rows.push({ icon: "📊", label: label("winRate"), value: f.percent(data.sets.winRate), reduced: true });
-  }
-  if (data.partner) rows.push({ icon: "🤝", label: label("partner"), value: name(data.partner.playerId), reduced: true });
-  if (data.rivals?.nemesis) rows.push({ icon: "🖤", label: label("nemesis"), value: name(data.rivals.nemesis.playerId) });
-  if (data.signature) {
-    const event = getEventConfig(data.signature.type);
-    rows.push({ icon: event.emoji, label: label("signature"), value: write(event.label) });
-  }
-  if (data.archetype) rows.push({ icon: data.archetype.emoji, label: label("archetype"), value: write(data.archetype.title), reduced: true });
-  if (data.hours) rows.push({ icon: "⏱️", label: label("hours"), value: write(data.hours.label) });
-  return rows.length ? { rows, summary: true } : null;
+  const label = (key: "sets" | "partner" | "nemesis" | "signature" | "archetype" | "hours") => t(`wrapped.story.player.summary.${key}`);
+  if (data.sets) rows.push({ caps: true, label: label("sets"), value: `${f.number(data.sets.played)} · ${f.percent(data.sets.winRate)}`, reduced: true });
+  if (data.partner) rows.push({ caps: true, label: label("partner"), value: name(data.partner.playerId), reduced: true });
+  if (data.rivals?.nemesis) rows.push({ caps: true, label: label("nemesis"), value: name(data.rivals.nemesis.playerId), reduced: true });
+  if (data.signature) rows.push({ caps: true, label: label("signature"), value: write(getEventConfig(data.signature.type).label), reduced: true });
+  if (data.archetype) rows.push({ caps: true, label: label("archetype"), value: `${data.archetype.emoji} ${write(data.archetype.title)}`, reduced: true });
+  if (data.hours) rows.push({ caps: true, label: label("hours"), value: write(data.hours.label), reduced: true });
+  return rows.length ? { headline: t("wrapped.story.player.summary.title", { year, name: playerName }), rows, summary: true } : null;
 }
 
 // ---------- Group ----------
@@ -310,28 +315,42 @@ export function groupWrappedImage({
   context,
   wrapped,
   names,
+  emojis = new Map(),
   slide,
   timeZone,
 }: {
   context: Context;
   wrapped: GroupWrapped;
   names: ReadonlyMap<PlayerId, string>;
+  /** The player's emoji, so a pair reads as on the slide («🏄 Alberto»). */
+  emojis?: ReadonlyMap<PlayerId, string>;
   slide: GroupWrappedSlideId;
   timeZone: string;
 }) {
   const { t, write } = context;
   if (!wrapped.available) return null;
   const f = formats(context.locale);
+  const story = "wrapped.story.group" as const;
   // Group slides never name a deleted player or one who opted out: the domain hands them over as null.
-  const name = (id: PlayerId | null) => (id === null ? t("wrapped.card.someone") : (names.get(id) ?? t("wrapped.card.someone")));
-  // Two names share a line: each is cut on its own, so a long first name can't hide the second.
-  const pair = (ids: readonly (PlayerId | null)[]) => write(joinNames(ids.map((id) => clip(name(id)))));
+  const name = (id: PlayerId | null) => {
+    if (id === null) return t("wrapped.story.someone");
+    const text = names.get(id);
+    if (!text) return t("wrapped.story.someone");
+    const emoji = emojis.get(id);
+    return emoji ? `${emoji} ${text}` : text;
+  };
+  const pairLine = (ids: readonly (PlayerId | null)[]) => write(joinNames(ids.map((id) => name(id))));
   const data = shownData<GroupWrappedData>(wrapped.slides);
   const kicker = t("wrapped.card.groupKicker", { year: wrapped.year, edition: wrapped.edition });
   const frame = (title: string, poster: Poster | null) =>
     poster && <WrappedFrame context={context} color={groupSlideColor(slide)} seed={GROUP_WRAPPED_SLIDES.indexOf(slide)} kicker={kicker} title={title} poster={poster} />;
 
-  if (slide === "summary") return frame(t("wrapped.card.group.summary.title"), groupSummary(context, data, name, pair, f));
+  if (slide === "summary") {
+    return frame(
+      t("wrapped.story.brand", { year: wrapped.year }),
+      groupSummary(context, wrapped.year, `${context.group.emoji} ${context.group.name}`, data, name, pairLine, f),
+    );
+  }
   const shown = wrapped.slides.find((candidate) => candidate.id === slide);
   if (!shown?.shown || !shown.data) return null;
   const title = write(shown.title);
@@ -341,103 +360,103 @@ export function groupWrappedImage({
       const { sets, players, moments } = shown.data;
       return frame(title, {
         hero: f.number(sets),
-        headline: t("wrapped.card.setsPlayed", { sets }),
-        rows: [
-          { icon: "👥", value: t("wrapped.card.group.totals.players", { players }) },
-          { icon: "✨", value: t("wrapped.card.group.totals.moments", { moments }) },
-        ],
+        headline: t(`${story}.totals.unit`, { sets }),
+        lines: [t(`${story}.totals.detail`, { players, moments })],
+        closing: t(`${story}.totals.headline`, { group: `${context.group.emoji} ${context.group.name}` }),
       });
     }
     case "calendar":
       return frame(title, calendarPoster(context, shown.data, "group", f));
     case "hours":
-      return frame(title, hoursPoster(context, shown.data, f));
+      return frame(title, hoursPoster(context, shown.data, "group", f));
     case "epicSet": {
       const { moments, team1, team2, sets, date, highlights } = shown.data;
       return frame(title, {
         hero: f.number(moments),
-        headline: t("wrapped.card.group.epicSet.headline", { moments }),
+        headline: t(`${story}.epicSet.unit`, { moments }),
         lines: [
-          t("wrapped.card.versus", { first: pair(team1), second: pair(team2) }),
-          `${sets.map((set) => `${set.team1Score}-${set.team2Score}`).join(" · ")} · ${f.day(date, timeZone)}`,
+          t(`${story}.epicSet.teams`, {
+            first: pairLine(team1),
+            second: pairLine(team2),
+            score: sets.map((set) => `${set.team1Score}–${set.team2Score}`).join(", "),
+          }),
+          f.day(date, timeZone),
         ],
-        // Nobody named for a mistake (MAR-496).
-        rows: highlights.filter(({ type }) => namesWhoDidIt(type)).slice(0, 3).map(({ type, playerId, count }) => {
-          const event = getEventConfig(type);
-          return { icon: event.emoji, label: write(event.label), value: name(playerId), detail: count > 1 ? `×${count}` : undefined };
-        }),
+        // Nobody named for a mistake (MAR-496). Same lines the slide lists.
+        rows: highlights.filter(({ type }) => namesWhoDidIt(type)).map(({ type, playerId, count }) => ({
+          names: true,
+          value: `${write(getEventConfig(type).label)} × ${count} · ${name(playerId)}`,
+        })),
+        closing: t(`${story}.epicSet.headline`),
       });
     }
     case "awards": {
       const { faithful, showman, mvp, goldenPair } = shown.data;
-      const award = (key: "faithful" | "showman" | "mvp" | "goldenPair") => t(`wrapped.card.group.awards.${key}`);
+      const award = (key: "faithful" | "showman" | "mvp" | "goldenPair") => t(`${story}.awards.${key}`);
       return frame(title, {
-        headline: t("wrapped.card.group.awards.headline"),
         rows: [
-          ...(faithful ? [{ icon: "🫶", label: award("faithful"), value: name(faithful.playerId), detail: t("wrapped.card.sets", { sets: faithful.sets }) }] : []),
-          ...(showman ? [{ icon: "🤹", label: award("showman"), value: name(showman.playerId), detail: t("wrapped.card.momentsCount", { moments: showman.moments }) }] : []),
-          ...(mvp ? [{ icon: "🏆", label: award("mvp"), value: name(mvp.playerId), detail: t("wrapped.card.group.awards.votes", { votes: mvp.votes }) }] : []),
+          ...(faithful ? [{ caps: true, label: award("faithful"), value: name(faithful.playerId), detail: t(`${story}.awards.faithfulNote`, { sets: faithful.sets }) }] : []),
+          ...(showman ? [{ caps: true, label: award("showman"), value: name(showman.playerId), detail: t(`${story}.awards.showmanNote`, { moments: showman.moments }) }] : []),
+          ...(mvp ? [{ caps: true, label: award("mvp"), value: name(mvp.playerId), detail: t(`${story}.awards.mvpNote`, { votes: mvp.votes }) }] : []),
           ...(goldenPair
-            ? [{ icon: "💛", label: award("goldenPair"), value: pair(goldenPair.players), names: true, detail: t("wrapped.card.record", { wins: goldenPair.wins, losses: goldenPair.losses, sets: goldenPair.sets }) }]
+            ? [{ caps: true, label: award("goldenPair"), value: pairLine(goldenPair.players), names: true, detail: t(`${story}.pairs.record`, { rate: f.percent(goldenPair.winRate), sets: goldenPair.sets }) }]
             : []),
         ],
       });
     }
     case "champions":
       return frame(title, {
-        headline: t("wrapped.card.group.champions.headline"),
+        headline: t(`${story}.champions.headline`),
         rows: shown.data.map(({ quarter, playerIds, points }) => ({
-          icon: "🏆",
-          label: t("wrapped.card.group.champions.quarter", { quarter }),
-          value: pair(playerIds),
+          caps: true,
+          label: t(`${story}.champions.quarter`, { quarter: String(quarter) }),
+          value: playerIds.map((id) => name(id)).join(" · "),
           names: true,
-          detail: t("wrapped.card.group.champions.points", { points }),
+          detail: t(`${story}.champions.points`, { points }),
         })),
       });
-    case "moments": {
-      const [first, ...rest] = shown.data;
-      const event = getEventConfig(first.type);
-      // The group's totals for every moment, but only a good one names who did it most (MAR-496).
-      const recordOf = (moment: (typeof shown.data)[number]) =>
-        namesWhoDidIt(moment.type) ? t("wrapped.card.group.moments.record", { name: name(moment.record.playerId), count: moment.record.count }) : undefined;
+    case "moments":
+      // The slide lists the year's moments as equals. The group's totals for every
+      // moment, but only a good one names who did it most (MAR-496).
       return frame(title, {
-        hero: event.emoji,
-        headline: write(event.label),
-        lines: [t("wrapped.card.timesThisYear", { count: first.total }), recordOf(first)].filter((line) => line !== undefined),
-        rows: rest.slice(0, 3).map((moment) => {
-          const other = getEventConfig(moment.type);
-          return { icon: other.emoji, value: `${write(other.label)} ×${moment.total}`, detail: recordOf(moment) };
-        }),
+        rows: shown.data.slice(0, 4).map((moment) => ({
+          caps: true,
+          label: t("wrapped.story.times", { count: moment.total }),
+          value: write(getEventConfig(moment.type).label),
+          detail: namesWhoDidIt(moment.type)
+            ? t(`${story}.moments.record`, { name: name(moment.record.playerId), count: moment.record.count })
+            : undefined,
+        })),
       });
-    }
     case "rivalries": {
-      const [first, ...rest] = shown.data.top;
+      const top = shown.data.mostRepeated;
+      const versus = (players: readonly (PlayerId | null)[]) =>
+        t(`${story}.rivalries.versus`, { first: name(players[0]), second: name(players[1]) });
       return frame(title, {
-        hero: f.number(first.sets),
-        headline: t("wrapped.card.versus", { first: clip(name(first.players[0])), second: clip(name(first.players[1])) }),
-        lines: [t("wrapped.card.group.rivalries.score", { sets: first.sets, firstWins: first.wins[0], secondWins: first.wins[1] })],
-        rows: rest.map((rivalry) => ({
-          icon: "⚔️",
+        hero: `${top.wins[0]}–${top.wins[1]}`,
+        headline: versus(top.players),
+        lines: [t(`${story}.rivalries.headline`, { sets: top.sets })],
+        rows: shown.data.top.slice(1).map((rivalry) => ({
+          caps: true,
           names: true,
-          value: t("wrapped.card.versus", { first: clip(name(rivalry.players[0])), second: clip(name(rivalry.players[1])) }),
-          detail: t("wrapped.card.record", { wins: rivalry.wins[0], losses: rivalry.wins[1], sets: rivalry.sets }),
+          label: t(`${story}.rivalries.sets`, { sets: rivalry.sets }),
+          value: versus(rivalry.players),
+          detail: `${rivalry.wins[0]}–${rivalry.wins[1]}`,
         })),
       });
     }
     case "topPairs":
     case "horrorPairs": {
-      const [first, ...rest] = shown.data;
       const key = shown.id;
       return frame(title, {
-        hero: f.percent(first.winRate),
-        headline: pair(first.players),
-        lines: [t("wrapped.card.record", { wins: first.wins, losses: first.losses, sets: first.sets })],
-        tagline: t(`wrapped.card.group.${key}.tagline`),
-        rows: rest.map((p) => ({
-          icon: key === "topPairs" ? "💪" : "🙈",
-          value: pair(p.players),
+        headline: t(`${story}.${key}.headline`),
+        closing: key === "horrorPairs" ? t(`${story}.horrorPairs.detail`) : undefined,
+        rows: shown.data.map((p) => ({
+          label: t(`${story}.pairs.record`, { rate: f.percent(p.winRate), sets: p.sets }),
+          caps: true,
+          value: pairLine(p.players),
           names: true,
-          detail: `${t("wrapped.card.record", { wins: p.wins, losses: p.losses, sets: p.sets })} · ${f.percent(p.winRate)}`,
+          detail: `${p.wins}–${p.losses}`,
         })),
       });
     }
@@ -446,37 +465,34 @@ export function groupWrappedImage({
 
 function groupSummary(
   { t, write }: Context,
+  year: number,
+  groupName: string,
   data: Partial<GroupWrappedData>,
   name: (id: PlayerId | null) => string,
   pair: (ids: readonly (PlayerId | null)[]) => string,
   f: Formats,
 ): Poster | null {
   const rows: Row[] = [];
-  // Six rows at most, so two that wrap onto a second line (long names) still fit the 9:16 card.
-  const label = (key: "sets" | "hours" | "topMoment" | "goldenPair" | "rivalry" | "mvp") => t(`wrapped.card.group.summary.${key}`);
-  if (data.totals) {
-    rows.push({ icon: "🎾", label: label("sets"), value: f.number(data.totals.sets), reduced: true });
-  }
-  if (data.hours) rows.push({ icon: "⏱️", label: label("hours"), value: write(data.hours.label), reduced: true });
-  const topMoment = data.moments?.[0];
-  if (topMoment) {
-    const event = getEventConfig(topMoment.type);
-    rows.push({ icon: event.emoji, label: label("topMoment"), value: `${write(event.label)} ×${topMoment.total}`, reduced: true });
-  }
-  if (data.awards?.goldenPair) rows.push({ icon: "💛", label: label("goldenPair"), value: pair(data.awards.goldenPair.players), names: true, reduced: true });
+  const label = (key: "sets" | "hours" | "rivalry") => t(`wrapped.story.group.summary.${key}`);
+  const award = (key: "faithful" | "goldenPair") => t(`wrapped.story.group.awards.${key}`);
+  if (data.totals) rows.push({ caps: true, label: label("sets"), value: f.number(data.totals.sets), reduced: true });
+  if (data.hours) rows.push({ caps: true, label: label("hours"), value: write(data.hours.label), reduced: true });
+  if (data.awards?.faithful) rows.push({ caps: true, label: award("faithful"), value: name(data.awards.faithful.playerId), reduced: true });
+  if (data.awards?.goldenPair) rows.push({ caps: true, label: award("goldenPair"), value: pair(data.awards.goldenPair.players), names: true, reduced: true });
   const rivalry = data.rivalries?.mostRepeated;
-  if (rivalry) rows.push({ icon: "⚔️", label: label("rivalry"), names: true, value: t("wrapped.card.versus", { first: clip(name(rivalry.players[0])), second: clip(name(rivalry.players[1])) }) });
-  if (data.awards?.mvp) rows.push({ icon: "🏆", label: label("mvp"), value: name(data.awards.mvp.playerId) });
-  return rows.length ? { rows, summary: true } : null;
+  if (rivalry) {
+    rows.push({
+      caps: true,
+      label: label("rivalry"),
+      names: true,
+      reduced: true,
+      value: t("wrapped.story.group.rivalries.versus", { first: name(rivalry.players[0]), second: name(rivalry.players[1]) }),
+    });
+  }
+  return rows.length ? { headline: t("wrapped.story.group.summary.title", { year, group: groupName }), rows, summary: true } : null;
 }
 
 // ---------- Shared ----------
-
-/** A name cut to `max` characters with «…», for lines that hold two names. */
-const clip = (text: string, max = 18) => {
-  const chars = [...text];
-  return chars.length > max ? `${chars.slice(0, max - 1).join("").trimEnd()}…` : text;
-};
 
 /** The data of every slide the Wrapped shows, by slide id. */
 function shownData<D>(slides: readonly { id: string; shown: boolean; data: unknown }[]): Partial<D> {
@@ -484,23 +500,22 @@ function shownData<D>(slides: readonly { id: string; shown: boolean; data: unkno
 }
 
 function calendarPoster({ t }: Context, data: PlayerWrappedData["calendar"], scope: "player" | "group", f: Formats): Poster {
-  const month = f.month(data.month.month);
   return {
-    hero: month.charAt(0).toLocaleUpperCase() + month.slice(1),
-    headline: t(`wrapped.card.${scope}.calendar.headline`),
+    hero: f.month(data.month.month),
+    headline: t(`wrapped.story.${scope}.calendar.month`, { sets: data.month.sets }),
     lines: [
-      t("wrapped.card.calendar.month", { sets: data.month.sets, month }),
-      t("wrapped.card.calendar.weekday", { sets: data.weekday.sets, weekday: f.weekday(data.weekday.weekday) }),
+      t(`wrapped.story.${scope}.calendar.weekday`, { weekday: String(data.weekday.weekday) }),
+      t(`wrapped.story.${scope}.calendar.weekdayDetail`, { sets: data.weekday.sets }),
     ],
   };
 }
 
-function hoursPoster({ t }: Context, data: PlayerWrappedData["hours"], f: Formats): Poster {
+function hoursPoster({ t }: Context, data: PlayerWrappedData["hours"], scope: "player" | "group", f: Formats): Poster {
   return {
-    hero: `≈${f.number(data.hours)}`,
-    headline: t("wrapped.card.hours.headline", { hours: data.hours }),
-    lines: [t("wrapped.card.hours.days", { days: data.days })],
-    tagline: t("wrapped.card.hours.note"),
+    hero: `≈ ${f.number(data.hours)}`,
+    headline: t("wrapped.story.hoursUnit", { hours: data.hours }),
+    lines: [t("wrapped.story.hoursDetail", { days: data.days })],
+    closing: t(`wrapped.story.${scope}.hours.headline`),
   };
 }
 
@@ -510,13 +525,10 @@ function formats(locale: Locale) {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
   return {
     number: (value: number) => number.format(value),
     percent: (value: number) => percent.format(value),
     month: (month1to12: number) => month.format(Date.UTC(2026, month1to12 - 1, 1)),
-    // 2 February 2026 is a Monday: weekday 1.
-    weekday: (isoWeekday: number) => weekday.format(Date.UTC(2026, 1, 1 + isoWeekday)),
     day: (date: string | Date, timeZone: string) =>
       new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone }).format(new Date(date)),
   };
@@ -531,7 +543,7 @@ function WrappedFrame({
   seed,
   kicker,
   title,
-  poster: { hero, headline, lines = [], rows = [], tagline, summary },
+  poster: { hero, headline, lines = [], rows = [], tagline, closing, summary },
 }: {
   context: Context;
   color: WrappedColor;
@@ -572,6 +584,7 @@ function WrappedFrame({
           ))}
         </div>
       )}
+      {closing && <Wrap style={{ fontSize: text.small, lineHeight: 1.3 }}>{closing}</Wrap>}
     </CardFrame>
   );
 }
@@ -599,7 +612,9 @@ function RowLine({ layout, row, color }: { layout: CardLayout; row: Row; color: 
     >
       {row.icon && <div style={{ display: "flex", flexShrink: 0, fontSize: icon * 0.8 }}>{row.icon}</div>}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
-        {row.label && <div style={{ ...oneLine, fontSize: text.small }}>{row.label}</div>}
+        {row.label && (
+          <div style={{ ...oneLine, fontSize: text.small, ...(row.caps ? { ...bold, textTransform: "uppercase", letterSpacing: 1 } : {}) }}>{row.label}</div>
+        )}
         <div style={{ ...(row.names ? { display: "flex", lineHeight: 1.15 } : oneLine), ...bold, fontSize: text.body }}>{row.value}</div>
         {row.detail && <div style={{ ...oneLine, fontSize: text.small }}>{row.detail}</div>}
       </div>

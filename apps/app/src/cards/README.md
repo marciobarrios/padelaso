@@ -167,6 +167,9 @@ summary card for each:
 - `loadWrappedInput` reads what the Wrapped is computed from; the story uses
   it too, so both show the same numbers. Opt-outs from the group slides
   belong there once they're stored (MAR-496).
+- Each image repeats its slide: the same lead number, the same list (nobody
+  singled out when the slide lists them equally), the player's emoji, and
+  the story's own lines.
 - The story shares a slide with
   `<ShareCardButton {...wrappedShareCard({ scope, groupId, year, slide, … })} />`
   (`components/cards/share-wrapped.ts`); the link back is a `wrapped`

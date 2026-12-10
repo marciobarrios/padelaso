@@ -55,6 +55,12 @@ const input: WrappedInput = {
   now: new Date("2026-12-10T12:00:00Z"),
 };
 const names = new Map(players.map((p) => [p.id, p.name]));
+const emojis = new Map([
+  ["ana", "🎾"],
+  ["bea", "💪"],
+  ["carla", "🎸"],
+  ["dani", "🥷"],
+]);
 
 async function context(format: CardFormat, locale: Locale) {
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
@@ -66,11 +72,11 @@ const text = (element: ReactElement | null) =>
 
 async function playerCard(slide: (typeof PLAYER_WRAPPED_SLIDES)[number], locale: Locale = "es", format: CardFormat = "story", playerId = "ana") {
   const wrapped = computePlayerWrapped({ ...input, playerId });
-  return text(playerWrappedImage({ context: await context(format, locale), wrapped, names, slide }));
+  return text(playerWrappedImage({ context: await context(format, locale), wrapped, names, emojis, slide }));
 }
 
 async function groupCard(slide: (typeof GROUP_WRAPPED_SLIDES)[number], locale: Locale = "es", format: CardFormat = "story") {
-  return text(groupWrappedImage({ context: await context(format, locale), wrapped: computeGroupWrapped(input), names, slide, timeZone: "Europe/Madrid" }));
+  return text(groupWrappedImage({ context: await context(format, locale), wrapped: computeGroupWrapped(input), names, emojis, slide, timeZone: "Europe/Madrid" }));
 }
 
 // The PNG itself (size, the endpoint's 401/404) goes through the shared route: wrapped.integration.test.ts.
@@ -95,13 +101,33 @@ describe("wrapped cards", () => {
   });
 
   it("shows the Wrapped's own numbers: sets, record, rivals and the year's moments", async () => {
-    expect(await playerCard("sets")).toContain("12 sets jugados 8 ganados · 4 perdidos 67 % de victorias");
-    expect(await playerCard("sets", "en")).toContain("12 sets played 8 won · 4 lost 67% won");
-    expect(await playerCard("sets", "ca")).toContain("12 sets jugats 8 guanyats · 4 perduts");
+    const sets = await playerCard("sets");
+    expect(sets).toContain("sets jugados");
+    expect(sets).toContain("8 ganados · 4 perdidos");
+    expect(sets).toContain("Ganaste el");
+    expect(await playerCard("sets", "en")).toContain("8 won · 4 lost");
+    expect(await playerCard("sets", "ca")).toContain("8 guanyats · 4 perduts");
     const rivals = await playerCard("rivals");
-    expect(rivals).toContain("A quién dominas Carla 3-0 en 3 sets");
-    expect(rivals).toContain("Tu bestia negra Eva 0-4 en 4 sets");
-    expect(await groupCard("totals")).toContain("14 sets jugados");
+    expect(rivals).toContain("A quién dominas");
+    expect(rivals).toContain("🎸 Carla");
+    expect(rivals).toContain("3–0 en 3 sets");
+    expect(rivals).toContain("Tu bestia negra");
+    expect(rivals).toContain("0–4 en 4 sets");
+    expect(await groupCard("totals")).toContain("sets jugados");
+    // The lead is the slide's: the signature count, the head-to-head score, the faithful player.
+    expect(await playerCard("signature")).toContain("Lo repetiste");
+    expect(await groupCard("rivalries")).toContain("El duelo del año");
+    expect(await groupCard("rivalries")).toContain("contra");
+    expect(await groupCard("summary")).toContain("El más fiel");
+    // The pair slides list every pair the story lists, with the same words (the image used to spotlight the first pair and a different joke).
+    const horror = await groupCard("horrorPairs");
+    expect(horror).toContain("Las parejas que nunca debieron existir");
+    expect(horror).toContain("Con cariño: la culpa, a medias.");
+    expect(horror).toContain("🎸 Carla y 🥷 Dani");
+    expect(horror).toContain("🎾 Ana y 🎸 Carla");
+    expect(horror).toContain("2–3");
+    expect(horror).toContain("0–4");
+    expect(await groupCard("topPairs")).toContain("💪 Bea de los Santos Inocentes y Martínez-Villanueva");
     expect(await playerCard("summary")).toContain("Mi Wrapped 2026, de momento");
     expect(await groupCard("summary", "en")).toContain("The group's 2026 Wrapped, so far");
   });
@@ -112,8 +138,11 @@ describe("wrapped cards", () => {
       expect(card).not.toContain("Eva");
       expect(card).not.toContain("gone");
     }
-    // Two names on one line: a long first name is cut on its own, so the second still shows.
-    expect(await groupCard("epicSet")).toContain("Ana y Bea de los Santos… vs Carla y Dani");
+    // Both pairs of the epic set are named in full, as on the slide.
+    const epic = await groupCard("epicSet");
+    expect(epic).toContain("Bea de los Santos Inocentes y Martínez-Villanueva");
+    expect(epic).toContain("contra");
+    expect(epic).toContain("Dani");
   });
 
   it("has no image for a player below the minimum sets", async () => {
