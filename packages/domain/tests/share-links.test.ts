@@ -12,6 +12,7 @@ describe("share links", () => {
     [{ kind: "match", groupId: group, matchId: id }, `/compartido/partido?grupo=${group}&partido=${id}`],
     [{ kind: "player", groupId: group, playerId: id }, `/compartido/jugador?grupo=${group}&jugador=${id}`],
     [{ kind: "season", groupId: group, season: "2026-Q3" }, seasonSharePath(group, "2026-Q3")],
+    [{ kind: "wrapped", groupId: group, year: 2026 }, `/compartido/wrapped?grupo=${group}&anio=2026`],
   ])("%o is shared as %s and its landing reads it back", (target, link) => {
     expect(shareLinkPath(target)).toBe(link);
     const landing = new URL(shareLandingPath(target), "https://app.padelaso.com");

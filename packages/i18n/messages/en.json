@@ -156,6 +156,10 @@
         "title": "Someone shared a season with you",
         "metadataTitle": "A season on Padelaso"
       },
+      "wrapped": {
+        "title": "Someone shared a Wrapped with you",
+        "metadataTitle": "A Wrapped on Padelaso"
+      },
       "membersOnly": "Only the group's members can see it",
       "metadataDescription": "Only the group's members can see it. Open it on Padelaso.",
       "signInToOpen": "Only the group's members can see it. Sign in to open it.",
@@ -1363,6 +1367,122 @@
         "rivalries": "Rivalries of the year",
         "topPairs": "Top pairs",
         "horrorPairs": "Hopeless pairs"
+      }
+    },
+    "card": {
+      "playerKicker": "{edition, select, live {My {year} Wrapped, so far} other {My {year} Wrapped}}",
+      "groupKicker": "{edition, select, live {The group's {year} Wrapped, so far} other {The group's {year} Wrapped}}",
+      "someone": "Someone",
+      "setsPlayed": "{sets, plural, one {set played} other {sets played}}",
+      "sets": "{sets, plural, one {# set} other {# sets}}",
+      "momentsCount": "{moments, plural, one {# highlight} other {# highlights}}",
+      "winRate": "{rate} won",
+      "record": "{wins}-{losses} in {sets, plural, one {# set} other {# sets}}",
+      "timesThisYear": "{count, plural, one {# time this year} other {# times this year}}",
+      "versus": "{first} vs {second}",
+      "calendar": {
+        "month": "{sets, plural, one {# set} other {# sets}} in {month}",
+        "weekday": "Go-to day: {weekday} ({sets, plural, one {# set} other {# sets}})"
+      },
+      "hours": {
+        "headline": "{hours, plural, one {hour on court} other {hours on court}}",
+        "days": "{days, plural, one {# day of padel} other {# days of padel}}",
+        "note": "We count an hour and a half for every day you played. Give or take."
+      },
+      "player": {
+        "cover": {
+          "headline": "{name}'s year on court",
+          "tagline": "What happens on court stays on Padelaso. Well, almost."
+        },
+        "sets": {
+          "record": "{wins} won · {losses} lost{draws, plural, =0 {} other { · # drawn}}"
+        },
+        "calendar": {
+          "headline": "Your most padel-packed month"
+        },
+        "elo": {
+          "headline": "You started the year at {start}. Look at you now.",
+          "peak": "Peak",
+          "low": "Lowest",
+          "comeback": "Comeback"
+        },
+        "partner": {
+          "headline": "Proper chemistry",
+          "record": "{wins, plural, one {# win} other {# wins}} in {sets, plural, one {# set} other {# sets}} together"
+        },
+        "rivals": {
+          "headline": "All love, no mercy",
+          "dominated": "Who you own",
+          "nemesis": "Your nemesis",
+          "mostPlayed": "Your most repeated duel"
+        },
+        "signature": {
+          "tagline": "If you see it coming, it's already too late."
+        },
+        "archetype": {
+          "count": "{count, plural, one {# highlight proves it} other {# highlights prove it}}"
+        },
+        "moments": {
+          "headline": "What you were caught doing most",
+          "record": "Your record: {moment} ×{count} in a single set"
+        },
+        "summary": {
+          "sets": "Sets",
+          "winRate": "Won",
+          "partner": "Partner of the year",
+          "nemesis": "Nemesis",
+          "signature": "Signature move",
+          "archetype": "Archetype",
+          "hours": "On court"
+        }
+      },
+      "group": {
+        "calendar": {
+          "headline": "The month we couldn't stop"
+        },
+        "totals": {
+          "players": "{players, plural, one {# player} other {# players}}",
+          "moments": "{moments, plural, one {# highlight} other {# highlights}}"
+        },
+        "epicSet": {
+          "headline": "{moments, plural, one {highlight in a single set} other {highlights in a single set}}"
+        },
+        "awards": {
+          "headline": "The awards that actually matter",
+          "faithful": "Never misses a day",
+          "showman": "The showman",
+          "mvp": "MVP of the year",
+          "goldenPair": "Golden pair",
+          "votes": "{votes, plural, one {# vote} other {# votes}}"
+        },
+        "champions": {
+          "headline": "One throne per quarter",
+          "quarter": "Q{quarter}",
+          "points": "{points, plural, one {# point} other {# points}}"
+        },
+        "moments": {
+          "record": "Record: {name}, ×{count} in a set"
+        },
+        "rivalries": {
+          "score": "{sets, plural, one {# set} other {# sets}} head to head · {firstWins}-{secondWins}"
+        },
+        "topPairs": {
+          "tagline": "Together they'd win with their eyes shut."
+        },
+        "horrorPairs": {
+          "tagline": "We love you both. Just not together."
+        },
+        "summary": {
+          "title": "Our year on court",
+          "sets": "Sets",
+          "players": "Players",
+          "moments": "Highlights",
+          "hours": "On court",
+          "topMoment": "Highlight of the year",
+          "goldenPair": "Golden pair",
+          "rivalry": "Rivalry of the year",
+          "mvp": "MVP of the year"
+        }
       }
     }
   }
