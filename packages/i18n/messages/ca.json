@@ -836,6 +836,20 @@
         "players": "Canvia els jugadors i els equips",
         "score": "Canvia el resultat"
       }
+    },
+    "live": {
+      "title": "🔴 Partit en directe",
+      "none": "Encara no has triat partit en directe. Tria'l en un partit en joc: és el que marcaràs des del mòbil.",
+      "loading": "Carregant el teu partit en directe…",
+      "failed": "No hem pogut carregar el teu partit en directe. Revisa la connexió.",
+      "missing": "Aquest partit ja no existeix o el teu compte ja no hi té accés. Treu-lo i tria'n un altre.",
+      "finished": "Aquest partit ja està finalitzat.",
+      "choose": "Triar com a partit en directe",
+      "chosen": "🔴 És el teu partit en directe: el que marquis des del mòbil anirà a aquest partit.",
+      "remove": "Treure com a partit en directe",
+      "replaceTitle": "Vols canviar de partit en directe?",
+      "replaceDescription": "El que marquis a partir d'ara anirà a aquest partit. El que ja has marcat es queda a l'anterior.",
+      "replace": "Canviar"
     }
   },
   "nav": {

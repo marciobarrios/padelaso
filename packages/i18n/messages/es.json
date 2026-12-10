@@ -836,6 +836,20 @@
         "players": "Cambiar jugadores y equipos",
         "score": "Cambiar resultado"
       }
+    },
+    "live": {
+      "title": "🔴 Partido en directo",
+      "none": "Aún no has elegido partido en directo. Elígelo en un partido en juego: es el que marcarás desde el móvil.",
+      "loading": "Cargando tu partido en directo…",
+      "failed": "No pudimos cargar tu partido en directo. Revisa la conexión.",
+      "missing": "Este partido ya no existe o tu cuenta ya no tiene acceso. Quítalo y elige otro.",
+      "finished": "Este partido ya está finalizado.",
+      "choose": "Elegir como partido en directo",
+      "chosen": "🔴 Es tu partido en directo: lo que marques desde el móvil irá a este partido.",
+      "remove": "Quitar como partido en directo",
+      "replaceTitle": "¿Cambiar de partido en directo?",
+      "replaceDescription": "Lo que marques a partir de ahora irá a este partido. Lo que ya marcaste se queda en el anterior.",
+      "replace": "Cambiar"
     }
   },
   "nav": {
