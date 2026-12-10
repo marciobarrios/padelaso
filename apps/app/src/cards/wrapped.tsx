@@ -20,6 +20,7 @@ import {
   listGroupMatchEvents,
   listGroupMatchVotes,
   listGroupPlayers,
+  listWrappedOptOuts,
 } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
 import { joinNames } from "@padelaso/domain/season-copy";
@@ -68,12 +69,14 @@ export async function loadWrappedInput(
 ): Promise<WrappedInput | null> {
   const group = await getMemberGroupSettings(client, groupId);
   if (!group) return null;
-  const [matches, events, votes, players, standings] = await Promise.all([
+  const [matches, events, votes, players, standings, optedOut] = await Promise.all([
     listAllGroupMatches(client, groupId),
     listGroupMatchEvents(client, groupId),
     listGroupMatchVotes(client, groupId),
     listGroupPlayers(client, groupId),
     getGroupSeasonStandings(client, groupId),
+    // Who asked not to be named in the group's slides (MAR-496); a failed read fails the image.
+    listWrappedOptOuts(client, groupId),
   ]);
   return {
     year,
@@ -83,6 +86,7 @@ export async function loadWrappedInput(
     votes,
     players: players.map(({ id, name }) => ({ id, name })),
     deletedPlayers: deletedPlayersOf(matches, new Set(players.map(({ id }) => id)), standings, group.timezone),
+    excludedPlayers: new Set(optedOut),
     now,
   };
 }
@@ -93,7 +97,7 @@ export async function loadWrappedInput(
  * player missing from the group who played in a quarter but has no stored
  * standing there was deleted by its start.
  */
-function deletedPlayersOf(
+export function deletedPlayersOf(
   matches: WrappedInput["matches"],
   current: ReadonlySet<PlayerId>,
   stored: readonly { season: string; standings: readonly { playerId: PlayerId }[] }[],

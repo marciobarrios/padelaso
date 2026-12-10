@@ -1,6 +1,8 @@
 "use client";
 
 import type { GroupWrappedSlideId, PlayerWrappedSlideId } from "@padelaso/domain/wrapped-palette";
+import { ShareCardButton } from "@/components/cards/share-card";
+import { wrappedShareCard } from "@/components/cards/share-wrapped";
 
 /** The slide on screen, as the share images (MAR-497) need it. */
 export type WrappedShareSlide =
@@ -17,16 +19,15 @@ export interface WrappedShareProps {
 }
 
 /**
- * «Compartir» on each slide of the Wrapped story (MAR-496). The images and
- * their route come with MAR-497, which fills this in with the shared
- * `ShareCardButton` (components/cards/share-card.tsx), as the post-match cards
- * do: same sheet, 9:16 or 1:1, system share and `card_shares`. The slide's
- * color is `playerSlideColor` / `groupSlideColor` from
- * `@padelaso/domain/wrapped-palette`, so the image matches the story.
- *
- * Until then it renders nothing, so no slide offers an image that can't load.
+ * «Compartir» on each slide of the Wrapped story (MAR-496): the shared
+ * `ShareCardButton`, as the post-match cards use it (same sheet, 9:16 or 1:1,
+ * system share and `card_shares`), with the slide's image from MAR-497.
  */
-export function WrappedShare(props: WrappedShareProps) {
-  void props;
-  return null;
+export function WrappedShare({ groupId, year, current, onOpenChange }: WrappedShareProps) {
+  return (
+    // In the slide's colours and solid, so it reads over the dithered grain.
+    <div className="[&>button]:rounded-full [&>button]:border-2 [&>button]:border-[var(--story-fg)] [&>button]:bg-[var(--story-bg)] [&>button]:font-bold [&>button]:text-[var(--story-fg)]">
+      <ShareCardButton {...wrappedShareCard({ ...current, groupId, year })} onOpenChange={onOpenChange} />
+    </div>
+  );
 }

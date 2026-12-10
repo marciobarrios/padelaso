@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pause, Play, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { WrappedColor } from "@padelaso/domain/wrapped-palette";
+import { Dithering } from "@paper-design/shaders-react";
+import { WRAPPED_DITHER, type WrappedColor } from "@padelaso/domain/wrapped-palette";
 import { cn } from "@/lib/utils";
 
 /** How long a slide stays before the next, unless paused. */
@@ -152,7 +153,7 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
 
   return (
     // Above the app's floating controls (the theme switcher is z-50).
-    <div className="fixed inset-0 z-[60] flex justify-center bg-black font-story" style={style}>
+    <div data-wrapped-story className="fixed inset-0 z-[60] flex justify-center bg-black font-story" style={style}>
       <div
         role="region"
         aria-roledescription={t("roleStory")}
@@ -163,6 +164,16 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
           "sm:my-auto sm:h-[min(100dvh,56rem)] sm:rounded-3xl",
         )}
       >
+        {/* The slide's colour fading into its second one through a dithered grain; the share image is a still of it. */}
+        <Dithering
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full"
+          colorBack={slide.color.background}
+          colorFront={slide.color.front}
+          {...WRAPPED_DITHER}
+          speed={reducedMotion ? 0 : WRAPPED_DITHER.speed}
+        />
+
         <div className="relative z-20 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="flex gap-1" aria-hidden="true">
             {slides.map((item, i) => (

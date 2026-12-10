@@ -54,7 +54,8 @@ function Rows({ rows }: { rows: { key: string; label: ReactNode; value: ReactNod
   return (
     <ul className="mt-6 space-y-3">
       {rows.map((row) => (
-        <li key={row.key} className="border-t-2 border-[color-mix(in_srgb,var(--story-fg)_35%,transparent)] pt-3">
+        // Solid, so small text never sits on the dithered grain.
+        <li key={row.key} className="rounded-2xl border-[3px] border-[var(--story-fg)] bg-[var(--story-bg)] px-4 py-2.5">
           <p className="text-sm font-bold uppercase tracking-wide">{row.label}</p>
           <p className="text-2xl font-black leading-tight break-words">{row.value}</p>
           {row.note && <p className="text-base font-semibold">{row.note}</p>}

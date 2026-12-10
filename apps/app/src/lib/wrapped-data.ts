@@ -1,10 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
-import { isWrappedBannerDismissed, listWrappedOptOuts } from "@padelaso/data/queries";
+import { getGroupSeasonStandings, isWrappedBannerDismissed, listWrappedOptOuts } from "@padelaso/data/queries";
 import { computeGroupWrapped, computePlayerWrapped, type GroupWrapped, type PlayerWrapped } from "@padelaso/domain/wrapped";
 import { latestWrappedYear, wrappedBannerYear } from "@padelaso/domain/wrapped-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import type { Group, Player } from "@padelaso/domain/types";
 import type { User } from "@supabase/supabase-js";
+import { deletedPlayersOf } from "@/cards/wrapped";
 import type { GroupListData } from "./server-data";
 import { createServerSupabaseClient } from "./supabase-server";
 
@@ -31,7 +32,10 @@ export async function loadWrappedStories(user: User, group: Group, data: GroupLi
   if (year === null) return null;
   const supabase = await createServerSupabaseClient();
   // Without the opt-outs nobody could be sure to stay unnamed: fail the page instead.
-  const optedOut = await listWrappedOptOuts(supabase, group.id);
+  const [optedOut, standings] = await Promise.all([
+    listWrappedOptOuts(supabase, group.id),
+    getGroupSeasonStandings(supabase, group.id),
+  ]);
   const me = data.players.find((player) => player.userId === user.id) ?? null;
   const input = {
     year,
@@ -41,6 +45,8 @@ export async function loadWrappedStories(user: User, group: Group, data: GroupLi
     votes: data.votes,
     players: data.players.map(({ id, name }) => ({ id, name })),
     excludedPlayers: new Set(optedOut),
+    // The same quarters' champions as the share images (cards/wrapped.tsx).
+    deletedPlayers: deletedPlayersOf(data.matches, new Set(data.players.map(({ id }) => id)), standings, timeZone),
     now,
   };
   return {

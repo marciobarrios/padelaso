@@ -394,3 +394,8 @@ html.home-pull-to-refresh,
 /* Contain scroll gestures while a native confirmation is open. */
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+/* The Wrapped story (z-60, over the theme switcher) opens its share sheet over itself. */
+body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="drawer-content"]) {
+  z-index: 70;
+}
