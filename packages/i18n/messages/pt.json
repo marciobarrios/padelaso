@@ -1330,5 +1330,40 @@
       "lastDays": "{days} dias"
     },
     "title": "Stats"
+  },
+  "wrapped": {
+    "edition": {
+      "live": "Até agora",
+      "final": "Definitivo"
+    },
+    "hoursOnCourt": "{hours, plural, one {≈ # hora em campo} other {≈ # horas em campo}}",
+    "player": {
+      "slides": {
+        "cover": "O teu ano no Padelaso",
+        "sets": "Os teus sets do ano",
+        "calendar": "O teu calendário",
+        "hours": "Horas em campo",
+        "elo": "O teu ano em Elo",
+        "partner": "O teu parceiro do ano",
+        "rivals": "As tuas rivalidades",
+        "signature": "A tua marca pessoal",
+        "moments": "Os teus destaques",
+        "archetype": "O teu arquétipo"
+      }
+    },
+    "group": {
+      "slides": {
+        "totals": "O ano em números",
+        "calendar": "O calendário do grupo",
+        "hours": "Horas em campo",
+        "epicSet": "O set mais épico",
+        "awards": "Prémios do grupo",
+        "champions": "Campeões de cada trimestre",
+        "moments": "Destaques do ano",
+        "rivalries": "Rivalidades do ano",
+        "topPairs": "Duplas top",
+        "horrorPairs": "Duplas desastrosas"
+      }
+    }
   }
 }

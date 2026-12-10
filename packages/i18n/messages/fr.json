@@ -1330,5 +1330,40 @@
       "lastDays": "{days} jours"
     },
     "title": "Stats"
+  },
+  "wrapped": {
+    "edition": {
+      "live": "Pour l'instant",
+      "final": "Définitif"
+    },
+    "hoursOnCourt": "{hours, plural, one {≈ # heure sur la piste} other {≈ # heures sur la piste}}",
+    "player": {
+      "slides": {
+        "cover": "Ton année sur Padelaso",
+        "sets": "Tes sets de l'année",
+        "calendar": "Ton calendrier",
+        "hours": "Heures sur la piste",
+        "elo": "Ton année en Elo",
+        "partner": "Ton partenaire de l'année",
+        "rivals": "Tes rivalités",
+        "signature": "Ta marque de fabrique",
+        "moments": "Tes temps forts",
+        "archetype": "Ton archétype"
+      }
+    },
+    "group": {
+      "slides": {
+        "totals": "L'année en chiffres",
+        "calendar": "Le calendrier du groupe",
+        "hours": "Heures sur la piste",
+        "epicSet": "Le set le plus épique",
+        "awards": "Les prix du groupe",
+        "champions": "Champions de chaque trimestre",
+        "moments": "Temps forts de l'année",
+        "rivalries": "Rivalités de l'année",
+        "topPairs": "Paires au top",
+        "horrorPairs": "Paires catastrophes"
+      }
+    }
   }
 }

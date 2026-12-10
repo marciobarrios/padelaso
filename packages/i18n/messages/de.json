@@ -1330,5 +1330,40 @@
       "lastDays": "{days} Tage"
     },
     "title": "Stats"
+  },
+  "wrapped": {
+    "edition": {
+      "live": "Bisher",
+      "final": "Endgültig"
+    },
+    "hoursOnCourt": "{hours, plural, one {≈ # Stunde auf dem Court} other {≈ # Stunden auf dem Court}}",
+    "player": {
+      "slides": {
+        "cover": "Dein Jahr bei Padelaso",
+        "sets": "Deine Sätze des Jahres",
+        "calendar": "Dein Kalender",
+        "hours": "Stunden auf dem Court",
+        "elo": "Dein Jahr in Elo",
+        "partner": "Dein Partner des Jahres",
+        "rivals": "Deine Rivalitäten",
+        "signature": "Dein Markenzeichen",
+        "moments": "Deine Highlights",
+        "archetype": "Dein Archetyp"
+      }
+    },
+    "group": {
+      "slides": {
+        "totals": "Das Jahr in Zahlen",
+        "calendar": "Der Kalender der Gruppe",
+        "hours": "Stunden auf dem Court",
+        "epicSet": "Der epischste Satz",
+        "awards": "Preise der Gruppe",
+        "champions": "Champions jedes Quartals",
+        "moments": "Highlights des Jahres",
+        "rivalries": "Rivalitäten des Jahres",
+        "topPairs": "Top-Duos",
+        "horrorPairs": "Chaos-Duos"
+      }
+    }
   }
 }

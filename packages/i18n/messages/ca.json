@@ -1330,5 +1330,40 @@
       "lastDays": "{days} dies"
     },
     "title": "Stats"
+  },
+  "wrapped": {
+    "edition": {
+      "live": "De moment",
+      "final": "Definitiu"
+    },
+    "hoursOnCourt": "{hours, plural, one {≈ # hora a pista} other {≈ # hores a pista}}",
+    "player": {
+      "slides": {
+        "cover": "El teu any a Padelaso",
+        "sets": "Els teus sets de l'any",
+        "calendar": "El teu calendari",
+        "hours": "Hores a pista",
+        "elo": "El teu any en Elo",
+        "partner": "La teva parella de l'any",
+        "rivals": "Els teus piques",
+        "signature": "El teu segell personal",
+        "moments": "Els teus moments",
+        "archetype": "El teu arquetip"
+      }
+    },
+    "group": {
+      "slides": {
+        "totals": "L'any en xifres",
+        "calendar": "El calendari del grup",
+        "hours": "Hores a pista",
+        "epicSet": "El set més èpic",
+        "awards": "Premis del grup",
+        "champions": "Campions de cada trimestre",
+        "moments": "Moments de l'any",
+        "rivalries": "Piques de l'any",
+        "topPairs": "Parelles top",
+        "horrorPairs": "Parelles desastre"
+      }
+    }
   }
 }

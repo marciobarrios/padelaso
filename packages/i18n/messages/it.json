@@ -1330,5 +1330,40 @@
       "lastDays": "{days} giorni"
     },
     "title": "Stats"
+  },
+  "wrapped": {
+    "edition": {
+      "live": "Finora",
+      "final": "Definitivo"
+    },
+    "hoursOnCourt": "{hours, plural, one {≈ # ora in campo} other {≈ # ore in campo}}",
+    "player": {
+      "slides": {
+        "cover": "Il tuo anno su Padelaso",
+        "sets": "I tuoi set dell'anno",
+        "calendar": "Il tuo calendario",
+        "hours": "Ore in campo",
+        "elo": "Il tuo anno in Elo",
+        "partner": "Il tuo compagno dell'anno",
+        "rivals": "Le tue rivalità",
+        "signature": "Il tuo marchio di fabbrica",
+        "moments": "I tuoi momenti salienti",
+        "archetype": "Il tuo archetipo"
+      }
+    },
+    "group": {
+      "slides": {
+        "totals": "L'anno in numeri",
+        "calendar": "Il calendario del gruppo",
+        "hours": "Ore in campo",
+        "epicSet": "Il set più epico",
+        "awards": "Premi del gruppo",
+        "champions": "Campioni di ogni trimestre",
+        "moments": "Momenti salienti dell'anno",
+        "rivalries": "Rivalità dell'anno",
+        "topPairs": "Coppie top",
+        "horrorPairs": "Coppie disastrose"
+      }
+    }
   }
 }
