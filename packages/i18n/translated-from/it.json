@@ -465,6 +465,8 @@
   "native.match.finishFailed": "No pudimos finalizar el partido. Revisa la conexión e inténtalo de nuevo.",
   "native.match.eloAfterScore": "Verás la variación de Elo cuando actualicemos el resultado.",
   "native.match.edit": "Editar partido",
+  "native.match.deleting": "Eliminando…",
+  "native.match.deleteFailed": "No pudimos eliminar el partido. Revisa la conexión e inténtalo de nuevo.",
   "native.matches.open": "Partidos",
   "native.matches.openHint": "Abre la lista de partidos del grupo",
   "native.matches.loading": "Cargando los partidos…",

@@ -10,12 +10,12 @@ import { LinkedMatch } from "../../auth/linked-match";
 export { RouteError as ErrorBoundary } from "../../components/route-error";
 
 export default function MatchScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, group } = useLocalSearchParams<{ id: string; group?: string }>();
   const { state } = useAuth();
   const t = useTranslations("native");
   const teamName = useTeamName();
   const m = useMessage();
-  if (state.session) return <LinkedMatch key={id} id={id} />;
+  if (state.session) return <LinkedMatch key={id} id={id} listGroup={group} />;
   if (id !== sampleMatch.id)
     return (
       <Screen>

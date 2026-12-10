@@ -616,7 +616,9 @@
       "finishing": "Wird beendet…",
       "finishFailed": "Wir konnten das Match nicht beenden. Prüf die Verbindung und versuch es noch mal.",
       "eloAfterScore": "Die Elo-Veränderung siehst du, sobald wir das Ergebnis aktualisiert haben.",
-      "edit": "Match bearbeiten"
+      "edit": "Match bearbeiten",
+      "deleting": "Wird gelöscht…",
+      "deleteFailed": "Wir konnten das Match nicht löschen. Prüf die Verbindung und versuch es noch mal."
     },
     "matches": {
       "open": "Matches",

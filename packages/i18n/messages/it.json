@@ -616,7 +616,9 @@
       "finishing": "Chiusura…",
       "finishFailed": "Non siamo riusciti a chiudere la partita. Controlla la connessione e riprova.",
       "eloAfterScore": "Vedrai la variazione Elo quando aggiorneremo il risultato.",
-      "edit": "Modifica partita"
+      "edit": "Modifica partita",
+      "deleting": "Eliminazione…",
+      "deleteFailed": "Non siamo riusciti a eliminare la partita. Controlla la connessione e riprova."
     },
     "matches": {
       "open": "Partite",

@@ -1,4 +1,5 @@
-import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
@@ -134,6 +135,17 @@ export function MatchesScreen({ id }: { id: string }) {
   const { state, refreshing, refresh, retry } = useGroupMatches(id);
   // A player renamed or the group changed elsewhere in the app: read again.
   useGroupChange(id, refresh);
+  // A match recorded, corrected or deleted on another device meanwhile (MAR-452): read again on return.
+  const latestRefresh = useRef(refresh);
+  useEffect(() => {
+    latestRefresh.current = refresh;
+  });
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") latestRefresh.current();
+    });
+    return () => subscription.remove();
+  }, []);
   const t = useTranslations("native");
   const matches = useTranslations("matches");
   const common = useTranslations("common");
@@ -191,7 +203,7 @@ export function MatchesScreen({ id }: { id: string }) {
               accessibilityRole="button"
               accessibilityLabel={summary(match, players)}
               accessibilityHint={t("matches.rowHint")}
-              onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id } })}
+              onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: id } })}
               style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
             >
               <View style={styles.meta}>
