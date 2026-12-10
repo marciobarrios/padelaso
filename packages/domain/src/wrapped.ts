@@ -589,8 +589,15 @@ export function computeGroupWrapped(input: WrappedInput): GroupWrapped {
 
   const totalsByType = new Map<MatchEventType, number>();
   for (const event of y.events) totalsByType.set(event.type, (totalsByType.get(event.type) ?? 0) + 1);
-  // getEventRecords keeps the first of equal records: newest first, so the most recent wins.
-  const moments = [...getEventRecords([...y.events].reverse(), y.sets).values()]
+  // getEventRecords keeps the first of equal records, so feed it in tie-break
+  // order: most recent set, then the player with more sets, then the name.
+  const recordOrder = [...y.events].sort(
+    (a, b) =>
+      y.playedAt.get(b.matchId)! - y.playedAt.get(a.matchId)! ||
+      (setsOf.get(b.playerId)?.length ?? 0) - (setsOf.get(a.playerId)?.length ?? 0) ||
+      compareName(a.playerId, b.playerId),
+  );
+  const moments = [...getEventRecords(recordOrder, y.sets).values()]
     .map((record) => ({
       type: record.type,
       total: totalsByType.get(record.type)!,
