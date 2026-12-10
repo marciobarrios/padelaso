@@ -542,7 +542,10 @@
       "switchGroup": "Mudar para {emoji} {name}"
     },
     "edit": {
-      "title": "Editar resultado"
+      "title": "Editar resultado",
+      "stale": "Alguém alterou este resultado enquanto o editavas. Mostramos-te o que está guardado agora: revê-o e volta a guardar se for preciso.",
+      "saveFailed": "Não foi possível guardar o resultado. Verifica a ligação e tenta de novo.",
+      "missing": "Esta partida já não existe ou já não fazes parte do seu grupo."
     },
     "voting": {
       "pickMvp": "Escolhe o MVP",
@@ -586,7 +589,8 @@
       "players": "Jogadores",
       "newPlayer": "Novo jogador",
       "editPlayer": "Editar jogador",
-      "newMatch": "Nova partida"
+      "newMatch": "Nova partida",
+      "editMatch": "Editar partida"
     },
     "sample": {
       "subtitle": "O campo é vosso.",
@@ -611,7 +615,8 @@
       "finish": "Terminar partida",
       "finishing": "A terminar…",
       "finishFailed": "Não conseguimos terminar a partida. Verifica a ligação e tenta novamente.",
-      "eloAfterScore": "Vais ver a variação de Elo quando atualizarmos o resultado."
+      "eloAfterScore": "Vais ver a variação de Elo quando atualizarmos o resultado.",
+      "edit": "Editar partida"
     },
     "matches": {
       "open": "Partidas",
@@ -819,7 +824,16 @@
       "signedOut": "A tua sessão expirou. Volta a entrar para guardar a partida.",
       "playersChanged": "Algum destes jogadores já não está no grupo. Revê os jogadores e as equipas.",
       "dateInvalid": "A partida tem de ser do último ano e não pode ser no futuro.",
-      "busy": "O grupo está ocupado. Tenta outra vez daqui a pouco."
+      "busy": "O grupo está ocupado. Tenta outra vez daqui a pouco.",
+      "stale": "Alguém alterou esta partida enquanto a editavas. Isto é o que está guardado agora: revê-o e volta a guardar se for preciso.",
+      "playerHasEvents": "Um dos jogadores que tiras da partida tem eventos. Remove primeiro os eventos dele e tenta de novo.",
+      "matchMissing": "Esta partida já não existe ou já não fazes parte do seu grupo.",
+      "done": "Feito",
+      "change": {
+        "when": "Alterar dia e campo",
+        "players": "Alterar jogadores e equipas",
+        "score": "Alterar resultado"
+      }
     }
   },
   "nav": {

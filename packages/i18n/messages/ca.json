@@ -542,7 +542,10 @@
       "switchGroup": "Canvia a {emoji} {name}"
     },
     "edit": {
-      "title": "Edita el resultat"
+      "title": "Edita el resultat",
+      "stale": "Algú ha canviat aquest resultat mentre l'editaves. Et mostrem el que hi ha desat ara: revisa'l i torna a desar si cal.",
+      "saveFailed": "No s'ha pogut desar el resultat. Revisa la connexió i torna-ho a provar.",
+      "missing": "Aquest partit ja no existeix o ja no formes part del seu grup."
     },
     "voting": {
       "pickMvp": "Tria l'MVP",
@@ -586,7 +589,8 @@
       "players": "Jugadors",
       "newPlayer": "Nou jugador",
       "editPlayer": "Edita el jugador",
-      "newMatch": "Nou partit"
+      "newMatch": "Nou partit",
+      "editMatch": "Edita el partit"
     },
     "sample": {
       "subtitle": "La pista és vostra.",
@@ -611,7 +615,8 @@
       "finish": "Finalitza el partit",
       "finishing": "Finalitzant…",
       "finishFailed": "No hem pogut finalitzar el partit. Revisa la connexió i torna-ho a provar.",
-      "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat."
+      "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat.",
+      "edit": "Edita el partit"
     },
     "matches": {
       "open": "Partits",
@@ -819,7 +824,16 @@
       "signedOut": "La teva sessió ha caducat. Torna a entrar per desar el partit.",
       "playersChanged": "Algun d'aquests jugadors ja no és al grup. Revisa els jugadors i els equips.",
       "dateInvalid": "El partit ha de ser de l'últim any i no pot ser del futur.",
-      "busy": "El grup està ocupat. Torna-ho a provar d'aquí a un moment."
+      "busy": "El grup està ocupat. Torna-ho a provar d'aquí a un moment.",
+      "stale": "Algú ha canviat aquest partit mentre l'editaves. Això és el que hi ha desat ara: revisa'l i torna a desar si cal.",
+      "playerHasEvents": "Algun dels jugadors que treus del partit té esdeveniments. Treu primer els seus esdeveniments i torna-ho a provar.",
+      "matchMissing": "Aquest partit ja no existeix o ja no formes part del seu grup.",
+      "done": "Fet",
+      "change": {
+        "when": "Canvia el dia i la pista",
+        "players": "Canvia els jugadors i els equips",
+        "score": "Canvia el resultat"
+      }
     }
   },
   "nav": {
