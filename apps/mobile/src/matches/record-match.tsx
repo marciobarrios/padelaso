@@ -174,6 +174,8 @@ export function RecordMatchForm({
   ];
   const byId = new Map(players.map((player) => [player.id, player]));
   const originalDaysAgo = original ? daysSince(new Date(original.date)) : 0;
+  // A match saved without a score may go back to none: a set added by mistake can be removed again (MAR-500).
+  const scoreless = original?.sets.length === 0;
 
   const [step, setStep] = useState<Step>(edit ? "confirm" : "when");
   const [daysAgo, setDaysAgo] = useState(originalDaysAgo);
@@ -219,7 +221,7 @@ export function RecordMatchForm({
     if (at === "players" && selected.length !== 4) return { failure: "needFour" };
     if (at === "teams" && validateMatchTeams(team1, team2)) return { failure: "needFour" };
     if (at === "teams" && ![...team1, ...team2].every((playerId) => byId.has(playerId))) return { failure: "playersChanged" };
-    if (at === "score") {
+    if (at === "score" && !(scoreless && scores.length === 0)) {
       const issue = matchSetsProblem(scores);
       if (issue)
         return issue.problem === "count"
@@ -501,7 +503,7 @@ export function RecordMatchForm({
                 <Text style={styles.teamLabel} accessibilityRole="header">
                   {copy("set", { number: setIndex + 1 })}
                 </Text>
-                {sets.length > 1 && (
+                {(sets.length > 1 || scoreless) && (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t("removeSet", { number: setIndex + 1 })}
