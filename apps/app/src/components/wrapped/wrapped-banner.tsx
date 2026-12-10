@@ -31,8 +31,9 @@ export function WrappedBannerSlot({ groupId, banner }: { groupId: string; banner
 
 /**
  * «Tu Wrapped 2026 está listo» on Home (MAR-496), in the colors of the
- * story's cover. «Cerrar para siempre» saves the choice with the account;
- * Settings shows the banner again.
+ * story's cover. The filled button opens that story; when it's the player's,
+ * an outline button below opens the group's. «Cerrar para siempre» saves the
+ * choice with the account; Settings shows the banner again.
  */
 function WrappedBanner({ year, scope }: WrappedBannerInfo) {
   const t = useTranslations("wrapped.banner");
@@ -79,13 +80,24 @@ function WrappedBanner({ year, scope }: WrappedBannerInfo) {
           <X className="size-5" aria-hidden="true" />
         </button>
       </div>
-      <Link
-        href={wrappedHref(scope)}
-        className="mt-3 flex min-h-11 items-center justify-center rounded-full px-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-        style={{ background: color.text, color: color.background }}
-      >
-        {t("open")}
-      </Link>
+      <div className="mt-3 flex flex-col gap-2">
+        <Link
+          href={wrappedHref(scope)}
+          className="flex min-h-11 items-center justify-center rounded-full px-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          style={{ background: color.text, color: color.background }}
+        >
+          {t("open")}
+        </Link>
+        {scope === "player" && (
+          <Link
+            href={wrappedHref("group")}
+            className="flex min-h-11 items-center justify-center rounded-full border-2 px-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            style={{ borderColor: color.text }}
+          >
+            {t("openGroup")}
+          </Link>
+        )}
+      </div>
       {state === "failed" && (
         <p role="alert" className="mt-2 text-sm font-semibold">
           {t("dismissFailed")}
