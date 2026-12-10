@@ -112,6 +112,7 @@ function FinishedMatchElo({ match }: { match: Match }) {
         events={data.elo.events}
         players={new Map(data.players.map((player) => [player.id, player]))}
         seasonsEnabled={data.seasons.seasonsEnabled}
+        timeZone={data.seasons.timezone}
       />
     );
   }
