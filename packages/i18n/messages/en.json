@@ -1677,6 +1677,7 @@
       "title": "Your Wrapped {year} is ready",
       "body": "Your padel year in numbers: partners, rivalries and highlights.",
       "open": "See my Wrapped",
+      "openGroup": "See the group's Wrapped",
       "dismiss": "Close for good",
       "dismissFailed": "Couldn't close it. Try again.",
       "closed": "Closed. You can bring it back from Settings."

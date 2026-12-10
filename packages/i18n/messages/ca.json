@@ -1677,6 +1677,7 @@
       "title": "El teu Wrapped {year} ja és aquí",
       "body": "El teu any de pàdel en xifres: parelles, piques i moments.",
       "open": "Mira el meu Wrapped",
+      "openGroup": "Mira el Wrapped del grup",
       "dismiss": "Tanca per sempre",
       "dismissFailed": "No s'ha pogut tancar. Torna-ho a provar.",
       "closed": "Tancat. El pots recuperar des de Configuració."

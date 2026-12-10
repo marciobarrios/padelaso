@@ -1253,6 +1253,7 @@
   "wrapped.banner.title": "Tu Wrapped {year} está listo",
   "wrapped.banner.body": "Tu año de pádel en cifras: parejas, piques y momentazos.",
   "wrapped.banner.open": "Ver mi Wrapped",
+  "wrapped.banner.openGroup": "Ver el Wrapped del grupo",
   "wrapped.banner.dismiss": "Cerrar para siempre",
   "wrapped.banner.dismissFailed": "No se pudo cerrar. Inténtalo de nuevo.",
   "wrapped.banner.closed": "Cerrado. Puedes volver a verlo desde Ajustes.",

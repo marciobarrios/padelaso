@@ -1677,6 +1677,7 @@
       "title": "O teu Wrapped {year} está pronto",
       "body": "O teu ano de padel em números: duplas, rivalidades e destaques.",
       "open": "Ver o meu Wrapped",
+      "openGroup": "Ver o Wrapped do grupo",
       "dismiss": "Fechar para sempre",
       "dismissFailed": "Não foi possível fechar. Tenta de novo.",
       "closed": "Fechado. Podes voltar a vê-lo nas Definições."
