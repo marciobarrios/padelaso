@@ -8,7 +8,8 @@ const ORIGIN = "https://padelaso.test";
 const { admin, createUser, createGroup, cleanup } = integrationFixtures("wrapped-card");
 const playerRoute = cardRoute(wrappedPlayerCard);
 const groupRoute = cardRoute(wrappedGroupCard);
-const YEAR = String(new Date().getUTCFullYear());
+// Last year's Wrapped: its final edition, whatever today's date, with every quarter closed.
+const YEAR = String(new Date().getUTCFullYear() - 1);
 
 let member: TestUser;
 let outsider: TestUser;
@@ -31,13 +32,16 @@ describe("wrapped card images", () => {
       players.push((must(await admin.from("players").insert({ group_id: groupId, name, emoji: "🦊", created_by: member.id }).select("id").single()) as { id: string }).id);
     }
     playerId = players[0];
-    // Ten sets this year, enough for the player's and the group's Wrapped.
+    // Ten sets, enough for the player's and the group's Wrapped.
     must(await admin.from("matches").insert(
-      Array.from({ length: 10 }, (_, i) => ({
-        group_id: groupId, created_by: member.id, team1: players.slice(0, 2), team2: players.slice(2),
-        date: new Date(Date.UTC(Number(YEAR), 0, 1 + i, 18)).toISOString(),
-        sets: [{ team1Score: 6, team2Score: i % 3 === 0 ? 7 : 3 }],
-      })),
+      Array.from({ length: 10 }, (_, i) => {
+        // Recorded and finished then too: the final edition leaves out what came after the year.
+        const date = new Date(Date.UTC(Number(YEAR), 0, 1 + i, 18)).toISOString();
+        return {
+          group_id: groupId, created_by: member.id, team1: players.slice(0, 2), team2: players.slice(2),
+          date, created_at: date, finished_at: date, sets: [{ team1Score: 6, team2Score: i % 3 === 0 ? 7 : 3 }],
+        };
+      }),
     ).select("id"));
   });
   afterAll(cleanup);
@@ -92,7 +96,7 @@ describe("wrapped card images", () => {
     const at = (month: number, day: number) => new Date(Date.UTC(Number(YEAR), month, day, 18)).toISOString();
     // Q1: Dani wins all six with each partner; Ana, Bea and Cris win two each.
     const q1 = [[d, a, b, c], [d, a, b, c], [d, b, a, c], [d, b, a, c], [d, c, a, b], [d, c, a, b]].map(([p1, p2, p3, p4], i) => ({
-      group_id: group, created_by: member.id, team1: [p1, p2], team2: [p3, p4], date: at(1, 1 + i), finished_at: at(1, 1 + i), sets: [{ team1Score: 6, team2Score: 2 }],
+      group_id: group, created_by: member.id, team1: [p1, p2], team2: [p3, p4], date: at(1, 1 + i), created_at: at(1, 1 + i), finished_at: at(1, 1 + i), sets: [{ team1Score: 6, team2Score: 2 }],
     }));
     must(await admin.from("matches").insert(q1).select("id"));
     // Dani was deleted in Q1: out of its table.
@@ -100,7 +104,7 @@ describe("wrapped card images", () => {
     must(await admin.from("players").update({ deleted_at: at(1, 20) }).eq("id", d).select("id"));
     // One more Q1 set (it refreshes Q1's stored table: Ana and Bea lead it) and enough Q3 sets for the group's Wrapped.
     const more = [at(1, 25), ...[1, 2, 3, 4].map((day) => at(6, day))].map((date) => ({
-      group_id: group, created_by: member.id, team1: [a, b], team2: [c, e], date, finished_at: date, sets: [{ team1Score: 6, team2Score: 2 }],
+      group_id: group, created_by: member.id, team1: [a, b], team2: [c, e], date, created_at: date, finished_at: date, sets: [{ team1Score: 6, team2Score: 2 }],
     }));
     must(await admin.from("matches").insert(more).select("id"));
 

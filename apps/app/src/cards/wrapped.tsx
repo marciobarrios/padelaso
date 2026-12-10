@@ -144,6 +144,8 @@ interface Row {
   label?: string;
   value: string;
   detail?: string;
+  /** The value holds several names (a pair, «A vs B»): it wraps instead of cutting, so none is lost. */
+  names?: boolean;
   /** Kept on the 1:1 summary card, a reduced version of the story's. */
   reduced?: boolean;
 }
@@ -369,7 +371,7 @@ export function groupWrappedImage({
           ...(showman ? [{ icon: "🤹", label: award("showman"), value: name(showman.playerId), detail: t("wrapped.card.momentsCount", { moments: showman.moments }) }] : []),
           ...(mvp ? [{ icon: "🏆", label: award("mvp"), value: name(mvp.playerId), detail: t("wrapped.card.group.awards.votes", { votes: mvp.votes }) }] : []),
           ...(goldenPair
-            ? [{ icon: "💛", label: award("goldenPair"), value: pair(goldenPair.players), detail: t("wrapped.card.record", { wins: goldenPair.wins, losses: goldenPair.losses, sets: goldenPair.sets }) }]
+            ? [{ icon: "💛", label: award("goldenPair"), value: pair(goldenPair.players), names: true, detail: t("wrapped.card.record", { wins: goldenPair.wins, losses: goldenPair.losses, sets: goldenPair.sets }) }]
             : []),
         ],
       });
@@ -381,6 +383,7 @@ export function groupWrappedImage({
           icon: "🏆",
           label: t("wrapped.card.group.champions.quarter", { quarter }),
           value: pair(playerIds),
+          names: true,
           detail: t("wrapped.card.group.champions.points", { points }),
         })),
       });
@@ -407,6 +410,7 @@ export function groupWrappedImage({
         lines: [t("wrapped.card.group.rivalries.score", { sets: first.sets, firstWins: first.wins[0], secondWins: first.wins[1] })],
         rows: rest.map((rivalry) => ({
           icon: "⚔️",
+          names: true,
           value: t("wrapped.card.versus", { first: clip(name(rivalry.players[0])), second: clip(name(rivalry.players[1])) }),
           detail: t("wrapped.card.record", { wins: rivalry.wins[0], losses: rivalry.wins[1], sets: rivalry.sets }),
         })),
@@ -424,6 +428,7 @@ export function groupWrappedImage({
         rows: rest.map((p) => ({
           icon: key === "topPairs" ? "💪" : "🙈",
           value: pair(p.players),
+          names: true,
           detail: `${t("wrapped.card.record", { wins: p.wins, losses: p.losses, sets: p.sets })} · ${f.percent(p.winRate)}`,
         })),
       });
@@ -451,9 +456,9 @@ function groupSummary(
     const event = getEventConfig(topMoment.type);
     rows.push({ icon: event.emoji, label: label("topMoment"), value: `${write(event.label)} ×${topMoment.total}`, reduced: true });
   }
-  if (data.awards?.goldenPair) rows.push({ icon: "💛", label: label("goldenPair"), value: pair(data.awards.goldenPair.players), reduced: true });
+  if (data.awards?.goldenPair) rows.push({ icon: "💛", label: label("goldenPair"), value: pair(data.awards.goldenPair.players), names: true, reduced: true });
   const rivalry = data.rivalries?.mostRepeated;
-  if (rivalry) rows.push({ icon: "⚔️", label: label("rivalry"), value: t("wrapped.card.versus", { first: clip(name(rivalry.players[0])), second: clip(name(rivalry.players[1])) }) });
+  if (rivalry) rows.push({ icon: "⚔️", label: label("rivalry"), names: true, value: t("wrapped.card.versus", { first: clip(name(rivalry.players[0])), second: clip(name(rivalry.players[1])) }) });
   if (data.awards?.mvp) rows.push({ icon: "🏆", label: label("mvp"), value: name(data.awards.mvp.playerId) });
   return rows.length ? { rows, summary: true } : null;
 }
@@ -582,7 +587,7 @@ function RowLine({ layout, row, color }: { layout: CardLayout; row: Row; color: 
       {row.icon && <div style={{ display: "flex", flexShrink: 0, fontSize: icon * 0.8 }}>{row.icon}</div>}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
         {row.label && <div style={{ ...oneLine, fontSize: text.small }}>{row.label}</div>}
-        <div style={{ ...oneLine, ...bold, fontSize: text.body }}>{row.value}</div>
+        <div style={{ ...(row.names ? { display: "flex", lineHeight: 1.15 } : oneLine), ...bold, fontSize: text.body }}>{row.value}</div>
         {row.detail && <div style={{ ...oneLine, fontSize: text.small }}>{row.detail}</div>}
       </div>
     </div>
