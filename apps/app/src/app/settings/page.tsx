@@ -1,12 +1,16 @@
 import { redirect } from "next/navigation";
+import * as Sentry from "@sentry/nextjs";
+import type { Group } from "@padelaso/domain/types";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { completeLocales } from "@padelaso/i18n";
 import spanish from "@padelaso/i18n/messages/es.json";
 import english from "@padelaso/i18n/messages/en.json";
 import catalan from "@padelaso/i18n/messages/ca.json";
-import { listGroupsOnlyMine } from "@padelaso/data/queries";
+import { isWrappedBannerDismissed, listGroupsOnlyMine, listWrappedOptOuts } from "@padelaso/data/queries";
+import { latestWrappedYear, wrappedBannerYear } from "@padelaso/domain/wrapped-display";
 import { getServerAuth } from "@/lib/server-auth";
+import { groupTimeZone } from "@/lib/wrapped-data";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { PageHeader } from "@/components/layout/page-header";
 import { resolveLocale } from "@/i18n/locale";
@@ -14,12 +18,13 @@ import { getAccountLocale } from "@/i18n/request-locale";
 import { DeleteAccount } from "./delete-account";
 import { Integrations } from "./integrations";
 import { LanguageSetting } from "./language";
+import { WrappedSettings } from "./wrapped-settings";
 
 // Settings offer a language once its catalog is complete (MAR-324).
 const languageChoices = completeLocales({ es: spanish, en: english, ca: catalan });
 
 export default async function SettingsPage() {
-  const { user } = await getServerAuth();
+  const { user, groups, activeGroupId } = await getServerAuth();
   if (!user) redirect("/login");
   const [t, groupsDeleted] = await Promise.all([
     getTranslations("settings"),
@@ -29,6 +34,7 @@ export default async function SettingsPage() {
     <main className="min-h-dvh">
       <PageHeader title={t("title")} backHref="/" />
       <div className="max-w-lg mx-auto p-4 space-y-8">
+        <Wrapped userId={user.id} group={groups.find((group) => group.id === activeGroupId) ?? groups[0]} />
         {languageChoices.length > 1 && <Language />}
         <Integrations />
         <DeleteAccount groupsDeleted={groupsDeleted} />
@@ -42,4 +48,34 @@ async function Language() {
   // Automático follows the browser's languages, as for a signed-in request.
   const automatic = resolveLocale({ account: null, acceptLanguage: headerList.get("accept-language") });
   return <LanguageSetting choices={languageChoices} current={account ?? null} automatic={automatic} />;
+}
+
+/** The active group's newest Wrapped (MAR-496); nothing before the first one opens. */
+async function Wrapped({ userId, group }: { userId: string; group: Group | undefined }) {
+  if (!group) return null;
+  const now = new Date();
+  const year = latestWrappedYear(now, groupTimeZone(group));
+  if (year === null) return null;
+  const supabase = await createServerSupabaseClient();
+  let choices;
+  try {
+    choices = await Promise.all([
+      isWrappedBannerDismissed(supabase, year),
+      listWrappedOptOuts(supabase, group.id),
+      supabase.from("players").select("id").eq("group_id", group.id).eq("user_id", userId).maybeSingle(),
+    ]);
+  } catch (error) {
+    // The rest of Settings still works without it.
+    Sentry.captureException(error, { tags: { operation: "wrapped-settings" } });
+    return null;
+  }
+  const [bannerDismissed, optedOut, { data: me }] = choices;
+  return (
+    <WrappedSettings
+      year={year}
+      bannerDismissed={bannerDismissed}
+      bannerSeason={wrappedBannerYear(now, groupTimeZone(group)) === year}
+      naming={me ? { groupId: group.id, groupName: `${group.emoji} ${group.name}`, playerId: me.id as string, named: !optedOut.includes(me.id as string) } : null}
+    />
+  );
 }

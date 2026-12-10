@@ -787,7 +787,14 @@
       "unlinked": "No linked account",
       "edit": "Edit name and avatar",
       "saving": "Saving…",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "nameRequired": "Write a name for the player.",
+      "nameTooLong": "Names can be up to {max} characters.",
+      "duplicateName": "There's already a player with that name in the group.",
+      "createFailed": "Couldn't create the player. Check your connection and try again.",
+      "saveFailed": "Couldn't save the changes. Check your connection and try again.",
+      "notMember": "You're no longer in this group.",
+      "notAllowed": "Only whoever created this player or the linked account can edit it."
     },
     "record": {
       "progress": "Step {current} of {total} · {step}",
@@ -1205,6 +1212,19 @@
       "deleting": "Deleting…",
       "failed": "Couldn't delete your account. Try again.",
       "groupsChanged": "Your groups have changed. Check the list and confirm again."
+    },
+    "wrapped": {
+      "title": "Wrapped {year}",
+      "open": "Open the Wrapped",
+      "bannerHidden": "You closed the Wrapped notice on Home.",
+      "showBanner": "Show the notice on Home again",
+      "bannerShown": "The notice is back on Home.",
+      "saving": "Saving…",
+      "saveFailed": "Couldn't save. Try again.",
+      "namedHint": "{group}'s Wrapped names you in awards, pairs and rivalries.",
+      "unnamedHint": "{group}'s Wrapped doesn't name you. Your sets still count in the totals.",
+      "optOut": "Don't show my name in the group's Wrapped",
+      "optIn": "Show my name again"
     }
   },
   "shortcut": {
@@ -1482,6 +1502,154 @@
           "mvp": "MVP of the year"
         }
       }
+    },
+    "story": {
+      "roleStory": "story",
+      "roleSlide": "slide",
+      "slideLabel": "{current} of {total}",
+      "close": "Close",
+      "pause": "Pause",
+      "play": "Resume",
+      "previous": "Previous slide",
+      "next": "Next slide",
+      "brand": "Padelaso Wrapped {year}",
+      "titlePlayer": "Your Wrapped {year}",
+      "titleGroup": "The group's Wrapped {year}",
+      "metaTitle": "Wrapped",
+      "editionLive": "{edition} · data up to {date}",
+      "seeGroup": "See the group's Wrapped",
+      "seePlayer": "See your Wrapped",
+      "someone": "Someone",
+      "pair": "{first} and {second}",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "hoursUnit": "{hours, plural, one {hour on court} other {hours on court}}",
+      "hoursDetail": "{days, plural, one {# day of padel} other {# days of padel}}, an hour and a half each",
+      "player": {
+        "cover": {
+          "headline": "Your {year} on Padelaso, {name}",
+          "detail": "Ten numbers, zero excuses. Tap to start."
+        },
+        "sets": {
+          "unit": "{played, plural, one {set played} other {sets played}}",
+          "detail": "{wins} won · {losses} lost{draws, plural, =0 {} one { · # draw} other { · # draws}}",
+          "headline": "You won {rate} of them. And you know it."
+        },
+        "calendar": {
+          "month": "your busiest month: {sets, plural, one {# set} other {# sets}}",
+          "weekday": "{weekday, select, 1 {You're a Monday person} 2 {You're a Tuesday person} 3 {You're a Wednesday person} 4 {You're a Thursday person} 5 {You're a Friday person} 6 {You're a Saturday person} 7 {You're a Sunday person} other {}}",
+          "weekdayDetail": "{sets, plural, one {# set} other {# sets}} on that day. Not even work stops you."
+        },
+        "elo": {
+          "unit": "your Elo peak",
+          "detail": "You started at {start} and you're on {end}. Your low point: {low}.",
+          "comeback": "Comeback of the year: +{gain} from {from} in {sets, plural, one {# set} other {# sets}}",
+          "headline": "A rollercoaster, but with a racket."
+        },
+        "partner": {
+          "unit": "{rate} wins together",
+          "detail": "{wins} of {sets} sets won side by side",
+          "headline": "Proper chemistry. Nobody split them up."
+        },
+        "rivals": {
+          "headline": "The head-to-heads that keep you up at night",
+          "dominated": "Who you own",
+          "nemesis": "Your nemesis",
+          "mostPlayed": "Your most repeated duel",
+          "record": "{wins}–{losses} in {sets, plural, one {# set} other {# sets}}"
+        },
+        "signature": {
+          "headline": "You did it {count, plural, one {# time} other {# times}}. It's your trademark now."
+        },
+        "archetype": {
+          "headline": "{count, plural, one {# highlight proves it} other {# highlights prove it}}."
+        },
+        "hours": {
+          "headline": "Time invested, never wasted."
+        },
+        "moments": {
+          "record": "Your record: {count} × {moment} in a single set"
+        },
+        "summary": {
+          "title": "My Wrapped {year}: {name}",
+          "sets": "Sets and wins",
+          "partner": "Partner of the year",
+          "nemesis": "Nemesis",
+          "signature": "Signature move",
+          "archetype": "Archetype",
+          "hours": "On court"
+        }
+      },
+      "group": {
+        "totals": {
+          "unit": "{sets, plural, one {set played} other {sets played}}",
+          "detail": "{players, plural, one {# player} other {# players}} · {moments, plural, one {# highlight} other {# highlights}}",
+          "headline": "{group} doesn't even stop in August."
+        },
+        "calendar": {
+          "month": "the busiest month: {sets, plural, one {# set} other {# sets}}",
+          "weekday": "{weekday, select, 1 {The group lives for Mondays} 2 {The group lives for Tuesdays} 3 {The group lives for Wednesdays} 4 {The group lives for Thursdays} 5 {The group lives for Fridays} 6 {The group lives for Saturdays} 7 {The group lives for Sundays} other {}}",
+          "weekdayDetail": "{sets, plural, one {# set} other {# sets}} on that day. Sacred."
+        },
+        "epicSet": {
+          "unit": "{moments, plural, one {highlight in a single set} other {highlights in a single set}}",
+          "teams": "{first} vs {second}: {score}",
+          "headline": "That wasn't a set, it was a movie."
+        },
+        "awards": {
+          "faithful": "Most faithful",
+          "faithfulNote": "{sets, plural, one {# set} other {# sets}}, never missed one",
+          "showman": "The showman",
+          "showmanNote": "{moments, plural, one {# fun highlight} other {# fun highlights}}",
+          "mvp": "MVP magnet",
+          "mvpNote": "{votes, plural, one {# MVP vote} other {# MVP votes}}",
+          "goldenPair": "Dream team"
+        },
+        "pairs": {
+          "record": "{rate} wins in {sets, plural, one {# set} other {# sets}}"
+        },
+        "champions": {
+          "headline": "Who ruled each quarter",
+          "quarter": "Q{quarter}",
+          "points": "{points, plural, one {# point} other {# points}}"
+        },
+        "hours": {
+          "headline": "All together, a ridiculous amount of padel."
+        },
+        "moments": {
+          "record": "Record: {name}, {count} in a set"
+        },
+        "rivalries": {
+          "sets": "{sets, plural, one {# set head to head} other {# sets head to head}}",
+          "versus": "{first} vs {second}",
+          "headline": "Duel of the year: {sets, plural, one {# set} other {# sets}} and neither backs down."
+        },
+        "topPairs": {
+          "headline": "The pairs that run like clockwork"
+        },
+        "horrorPairs": {
+          "headline": "The pairs that should never have happened",
+          "detail": "With love: the blame is shared."
+        },
+        "summary": {
+          "title": "{group}'s Wrapped {year}",
+          "sets": "Sets played",
+          "hours": "On court",
+          "rivalry": "Duel of the year"
+        }
+      },
+      "notYet": {
+        "title": "Your year starts now",
+        "player": "{missing, plural, one {# more set} other {# more sets}} and your Wrapped is ready. Get on court!",
+        "group": "The group's Wrapped arrives with {sets} sets and {players} players in the year. Almost there."
+      }
+    },
+    "banner": {
+      "title": "Your Wrapped {year} is ready",
+      "body": "Your padel year in numbers: partners, rivalries and highlights.",
+      "open": "See my Wrapped",
+      "dismiss": "Close for good",
+      "dismissFailed": "Couldn't close it. Try again.",
+      "closed": "Closed. You can bring it back from Settings."
     }
   }
 }
