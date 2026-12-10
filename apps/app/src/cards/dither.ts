@@ -25,14 +25,9 @@ function shape(u: number, v: number, seed: number): number {
   return Math.min(1, Math.max(0, v * 0.75 - 0.08 + wave + glow));
 }
 
-export function ditherBackground({
-  width,
-  height,
-  back,
-  front,
-  cell,
-  seed = 0,
-}: {
+const cache = new Map<string, string>();
+
+export function ditherBackground(options: {
   width: number;
   height: number;
   /** `#RRGGBB` */
@@ -43,20 +38,36 @@ export function ditherBackground({
   /** Shifts the wave so neighbouring slides don't look the same. */
   seed?: number;
 }): string {
+  // A handful of slides × formats × colours: draw each once per server.
+  const key = JSON.stringify(options);
+  let url = cache.get(key);
+  if (!url) {
+    url = draw(options);
+    cache.set(key, url);
+  }
+  return url;
+}
+
+function draw({ width, height, back, front, cell, seed = 0 }: Parameters<typeof ditherBackground>[0]): string {
   const rowBytes = Math.ceil(width / 8);
-  const raw = Buffer.alloc((rowBytes + 1) * height);
+  const stride = rowBytes + 1;
+  const raw = Buffer.alloc(stride * height);
+  const columns = Math.ceil(width / cell);
+  const dots = new Uint8Array(columns);
   for (let y = 0; y < height; y++) {
-    const cy = Math.floor(y / cell);
-    const offset = y * (rowBytes + 1);
+    const offset = y * stride;
     // Every row of a dot is the same as its first: copy it.
     if (y % cell !== 0) {
-      raw.copy(raw, offset, offset - (rowBytes + 1), offset);
+      raw.copy(raw, offset, offset - stride, offset);
       continue;
     }
+    // One shape value and one threshold per dot, then its pixels.
+    const cy = y / cell;
+    for (let cx = 0; cx < columns; cx++) {
+      dots[cx] = shape((cx * cell) / width, y / height, seed) > (BAYER_8[cy % 8][cx % 8] + 0.5) / 64 ? 1 : 0;
+    }
     for (let x = 0; x < width; x++) {
-      const cx = Math.floor(x / cell);
-      const value = shape((cx * cell) / width, (cy * cell) / height, seed);
-      if (value > (BAYER_8[cy % 8][cx % 8] + 0.5) / 64) raw[offset + 1 + (x >> 3)] |= 0x80 >> (x & 7);
+      if (dots[Math.floor(x / cell)]) raw[offset + 1 + (x >> 3)] |= 0x80 >> (x & 7);
     }
   }
   return `data:image/png;base64,${png(width, height, [back, front], raw).toString("base64")}`;
