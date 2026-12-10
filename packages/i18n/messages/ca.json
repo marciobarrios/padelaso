@@ -787,14 +787,7 @@
       "unlinked": "Sense compte vinculat",
       "edit": "Edita el nom i l'avatar",
       "saving": "Desant…",
-      "creating": "Creant…",
-      "nameRequired": "Escriu un nom per al jugador.",
-      "nameTooLong": "El nom pot tenir fins a {max} caràcters.",
-      "duplicateName": "Ja hi ha un jugador amb aquest nom al grup.",
-      "createFailed": "No s'ha pogut crear el jugador. Revisa la connexió i torna-ho a provar.",
-      "saveFailed": "No s'han pogut desar els canvis. Revisa la connexió i torna-ho a provar.",
-      "notMember": "Ja no formes part d'aquest grup.",
-      "notAllowed": "Només qui va crear aquest jugador o el compte vinculat el poden editar."
+      "creating": "Creant…"
     },
     "record": {
       "progress": "Pas {current} de {total} · {step}",
@@ -941,7 +934,14 @@
     "invite": {
       "whatsapp": "Convida {name} per WhatsApp",
       "failed": "No hem pogut crear la invitació. Torna-ho a provar."
-    }
+    },
+    "nameRequired": "Escriu un nom per al jugador.",
+    "nameTooLong": "El nom pot tenir fins a {max} caràcters.",
+    "duplicateName": "Ja hi ha un jugador amb aquest nom al grup.",
+    "createFailed": "No s'ha pogut crear el jugador. Revisa la connexió i torna-ho a provar.",
+    "saveFailed": "No s'han pogut desar els canvis. Revisa la connexió i torna-ho a provar.",
+    "notMember": "Ja no formes part d'aquest grup.",
+    "notAllowed": "Només qui va crear aquest jugador o el compte vinculat el poden editar."
   },
   "scorekeeper": {
     "title": "Scorekeeper",
