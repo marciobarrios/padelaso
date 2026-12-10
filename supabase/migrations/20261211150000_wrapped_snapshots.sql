@@ -29,6 +29,8 @@ alter table public.wrapped_snapshots enable row level security;
 
 revoke all on table public.wrapped_snapshots from public, anon, authenticated;
 grant select on table public.wrapped_snapshots to authenticated;
+-- Explicit, not left to the project's default privileges.
+grant select, insert on table public.wrapped_snapshots to service_role;
 
 create policy "Members read their groups' Wrapped snapshots"
   on public.wrapped_snapshots for select

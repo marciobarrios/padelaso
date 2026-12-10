@@ -138,6 +138,9 @@ describe("wrapped card images", () => {
     const finalBefore = await read();
     expect(finalBefore.group.edition).toBe("final");
     expect(await snapshots()).toEqual([{ year: Number(YEAR) }]);
+    // No account ids: deleting an account clears them from the tables, never from here.
+    const stored = JSON.stringify(must(await admin.from("wrapped_snapshots").select("snapshot").eq("group_id", group)));
+    expect(stored).not.toContain(member.id);
 
     // In January: one set's score is corrected, another set is deleted.
     must(await admin.from("matches").update({ sets: [{ team1Score: 2, team2Score: 6 }], results_corrected_at: new Date().toISOString() }).eq("id", sets[0].id).select("id"));

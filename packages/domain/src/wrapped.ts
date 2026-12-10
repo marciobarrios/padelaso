@@ -172,11 +172,16 @@ export interface WrappedSnapshot {
   version: typeof WRAPPED_SNAPSHOT_VERSION;
   year: number;
   timeZone: string;
-  matches: Match[];
-  events: MatchEvent[];
+  matches: SnapshotMatch[];
+  events: SnapshotEvent[];
   votes: StatsVote[];
   deletedPlayers: [PlayerId, string][];
 }
+
+// Only what the Wrapped reads: no account ids (`createdBy`, the voter), which
+// deleting an account clears from the tables.
+type SnapshotMatch = Pick<Match, "id" | "groupId" | "date" | "team1" | "team2" | "sets" | "createdAt" | "finishedAt">;
+type SnapshotEvent = Pick<MatchEvent, "id" | "matchId" | "playerId" | "type" | "createdAt">;
 
 export const WRAPPED_SNAPSHOT_VERSION = 1;
 
@@ -189,9 +194,9 @@ export function takeWrappedSnapshot(input: WrappedInput): WrappedSnapshot {
     year: y.year,
     timeZone: y.timeZone,
     // Every year's: the Elo is replayed over the whole history known then.
-    matches: y.known,
-    events: y.events,
-    votes: y.votes,
+    matches: y.known.map(({ id, groupId, date, team1, team2, sets, createdAt, finishedAt }) => ({ id, groupId, date, team1, team2, sets, createdAt, finishedAt })),
+    events: y.events.map(({ id, matchId, playerId, type, createdAt }) => ({ id, matchId, playerId, type, createdAt })),
+    votes: y.votes.map(({ matchId, voteType, votedForPlayerId }) => ({ matchId, voteType, votedForPlayerId })),
     deletedPlayers: [...(input.deletedPlayers ?? [])].map(([id, at]) => [id, typeof at === "string" ? at : at.toISOString()]),
   };
 }

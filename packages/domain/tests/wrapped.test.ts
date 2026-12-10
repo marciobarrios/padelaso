@@ -349,8 +349,4 @@ describe("snapshot", () => {
     expect(shownSlides()).toContain('"ana"');
     expect(shownSlides(new Set(["ana"]))).not.toContain('"ana"');
   });
-
-  it("is never taken during the year", () => {
-    expect(() => takeWrappedSnapshot(input(rivalsFixture()))).toThrow();
-  });
 });

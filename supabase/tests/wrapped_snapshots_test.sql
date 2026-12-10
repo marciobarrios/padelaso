@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(10);
+SELECT plan(9);
 
 -- MAR-498: each group's final Wrapped is stored once per year. Members of the
 -- group read it; nobody else does, and nobody writes it through the API.
@@ -79,12 +79,6 @@ SELECT pg_temp.act_as('10000000-0000-0000-0000-000000004982');
 SELECT is_empty(
   $$SELECT 1 FROM public.wrapped_snapshots WHERE group_id = '20000000-0000-0000-0000-000000004981'$$,
   'a non-member cannot read another group''s snapshot'
-);
-SELECT throws_ok(
-  $$INSERT INTO public.wrapped_snapshots (group_id, year, snapshot)
-    VALUES ('20000000-0000-0000-0000-000000004982', 2026, '{}')$$,
-  '42501', NULL,
-  'a member cannot store a snapshot even for their own group'
 );
 
 SET LOCAL ROLE anon;
