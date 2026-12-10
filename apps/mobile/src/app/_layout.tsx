@@ -102,7 +102,12 @@ function Navigation() {
           <Stack.Screen name="groups/[id]/elo" options={{ title: t("titles.elo") }} />
           <Stack.Screen name="groups/[id]/invite" options={{ title: groups("invite.title") }} />
           <Stack.Screen name="groups/[id]/settings" options={{ title: groups("settings") }} />
-          <Stack.Screen name="groups/[id]/matches/index" options={{ title: t("titles.matches") }} />
+          {/* One list per group: a deleted match's dismissTo returns only to its own group's list (MAR-452). */}
+          <Stack.Screen
+            name="groups/[id]/matches/index"
+            dangerouslySingular={(_name, params) => (typeof params.id === "string" ? params.id : undefined)}
+            options={{ title: t("titles.matches") }}
+          />
           <Stack.Screen name="groups/[id]/matches/new" options={{ title: t("titles.newMatch") }} />
           <Stack.Screen name="groups/[id]/matches/[matchId]/edit" options={{ title: t("titles.editMatch") }} />
           <Stack.Screen name="groups/[id]/players/index" options={{ title: t("titles.players") }} />

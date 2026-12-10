@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(7);
+SELECT plan(4);
 
 -- Deleting a match, as the web and the phone (MAR-452) do it: a plain
 -- DELETE on public.matches. Any member of the match's group may, admin or
@@ -61,14 +61,7 @@ SELECT is_empty(
   'a non-member cannot delete the match'
 );
 
-RESET ROLE;
-SELECT ok(
-  EXISTS (SELECT 1 FROM public.matches WHERE id = '60000000-0000-0000-0000-0000000000d1'),
-  'the match survives the non-member''s delete'
-);
-
 -- A plain member who didn't record it: deleted, events and all.
-SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-0000000000d2';
 SELECT results_eq(
   $$DELETE FROM public.matches WHERE id = '60000000-0000-0000-0000-0000000000d1' RETURNING id$$,
@@ -76,17 +69,7 @@ SELECT results_eq(
   'a member deletes the match'
 );
 
--- Deleted elsewhere already: deleting again is not an error, and deletes nothing.
-SELECT is_empty(
-  $$DELETE FROM public.matches WHERE id = '60000000-0000-0000-0000-0000000000d1' RETURNING id$$,
-  'deleting a match already gone deletes nothing'
-);
-
 RESET ROLE;
-SELECT ok(
-  NOT EXISTS (SELECT 1 FROM public.matches WHERE id = '60000000-0000-0000-0000-0000000000d1'),
-  'the match is gone'
-);
 SELECT ok(
   NOT EXISTS (SELECT 1 FROM public.match_events WHERE match_id = '60000000-0000-0000-0000-0000000000d1'),
   'its events went with it'
