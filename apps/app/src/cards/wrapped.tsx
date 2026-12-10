@@ -58,10 +58,9 @@ const year = z.string().regex(/^20\d\d$/).transform(Number);
 
 /**
  * Everything the Wrapped is computed from, for one group and year, read as
- * the caller (RLS). Null for a group that isn't theirs. The story (MAR-496)
- * reads the same input, so its slides and these images show the same numbers.
- * Opting out of the group slides isn't stored yet (MAR-496 adds it): read the
- * opt-outs here into `excludedPlayers` then, so the images leave them out too.
+ * the caller (RLS). Null for a group that isn't theirs. The story (MAR-496,
+ * `loadWrappedStories`) reads it too, so its slides and these images show the
+ * same numbers. From 1 January it's the group's stored final edition (MAR-498).
  */
 export async function loadWrappedInput(
   client: SupabaseClient,
@@ -80,7 +79,6 @@ export async function loadWrappedInput(
     // Who asked not to be named in the group's slides (MAR-496); a failed read fails the image.
     listWrappedOptOuts(client, groupId),
   ]);
-  // From 1 January, the group's stored final edition (MAR-498).
   return frozenWrappedInput(client, groupId, {
     year,
     timeZone: group.timezone,
@@ -100,7 +98,7 @@ export async function loadWrappedInput(
  * player missing from the group who played in a quarter but has no stored
  * standing there was deleted by its start.
  */
-export function deletedPlayersOf(
+function deletedPlayersOf(
   matches: WrappedInput["matches"],
   current: ReadonlySet<PlayerId>,
   stored: readonly { season: string; standings: readonly { playerId: PlayerId }[] }[],
