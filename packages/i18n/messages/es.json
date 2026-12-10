@@ -542,7 +542,10 @@
       "switchGroup": "Cambiar a {emoji} {name}"
     },
     "edit": {
-      "title": "Editar resultado"
+      "title": "Editar resultado",
+      "stale": "Alguien ha cambiado este resultado mientras lo editabas. Te mostramos el que hay guardado ahora: revísalo y vuelve a guardar si hace falta.",
+      "saveFailed": "No se pudo guardar el resultado. Revisa la conexión e inténtalo de nuevo.",
+      "missing": "Este partido ya no existe o ya no formas parte de su grupo."
     },
     "voting": {
       "pickMvp": "Elige MVP",
@@ -586,7 +589,8 @@
       "players": "Jugadores",
       "newPlayer": "Nuevo jugador",
       "editPlayer": "Editar jugador",
-      "newMatch": "Nuevo partido"
+      "newMatch": "Nuevo partido",
+      "editMatch": "Editar partido"
     },
     "sample": {
       "subtitle": "La pista es vuestra.",
@@ -611,7 +615,8 @@
       "finish": "Finalizar partido",
       "finishing": "Finalizando…",
       "finishFailed": "No pudimos finalizar el partido. Revisa la conexión e inténtalo de nuevo.",
-      "eloAfterScore": "Verás la variación de Elo cuando actualicemos el resultado."
+      "eloAfterScore": "Verás la variación de Elo cuando actualicemos el resultado.",
+      "edit": "Editar partido"
     },
     "matches": {
       "open": "Partidos",
@@ -812,7 +817,16 @@
       "signedOut": "Tu sesión ha caducado. Vuelve a entrar para guardar el partido.",
       "playersChanged": "Alguno de estos jugadores ya no está en el grupo. Revisa los jugadores y los equipos.",
       "dateInvalid": "El partido tiene que ser de este último año y no puede ser del futuro.",
-      "busy": "El grupo está ocupado. Inténtalo de nuevo en un momento."
+      "busy": "El grupo está ocupado. Inténtalo de nuevo en un momento.",
+      "stale": "Alguien ha cambiado este partido mientras lo editabas. Esto es lo que hay guardado ahora: revísalo y vuelve a guardar si hace falta.",
+      "playerHasEvents": "Alguno de los jugadores que sacas del partido tiene eventos. Quita primero sus eventos y vuelve a intentarlo.",
+      "matchMissing": "Este partido ya no existe o ya no formas parte de su grupo.",
+      "done": "Hecho",
+      "change": {
+        "when": "Cambiar día y pista",
+        "players": "Cambiar jugadores y equipos",
+        "score": "Cambiar resultado"
+      }
     }
   },
   "nav": {

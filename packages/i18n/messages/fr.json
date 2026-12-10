@@ -542,7 +542,10 @@
       "switchGroup": "Passer à {emoji} {name}"
     },
     "edit": {
-      "title": "Modifier le score"
+      "title": "Modifier le score",
+      "stale": "Quelqu'un a modifié ce score pendant que tu le modifiais. Voici ce qui est enregistré maintenant\u00a0: vérifie-le et enregistre à nouveau si besoin.",
+      "saveFailed": "Impossible d'enregistrer le score. Vérifie ta connexion et réessaie.",
+      "missing": "Ce match n'existe plus ou tu ne fais plus partie de son groupe."
     },
     "voting": {
       "pickMvp": "Choisis le MVP",
@@ -586,7 +589,8 @@
       "players": "Joueurs",
       "newPlayer": "Nouveau joueur",
       "editPlayer": "Modifier le joueur",
-      "newMatch": "Nouveau match"
+      "newMatch": "Nouveau match",
+      "editMatch": "Modifier le match"
     },
     "sample": {
       "subtitle": "La piste est à vous.",
@@ -611,7 +615,8 @@
       "finish": "Terminer le match",
       "finishing": "Fin du match…",
       "finishFailed": "Impossible de terminer le match. Vérifie ta connexion et réessaie.",
-      "eloAfterScore": "Tu verras la variation Elo une fois le score mis à jour."
+      "eloAfterScore": "Tu verras la variation Elo une fois le score mis à jour.",
+      "edit": "Modifier le match"
     },
     "matches": {
       "open": "Matchs",
@@ -812,7 +817,16 @@
       "signedOut": "Ta session a expiré. Reconnecte-toi pour enregistrer le match.",
       "playersChanged": "L'un de ces joueurs ne fait plus partie du groupe. Vérifie les joueurs et les équipes.",
       "dateInvalid": "Le match doit dater de moins d'un an et ne peut pas être dans le futur.",
-      "busy": "Le groupe est occupé. Réessaie dans un instant."
+      "busy": "Le groupe est occupé. Réessaie dans un instant.",
+      "stale": "Quelqu'un a modifié ce match pendant que tu le modifiais. Voici ce qui est enregistré maintenant\u00a0: vérifie-le et enregistre à nouveau si besoin.",
+      "playerHasEvents": "Un des joueurs que tu retires du match a des événements. Retire d'abord ses événements, puis réessaie.",
+      "matchMissing": "Ce match n'existe plus ou tu ne fais plus partie de son groupe.",
+      "done": "OK",
+      "change": {
+        "when": "Changer le jour et la piste",
+        "players": "Changer les joueurs et les équipes",
+        "score": "Changer le score"
+      }
     }
   },
   "nav": {

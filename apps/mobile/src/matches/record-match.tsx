@@ -3,7 +3,13 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
-import { createMatchRecord, type CreateMatchRequest, type GroupPlayer } from "@padelaso/data/queries";
+import {
+  createMatchRecord,
+  updateMatch,
+  type CreateMatchRequest,
+  type GroupPlayer,
+  type UpdateMatchRequest,
+} from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
 import type { Match, MatchSet } from "@padelaso/domain/types";
 import { Action, Body, Card, ErrorText, Field, Heading, Screen, styles as ui } from "../components/ui";
@@ -33,7 +39,9 @@ type Failure =
   | "signedOut"
   | "playersChanged"
   | "dateInvalid"
-  | "busy";
+  | "busy"
+  | "playerHasEvents"
+  | "matchMissing";
 
 /** What create_match's refusals mean for the person holding the phone. */
 const REFUSALS: Record<string, Failure> = {
@@ -43,6 +51,9 @@ const REFUSALS: Record<string, Failure> = {
   PLAYER_NOT_IN_GROUP: "playersChanged",
   INVALID_DATE: "dateInvalid",
   BUSY: "busy",
+  // update_match's own refusals; STALE_VERSION is handled by reading the match again.
+  MATCH_NOT_FOUND: "matchMissing",
+  PLAYER_HAS_EVENTS: "playerHasEvents",
 };
 
 /** Typed games, «» while empty; anything but digits stays invalid, so it is never sent as a number. */
@@ -56,6 +67,31 @@ function dayAgo(daysAgo: number) {
   date.setDate(date.getDate() - daysAgo);
   return date;
 }
+
+/** Calendar days from `date`'s day to today, on this phone's calendar. */
+function daysSince(date: Date) {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.max(0, Math.round((day(new Date()) - day(date)) / 86_400_000));
+}
+
+/** `date` moved by `days` on this phone's calendar, at the same time of day, but never later than now. */
+function shiftDays(date: string | Date, days: number) {
+  const shifted = new Date(date);
+  shifted.setDate(shifted.getDate() + days);
+  return new Date(Math.min(shifted.getTime(), Date.now()));
+}
+
+/** A match being corrected (MAR-451): what it holds now, and the version a save must name. */
+export interface MatchEdit {
+  match: Match;
+  version: number;
+  /** The last save was refused because someone changed the match meanwhile; this is the fresh match. */
+  stale?: boolean;
+  /** Reads the match again, when a save was refused as stale. */
+  onStale: () => void;
+}
+
+const sameTeam = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 /**
  * Records a finished match for the group, one step at a time: the day and
@@ -107,36 +143,54 @@ export function RecordMatchScreen({ id }: { id: string }) {
   return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} />;
 }
 
-function RecordMatchForm({
+export function RecordMatchForm({
   groupId,
-  players,
+  players: roster,
   onPlayersChanged,
+  edit,
 }: {
   groupId: string;
   players: GroupPlayer[];
   /** Reads the roster again, so a player removed elsewhere drops out of the choices. */
   onPlayersChanged: () => void;
+  /** Corrects this match through update_match instead of recording a new one. */
+  edit?: MatchEdit;
 }) {
   const t = useTranslations("native.record");
   const wizard = useTranslations("matches.wizard");
   const copy = useTranslations("matches");
   const native = useTranslations("native");
+  const common = useTranslations("common");
   const format = useFormatter();
   const teamName = useTeamName();
   const mounted = useMounted();
+  const original = edit?.match;
+  // A deleted player may stay on the team they played for, as on the web; they keep showing until taken out.
+  const players: GroupPlayer[] = [
+    ...roster,
+    ...[...(original?.team1 ?? []), ...(original?.team2 ?? [])]
+      .filter((playerId) => !roster.some((player) => player.id === playerId))
+      .map((playerId) => ({ id: playerId, name: common("deletedPlayer"), emoji: "👤", userId: null, createdBy: null })),
+  ];
   const byId = new Map(players.map((player) => [player.id, player]));
+  const originalDaysAgo = original ? daysSince(new Date(original.date)) : 0;
 
-  const [step, setStep] = useState<Step>("when");
-  const [daysAgo, setDaysAgo] = useState(0);
-  const [court, setCourt] = useState("");
-  const [chosen, setSelected] = useState<string[]>([]);
-  const [team1, setTeam1] = useState<string[]>([]);
-  const [team2, setTeam2] = useState<string[]>([]);
-  const [sets, setSets] = useState<ScoreText[]>([{ team1: "", team2: "" }]);
+  const [step, setStep] = useState<Step>(edit ? "confirm" : "when");
+  const [daysAgo, setDaysAgo] = useState(originalDaysAgo);
+  const [court, setCourt] = useState(original?.courtNumber ? String(original.courtNumber) : "");
+  const [chosen, setSelected] = useState<string[]>(original ? [...original.team1, ...original.team2] : []);
+  const [team1, setTeam1] = useState<string[]>(original?.team1 ?? []);
+  const [team2, setTeam2] = useState<string[]>(original?.team2 ?? []);
+  const [sets, setSets] = useState<ScoreText[]>(
+    original && original.sets.length > 0
+      ? original.sets.map((set) => ({ team1: String(set.team1Score), team2: String(set.team2Score) }))
+      : [{ team1: "", team2: "" }],
+  );
   const [error, setError] = useState<{ failure: Failure; set?: number } | null>(null);
   const [busy, setBusy] = useState(false);
   // One retry key per request: a retry of the same match replays it, a changed one is a new match.
   const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(null);
+  const editReceipt = useRef<{ signature: string; request: UpdateMatchRequest } | null>(null);
 
   // A player removed from the group since they were picked is no longer picked.
   const selected = chosen.filter((playerId) => byId.has(playerId));
@@ -146,6 +200,11 @@ function RecordMatchForm({
   const names = (team: string[]) => teamName(team.map((playerId) => byId.get(playerId)?.name ?? ""));
   const dayLabel =
     daysAgo === 0 ? t("today") : daysAgo === 1 ? t("yesterday") : format.dateTime(dayAgo(daysAgo), MATCH_DAY);
+  /** The match's date: a new match at the current time; an edited one keeps its time of day, never in the future. */
+  const matchDate = () => {
+    if (!original) return dayAgo(daysAgo);
+    return shiftDays(original.date, originalDaysAgo - daysAgo);
+  };
 
   const go = (next: Step) => {
     setError(null);
@@ -180,7 +239,8 @@ function RecordMatchForm({
       setTeam1(selected.slice(0, 2));
       setTeam2(selected.slice(2, 4));
     }
-    go(STEPS[index + 1]);
+    // When editing, each change goes back to the summary; picking players still goes on to the teams.
+    go(edit && step !== "players" ? "confirm" : STEPS[index + 1]);
   }
 
   function togglePlayer(playerId: string) {
@@ -209,7 +269,56 @@ function RecordMatchForm({
     setSets((current) => current.map((set, i) => (i === setIndex ? { ...set, [team]: value } : set)));
   }
 
+  async function saveEdit(match: Match, current: MatchEdit) {
+    if (busy || !supabase) return;
+    const issue = problem("when") ?? problem("teams") ?? problem("score");
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    // Only what changed, so a field nobody touched is never written back over someone else's change.
+    const patch: UpdateMatchRequest["patch"] = {};
+    if (daysAgo !== originalDaysAgo) patch.date = matchDate().toISOString();
+    if (courtNumber !== match.courtNumber) patch.courtNumber = courtNumber;
+    if (!sameTeam(team1, match.team1) || !sameTeam(team2, match.team2)) Object.assign(patch, { team1, team2 });
+    if (JSON.stringify(scores) !== JSON.stringify(match.sets)) patch.sets = scores;
+    if (Object.keys(patch).length === 0) {
+      router.back();
+      return;
+    }
+    const choices = { groupId, matchId: match.id, expectedVersion: current.version, patch };
+    const signature = JSON.stringify({ ...choices, patch: { ...patch, date: daysAgo } });
+    if (editReceipt.current?.signature !== signature)
+      editReceipt.current = { signature, request: { ...choices, idempotencyKey: Crypto.randomUUID() } };
+    const { request } = editReceipt.current;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await updateMatch(supabase, request);
+      if (!mounted.current) return;
+      if (result.status === "rejected") {
+        // Someone changed the match meanwhile: show theirs and let this person decide again.
+        if (result.code === "STALE_VERSION") {
+          current.onStale();
+          return;
+        }
+        const failure = REFUSALS[result.code] ?? "saveFailed";
+        if (failure === "playersChanged") onPlayersChanged();
+        setError({ failure });
+        setBusy(false);
+        return;
+      }
+      announceGroupChange(groupId);
+      router.back();
+    } catch {
+      if (!mounted.current) return;
+      setError({ failure: "saveFailed" });
+      setBusy(false);
+    }
+  }
+
   async function save() {
+    if (edit && original) return saveEdit(original, edit);
     if (busy || !supabase) return;
     const issue = problem("when") ?? problem("teams") ?? problem("score");
     if (issue) {
@@ -253,9 +362,9 @@ function RecordMatchForm({
   }
 
   const draft: Match = {
-    id: "draft",
+    id: original?.id ?? "draft",
     groupId,
-    date: dayAgo(daysAgo).toISOString(),
+    date: matchDate().toISOString(),
     createdAt: new Date().toISOString(),
     courtNumber,
     team1,
@@ -265,9 +374,16 @@ function RecordMatchForm({
 
   return (
     <Screen>
-      <Body muted>
-        {t("progress", { current: index + 1, total: STEPS.length, step: step === "when" ? t("when") : wizard(`steps.${step}`) })}
-      </Body>
+      {edit?.stale && (
+        <View accessibilityRole="alert" style={styles.note}>
+          <Body>{t("stale")}</Body>
+        </View>
+      )}
+      {!edit && (
+        <Body muted>
+          {t("progress", { current: index + 1, total: STEPS.length, step: step === "when" ? t("when") : wizard(`steps.${step}`) })}
+        </Body>
+      )}
 
       {step === "when" && (
         <Card>
@@ -430,7 +546,7 @@ function RecordMatchForm({
       {step === "confirm" && (
         <Card>
           <View style={styles.meta}>
-            <Text style={styles.detail}>{format.dateTime(dayAgo(daysAgo), MATCH_DAY)}</Text>
+            <Text style={styles.detail}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
             {courtNumber ? <Text style={styles.detail}>{native("match.court", { number: courtNumber })}</Text> : null}
           </View>
           <MatchScoreboard match={draft} players={byId} />
@@ -443,13 +559,38 @@ function RecordMatchForm({
         </ErrorText>
       )}
 
+      {edit && step === "confirm" && (
+        <View style={styles.actions}>
+          {(["when", "players", "score"] as const).map((section) => (
+            <Action
+              key={section}
+              outline
+              label={t(`change.${section}`)}
+              disabled={busy}
+              onPress={() => go(section)}
+            />
+          ))}
+        </View>
+      )}
+
       <View style={styles.actions}>
         {step === "confirm" ? (
-          <Action label={busy ? t("saving") : wizard("save")} disabled={busy} onPress={() => void save()} />
+          <Action
+            label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
+            disabled={busy}
+            onPress={() => void save()}
+          />
         ) : (
-          <Action label={wizard("next")} onPress={next} />
+          <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
         )}
-        {index > 0 && <Action outline label={wizard("back")} disabled={busy} onPress={() => go(STEPS[index - 1])} />}
+        {index > 0 && !(edit && step === "confirm") && (
+          <Action
+            outline
+            label={wizard("back")}
+            disabled={busy}
+            onPress={() => go(edit && step !== "teams" ? "confirm" : STEPS[index - 1])}
+          />
+        )}
       </View>
     </Screen>
   );
@@ -481,6 +622,7 @@ function StepperButton({
 }
 
 const styles = StyleSheet.create({
+  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
   chosen: { borderColor: theme.color.accent },

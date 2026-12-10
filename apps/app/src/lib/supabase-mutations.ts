@@ -1,4 +1,4 @@
-import { createGroup as createGroupQuery, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -159,15 +159,14 @@ export async function createMatch(
   return match.id as string;
 }
 
-export async function updateMatch(
-  matchId: MatchId,
-  data: { sets?: MatchSet[] }
-) {
-  const { error } = await supabase()
-    .from("matches")
-    .update(data)
-    .eq("id", matchId);
-  if (error) throw error;
+/** The match with the version an edit must name, so a stale edit is refused (MAR-451). */
+export async function getMatchForEdit(groupId: GroupId, matchId: MatchId) {
+  return getMatchDetail(supabase(), groupId, matchId);
+}
+
+/** Corrects a match through update_match, which refuses it when the match changed since `request.expectedVersion`. */
+export async function updateMatch(request: UpdateMatchRequest) {
+  return updateMatchQuery(supabase(), request);
 }
 
 /** Ends live scoring so the match counts for the season, and unpoints the caller's Shortcut token. Safe to repeat. */
