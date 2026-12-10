@@ -9,10 +9,11 @@ import {
   matchRatingTitle,
   matchRatingView,
 } from "@padelaso/domain/elo-display";
+import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { styles as ui } from "../components/ui";
 import { theme } from "../theme";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { EloHelp } from "./elo";
 
@@ -26,27 +27,39 @@ export function MatchRatingCard({
   events,
   players,
   seasonsEnabled,
+  timeZone,
 }: {
-  match: Pick<Match, "id" | "team1" | "team2">;
+  match: Pick<Match, "id" | "team1" | "team2" | "resultsCorrectedAt">;
   /** The group's rating history. */
   events: readonly RatingEvent[];
   players: Map<string, PlayerSummary>;
   seasonsEnabled: boolean;
+  /** The group's timezone, for the correction date. */
+  timeZone: string;
 }) {
   const t = useTranslations("native.elo");
   const common = useTranslations("common");
   const elo = useTranslations("elo");
   const m = useMessage();
+  const locale = useLocale();
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   const view = summary ? matchRatingView(summary, match, nameOf, seasonsEnabled) : null;
 
   return (
     <View style={[ui.card, styles.card]}>
-      {/* Sentence case: the copy says «Elo», never «ELO». */}
-      <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
-        {m(matchRatingTitle(seasonsEnabled))}
-      </Text>
+      <View>
+        {/* Sentence case: the copy says «Elo», never «ELO». */}
+        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
+          {m(matchRatingTitle(seasonsEnabled))}
+        </Text>
+        {/* After the teams, score or date were edited (MAR-269), as the web's card: the numbers below changed. */}
+        {match.resultsCorrectedAt && (
+          <Text style={[styles.small, styles.muted]}>
+            {m(correctedOnLabel(match.resultsCorrectedAt, timeZone, locale))}
+          </Text>
+        )}
+      </View>
       {!view ? (
         <Text style={[styles.body, styles.muted]}>{elo("notCounted")}</Text>
       ) : (
