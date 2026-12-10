@@ -583,7 +583,7 @@ export function RecordMatchForm({
         ) : (
           <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
         )}
-        {index > 0 && !(edit && step === "confirm") && (
+        {(edit ? step !== "confirm" : index > 0) && (
           <Action
             outline
             label={wizard("back")}
