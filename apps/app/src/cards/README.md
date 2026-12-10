@@ -1,7 +1,8 @@
 # Image cards
 
 PNG cards that members share on WhatsApp (MAR-475): the match card, the
-player card, the season podium and the season recap. This folder is the base
+player card, the season podium, the season recap and the yearly Wrapped's
+slides. This folder is the base
 they share (MAR-476).
 
 ## Where they render
@@ -129,7 +130,7 @@ It opens a sheet with the preview, the 9:16 / 1:1 choice and «Compartir»
   to paste as the caption. (React Native's `Share` takes both on iOS but
   never answers when the person picks an app and then cancels.)
 - **The link back** (`link`, a `ShareTarget` from
-  `@padelaso/domain/share-links`): a match, a player or a season. A season
+  `@padelaso/domain/share-links`): a match, a player, a season or a Wrapped. A season
   keeps `/temporada?…`; the others are `/compartido/<partido|jugador>?grupo=…&…`.
   Installed apps open them (Universal Links and App Links claim
   `/temporada` and `/compartido/*`); in a browser they land on
@@ -143,13 +144,44 @@ It opens a sheet with the preview, the 9:16 / 1:1 choice and «Compartir»
 - Cancelling a share sheet is not an error. The web records only finished
   shares; the native share sheet doesn't say, so it records each one opened.
 
+## The yearly Wrapped (MAR-497)
+
+`wrapped.tsx` draws one image per slide of the player's and the group's
+Wrapped (`computePlayerWrapped` / `computeGroupWrapped`), plus a final
+summary card for each:
+
+```
+/api/cards/wrapped-player?group=…&player=<id>&year=2026&slide=<slide>|summary
+/api/cards/wrapped-group?group=…&year=2026&slide=<slide>|summary
+```
+
+- A slide the Wrapped doesn't show (below the minimums, no data) answers 404.
+- Each slide has its own bright background from the Wrapped palette
+  (`@padelaso/domain/wrapped-palette`), the same colour as its slide in the
+  story; `CardFrame` takes it through `colors`. It fades into the colour's
+  `front` through a dithered gradient (`dither.ts`: ordered 8×8 Bayer
+  dithering, a 1-bit PNG passed as `CardFrame`'s `backdrop`), a still frame of
+  the story's animated background (Paper's `Dithering` shader). Rows keep a
+  solid fill so small text never sits on the grain. Both ends of every
+  gradient pass WCAG AA with the text colour (tested in the domain).
+- `loadWrappedInput` reads what the Wrapped is computed from; the story uses
+  it too, so both show the same numbers. Opt-outs from the group slides
+  belong there once they're stored (MAR-496).
+- The story shares a slide with
+  `<ShareCardButton {...wrappedShareCard({ scope, groupId, year, slide, … })} />`
+  (`components/cards/share-wrapped.ts`); the link back is a `wrapped`
+  `ShareTarget`: `/wrapped/compartido?grupo=…&anio=…`, the same landing as
+  the other cards but outside `/compartido/`, which installed apps claim
+  (the Wrapped is web-only). A member goes on to `/wrapped?anio=…` in that
+  group.
+
 ## Components (`components.tsx`)
 
 All take `layout` and finished text (translate first with `t` or `write`).
 
 | Component | What it draws |
 | --- | --- |
-| `CardFrame` | Background, header (group emoji and name, `subtitle`), footer (🎾 Padelaso · padelaso.com). The card's body goes inside. |
+| `CardFrame` | Background, header (group emoji and name, `subtitle`), footer (🎾 Padelaso · padelaso.com). The card's body goes inside. `colors` swaps the dark theme and `backdrop` draws an image over it (the Wrapped's slides). |
 | `CardPanel` | A rounded block on the surface colour. |
 | `PlayerRow` | Optional `leading` emoji or medal, name (cut with «…»), optional `detail`, optional `eloChange`, `highlight` for the protagonist. |
 | `EloChange` | «↑ +11» green, «↓ −22» red, «= 0» grey (`formatEloChange`). |

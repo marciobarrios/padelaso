@@ -156,6 +156,10 @@
         "title": "T'han compartit una temporada",
         "metadataTitle": "Una temporada a Padelaso"
       },
+      "wrapped": {
+        "title": "T'han compartit un Wrapped",
+        "metadataTitle": "Un Wrapped a Padelaso"
+      },
       "membersOnly": "Només ho veuen els membres del grup",
       "metadataDescription": "Només ho veuen els membres del grup. Obre-ho a Padelaso.",
       "signInToOpen": "Només ho veuen els membres del grup. Inicia la sessió per obrir-ho.",
@@ -1363,6 +1367,120 @@
         "rivalries": "Piques de l'any",
         "topPairs": "Parelles top",
         "horrorPairs": "Parelles desastre"
+      }
+    },
+    "card": {
+      "playerKicker": "{edition, select, live {El meu Wrapped {year}, de moment} other {El meu Wrapped {year}}}",
+      "groupKicker": "{edition, select, live {El Wrapped del grup {year}, de moment} other {El Wrapped del grup {year}}}",
+      "someone": "Algú",
+      "setsPlayed": "{sets, plural, one {set jugat} other {sets jugats}}",
+      "sets": "{sets, plural, one {# set} other {# sets}}",
+      "momentsCount": "{moments, plural, one {# moment} other {# moments}}",
+      "winRate": "{rate} de victòries",
+      "record": "{wins}-{losses} en {sets, plural, one {# set} other {# sets}}",
+      "timesThisYear": "{count, plural, one {# vegada aquest any} other {# vegades aquest any}}",
+      "versus": "{first} vs {second}",
+      "calendar": {
+        "month": "{sets, plural, one {# set} other {# sets}} al {month}",
+        "weekday": "Dia fort: {weekday} ({sets, plural, one {# set} other {# sets}})"
+      },
+      "hours": {
+        "headline": "{hours, plural, one {hora a pista} other {hores a pista}}",
+        "days": "{days, plural, one {# dia de pàdel} other {# dies de pàdel}}",
+        "note": "Comptem una hora i mitja per cada dia que vas jugar. A ull, però amb bon ull."
+      },
+      "player": {
+        "cover": {
+          "headline": "L'any de {name} a la pista",
+          "tagline": "El que passa a la pista es queda a Padelaso. Bé, gairebé."
+        },
+        "sets": {
+          "record": "{wins} guanyats · {losses} perduts{draws, plural, =0 {} one { · # empatat} other { · # empatats}}"
+        },
+        "calendar": {
+          "headline": "El teu mes més padeler"
+        },
+        "elo": {
+          "headline": "Vas començar l'any a {start}. I mira't ara.",
+          "peak": "El punt més alt",
+          "low": "El punt més baix",
+          "comeback": "Remuntada"
+        },
+        "partner": {
+          "headline": "Química de la bona",
+          "record": "{wins, plural, one {# victòria} other {# victòries}} en {sets, plural, one {# set} other {# sets}} junts"
+        },
+        "rivals": {
+          "headline": "Amb carinyo, però sense pietat",
+          "dominated": "Qui domines",
+          "nemesis": "La teva bèstia negra",
+          "mostPlayed": "El duel més repetit"
+        },
+        "signature": {
+          "tagline": "Si la veus venir, ja fas tard."
+        },
+        "archetype": {
+          "count": "{count, plural, one {# moment ho demostra} other {# moments ho demostren}}"
+        },
+        "moments": {
+          "headline": "El que més se't va veure fer",
+          "record": "El teu rècord: {moment} ×{count} en un sol set"
+        },
+        "summary": {
+          "sets": "Sets",
+          "winRate": "Victòries",
+          "partner": "Parella de l'any",
+          "nemesis": "Bèstia negra",
+          "signature": "Segell",
+          "archetype": "Arquetip",
+          "hours": "A pista"
+        }
+      },
+      "group": {
+        "calendar": {
+          "headline": "El mes que no vam parar"
+        },
+        "totals": {
+          "players": "{players, plural, one {# jugador} other {# jugadors}}",
+          "moments": "{moments, plural, one {# moment} other {# moments}}"
+        },
+        "epicSet": {
+          "headline": "{moments, plural, one {moment en un sol set} other {moments en un sol set}}"
+        },
+        "awards": {
+          "headline": "Els premis que importen de debò",
+          "faithful": "No falla ni un dia",
+          "showman": "El showman",
+          "mvp": "MVP de l'any",
+          "goldenPair": "Parella d'or",
+          "votes": "{votes, plural, one {# vot} other {# vots}}"
+        },
+        "champions": {
+          "headline": "Un tron per trimestre",
+          "quarter": "T{quarter}",
+          "points": "{points, plural, one {# punt} other {# punts}}"
+        },
+        "moments": {
+          "record": "Rècord: {name}, ×{count} en un set"
+        },
+        "rivalries": {
+          "score": "{sets, plural, one {# set} other {# sets}} cara a cara · {firstWins}-{secondWins}"
+        },
+        "topPairs": {
+          "tagline": "Junts guanyen fins i tot amb els ulls tancats."
+        },
+        "horrorPairs": {
+          "tagline": "Us estimem molt. Per separat."
+        },
+        "summary": {
+          "title": "El nostre any a la pista",
+          "sets": "Sets",
+          "hours": "A pista",
+          "topMoment": "Moment de l'any",
+          "goldenPair": "Parella d'or",
+          "rivalry": "Pique de l'any",
+          "mvp": "MVP de l'any"
+        }
       }
     }
   }

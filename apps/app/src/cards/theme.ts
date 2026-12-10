@@ -16,6 +16,9 @@ export const CARD_COLORS = {
   gold: "#f5c542",
 } as const;
 
+/** The colours `CardFrame` draws with: the dark theme, or a Wrapped slide's. */
+export type CardColors = Record<"background" | "surface" | "primary" | "text" | "muted", string>;
+
 /**
  * Sizes for one format. Cards build one design and take every size and
  * spacing from here, so 9:16, 1:1 and 1.91:1 differ only in layout.

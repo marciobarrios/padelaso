@@ -10,21 +10,25 @@
 export type ShareTarget =
   | { kind: "match"; groupId: string; matchId: string }
   | { kind: "player"; groupId: string; playerId: string }
-  | { kind: "season"; groupId: string; season: string };
+  | { kind: "season"; groupId: string; season: string }
+  /** The group's yearly Wrapped (MAR-497), opened as a story on the web. */
+  | { kind: "wrapped"; groupId: string; year: number };
 
 export type ShareTargetKind = ShareTarget["kind"];
 
 /** The emoji that stands for each kind in its link preview and landing page. */
-export const SHARE_KIND_EMOJI: Record<ShareTargetKind, string> = { match: "🎾", player: "🃏", season: "🏆" };
+export const SHARE_KIND_EMOJI: Record<ShareTargetKind, string> = { match: "🎾", player: "🃏", season: "🏆", wrapped: "🎁" };
 
 /** The segment of the landing page, `/compartido/<segment>`, and its id parameter. */
 const SEGMENTS = {
   match: { segment: "partido", param: "partido" },
   player: { segment: "jugador", param: "jugador" },
   season: { segment: "temporada", param: "temporada" },
+  wrapped: { segment: "wrapped", param: "anio" },
 } as const satisfies Record<ShareTargetKind, { segment: string; param: string }>;
 
 const SEASON = /^\d{4}-Q[1-4]$/;
+const YEAR = /^20\d\d$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The prefix of every landing page; Universal Links and App Links claim it. */
@@ -40,9 +44,16 @@ export function shareLinkPath(target: ShareTarget): string {
   return shareLandingPath(target);
 }
 
+/**
+ * Where a Wrapped link lands: outside `/compartido/`, which installed apps
+ * claim, because the Wrapped story is web-only for now (native: 2027).
+ */
+export const WRAPPED_LANDING_PATH = "/wrapped/compartido";
+
 /** The landing page for a target: public, with a preview that shows no group data. */
 export function shareLandingPath(target: ShareTarget): string {
   const { segment, param } = SEGMENTS[target.kind];
+  if (target.kind === "wrapped") return `${WRAPPED_LANDING_PATH}?${new URLSearchParams({ grupo: target.groupId, [param]: targetId(target) })}`;
   return `${SHARE_LANDING_PREFIX}${segment}?${new URLSearchParams({ grupo: target.groupId, [param]: targetId(target) })}`;
 }
 
@@ -69,6 +80,9 @@ export function parseShareLanding(segment: string, query: URLSearchParams): Shar
   if (kind === "season") {
     return SEASON.test(id) ? { kind, groupId: groupId.toLowerCase(), season: id } : null;
   }
+  if (kind === "wrapped") {
+    return YEAR.test(id) ? { kind, groupId: groupId.toLowerCase(), year: Number(id) } : null;
+  }
   if (!UUID.test(id)) return null;
   return kind === "match"
     ? { kind, groupId: groupId.toLowerCase(), matchId: id.toLowerCase() }
@@ -84,6 +98,8 @@ export function shareTargetWebPath(target: ShareTarget): string {
       return `/players/${target.playerId}`;
     case "season":
       return `/stats?${new URLSearchParams({ grupo: target.groupId, temporada: target.season })}`;
+    case "wrapped":
+      return `/wrapped?${new URLSearchParams({ anio: String(target.year) })}`;
   }
 }
 
@@ -96,6 +112,9 @@ export function shareTargetAppPath(target: ShareTarget): string {
       return `/groups/${target.groupId}/players/${target.playerId}`;
     case "season":
       return `/groups/${target.groupId}?temporada=${target.season}`;
+    case "wrapped":
+      // Not reached: Wrapped links aren't under `/compartido/`. The native app has no story yet.
+      return `/groups/${target.groupId}`;
   }
 }
 
@@ -107,5 +126,7 @@ function targetId(target: ShareTarget): string {
       return target.playerId;
     case "season":
       return target.season;
+    case "wrapped":
+      return String(target.year);
   }
 }

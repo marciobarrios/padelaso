@@ -156,6 +156,10 @@
         "title": "Partilharam contigo uma temporada",
         "metadataTitle": "Uma temporada no Padelaso"
       },
+      "wrapped": {
+        "title": "Partilharam contigo um Wrapped",
+        "metadataTitle": "Um Wrapped no Padelaso"
+      },
       "membersOnly": "Só os membros do grupo o podem ver",
       "metadataDescription": "Só os membros do grupo o podem ver. Abre-o no Padelaso.",
       "signInToOpen": "Só os membros do grupo o podem ver. Inicia sessão para o abrir.",
@@ -1363,6 +1367,120 @@
         "rivalries": "Rivalidades do ano",
         "topPairs": "Duplas top",
         "horrorPairs": "Duplas desastrosas"
+      }
+    },
+    "card": {
+      "playerKicker": "{edition, select, live {O meu Wrapped {year}, até agora} other {O meu Wrapped {year}}}",
+      "groupKicker": "{edition, select, live {O Wrapped do grupo {year}, até agora} other {O Wrapped do grupo {year}}}",
+      "someone": "Alguém",
+      "setsPlayed": "{sets, plural, one {set jogado} other {sets jogados}}",
+      "sets": "{sets, plural, one {# set} other {# sets}}",
+      "momentsCount": "{moments, plural, one {# destaque} other {# destaques}}",
+      "winRate": "{rate} de vitórias",
+      "record": "{wins}-{losses} em {sets, plural, one {# set} other {# sets}}",
+      "timesThisYear": "{count, plural, one {# vez este ano} other {# vezes este ano}}",
+      "versus": "{first} vs {second}",
+      "calendar": {
+        "month": "{sets, plural, one {# set} other {# sets}} em {month}",
+        "weekday": "Dia forte: {weekday} ({sets, plural, one {# set} other {# sets}})"
+      },
+      "hours": {
+        "headline": "{hours, plural, one {hora em campo} other {horas em campo}}",
+        "days": "{days, plural, one {# dia de padel} other {# dias de padel}}",
+        "note": "Contamos hora e meia por cada dia em que jogaste. Mais coisa, menos coisa."
+      },
+      "player": {
+        "cover": {
+          "headline": "O ano de {name} em campo",
+          "tagline": "O que acontece em campo fica no Padelaso. Bem, quase."
+        },
+        "sets": {
+          "record": "{wins} ganhos · {losses} perdidos{draws, plural, =0 {} one { · # empatado} other { · # empatados}}"
+        },
+        "calendar": {
+          "headline": "O teu mês com mais padel"
+        },
+        "elo": {
+          "headline": "Começaste o ano com {start}. E olha para ti agora.",
+          "peak": "O ponto mais alto",
+          "low": "O ponto mais baixo",
+          "comeback": "Reviravolta"
+        },
+        "partner": {
+          "headline": "Química da boa",
+          "record": "{wins, plural, one {# vitória} other {# vitórias}} em {sets, plural, one {# set} other {# sets}} juntos"
+        },
+        "rivals": {
+          "headline": "Com carinho, mas sem piedade",
+          "dominated": "Quem dominas",
+          "nemesis": "A tua besta negra",
+          "mostPlayed": "O duelo mais repetido"
+        },
+        "signature": {
+          "tagline": "Se a vês chegar, já é tarde."
+        },
+        "archetype": {
+          "count": "{count, plural, one {# destaque prova-o} other {# destaques provam-no}}"
+        },
+        "moments": {
+          "headline": "O que mais te viram fazer",
+          "record": "O teu recorde: {moment} ×{count} num só set"
+        },
+        "summary": {
+          "sets": "Sets",
+          "winRate": "Vitórias",
+          "partner": "Parceiro do ano",
+          "nemesis": "Besta negra",
+          "signature": "Marca",
+          "archetype": "Arquétipo",
+          "hours": "Em campo"
+        }
+      },
+      "group": {
+        "calendar": {
+          "headline": "O mês em que não parámos"
+        },
+        "totals": {
+          "players": "{players, plural, one {# jogador} other {# jogadores}}",
+          "moments": "{moments, plural, one {# destaque} other {# destaques}}"
+        },
+        "epicSet": {
+          "headline": "{moments, plural, one {destaque num só set} other {destaques num só set}}"
+        },
+        "awards": {
+          "headline": "Os prémios que importam mesmo",
+          "faithful": "Não falha um dia",
+          "showman": "O showman",
+          "mvp": "MVP do ano",
+          "goldenPair": "Dupla de ouro",
+          "votes": "{votes, plural, one {# voto} other {# votos}}"
+        },
+        "champions": {
+          "headline": "Um trono por trimestre",
+          "quarter": "T{quarter}",
+          "points": "{points, plural, one {# ponto} other {# pontos}}"
+        },
+        "moments": {
+          "record": "Recorde: {name}, ×{count} num set"
+        },
+        "rivalries": {
+          "score": "{sets, plural, one {# set} other {# sets}} frente a frente · {firstWins}-{secondWins}"
+        },
+        "topPairs": {
+          "tagline": "Juntos ganham até de olhos fechados."
+        },
+        "horrorPairs": {
+          "tagline": "Gostamos muito de vocês. Separados."
+        },
+        "summary": {
+          "title": "O nosso ano em campo",
+          "sets": "Sets",
+          "hours": "Em campo",
+          "topMoment": "Destaque do ano",
+          "goldenPair": "Dupla de ouro",
+          "rivalry": "Rivalidade do ano",
+          "mvp": "MVP do ano"
+        }
       }
     }
   }

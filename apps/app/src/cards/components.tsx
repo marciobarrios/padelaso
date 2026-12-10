@@ -7,7 +7,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { formatEloChange } from "@padelaso/domain/elo-display";
 import { PODIUM_MEDALS } from "@padelaso/domain/season-recap";
-import { CARD_COLORS, CARD_FONT, type CardLayout } from "./theme";
+import { CARD_COLORS, CARD_FONT, type CardColors, type CardLayout } from "./theme";
 
 /** One line, cut with «…» when it doesn't fit: for names, which can be long. */
 export const oneLine: CSSProperties = {
@@ -23,18 +23,24 @@ const bold: CSSProperties = { fontFamily: CARD_FONT, fontWeight: 700 };
 /**
  * The base every card shares: dark background, a header with the group and
  * what the card is about (a date, a season), the card's content, and a footer
- * with «Padelaso» and `padelaso.com`.
+ * with «Padelaso» and `padelaso.com`. `colors` swaps the dark theme for
+ * another (the Wrapped's bright slides).
  */
 export function CardFrame({
   layout,
   group,
   subtitle,
+  colors = CARD_COLORS,
+  backdrop,
   children,
 }: {
   layout: CardLayout;
   group: { name: string; emoji: string };
   /** Under the group's name: the match's date, the season, … */
   subtitle?: string;
+  colors?: CardColors;
+  /** An image URL drawn over the background colour, stretched to the card. */
+  backdrop?: string;
   children: ReactNode;
 }) {
   const { padding, gap, text, icon } = layout;
@@ -47,8 +53,9 @@ export function CardFrame({
         flexDirection: "column",
         padding,
         gap,
-        background: CARD_COLORS.background,
-        color: CARD_COLORS.text,
+        background: colors.background,
+        ...(backdrop && { backgroundImage: `url(${backdrop})`, backgroundSize: "100% 100%" }),
+        color: colors.text,
         fontFamily: CARD_FONT,
         fontSize: text.body,
       }}
@@ -63,8 +70,8 @@ export function CardFrame({
             alignItems: "center",
             justifyContent: "center",
             borderRadius: icon * 0.4,
-            background: CARD_COLORS.surface,
-            border: `3px solid ${CARD_COLORS.primary}`,
+            background: colors.surface,
+            border: `3px solid ${colors.primary}`,
             fontSize: icon,
           }}
         >
@@ -72,7 +79,7 @@ export function CardFrame({
         </div>
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
           <div style={{ ...oneLine, ...bold, fontSize: text.title }}>{group.name}</div>
-          {subtitle && <div style={{ ...oneLine, fontSize: text.small, color: CARD_COLORS.muted }}>{subtitle}</div>}
+          {subtitle && <div style={{ ...oneLine, fontSize: text.small, color: colors.muted }}>{subtitle}</div>}
         </div>
       </div>
       <div
@@ -96,12 +103,12 @@ export function CardFrame({
           justifyContent: "space-between",
           alignItems: "center",
           fontSize: text.small,
-          color: CARD_COLORS.muted,
+          color: colors.muted,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: text.small * 0.4 }}>
           <span>🎾</span>
-          <span style={{ ...bold, color: CARD_COLORS.text }}>Padelaso</span>
+          <span style={{ ...bold, color: colors.text }}>Padelaso</span>
         </div>
         {/* eslint-disable-next-line padelaso/no-literal-copy -- the domain, the same in every language */}
         <span>padelaso.com</span>
