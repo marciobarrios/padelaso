@@ -182,6 +182,13 @@ hosted project never show it.
     the session out on 9 December 2026). So run the check only through
     `scripts/autopilot-prod-session.sh`, which holds the machine-wide lock
     `~/.autopilot/auth/padelaso.lock` from loading the state to saving it.
+  - **One session per machine.** Padelaso threads run on the owner's Linux
+    machine and on their Mac. Each keeps its own `padelaso.json` from its
+    own sign-in, so each has its own Supabase session. The lock only covers
+    one machine, so two machines holding copies of one session would revoke
+    it. Never copy the state from one machine to another, or keep a copy
+    after moving it. The script needs `perl` and `jq`; macOS 15 and later
+    ship both.
   - Start: `scripts/autopilot-prod-session.sh start "<PR or issue>"`. It
     waits up to 5 minutes for the lock, loads the state into the
     `autopilot-padelaso` browser session, opens the app, and prints a
@@ -212,33 +219,39 @@ hosted project never show it.
   - All players and matches in the Test group are fake, so its
     screenshots may be used as PR evidence. Crop to the app; never show
     other groups, emails, or tokens.
-- Refreshing the session. The owner signs in on their Mac; the saved state
-  and autopilot runs live on the Linux machine, so the file is copied over.
-  1. Owner, on the Mac: open a throwaway Chrome profile with sync off and
-     the debugging port on:
-     `mkdir -p -m 700 ~/.autopilot/auth && open -na "Google Chrome" --args --user-data-dir="$HOME/.autopilot/auth/padelaso-chrome" --disable-sync --disable-extensions --no-first-run --no-default-browser-check --remote-debugging-port=9333 https://app.padelaso.com/login`
-     Sign in to the app with Google and pick the Test group. If Chrome
-     offers to sign in to the browser or turn on sync, decline.
-  2. Owner, on the Mac: export only `app.padelaso.com` (cookies, including
-     `padelaso_active_group_id`, and storage) and copy it to a staging name,
-     never straight over the live file:
+- Refreshing the session (one machine at a time, for the machine whose
+  `padelaso.json` is missing or logged out). The owner signs in by hand;
+  an agent on that machine installs the state.
+  1. Owner: open a throwaway browser profile with sync off and the
+     debugging port on. On the machine that needs the session if you're at
+     its screen; otherwise on the Mac, and step 2 copies it over.
+     - Mac: `mkdir -p -m 700 ~/.autopilot/auth && open -na "Google Chrome" --args --user-data-dir="$HOME/.autopilot/auth/padelaso-chrome" --disable-sync --disable-extensions --no-first-run --no-default-browser-check --remote-debugging-port=9333 https://app.padelaso.com/login`
+     - Linux: `mkdir -p -m 700 ~/.autopilot/auth && chromium --user-data-dir="$HOME/.autopilot/auth/padelaso-chrome" --disable-sync --disable-extensions --no-first-run --no-default-browser-check --remote-debugging-port=9333 https://app.padelaso.com/login`
+
+     Sign in to the app with Google and pick the Test group. If the browser
+     offers to sign in to it or turn on sync, decline.
+  2. Owner, in a terminal on the same machine as the browser: export only
+     `app.padelaso.com` (cookies, including `padelaso_active_group_id`, and
+     storage) to a staging file, never straight over the live one:
      ```sh
      umask 077
      npx -y agent-browser --cdp 9333 state save /tmp/padelaso-full.json \
        && jq '{cookies: [.cookies[] | select(.domain == "app.padelaso.com" or .domain == ".app.padelaso.com")],
                origins: [.origins[] | select(.origin == "https://app.padelaso.com")]}' \
-          /tmp/padelaso-full.json > /tmp/padelaso.json \
+          /tmp/padelaso-full.json > ~/.autopilot/auth/padelaso.incoming.json \
        && rm /tmp/padelaso-full.json
-     scp /tmp/padelaso.json <linux-host>:.autopilot/auth/padelaso.incoming.json && rm /tmp/padelaso.json
      ```
-  3. Owner: quit that Chrome instance right away (an open tab renews the
-     token within the hour and the copy goes stale), then
+     If the session is for the other machine, move it there and keep no
+     copy: `scp ~/.autopilot/auth/padelaso.incoming.json <host>:.autopilot/auth/ && rm ~/.autopilot/auth/padelaso.incoming.json`.
+  3. Owner: quit that browser instance right away (an open tab renews the
+     token within the hour and the export goes stale), then
      `rm -rf ~/.autopilot/auth/padelaso-chrome` (it holds the Google login).
-     Quitting doesn't sign out, so the copy stays valid.
-  4. Agent, on Linux: check the staging file holds only `app.padelaso.com`
-     and the Test group cookie (names and domains only, never values), then
-     install it under the lock so no run is mid-check:
-     `cd ~/.autopilot/auth && flock -w 300 padelaso.lock sh -c 'mv padelaso.incoming.json padelaso.json && chmod 600 padelaso.json'`.
+     Quitting doesn't sign out, so the export stays valid.
+  4. Agent, on the machine that got the file: check the staging file holds
+     only `app.padelaso.com` and the Test group cookie (names and domains
+     only, never values), then install it under the lock so no run is
+     mid-check. `flock(1)` isn't on macOS, so use Perl on both:
+     `cd ~/.autopilot/auth && perl -MFcntl=:flock -e 'open(my $f, ">>", "padelaso.lock") or die $!; flock($f, LOCK_EX) or die $!; rename("padelaso.incoming.json", "padelaso.json") or die $!; chmod(0600, "padelaso.json")'`.
      Verify with a normal check (start, confirm the Test group on the home
      page, finish).
 
