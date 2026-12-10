@@ -542,7 +542,10 @@
       "switchGroup": "Switch to {emoji} {name}"
     },
     "edit": {
-      "title": "Edit score"
+      "title": "Edit score",
+      "stale": "Someone changed this score while you were editing it. Here's what's saved now: check it and save again if needed.",
+      "saveFailed": "Couldn't save the score. Check your connection and try again.",
+      "missing": "This match no longer exists, or you're no longer in its group."
     },
     "voting": {
       "pickMvp": "Pick the MVP",
@@ -586,7 +589,8 @@
       "players": "Players",
       "newPlayer": "New player",
       "editPlayer": "Edit player",
-      "newMatch": "New match"
+      "newMatch": "New match",
+      "editMatch": "Edit match"
     },
     "sample": {
       "subtitle": "The court is all yours.",
@@ -611,7 +615,8 @@
       "finish": "Finish match",
       "finishing": "Finishing…",
       "finishFailed": "We couldn't finish the match. Check your connection and try again.",
-      "eloAfterScore": "You'll see the Elo change once we update the score."
+      "eloAfterScore": "You'll see the Elo change once we update the score.",
+      "edit": "Edit match"
     },
     "matches": {
       "open": "Matches",
@@ -812,7 +817,16 @@
       "signedOut": "Your session has expired. Sign in again to save the match.",
       "playersChanged": "One of these players is no longer in the group. Check the players and the teams.",
       "dateInvalid": "The match must be from the last year and can't be in the future.",
-      "busy": "The group is busy. Try again in a moment."
+      "busy": "The group is busy. Try again in a moment.",
+      "stale": "Someone changed this match while you were editing it. Here's what's saved now: check it and save again if needed.",
+      "playerHasEvents": "A player you're taking out of the match has events. Remove their events first, then try again.",
+      "matchMissing": "This match no longer exists, or you're no longer in its group.",
+      "done": "Done",
+      "change": {
+        "when": "Change day and court",
+        "players": "Change players and teams",
+        "score": "Change score"
+      }
     }
   },
   "nav": {

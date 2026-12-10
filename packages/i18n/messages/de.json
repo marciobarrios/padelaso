@@ -542,7 +542,10 @@
       "switchGroup": "Zu {emoji} {name} wechseln"
     },
     "edit": {
-      "title": "Ergebnis bearbeiten"
+      "title": "Ergebnis bearbeiten",
+      "stale": "Jemand hat dieses Ergebnis geändert, während du es bearbeitet hast. Hier ist der aktuelle Stand: Prüf ihn und speichere bei Bedarf erneut.",
+      "saveFailed": "Das Ergebnis konnte nicht gespeichert werden. Prüf deine Verbindung und versuch es erneut.",
+      "missing": "Dieses Match gibt es nicht mehr, oder du bist nicht mehr in seiner Gruppe."
     },
     "voting": {
       "pickMvp": "MVP wählen",
@@ -586,7 +589,8 @@
       "players": "Spieler",
       "newPlayer": "Neuer Spieler",
       "editPlayer": "Spieler bearbeiten",
-      "newMatch": "Neues Match"
+      "newMatch": "Neues Match",
+      "editMatch": "Match bearbeiten"
     },
     "sample": {
       "subtitle": "Der Court gehört euch.",
@@ -611,7 +615,8 @@
       "finish": "Match beenden",
       "finishing": "Wird beendet…",
       "finishFailed": "Wir konnten das Match nicht beenden. Prüf die Verbindung und versuch es noch mal.",
-      "eloAfterScore": "Die Elo-Veränderung siehst du, sobald wir das Ergebnis aktualisiert haben."
+      "eloAfterScore": "Die Elo-Veränderung siehst du, sobald wir das Ergebnis aktualisiert haben.",
+      "edit": "Match bearbeiten"
     },
     "matches": {
       "open": "Matches",
@@ -812,7 +817,16 @@
       "signedOut": "Deine Sitzung ist abgelaufen. Melde dich wieder an, um das Match zu speichern.",
       "playersChanged": "Einer dieser Spieler ist nicht mehr in der Gruppe. Prüfe die Spieler und die Teams.",
       "dateInvalid": "Das Match muss aus dem letzten Jahr sein und darf nicht in der Zukunft liegen.",
-      "busy": "Die Gruppe ist gerade beschäftigt. Versuche es gleich noch einmal."
+      "busy": "Die Gruppe ist gerade beschäftigt. Versuche es gleich noch einmal.",
+      "stale": "Jemand hat dieses Match geändert, während du es bearbeitet hast. Hier ist der aktuelle Stand: Prüf ihn und speichere bei Bedarf erneut.",
+      "playerHasEvents": "Ein Spieler, den du aus dem Match nimmst, hat Ereignisse. Entferne zuerst seine Ereignisse und versuch es dann erneut.",
+      "matchMissing": "Dieses Match gibt es nicht mehr, oder du bist nicht mehr in seiner Gruppe.",
+      "done": "Fertig",
+      "change": {
+        "when": "Tag und Court ändern",
+        "players": "Spieler und Teams ändern",
+        "score": "Ergebnis ändern"
+      }
     }
   },
   "nav": {

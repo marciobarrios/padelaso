@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { router } from "expo-router";
 import { mapMatch } from "@padelaso/data/mappers";
 import { listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
@@ -12,6 +13,7 @@ import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { ShareCardButton } from "../cards/share-card";
+import { useGroupChange } from "../groups/group-changes";
 
 /** The match, or null when it doesn't exist or RLS hides it. */
 async function readMatch(id: string, signal?: AbortSignal): Promise<Match | null> {
@@ -46,6 +48,15 @@ export function LinkedMatch({ id }: { id: string }) {
   const [scoreStale, setScoreStale] = useState(false);
   const [rereading, setRereading] = useState(false);
   const valid = !!supabase && !!pendingPath(`/matches/${id}`);
+  // Corrected on the edit screen, or found changed by someone else there: read the match again.
+  useGroupChange(match?.groupId ?? "", () => setAttempt((value) => value + 1));
+  // Corrected on another device while the app was in the background: read it again on return.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") setAttempt((value) => value + 1);
+    });
+    return () => subscription.remove();
+  }, []);
   useEffect(() => {
     const abort = new AbortController();
     if (!supabase || !valid) return;
@@ -121,6 +132,18 @@ export function LinkedMatch({ id }: { id: string }) {
             </>
           )}
         </Card>
+      )}
+      {match && (
+        <Action
+          outline
+          label={t("match.edit")}
+          onPress={() =>
+            router.push({
+              pathname: "/groups/[id]/matches/[matchId]/edit",
+              params: { id: match.groupId, matchId: match.id },
+            })
+          }
+        />
       )}
       {match && match.finishedAt !== null && !scoreStale && (
         <ShareCardButton
