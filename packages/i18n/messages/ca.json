@@ -616,7 +616,9 @@
       "finishing": "Finalitzant…",
       "finishFailed": "No hem pogut finalitzar el partit. Revisa la connexió i torna-ho a provar.",
       "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat.",
-      "edit": "Edita el partit"
+      "edit": "Edita el partit",
+      "deleting": "Eliminant…",
+      "deleteFailed": "No hem pogut eliminar el partit. Revisa la connexió i torna-ho a provar."
     },
     "matches": {
       "open": "Partits",

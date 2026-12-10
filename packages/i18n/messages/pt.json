@@ -616,7 +616,9 @@
       "finishing": "A terminar…",
       "finishFailed": "Não conseguimos terminar a partida. Verifica a ligação e tenta novamente.",
       "eloAfterScore": "Vais ver a variação de Elo quando atualizarmos o resultado.",
-      "edit": "Editar partida"
+      "edit": "Editar partida",
+      "deleting": "A eliminar…",
+      "deleteFailed": "Não conseguimos eliminar a partida. Verifica a ligação e tenta novamente."
     },
     "matches": {
       "open": "Partidas",

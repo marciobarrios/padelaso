@@ -616,7 +616,9 @@
       "finishing": "Fin du match…",
       "finishFailed": "Impossible de terminer le match. Vérifie ta connexion et réessaie.",
       "eloAfterScore": "Tu verras la variation Elo une fois le score mis à jour.",
-      "edit": "Modifier le match"
+      "edit": "Modifier le match",
+      "deleting": "Suppression…",
+      "deleteFailed": "Impossible de supprimer le match. Vérifie ta connexion et réessaie."
     },
     "matches": {
       "open": "Matchs",
