@@ -166,8 +166,10 @@ summary card for each:
 - The story shares a slide with
   `<ShareCardButton {...wrappedShareCard({ scope, groupId, year, slide, … })} />`
   (`components/cards/share-wrapped.ts`); the link back is a `wrapped`
-  `ShareTarget` (`/compartido/wrapped?grupo=…&anio=…`, which opens
-  `/wrapped?anio=…` in that group).
+  `ShareTarget`: `/wrapped/compartido?grupo=…&anio=…`, the same landing as
+  the other cards but outside `/compartido/`, which installed apps claim
+  (the Wrapped is web-only). A member goes on to `/wrapped?anio=…` in that
+  group.
 
 ## Components (`components.tsx`)
 
