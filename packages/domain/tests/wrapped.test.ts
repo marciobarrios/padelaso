@@ -7,6 +7,8 @@ import type { Match, MatchEvent, MatchEventType } from "../src/types";
 import {
   computeGroupWrapped,
   computePlayerWrapped,
+  fromWrappedSnapshot,
+  takeWrappedSnapshot,
   type GroupWrapped,
   type GroupWrappedData,
   type PlayerWrapped,
@@ -313,5 +315,38 @@ describe("edition", () => {
     // Ana's Elo is replayed without the late set, which was played before 31 December.
     const elo = slide(computePlayerWrapped({ ...input([dec31, late], { now: new Date("2026-12-31T23:30:00Z") }), playerId: "ana" }), "elo");
     expect(elo?.end).toBe(shownElo(computeGroupElo(GROUP, [dec31]).events[0].ratingAfter));
+  });
+});
+
+describe("snapshot", () => {
+  const jan = new Date("2027-01-02T12:00:00Z");
+  const year = () => {
+    const matches = [...rivalsFixture(), ...[7, 8, 9].map((d) => s(d, "ana,eva", "bea,fer"))];
+    const late = { ...at("2026-12-30T20:00:00Z", "ana,bea", "carla,dani"), createdAt: "2027-01-01T10:00:00Z" };
+    return input([...matches, late], {
+      events: matches.flatMap((m, i) => [ev(m, "ana", i % 2 ? "ace" : "remate"), ev(m, "eva", "pelotazo")]),
+      votes: matches.slice(0, 4).map((m) => ({ matchId: m.id, voteType: "mvp", votedForPlayerId: "bea", createdAt: m.createdAt })),
+      deletedPlayers: new Map([["gone", "2026-04-01T12:00:00Z"]]),
+      now: jan,
+    });
+  };
+
+  it("gives the same final Wrapped after a trip through JSON, whatever happens to the sets later", () => {
+    const live = year();
+    const stored = JSON.parse(JSON.stringify(takeWrappedSnapshot(live)));
+    // In January a set is corrected and another deleted; the snapshot was taken before.
+    const fromStored = fromWrappedSnapshot(stored, { players: PLAYERS, now: new Date("2027-01-20T12:00:00Z") });
+    expect(computeGroupWrapped(fromStored)).toEqual(computeGroupWrapped(live));
+    for (const playerId of ["ana", "bea", "eva"]) {
+      expect(computePlayerWrapped({ ...fromStored, playerId })).toEqual(computePlayerWrapped({ ...live, playerId }));
+    }
+  });
+
+  it("names players as they are today: an opt-out after 1 January still hides them", () => {
+    const stored = takeWrappedSnapshot(year());
+    const shownSlides = (excludedPlayers?: Set<string>) =>
+      JSON.stringify(computeGroupWrapped(fromWrappedSnapshot(stored, { players: PLAYERS, excludedPlayers, now: jan })).slides.filter((entry) => entry.shown));
+    expect(shownSlides()).toContain('"ana"');
+    expect(shownSlides(new Set(["ana"]))).not.toContain('"ana"');
   });
 });

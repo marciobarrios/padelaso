@@ -1,11 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
-import { getGroupSeasonStandings, isWrappedBannerDismissed, listWrappedOptOuts } from "@padelaso/data/queries";
+import { isWrappedBannerDismissed } from "@padelaso/data/queries";
 import { computeGroupWrapped, computePlayerWrapped, type GroupWrapped, type PlayerWrapped } from "@padelaso/domain/wrapped";
 import { latestWrappedYear, wrappedBannerYear } from "@padelaso/domain/wrapped-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import type { Group, Player } from "@padelaso/domain/types";
 import type { User } from "@supabase/supabase-js";
-import { deletedPlayersOf } from "@/cards/wrapped";
+import { loadWrappedInput } from "@/cards/wrapped";
 import type { GroupListData } from "./server-data";
 import { createServerSupabaseClient } from "./supabase-server";
 
@@ -23,32 +23,19 @@ export interface WrappedStories {
 
 /**
  * The active group's newest Wrapped (MAR-496), for the user's player and for
- * the group, from the data the page already read. Null before the first one
- * opens. Membership is checked by the caller's group context and by RLS.
+ * the group. Null before the first one opens. It reads the same input as the
+ * share images (`loadWrappedInput`), so a slide and its image always agree,
+ * also in the final edition stored on its first read (MAR-498). That read
+ * fails rather than freeze a partial year: the page's own lists turn a failed
+ * read into an empty one. Membership is checked by the caller's group context
+ * and by RLS.
  */
 export async function loadWrappedStories(user: User, group: Group, data: GroupListData, now = new Date()): Promise<WrappedStories | null> {
-  const timeZone = groupTimeZone(group);
-  const year = latestWrappedYear(now, timeZone);
+  const year = latestWrappedYear(now, groupTimeZone(group));
   if (year === null) return null;
-  const supabase = await createServerSupabaseClient();
-  // Without the opt-outs nobody could be sure to stay unnamed: fail the page instead.
-  const [optedOut, standings] = await Promise.all([
-    listWrappedOptOuts(supabase, group.id),
-    getGroupSeasonStandings(supabase, group.id),
-  ]);
+  const input = await loadWrappedInput(await createServerSupabaseClient(), group.id, year, now);
+  if (!input) return null;
   const me = data.players.find((player) => player.userId === user.id) ?? null;
-  const input = {
-    year,
-    timeZone,
-    matches: data.matches,
-    events: data.events,
-    votes: data.votes,
-    players: data.players.map(({ id, name }) => ({ id, name })),
-    excludedPlayers: new Set(optedOut),
-    // The same quarters' champions as the share images (cards/wrapped.tsx).
-    deletedPlayers: deletedPlayersOf(data.matches, new Set(data.players.map(({ id }) => id)), standings, timeZone),
-    now,
-  };
   return {
     year,
     me,

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { CARD_FORMATS, cardImagePath, type CardFormat } from "@padelaso/data/cards";
 import { integrationFixtures, must, type TestUser } from "@/test/integration";
 import { cardRoute } from "./card-route";
+import { computeGroupWrapped, computePlayerWrapped } from "@padelaso/domain/wrapped";
 import { loadWrappedInput, wrappedGroupCard, wrappedPlayerCard } from "./wrapped";
 
 const ORIGIN = "https://padelaso.test";
@@ -110,6 +111,45 @@ describe("wrapped card images", () => {
 
     const response = await get(groupRoute, "wrapped-group", member, "story", { slide: "champions" }, group);
     expect(response.status).toBe(200);
+  });
+
+  // MAR-498: from 1 January the final edition is stored on its first read, so
+  // a set corrected or deleted afterwards changes nobody's Wrapped.
+  it("keeps the final Wrapped as first read when a set is corrected or deleted later, while the live one follows", async () => {
+    const group = await createGroup("Congelado", member.id);
+    const ids: string[] = [];
+    for (const name of ["Ana", "Bea", "Cris", "Dani"]) {
+      ids.push((must(await admin.from("players").insert({ group_id: group, name, emoji: "🦊", created_by: member.id }).select("id").single()) as { id: string }).id);
+    }
+    const sets = must(await admin.from("matches").insert(Array.from({ length: 11 }, (_, i) => {
+      const date = new Date(Date.UTC(Number(YEAR), 2, 1 + i, 18)).toISOString();
+      return { group_id: group, created_by: member.id, team1: ids.slice(0, 2), team2: ids.slice(2), date, created_at: date, finished_at: date, sets: [{ team1Score: 6, team2Score: 2 }] };
+    })).select("id")) as { id: string }[];
+    const december = new Date(Date.UTC(Number(YEAR), 11, 15, 12));
+    const read = async (now?: Date) => {
+      const input = (await loadWrappedInput(member.client, group, Number(YEAR), now))!;
+      return { group: computeGroupWrapped(input), player: computePlayerWrapped({ ...input, playerId: ids[0] }) };
+    };
+    const snapshots = async () => must(await admin.from("wrapped_snapshots").select("year").eq("group_id", group)) as { year: number }[];
+
+    const liveBefore = await read(december);
+    expect(liveBefore.group.edition).toBe("live");
+    expect(await snapshots()).toEqual([]);
+    const finalBefore = await read();
+    expect(finalBefore.group.edition).toBe("final");
+    expect(await snapshots()).toEqual([{ year: Number(YEAR) }]);
+    // No account ids: deleting an account clears them from the tables, never from here.
+    const stored = JSON.stringify(must(await admin.from("wrapped_snapshots").select("snapshot").eq("group_id", group)));
+    expect(stored).not.toContain(member.id);
+
+    // In January: one set's score is corrected, another set is deleted.
+    must(await admin.from("matches").update({ sets: [{ team1Score: 2, team2Score: 6 }], results_corrected_at: new Date().toISOString() }).eq("id", sets[0].id).select("id"));
+    must(await admin.from("matches").delete().eq("id", sets[1].id).select("id"));
+
+    const liveAfter = await read(december);
+    expect(liveAfter.group).not.toEqual(liveBefore.group);
+    expect(liveAfter.player).not.toEqual(liveBefore.player);
+    expect(await read()).toEqual(finalBefore);
   });
 
   // A player who asked not to be named in the group's slides (MAR-496) isn't named in their images either.
