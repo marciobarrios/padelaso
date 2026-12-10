@@ -836,6 +836,20 @@
         "players": "Change players and teams",
         "score": "Change score"
       }
+    },
+    "live": {
+      "title": "🔴 Live match",
+      "none": "You haven't chosen a live match yet. Choose one from a match in progress: it's the one you'll score from your phone.",
+      "loading": "Loading your live match…",
+      "failed": "We couldn't load your live match. Check your connection.",
+      "missing": "This match no longer exists or your account no longer has access. Remove it and choose another.",
+      "finished": "This match is already finished.",
+      "choose": "Choose as live match",
+      "chosen": "🔴 This is your live match: what you score from your phone goes to this match.",
+      "remove": "Remove as live match",
+      "replaceTitle": "Change live match?",
+      "replaceDescription": "What you score from now on goes to this match. What you already scored stays with the previous one.",
+      "replace": "Change"
     }
   },
   "nav": {

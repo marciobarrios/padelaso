@@ -836,6 +836,20 @@
         "players": "Spieler und Teams ändern",
         "score": "Ergebnis ändern"
       }
+    },
+    "live": {
+      "title": "🔴 Live-Match",
+      "none": "Du hast noch kein Live-Match gewählt. Wähle es in einem laufenden Match: Das ist das Match, das du vom Handy aus zählst.",
+      "loading": "Dein Live-Match wird geladen…",
+      "failed": "Wir konnten dein Live-Match nicht laden. Prüfe deine Verbindung.",
+      "missing": "Dieses Match gibt es nicht mehr oder dein Konto hat keinen Zugriff mehr. Entferne es und wähle ein anderes.",
+      "finished": "Dieses Match ist bereits beendet.",
+      "choose": "Als Live-Match wählen",
+      "chosen": "🔴 Das ist dein Live-Match: Was du vom Handy aus zählst, geht an dieses Match.",
+      "remove": "Als Live-Match entfernen",
+      "replaceTitle": "Live-Match wechseln?",
+      "replaceDescription": "Was du ab jetzt zählst, geht an dieses Match. Was du schon gezählt hast, bleibt beim vorherigen.",
+      "replace": "Wechseln"
     }
   },
   "nav": {

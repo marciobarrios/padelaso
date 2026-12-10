@@ -1255,5 +1255,17 @@
   "wrapped.banner.open": "Ver mi Wrapped",
   "wrapped.banner.dismiss": "Cerrar para siempre",
   "wrapped.banner.dismissFailed": "No se pudo cerrar. Inténtalo de nuevo.",
-  "wrapped.banner.closed": "Cerrado. Puedes volver a verlo desde Ajustes."
+  "wrapped.banner.closed": "Cerrado. Puedes volver a verlo desde Ajustes.",
+  "native.live.title": "🔴 Partido en directo",
+  "native.live.none": "Aún no has elegido partido en directo. Elígelo en un partido en juego: es el que marcarás desde el móvil.",
+  "native.live.loading": "Cargando tu partido en directo…",
+  "native.live.failed": "No pudimos cargar tu partido en directo. Revisa la conexión.",
+  "native.live.missing": "Este partido ya no existe o tu cuenta ya no tiene acceso. Quítalo y elige otro.",
+  "native.live.finished": "Este partido ya está finalizado.",
+  "native.live.choose": "Elegir como partido en directo",
+  "native.live.chosen": "🔴 Es tu partido en directo: lo que marques desde el móvil irá a este partido.",
+  "native.live.remove": "Quitar como partido en directo",
+  "native.live.replaceTitle": "¿Cambiar de partido en directo?",
+  "native.live.replaceDescription": "Lo que marques a partir de ahora irá a este partido. Lo que ya marcaste se queda en el anterior.",
+  "native.live.replace": "Cambiar"
 }

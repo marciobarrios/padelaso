@@ -9,6 +9,7 @@ import { useTranslations } from "use-intl";
 import { isGroupDestination } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
 import { rememberGroup, useRememberedGroup } from "../groups/active-group";
+import { LiveMatchCard } from "../live/live-match-card";
 
 type Group = { id: string; name: string; emoji: string };
 type Player = { id: string; name: string; group_id: string };
@@ -91,6 +92,7 @@ export function AccountHome() {
     <Screen>
       <Heading>{t("account.title")}</Heading>
       <Body>{state.session?.user.email ?? t("account.signedIn")}</Body>
+      {userId && <LiveMatchCard userId={userId} groups={groups ?? []} />}
       {failed ? (
         <>
           <Body>{t("account.groupsFailed")}</Body>
