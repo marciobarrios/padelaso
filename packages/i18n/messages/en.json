@@ -1339,6 +1339,7 @@
     "hoursOnCourt": "{hours, plural, one {≈ # hour on court} other {≈ # hours on court}}",
     "player": {
       "slides": {
+        "cover": "Your year in Padelaso",
         "sets": "Your sets this year",
         "calendar": "Your calendar",
         "hours": "Hours on court",
@@ -1360,7 +1361,8 @@
         "champions": "Champions of each quarter",
         "moments": "Highlights of the year",
         "rivalries": "Rivalries of the year",
-        "pairs": "Top pairs and hopeless pairs"
+        "topPairs": "Top pairs",
+        "horrorPairs": "Hopeless pairs"
       }
     }
   }

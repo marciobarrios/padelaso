@@ -1339,6 +1339,7 @@
     "hoursOnCourt": "{hours, plural, one {≈ # heure sur la piste} other {≈ # heures sur la piste}}",
     "player": {
       "slides": {
+        "cover": "Ton année sur Padelaso",
         "sets": "Tes sets de l'année",
         "calendar": "Ton calendrier",
         "hours": "Heures sur la piste",
@@ -1360,7 +1361,8 @@
         "champions": "Champions de chaque trimestre",
         "moments": "Temps forts de l'année",
         "rivalries": "Rivalités de l'année",
-        "pairs": "Paires au top et paires catastrophes"
+        "topPairs": "Paires au top",
+        "horrorPairs": "Paires catastrophes"
       }
     }
   }

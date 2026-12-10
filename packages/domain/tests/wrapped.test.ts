@@ -49,7 +49,6 @@ const input = (matches: Match[], extra: Partial<WrappedInput> = {}): WrappedInpu
   matches,
   events: [],
   votes: [],
-  ratingEvents: computeGroupElo(GROUP, matches).events,
   players: PLAYERS,
   now: new Date("2026-12-15T12:00:00Z"),
   ...extra,
@@ -81,7 +80,8 @@ describe("the year", () => {
     ];
     const group = computeGroupWrapped(input(matches));
     expect(slide(group, "totals")).toEqual({ sets: 3, players: 4, moments: 0 });
-    expect(slide(group, "calendar")?.day).toEqual({ date: "2026-12-31", sets: 1 });
+    // 1 January and 31 December 2026 are Thursdays.
+    expect(slide(group, "calendar")?.weekday).toEqual({ weekday: 4, sets: 2 });
   });
 
   it("leaves out unfinished, void and incomplete sets, as seasons do", () => {
@@ -132,7 +132,7 @@ describe("minimums", () => {
     expect(player.available).toBe(true);
     expect(slide(player, "partner")).toBeNull();
     expect(slide(player, "rivals")).toBeNull();
-    expect(shown(player)).toEqual(["sets", "calendar", "hours", "elo"]);
+    expect(shown(player)).toEqual(["cover", "sets", "calendar", "elo", "hours"]);
   });
 });
 
@@ -148,7 +148,7 @@ describe("hours on court", () => {
       s(90, "eva,bea", "carla,dani"),
     ];
     expect(slide(computePlayerWrapped({ ...input(matches), playerId: "ana" }), "hours")).toMatchObject({ days: 2, minutes: 180, hours: 3 });
-    expect(slide(computeGroupWrapped(input(matches)), "hours")).toMatchObject({ days: 3, minutes: 270, hours: 5 });
+    expect(slide(computeGroupWrapped(input(matches)), "hours")).toMatchObject({ days: 3, minutes: 270, hours: 4.5 });
   });
 });
 
@@ -236,12 +236,10 @@ describe("group Wrapped", () => {
       ...[3, 4].map((d) => s(d, "carla,eva", "dani,fer")),
       ...[5, 6, 7].map((d) => s(d, "eva,fer", "ana,dani", d === 5 ? "6-2" : "2-6")),
     ];
-    const pairs = slide(computeGroupWrapped(input(matches)), "pairs")!;
-    expect(pairs.top.map((p) => p.players)).toEqual([["ana", "bea"], ["ana", "dani"]]);
-    expect(pairs.horror.map((p) => p.players)).toEqual([["carla", "dani"], ["eva", "fer"]]);
-    expect(pairs.top.concat(pairs.horror).every((p) => p.sets >= 3)).toBe(true);
-    const keys = [...pairs.top, ...pairs.horror].map((p) => p.players.join());
-    expect(new Set(keys).size).toBe(keys.length);
+    // Carla and Eva are 2-0 together: below the minimum.
+    const group = computeGroupWrapped(input(matches));
+    expect(slide(group, "topPairs")?.map((p) => p.players)).toEqual([["ana", "bea"], ["ana", "dani"]]);
+    expect(slide(group, "horrorPairs")?.map((p) => p.players)).toEqual([["carla", "dani"], ["eva", "fer"]]);
   });
 
   it("shows rivalries and the most repeated duel as getPlayerVersusStats counts them", () => {
@@ -251,10 +249,20 @@ describe("group Wrapped", () => {
     expect(rivalries.mostRepeated).toEqual({ players: ["ana", "dani"], sets: versus.matches, wins: [versus.player1Wins, versus.player2Wins] });
   });
 
-  it("picks the set with the most moments, then the closest one", () => {
+  it("picks the set with the most moments, then the closest one, and the showman by fun moments", () => {
     const matches = [s(0, "ana,bea", "carla,dani", "6-0"), s(1, "ana,bea", "carla,dani", "7-5"), s(2, "ana,bea", "carla,dani")];
     const events = [ev(matches[0], "ana", "ace"), ev(matches[0], "bea", "ace"), ev(matches[1], "ana", "ace"), ev(matches[1], "carla", "cinta"), ev(matches[2], "ana", "ace")];
-    expect(slide(computeGroupWrapped(input(matches, { events })), "epicSet")).toMatchObject({ matchId: matches[1].id, moments: 2 });
+    const group = computeGroupWrapped(input(matches, { events }));
+    expect(slide(group, "epicSet")).toMatchObject({
+      matchId: matches[1].id,
+      moments: 2,
+      highlights: [
+        { type: "cinta", playerId: "carla", count: 1 },
+        { type: "ace", playerId: "ana", count: 1 },
+      ],
+    });
+    // Ana has the most moments, but Carla the only fun one.
+    expect(slide(group, "awards")?.showman).toEqual({ playerId: "carla", moments: 1 });
   });
 
   it("never names an excluded or deleted player, but keeps their sets in the totals", () => {
@@ -272,6 +280,8 @@ describe("group Wrapped", () => {
     // Ana is the Q1 champion: nobody else is named in her place.
     expect(slide(computeGroupWrapped(input(matches)), "champions")).toEqual([{ season: "2026-Q1", quarter: 1, playerIds: ["ana"], points: 31 }]);
     expect(slide(group, "champions")).toBeNull();
+    // A quarter still in play has no champion yet.
+    expect(slide(computeGroupWrapped(input(matches, { now: new Date("2026-03-20T12:00:00Z") })), "champions")).toBeNull();
     expect(slide(group, "awards")).toMatchObject({ faithful: { playerId: "carla", sets: 13 }, showman: null, mvp: null });
   });
 
@@ -300,5 +310,8 @@ describe("edition", () => {
     const group = computeGroupWrapped(input([dec31, late], { events, now: new Date("2026-12-31T23:30:00Z") }));
     expect(group.edition).toBe("final");
     expect(slide(group, "totals")).toEqual({ sets: 1, players: 4, moments: 1 });
+    // Ana's Elo is replayed without the late set, which was played before 31 December.
+    const elo = slide(computePlayerWrapped({ ...input([dec31, late], { now: new Date("2026-12-31T23:30:00Z") }), playerId: "ana" }), "elo");
+    expect(elo?.end).toBe(shownElo(computeGroupElo(GROUP, [dec31]).events[0].ratingAfter));
   });
 });

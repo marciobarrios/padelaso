@@ -14,19 +14,19 @@
 // - Group slides never name a deleted player or one who opted out
 //   (`excludedPlayers`); their sets still count in the totals.
 // - Ties: more sets, then the most recent, then the name (or the id).
+// - Slide order follows MAR-494's lists.
 //
 // Returns codes, numbers and catalog keys (`wrapped` namespace), never text.
 
-import { FUN_AWARD_CONFIGS, getEventConfig, type FunAwardConfig } from "./events";
+import { FUN_AWARD_CONFIGS, getEventConfig, matchHighlights, type FunAwardConfig } from "./events";
 import { shownElo, highestElo } from "./elo-display";
-import type { RatingEvent } from "./elo";
+import { computeGroupElo } from "./elo";
 import { compareIds, getEligibleMatchResult, sortChronologically, toMicros } from "./matches";
 import { message, type Message } from "./message";
 import { calculatePlayerCardStats } from "./player-card";
-import { computeSeasons, getLocalDate, sumGames } from "./seasons";
+import { computeSeasons, getLocalDate, getSeasonDates, sumGames } from "./seasons";
 import {
   MIN_MATCHES_FOR_RATE,
-  calculatePlayerStats,
   canonicalPairKey,
   computeFunAwards,
   getEventRecords,
@@ -74,16 +74,14 @@ export interface WrappedInput {
   matches: readonly Match[];
   events: readonly MatchEvent[];
   votes: readonly (StatsVote & { createdAt?: string | Date })[];
-  /** The group's rating events (computeGroupElo or the stored replay). */
-  ratingEvents: readonly RatingEvent[];
   /** Current players. Anyone missing (deleted) is never named. */
   players: readonly { id: PlayerId; name: string }[];
   /** Players who opted out of the group slides. */
   excludedPlayers?: ReadonlySet<PlayerId>;
   /** Deleted players and when, as for seasons (MAR-257). */
   deletedPlayers?: ReadonlyMap<PlayerId, string | Date>;
-  /** Defaults to the current time. */
-  now?: Date;
+  /** When the Wrapped is read: decides the edition and which quarters have ended. */
+  now: Date;
   rules?: Partial<WrappedRules>;
 }
 
@@ -92,7 +90,7 @@ export interface WrappedInput {
 const localYear = (date: string | Date, timeZone: string) => Number(getLocalDate(date, timeZone).slice(0, 4));
 
 /** Live until the year ends in the group's timezone, final from 1 January. */
-export function getWrappedEdition(year: number, timeZone: string, now: Date = new Date()): WrappedEdition {
+export function getWrappedEdition(year: number, timeZone: string, now: Date): WrappedEdition {
   return localYear(now, timeZone) > year ? "final" : "live";
 }
 
@@ -112,6 +110,10 @@ interface Year {
   rules: WrappedRules;
   /** Eligible sets of the year, oldest first. */
   sets: Match[];
+  /** Every set of the group's history known when the edition was taken (all years), for the Elo replay. */
+  known: Match[];
+  /** The group's local date when read. */
+  today: string;
   setIds: ReadonlySet<MatchId>;
   events: MatchEvent[];
   votes: StatsVote[];
@@ -126,14 +128,9 @@ function yearOf(input: WrappedInput): Year {
   // The final edition is what the data said when the year ended.
   const known = (instant: string | Date | null | undefined) =>
     edition === "live" || instant == null || localYear(instant, timeZone) <= year;
+  const knownMatches = input.matches.filter((match) => known(match.createdAt) && known(match.finishedAt));
   const sets = sortChronologically(
-    input.matches.filter(
-      (match) =>
-        getEligibleMatchResult(match) !== null &&
-        localYear(match.date, timeZone) === year &&
-        known(match.createdAt) &&
-        known(match.finishedAt),
-    ),
+    knownMatches.filter((match) => getEligibleMatchResult(match) !== null && localYear(match.date, timeZone) === year),
   );
   const setIds = new Set(sets.map((match) => match.id));
   const order = new Map(sets.map((match, index) => [match.id, index]));
@@ -144,8 +141,10 @@ function yearOf(input: WrappedInput): Year {
     edition,
     rules: { ...WRAPPED_RULES, ...input.rules },
     sets,
+    known: knownMatches,
+    today: getLocalDate(input.now, timeZone),
     setIds,
-    // In play order, so a tie (getEventRecords keeps the first) goes to the earliest set.
+    // In play order, so results don't depend on the order the caller read them in.
     events: input.events
       .filter((event) => setIds.has(event.matchId) && known(event.createdAt))
       .map((event) => ({ event, set: order.get(event.matchId)!, recorded: toMicros(event.createdAt) }))
@@ -179,7 +178,7 @@ const byNames = (y: Year) => (a: readonly PlayerId[], b: readonly PlayerId[]) =>
 export interface WrappedHours {
   days: number;
   minutes: number;
-  /** Rounded; shown as approximate. */
+  /** minutes / 60 (a half for an odd number of days); shown as approximate. */
   hours: number;
   label: Message;
 }
@@ -188,7 +187,7 @@ function hoursOf(y: Year, sets: readonly Match[]): WrappedHours | null {
   const days = new Set(sets.map((match) => getLocalDate(match.date, y.timeZone))).size;
   if (days === 0) return null;
   const minutes = days * SESSION_MINUTES;
-  const hours = Math.round(minutes / 60);
+  const hours = minutes / 60;
   return { days, minutes, hours, label: hoursOnCourtLabel(hours) };
 }
 
@@ -233,6 +232,7 @@ export interface PlayerRival {
 }
 
 export interface PlayerWrappedData {
+  cover: { year: number };
   sets: { played: number; wins: number; losses: number; draws: number; winRate: number };
   calendar: { month: { month: number; sets: number }; weekday: { weekday: number; sets: number } };
   hours: WrappedHours;
@@ -311,7 +311,8 @@ export function computePlayerWrapped(input: WrappedInput & { playerId: PlayerId 
   const events = y.events.filter((event) => event.playerId === playerId && setIds.has(event.matchId));
   const available = sets.length >= y.rules.minPlayerSets;
 
-  const results = calculatePlayerStats(playerId, sets);
+  const card = calculatePlayerCardStats(playerId, sets, events);
+  const { results } = card;
   const record: PlayerWrappedData["sets"] | null = sets.length
     ? {
         played: results.matches,
@@ -326,8 +327,10 @@ export function computePlayerWrapped(input: WrappedInput & { playerId: PlayerId 
   const weekday = busiest(y, sets, weekdayOf(y));
   const calendar = month && weekday ? { month: { month: month.key, sets: month.sets }, weekday: { weekday: weekday.key, sets: weekday.sets } } : null;
 
-  const history = input.ratingEvents
-    .filter((event) => event.playerId === playerId && setIds.has(event.matchId))
+  // Replayed from the sets known at the edition's cutoff, so a set recorded
+  // after the year ended doesn't move the final edition's ratings.
+  const history = computeGroupElo(sets[0]?.groupId ?? "", y.known)
+    .events.filter((event) => event.playerId === playerId && setIds.has(event.matchId))
     .sort((a, b) => a.sequence - b.sequence);
   let elo: PlayerWrappedData["elo"] | null = null;
   if (history.length) {
@@ -363,7 +366,6 @@ export function computePlayerWrapped(input: WrappedInput & { playerId: PlayerId 
     ? { playerId: bestPartner.partnerId, sets: bestPartner.matches, wins: bestPartner.wins, winRate: bestPartner.winRate }
     : null;
 
-  const card = calculatePlayerCardStats(playerId, sets, events);
   const signature = card.signature ? { type: card.signature.event.type, count: card.signature.count } : null;
 
   const byType = new Map<MatchEventType, { count: number; at: number }>();
@@ -396,15 +398,16 @@ export function computePlayerWrapped(input: WrappedInput & { playerId: PlayerId 
   }
 
   const data: { [K in keyof PlayerWrappedData]: PlayerWrappedData[K] | null } = {
+    cover: sets.length ? { year: y.year } : null,
     sets: record,
     calendar,
-    hours: hoursOf(y, sets),
     elo,
     partner,
     rivals: rivalsOf(y, playerId, sets),
     signature,
-    moments,
     archetype,
+    hours: hoursOf(y, sets),
+    moments,
   };
   return {
     year: y.year,
@@ -439,7 +442,7 @@ export interface WrappedRivalry {
 
 export interface GroupWrappedData {
   totals: { sets: number; players: number; moments: number };
-  calendar: { month: { month: number; sets: number }; day: { date: string; sets: number } };
+  calendar: { month: { month: number; sets: number }; weekday: { weekday: number; sets: number } };
   hours: WrappedHours;
   /** The set with the most moments. A player the group slides can't name is null. */
   epicSet: {
@@ -449,21 +452,26 @@ export interface GroupWrappedData {
     team1: (PlayerId | null)[];
     team2: (PlayerId | null)[];
     sets: Match["sets"];
+    /** Its standout moments (matchHighlights). */
+    highlights: { type: MatchEventType; playerId: PlayerId | null; count: number }[];
   };
   /** Positive awards only; each null when nobody holds it. */
   awards: {
     faithful: { playerId: PlayerId; sets: number } | null;
+    /** Most fun moments. */
     showman: { playerId: PlayerId; moments: number } | null;
     mvp: { playerId: PlayerId; votes: number } | null;
     goldenPair: WrappedPair | null;
   };
-  /** Quarters of the year with a champion (rank 1 with the season minimum). */
+  /** Ended quarters of the year with a champion (rank 1 with the season minimum). */
   champions: { season: string; quarter: number; playerIds: PlayerId[]; points: number }[];
   /** Every moment type of the year, most repeated first, with its one-set record (getEventRecords). */
   moments: { type: MatchEventType; total: number; record: { playerId: PlayerId | null; count: number; matchId: MatchId } }[];
   rivalries: { mostRepeated: WrappedRivalry; top: WrappedRivalry[] };
-  /** Same minimum for both; a pair is never in both lists. */
-  pairs: { top: WrappedPair[]; horror: WrappedPair[] };
+  /** Winning records, best first. Same minimum as horrorPairs, never the same pair. */
+  topPairs: WrappedPair[];
+  /** Losing records, worst first. */
+  horrorPairs: WrappedPair[];
 }
 
 export type GroupWrappedSlide = SlideOf<GroupWrappedData>;
@@ -495,8 +503,8 @@ export function computeGroupWrapped(input: WrappedInput): GroupWrapped {
   const totals = y.sets.length ? { sets: y.sets.length, players: setsOf.size, moments: y.events.length } : null;
 
   const month = busiest(y, y.sets, monthOf(y));
-  const day = busiest(y, y.sets, (match) => getLocalDate(match.date, y.timeZone));
-  const calendar = month && day ? { month: { month: month.key, sets: month.sets }, day: { date: day.key, sets: day.sets } } : null;
+  const weekday = busiest(y, y.sets, weekdayOf(y));
+  const calendar = month && weekday ? { month: { month: month.key, sets: month.sets }, weekday: { weekday: weekday.key, sets: weekday.sets } } : null;
 
   const momentsBySet = new Map<MatchId, number>();
   for (const event of y.events) momentsBySet.set(event.matchId, (momentsBySet.get(event.matchId) ?? 0) + 1);
@@ -517,6 +525,7 @@ export function computeGroupWrapped(input: WrappedInput): GroupWrapped {
         team1: epic.team1.map(mask),
         team2: epic.team2.map(mask),
         sets: epic.sets,
+        highlights: matchHighlights(y.events.filter((event) => event.matchId === epic.id)).map((h) => ({ ...h, playerId: mask(h.playerId) })),
       }
     : null;
 
@@ -530,7 +539,9 @@ export function computeGroupWrapped(input: WrappedInput): GroupWrapped {
       )[0];
   const faithful = leader([...setsOf].map(([id, list]) => [id, list.length]));
   const momentsOf = new Map<PlayerId, number>();
-  for (const event of y.events) momentsOf.set(event.playerId, (momentsOf.get(event.playerId) ?? 0) + 1);
+  for (const event of y.events) {
+    if (getEventConfig(event.type).sentiment === "fun") momentsOf.set(event.playerId, (momentsOf.get(event.playerId) ?? 0) + 1);
+  }
   const showman = leader(momentsOf);
   const mvp = leader(getMvpRankings(y.votes).map(({ playerId, count }) => [playerId, count]));
 
@@ -573,11 +584,13 @@ export function computeGroupWrapped(input: WrappedInput): GroupWrapped {
         points: winners[0]?.points ?? 0,
       };
     })
-    .filter((quarter) => quarter.playerIds.length > 0);
+    // A quarter still in play has a leader, not a champion.
+    .filter((quarter) => quarter.playerIds.length > 0 && getSeasonDates(quarter.season).end < y.today);
 
   const totalsByType = new Map<MatchEventType, number>();
   for (const event of y.events) totalsByType.set(event.type, (totalsByType.get(event.type) ?? 0) + 1);
-  const moments = [...getEventRecords(y.events, y.sets).values()]
+  // getEventRecords keeps the first of equal records: newest first, so the most recent wins.
+  const moments = [...getEventRecords([...y.events].reverse(), y.sets).values()]
     .map((record) => ({
       type: record.type,
       total: totalsByType.get(record.type)!,
@@ -607,13 +620,14 @@ export function computeGroupWrapped(input: WrappedInput): GroupWrapped {
   const data: { [K in keyof GroupWrappedData]: GroupWrappedData[K] | null } = {
     totals,
     calendar,
-    hours: hoursOf(y, y.sets),
     epicSet,
     awards: Object.values(awards).some(Boolean) ? awards : null,
     champions: champions.length ? champions : null,
+    hours: hoursOf(y, y.sets),
     moments: moments.length ? moments : null,
     rivalries: rivalries.length ? { mostRepeated: rivalries[0], top: rivalries.slice(0, y.rules.topRivalries) } : null,
-    pairs: top.length || horror.length ? { top, horror } : null,
+    topPairs: top.length ? top : null,
+    horrorPairs: horror.length ? horror : null,
   };
   return {
     year: y.year,

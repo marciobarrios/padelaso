@@ -1339,6 +1339,7 @@
     "hoursOnCourt": "{hours, plural, one {≈ # hora a pista} other {≈ # hores a pista}}",
     "player": {
       "slides": {
+        "cover": "El teu any a Padelaso",
         "sets": "Els teus sets de l'any",
         "calendar": "El teu calendari",
         "hours": "Hores a pista",
@@ -1360,7 +1361,8 @@
         "champions": "Campions de cada trimestre",
         "moments": "Moments de l'any",
         "rivalries": "Piques de l'any",
-        "pairs": "Parelles top i parelles desastre"
+        "topPairs": "Parelles top",
+        "horrorPairs": "Parelles desastre"
       }
     }
   }

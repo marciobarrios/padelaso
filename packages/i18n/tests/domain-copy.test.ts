@@ -385,7 +385,6 @@ describe("wrapped", () => {
       matches: sets,
       events: [],
       votes: [],
-      ratingEvents: [],
       players: ["a", "b", "c", "d"].map((id) => ({ id, name: id })),
     };
     for (const now of [new Date("2026-06-01T00:00:00Z"), new Date("2027-01-02T00:00:00Z")]) {

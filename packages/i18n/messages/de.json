@@ -1339,6 +1339,7 @@
     "hoursOnCourt": "{hours, plural, one {≈ # Stunde auf dem Court} other {≈ # Stunden auf dem Court}}",
     "player": {
       "slides": {
+        "cover": "Dein Jahr bei Padelaso",
         "sets": "Deine Sätze des Jahres",
         "calendar": "Dein Kalender",
         "hours": "Stunden auf dem Court",
@@ -1360,7 +1361,8 @@
         "champions": "Champions jedes Quartals",
         "moments": "Highlights des Jahres",
         "rivalries": "Rivalitäten des Jahres",
-        "pairs": "Top-Duos und Chaos-Duos"
+        "topPairs": "Top-Duos",
+        "horrorPairs": "Chaos-Duos"
       }
     }
   }

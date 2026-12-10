@@ -1339,6 +1339,7 @@
     "hoursOnCourt": "{hours, plural, one {≈ # ora in campo} other {≈ # ore in campo}}",
     "player": {
       "slides": {
+        "cover": "Il tuo anno su Padelaso",
         "sets": "I tuoi set dell'anno",
         "calendar": "Il tuo calendario",
         "hours": "Ore in campo",
@@ -1360,7 +1361,8 @@
         "champions": "Campioni di ogni trimestre",
         "moments": "Momenti salienti dell'anno",
         "rivalries": "Rivalità dell'anno",
-        "pairs": "Coppie top e coppie disastrose"
+        "topPairs": "Coppie top",
+        "horrorPairs": "Coppie disastrose"
       }
     }
   }

@@ -1046,6 +1046,7 @@
   "wrapped.edition.live": "De momento",
   "wrapped.edition.final": "Definitivo",
   "wrapped.hoursOnCourt": "{hours, plural, one {≈ # hora en pista} other {≈ # horas en pista}}",
+  "wrapped.player.slides.cover": "Tu año en Padelaso",
   "wrapped.player.slides.sets": "Tus sets del año",
   "wrapped.player.slides.calendar": "Tu calendario",
   "wrapped.player.slides.hours": "Horas en pista",
@@ -1063,5 +1064,6 @@
   "wrapped.group.slides.champions": "Campeones de cada trimestre",
   "wrapped.group.slides.moments": "Momentazos del año",
   "wrapped.group.slides.rivalries": "Piques del año",
-  "wrapped.group.slides.pairs": "Parejas top y parejas horrorosas"
+  "wrapped.group.slides.topPairs": "Parejas top",
+  "wrapped.group.slides.horrorPairs": "Parejas horrorosas"
 }
