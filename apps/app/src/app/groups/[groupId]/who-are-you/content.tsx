@@ -22,7 +22,7 @@ import { claimPlayer, createOwnPlayer } from "@/lib/supabase-mutations";
  */
 export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const t = useTranslations("join.who");
-  const playerCopy = useTranslations("native.players");
+  const playerCopy = useTranslations("players");
   const router = useRouter();
   const { user } = useAuth();
   const { groups } = useGroup();

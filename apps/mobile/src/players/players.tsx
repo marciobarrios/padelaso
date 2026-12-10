@@ -2,21 +2,8 @@ import { useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
-import {
-  createGroupPlayer,
-  isDuplicatePlayerNameError,
-  isGroupPermissionError,
-  listGroupPlayers,
-  updateGroupPlayer,
-  type GroupPlayer,
-} from "@padelaso/data/queries";
-import {
-  DEFAULT_PLAYER_EMOJI,
-  PLAYER_NAME_MAX_LENGTH,
-  canEditPlayer,
-  cleanPlayerName,
-  playerNameProblem,
-} from "@padelaso/domain/players";
+import { saveGroupPlayer, type GroupPlayer, type PlayerSaveFailure } from "@padelaso/data/queries";
+import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH, canEditPlayer } from "@padelaso/domain/players";
 import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink, styles as ui } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
@@ -125,6 +112,7 @@ export function PlayersScreen({ id }: { id: string }) {
 export function PlayerFormScreen({ id, playerId }: { id: string; playerId?: string }) {
   const { state, retry } = useGroupRoster(id);
   const t = useTranslations("native");
+  const copy = useTranslations("players");
   const userId = useAuth().state.session?.user.id;
   if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
   const { players } = state.data;
@@ -139,25 +127,11 @@ export function PlayerFormScreen({ id, playerId }: { id: string; playerId?: stri
   if (!canEditPlayer(player, userId))
     return (
       <Screen>
-        <Body>{t("players.notAllowed")}</Body>
+        <Body>{copy("notAllowed")}</Body>
       </Screen>
     );
   return <PlayerForm groupId={id} player={player} />;
 }
-
-type Failure =
-  | "nameRequired"
-  | "nameTooLong"
-  | "duplicateName"
-  | "createFailed"
-  | "saveFailed"
-  | "notMember"
-  | "notAllowed";
-
-const NAME_FAILURES = { required: "nameRequired", tooLong: "nameTooLong", duplicate: "duplicateName" } as const;
-/** A save the database refused (not a member, not allowed to edit this player), or any other failure. */
-const CREATE_FAILURES = { refused: "notMember", other: "createFailed" } as const;
-const EDIT_FAILURES = { refused: "notAllowed", other: "saveFailed" } as const;
 
 function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer }) {
   const t = useTranslations("native.players");
@@ -168,53 +142,22 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
   const [name, setName] = useState(player?.name ?? "");
   const [emoji, setEmoji] = useState(player?.emoji ?? DEFAULT_PLAYER_EMOJI);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<Failure | null>(null);
+  const [error, setError] = useState<PlayerSaveFailure | null>(null);
 
   async function submit() {
     if (busy || !supabase || !userId) return;
-    const cleanName = cleanPlayerName(name);
-    // An old name with extra spaces isn't a change, so an avatar edit leaves it alone.
-    const nameChanged = !player || cleanName !== cleanPlayerName(player.name);
-    // Empty or too long here; duplicates against the latest players below.
-    const problem = nameChanged ? playerNameProblem(name, [], player?.id) : null;
-    if (problem) {
-      setError(NAME_FAILURES[problem]);
-      return;
-    }
     setBusy(true);
     setError(null);
-    try {
-      if (nameChanged) {
-        // Checked against the players as they are now, not as they were when the
-        // form opened; the database still refuses a name saved meanwhile.
-        const latest = playerNameProblem(name, await listGroupPlayers(supabase, groupId), player?.id);
-        if (latest) {
-          if (!mounted.current) return;
-          setError(NAME_FAILURES[latest]);
-          setBusy(false);
-          return;
-        }
-      }
-      if (player) {
-        // Only what changed, so a new avatar doesn't undo a rename someone saved meanwhile.
-        const changes = { ...(nameChanged ? { name: cleanName } : {}), ...(emoji !== player.emoji ? { emoji } : {}) };
-        if (Object.keys(changes).length) await updateGroupPlayer(supabase, player.id, changes);
-      } else await createGroupPlayer(supabase, { groupId, userId, name: cleanName, emoji });
+    const failure = await saveGroupPlayer(supabase, { groupId, userId, player, name, emoji });
+    if (!failure) {
       // The list, the player card and the group screen read again, even if this one was closed meanwhile.
       announceGroupChange(groupId);
       if (mounted.current) router.back();
-    } catch (cause) {
-      if (!mounted.current) return;
-      const failures = player ? EDIT_FAILURES : CREATE_FAILURES;
-      setError(
-        isDuplicatePlayerNameError(cause)
-          ? "duplicateName"
-          : isGroupPermissionError(cause)
-            ? failures.refused
-            : failures.other,
-      );
-      setBusy(false);
+      return;
     }
+    if (!mounted.current) return;
+    setError(failure);
+    setBusy(false);
   }
 
   return (
@@ -235,7 +178,7 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
           returnKeyType="done"
         />
         <PlayerEmojiPicker value={emoji} onChange={setEmoji} disabled={busy} />
-        {error && <ErrorText>{t(error, { max: PLAYER_NAME_MAX_LENGTH })}</ErrorText>}
+        {error && <ErrorText>{copy(error, { max: PLAYER_NAME_MAX_LENGTH })}</ErrorText>}
         <Action
           label={busy ? t(player ? "saving" : "creating") : player ? copy("edit.save") : copy("create.submit")}
           disabled={busy}

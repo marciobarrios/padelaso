@@ -8,6 +8,7 @@ import {
   joinGroupByCode,
   linkPlayer,
   listGroupPlayers,
+  saveGroupPlayer,
   updateGroupPlayer,
 } from "@padelaso/data/queries";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -88,6 +89,12 @@ describe("group players on the real stack", () => {
       .resolves.toMatchObject({ name: "Owner R.", userId: owner.id });
     await expect(updateGroupPlayer(owner.client, mine.id, { name: "Owner", emoji: "🏆" }))
       .resolves.toMatchObject({ name: "Owner", emoji: "🏆" });
+
+    // MAR-415: the save both apps use says why the database refused it, instead of reporting a save.
+    await expect(saveGroupPlayer(stranger.client, { groupId: group.id, userId: stranger.id, player: mine, name: "Hijacked", emoji: "🔥" }))
+      .resolves.toBe("notAllowed");
+    await expect(saveGroupPlayer(outsider.client, { groupId: group.id, userId: outsider.id, name: "Intruso", emoji: "👻" }))
+      .resolves.toBe("notMember");
   });
 
   it("keeps one player per name when two members save it at the same moment (MAR-430)", async () => {
