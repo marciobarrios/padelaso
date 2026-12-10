@@ -36,11 +36,17 @@ export function MatchCompetition({
         // The ratings used the server's final score; don't show them beside one that may miss a set.
         <Body muted>{t("eloAfterScore")}</Body>
       ) : (
-        // Mounted once finished, so it reads the rating history the finish replayed.
-        <FinishedMatchElo match={match} />
+        // Mounted once finished, so it reads the rating history the finish replayed, and again
+        // whenever a re-read brings other teams, score or date (MAR-499): the ratings were replayed.
+        <FinishedMatchElo key={ratingInputs(match)} match={match} />
       )}
     </>
   );
+}
+
+/** What the match's rating changes are computed from: when it differs, the card reads the history again. */
+function ratingInputs(match: Match) {
+  return JSON.stringify([match.date, match.team1, match.team2, match.sets]);
 }
 
 /** Live scoring still open: it only counts for the season once finished. */
