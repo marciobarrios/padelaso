@@ -1378,11 +1378,6 @@
       "pairs": "Coppie",
       "season": "Stagione"
     },
-    "timeRange": {
-      "all": "Tutto",
-      "label": "Intervallo di tempo",
-      "lastDays": "{days} giorni"
-    },
     "title": "Stats"
   },
   "wrapped": {

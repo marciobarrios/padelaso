@@ -14,8 +14,7 @@ import { RankingRow } from "./ranking-row";
 
 /**
  * «Nivel Elo» on Stats → General (plans/seasons-elo-ux.md §4.10). Always the
- * full history: the time-range filter does not apply; the player filter only
- * highlights that player's row.
+ * full history; the player filter only highlights that player's row.
  */
 export function EloRanking({
   elo,

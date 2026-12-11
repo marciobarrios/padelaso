@@ -1378,11 +1378,6 @@
       "pairs": "Parejas",
       "season": "Temporada"
     },
-    "timeRange": {
-      "all": "Todo",
-      "label": "Rango de tiempo",
-      "lastDays": "{days} días"
-    },
     "title": "Stats"
   },
   "wrapped": {

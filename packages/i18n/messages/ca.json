@@ -1378,11 +1378,6 @@
       "pairs": "Parelles",
       "season": "Temporada"
     },
-    "timeRange": {
-      "all": "Tot",
-      "label": "Interval de temps",
-      "lastDays": "{days} dies"
-    },
     "title": "Stats"
   },
   "wrapped": {

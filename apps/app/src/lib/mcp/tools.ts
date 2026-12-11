@@ -9,6 +9,7 @@ import {
   getGroupEventStats,
   getMatchDetail,
   getMemberGroup,
+  getMemberGroupSettings,
   listAllGroupMatches,
   listGroupMatchesPage,
   listGroupPlayers,
@@ -38,7 +39,6 @@ import {
   calculatePlayerStats,
   canonicalPairKey as pairKey,
   filterEventsToMatches,
-  filterMatchesFrom,
   getGroupResults,
   getEventLeaderboards,
   getEventRecords,
@@ -49,17 +49,14 @@ import {
   getPartnerStats,
   getPlayerVersusStats,
   getRecentForm,
-  getTimeRangeCutoff,
   MIN_MATCHES_FOR_RATE,
   sortPairStats,
-  TIME_RANGES,
   type PairOrder,
-  type TimeRange,
 } from "@padelaso/domain/stats";
 import type { Match, MatchEventType, StatsEvent, StatsVote } from "@padelaso/domain/types";
 import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, playerRatingHistory, ratingHistoriesByPlayer, type GroupElo } from "@padelaso/domain/elo";
 import { eloLeaderboard, shownElo, shownEloChange } from "@padelaso/domain/elo-display";
-import { getLocalDate, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStanding, type SeasonStandingsTable } from "@padelaso/domain/seasons";
+import { getLocalDate, getSeasonKey, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStanding, type SeasonStandingsTable } from "@padelaso/domain/seasons";
 import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import { getSeasonAwardState, SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { seasonName, seasonStatusLabel } from "@padelaso/domain/season-copy";
@@ -190,8 +187,12 @@ const matchVersion = z.number().describe(
 const playedAt = z.iso.datetime({ offset: true });
 /** update_match's field names, as the tool's input calls them. */
 const correctable = z.enum(["team1", "team2", "sets", "played_at", "court"]);
-const timeRange = z.enum(TIME_RANGES).default("all").describe(
-  "Period: all (every match), 90d or 30d (matches played in the last 90 or 30 days), as on Padelaso's stats page.");
+const statsPeriod = z.string()
+  .regex(/^(all|\d{4}|\d{4}-Q[1-4])$/, "A period is all, a year such as 2026, or a season such as 2026-Q4.")
+  .default("all")
+  .describe("Period: all (every match), a year such as 2026, or a season such as 2026-Q4 (a calendar quarter, " +
+    "as on the stats page's Temporada tab). Years and seasons follow the group's time zone.");
+const periodOut = z.string().describe("The period asked: all, a year such as 2026, or a season such as 2026-Q4.");
 const record = {
   matches: z.number(),
   wins: z.number(),
@@ -294,10 +295,10 @@ const outputs = {
   }),
   get_group_stats: z.object({
     group,
-    range: z.enum(TIME_RANGES),
-    matches: z.number().describe("Matches played in the range."),
+    period: periodOut,
+    matches: z.number().describe("Matches played in the period."),
     results: z.object({
-      players: z.number().describe("Players with at least one match in the range."),
+      players: z.number().describe("Players with at least one match in the period."),
       top: z.array(z.object({
         id: z.string(),
         name: z.string(),
@@ -320,7 +321,7 @@ const outputs = {
       top: z.array(rivalry).describe(`The ${MAX_RIVALRIES} most played.`),
     }),
     events: z.object({
-      total: z.number().describe("Events recorded in the range's matches."),
+      total: z.number().describe("Events recorded in the period's matches."),
       minimumMatches: z.number().describe("Matches a player needs for a per-match rate to count (eligible)."),
       leaderboards: z.array(z.object({
         type: z.string(),
@@ -329,7 +330,7 @@ const outputs = {
         leaders: z.array(z.object({
           player: teamMember,
           count: z.number(),
-          matchesPlayed: z.number().describe("The player's matches in the range."),
+          matchesPlayed: z.number().describe("The player's matches in the period."),
           perMatch: z.number().describe("count / matchesPlayed."),
           eligible: z.boolean().describe("True with at least minimumMatches matches; eligible players rank first."),
         })).describe(`Up to ${MAX_EVENT_LEADERS}, ordered as on the stats page: eligible first, then by perMatch, then by count.`),
@@ -339,21 +340,21 @@ const outputs = {
           matchId: z.string(),
           date: z.string().describe("ISO 8601 date and time of that match."),
         }).nullable(),
-      })).describe("Every event type recorded in the range, most recorded first."),
+      })).describe("Every event type recorded in the period, most recorded first."),
     }),
     mvp: z.object({
-      range: z.literal("all").describe("MVP votes are always counted for all time, as on the stats page, whatever the range."),
+      period: z.literal("all").describe("MVP votes are always counted for all time, as on the stats page, whatever the period."),
       votes: z.number().describe("MVP votes cast in the group. Play-of-the-match votes are not counted."),
       top: z.array(z.object({ player: teamMember, votes: z.number() })).describe(`Up to ${MAX_MVPS}, most voted first.`),
     }),
   }),
   compare_players: z.object({
     group,
-    range: z.enum(TIME_RANGES),
+    period: periodOut,
     players: z.array(player.extend({
       ...record,
       undecided: z.number().describe("Ties and unfinished matches, counted in matches but not in wins or losses."),
-    })).describe("Each player's own record in the range, in the order asked."),
+    })).describe("Each player's own record in the period, in the order asked."),
     together: z.object(pairRecord).describe("Their record as partners."),
     against: z.object({
       matches: z.number().describe("Decided matches on opposite teams, whoever their partners were."),
@@ -363,7 +364,7 @@ const outputs = {
   }),
   get_pair_stats: z.object({
     group,
-    range: z.enum(TIME_RANGES),
+    period: periodOut,
     players: z.array(player),
     ...pairRecord,
     rivalries: z.object({
@@ -1105,17 +1106,28 @@ async function getEloRatings(caller: Caller, args: { group_id: string; limit: nu
 /** A player as a team member: the name is null once the player is deleted. */
 type Member = (id: string) => { id: string; name: string | null };
 
-/** Players and the matches of a range, as the stats page reads them. */
-async function readStats(caller: Caller, groupId: string, range: TimeRange) {
-  const [found, players, matches] = await Promise.all([
+/** The matches of a period: all, a year («2026») or a season («2026-Q4»), in the group's time zone. */
+function matchesInPeriod(matches: Match[], period: string, timeZone: string) {
+  const periodOf = period.length === 4
+    ? (date: string | Date) => getLocalDate(date, timeZone).slice(0, 4)
+    : (date: string | Date) => getSeasonKey(date, timeZone);
+  return matches.filter((m) => periodOf(m.date) === period);
+}
+
+/** Players and the matches of a period, as the stats page reads them. */
+async function readStats(caller: Caller, groupId: string, period: string) {
+  const [found, players, all, settings] = await Promise.all([
     requireGroup(caller, groupId),
     listGroupPlayers(caller.client, groupId),
     listAllGroupMatches(caller.client, groupId),
+    period === "all" ? null : getMemberGroupSettings(caller.client, groupId),
   ]);
+  if (period !== "all" && !settings) throw new ToolInputError(GROUP_NOT_FOUND);
+  const matches = settings ? matchesInPeriod(all, period, settings.timezone) : all;
   const names = new Map(players.map((p) => [p.id, p.name]));
   const member: Member = (id) => ({ id, name: names.get(id) ?? null });
   const members = (ids: string[]) => ids.map(member);
-  return { found, players, names, member, members, matches: filterMatchesFrom(matches, getTimeRangeCutoff(range)) };
+  return { found, players, names, member, members, matches };
 }
 
 function requireTwoPlayers(players: PlayerSummary[], ids: string[]) {
@@ -1142,7 +1154,7 @@ async function readEventStats(caller: Caller, groupId: string) {
 }
 
 function eventStats(events: StatsEvent[], matches: Match[], member: Member, write: WriteMessage) {
-  // As the stats page: only the events of the range's matches.
+  // Only the events of the period's matches.
   const counted = filterEventsToMatches(events, matches);
   const leaderboards = getEventLeaderboards(counted, matches);
   const records = getEventRecords(counted, matches);
@@ -1177,15 +1189,15 @@ function mvpStats(votes: StatsVote[], member: Member) {
   // Always all time, as on the stats page.
   const rankings = getMvpRankings(votes);
   return {
-    range: "all" as const,
+    period: "all" as const,
     votes: rankings.reduce((sum, r) => sum + r.count, 0),
     top: rankings.slice(0, MAX_MVPS).map((r) => ({ player: member(r.playerId), votes: r.count })),
   };
 }
 
-async function getGroupStats(caller: Caller, args: { group_id: string; range: TimeRange; pairs_by: PairOrder }) {
+async function getGroupStats(caller: Caller, args: { group_id: string; period: string; pairs_by: PairOrder }) {
   const [{ found, players, names, member, members, matches }, { events, votes }] = await Promise.all([
-    readStats(caller, args.group_id, args.range),
+    readStats(caller, args.group_id, args.period),
     readEventStats(caller, args.group_id),
   ]);
   const results = getGroupResults(players.map((p) => p.id), matches);
@@ -1193,7 +1205,7 @@ async function getGroupStats(caller: Caller, args: { group_id: string; range: Ti
   const rivalries = getHeadToHeadStats(matches);
   return {
     group: found,
-    range: args.range,
+    period: args.period,
     matches: matches.length,
     results: {
       players: results.length,
@@ -1227,12 +1239,12 @@ async function getGroupStats(caller: Caller, args: { group_id: string; range: Ti
   };
 }
 
-async function comparePlayers(caller: Caller, args: { group_id: string; player_ids: string[]; range: TimeRange }) {
-  const { found, players, matches } = await readStats(caller, args.group_id, args.range);
+async function comparePlayers(caller: Caller, args: { group_id: string; player_ids: string[]; period: string }) {
+  const { found, players, matches } = await readStats(caller, args.group_id, args.period);
   const [first, second] = requireTwoPlayers(players, args.player_ids);
   return {
     group: found,
-    range: args.range,
+    period: args.period,
     players: [first, second].map((p) => {
       const stats = calculatePlayerStats(p.id, matches);
       return { ...toPlayer(p, caller.userId), ...toRecord(stats), undecided: stats.matches - stats.wins - stats.losses };
@@ -1242,14 +1254,14 @@ async function comparePlayers(caller: Caller, args: { group_id: string; player_i
   };
 }
 
-async function getPairStatsTool(caller: Caller, args: { group_id: string; player_ids: string[]; range: TimeRange }) {
-  const { found, players, members, matches } = await readStats(caller, args.group_id, args.range);
+async function getPairStatsTool(caller: Caller, args: { group_id: string; player_ids: string[]; period: string }) {
+  const { found, players, members, matches } = await readStats(caller, args.group_id, args.period);
   const [first, second] = requireTwoPlayers(players, args.player_ids);
   const rivalries = getPairRivalries(first.id, second.id, matches)
     .map((r) => ({ ...r, opponents: members(r.opponents) }));
   return {
     group: found,
-    range: args.range,
+    period: args.period,
     players: [toPlayer(first, caller.userId), toPlayer(second, caller.userId)],
     ...findPair(matches, first.id, second.id),
     rivalries: { total: rivalries.length, top: rivalries.slice(0, MAX_RIVALRIES) },
@@ -1348,14 +1360,14 @@ export function registerTools(server: McpServer) {
   server.registerTool("get_group_stats", {
     title: "Get group stats",
     description: `A group's results by player (top ${MAX_RESULTS} by matches played), top pairs, most played pair-against-pair rivalries ` +
-      "and event leaderboards with single-match records, for all time or the last 90 or 30 days, plus all-time MVP votes, " +
+      "and event leaderboards with single-match records, for all time, a year or a season (e.g. 2026-Q4), plus all-time MVP votes, " +
       "computed with Padelaso's own rules as on its stats page. " +
       "Use it for \"who plays most?\", \"which pair wins most?\" (pairs_by winRate), \"who hits the most víboras?\" " +
       "or \"who's MVP most?\"; use get_elo_ratings for \"who's the best?\", compare_players for two players and " +
       "get_pair_stats for one pair.",
     inputSchema: z.object({
       group_id: groupId,
-      range: timeRange,
+      period: statsPeriod,
       pairs_by: z.enum(["matches", "winRate"]).default("matches").describe(
         `matches: pairs who play together most. winRate: pairs who win most, among pairs with at least ` +
         `${MIN_MATCHES_FOR_RATE} matches together.`),
@@ -1367,11 +1379,11 @@ export function registerTools(server: McpServer) {
   server.registerTool("compare_players", {
     title: "Compare players",
     description: "Two players of a group side by side: each one's record, their record as partners, and how they do " +
-      "against each other whoever their partners were. For all time or the last 90 or 30 days.",
+      "against each other whoever their partners were. For all time, a year or a season (e.g. 2026-Q4).",
     inputSchema: z.object({
       group_id: groupId,
       player_ids: z.array(playerId).length(2).describe("The two players, as IDs from list_players."),
-      range: timeRange,
+      period: statsPeriod,
     }),
     outputSchema: outputs.compare_players,
     annotations: READ_ONLY,
@@ -1380,11 +1392,11 @@ export function registerTools(server: McpServer) {
   server.registerTool("get_pair_stats", {
     title: "Get pair stats",
     description: "One pair of a group playing together: record, current streak and the opposing pairs they play most. " +
-      "For all time or the last 90 or 30 days.",
+      "For all time, a year or a season (e.g. 2026-Q4).",
     inputSchema: z.object({
       group_id: groupId,
       player_ids: z.array(playerId).length(2).describe("The pair's two players, as IDs from list_players."),
-      range: timeRange,
+      period: statsPeriod,
     }),
     outputSchema: outputs.get_pair_stats,
     annotations: READ_ONLY,

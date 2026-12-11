@@ -110,17 +110,6 @@ describe("player cards in statistics", () => {
     expect(attribute(bruno, "Aciertos")).toBe("0");
   });
 
-  it("uses the selected time range for both events and match results", async () => {
-    const user = userEvent.setup();
-    renderWithIntl(<StatsPageContent />);
-    await user.click(screen.getByRole("tab", { name: "30 días" }));
-    await user.click(screen.getByRole("button", { name: "Ver cromo de Ana" }));
-    const dialog = await screen.findByRole("dialog", { name: "Cromo de Ana" });
-    expect(attribute(dialog, "Aciertos")).toBe("1");
-    expect(within(dialog).getByText("1 partido")).toBeTruthy();
-    expect(within(dialog).getByText("Últimos 30 días")).toBeTruthy();
-  });
-
   it("opens cards from event leaders and pairs without nesting buttons", async () => {
     const user = userEvent.setup();
     const { container } = renderWithIntl(<StatsPageContent />);
@@ -174,8 +163,7 @@ describe("player cards in statistics", () => {
     }
   });
 
-  it("ranks only by Nivel Elo, above an unranked Resultados list that follows the time range", async () => {
-    const user = userEvent.setup();
+  it("ranks only by Nivel Elo, above an unranked Resultados list of all time", async () => {
     state.players.push({ id: "eva", name: "Eva", emoji: "🎾", groupId: "group", createdAt: "2026-01-01" });
     state.matches.push({
       ...state.matches[0], id: "match-2", date: "2026-01-02", createdAt: "2026-01-02",
@@ -197,15 +185,8 @@ describe("player cards in statistics", () => {
     expect(within(ana).queryByText("1")).toBeNull();
     expect(within(results).getByText(/^Todo el historial/)).toBeTruthy();
 
-    const eloRows = () => within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("button", { name: /Ver cromo de / }).length;
-    expect(eloRows()).toBe(5);
-
-    await user.click(screen.getByRole("tab", { name: "30 días" }));
-    // Only the latest match is in range; Elo still counts every match.
-    expect(rows()).toEqual(["Ana", "Bruno", "Carla", "Diego"].map((name) => `Ver cromo de ${name}`));
-    expect(within(results).getByText(/^Últimos 30 días/)).toBeTruthy();
-    expect(within(results).getByRole("button", { name: "Ver cromo de Ana" }).textContent).toContain("100% de victorias");
-    expect(eloRows()).toBe(5);
+    const eloRows = within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("button", { name: /Ver cromo de / });
+    expect(eloRows).toHaveLength(5);
   });
 
   it("closes a previous group's card when switching groups", async () => {
@@ -221,7 +202,7 @@ describe("player cards in statistics", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens on Temporada when seasons are on, with the season selector instead of the time range", async () => {
+  it("opens on Temporada when seasons are on, then General counts every match", async () => {
     const user = userEvent.setup();
     state.seasonsEnabled = true;
     state.competition = competitionFor("group");
@@ -229,7 +210,6 @@ describe("player cards in statistics", () => {
 
     expect(screen.getAllByRole("tab").slice(0, 2).map((tab) => tab.textContent)).toEqual(["Temporada", "General"]);
     expect(screen.getByRole("tab", { name: "Temporada" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.queryByRole("tab", { name: "30 días" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
     // Only this season's match counts.
     expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("1");
@@ -237,7 +217,6 @@ describe("player cards in statistics", () => {
     expect(screen.getByText(/Empatado con Bruno en cabeza/)).toBeTruthy();
 
     await user.click(screen.getByRole("tab", { name: "General" }));
-    expect(screen.getByRole("tab", { name: "30 días" })).toBeTruthy();
     expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("2");
   });
 

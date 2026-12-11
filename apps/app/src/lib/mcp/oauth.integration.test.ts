@@ -413,7 +413,7 @@ describe("MCP over Supabase OAuth on the real stack", () => {
           record: { player: { id: ana, name: "Ana" }, count: 2, matchId: first.id },
         }],
       });
-      expect(stats.mvp).toEqual({ range: "all", votes: 1, top: [{ player: { id: ana, name: "Ana" }, votes: 1 }] });
+      expect(stats.mvp).toEqual({ period: "all", votes: 1, top: [{ player: { id: ana, name: "Ana" }, votes: 1 }] });
 
       // The token reaches the RPC directly too, but only for its own group, and never sees voters.
       const direct = dataClient(oauthToken);

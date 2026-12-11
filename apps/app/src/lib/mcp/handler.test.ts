@@ -239,7 +239,11 @@ function stubSupabase(overrides: Route = () => undefined) {
     if (url.pathname === "/rest/v1/groups") {
       // RLS: only the caller's group is visible, whatever ID is requested.
       const visible = !url.searchParams.has("id") || url.searchParams.get("id") === `eq.${GROUP_ID}`;
-      return json(visible ? [groupRow] : []);
+      // PostgREST returns only the selected columns.
+      const row = url.searchParams.get("select")?.includes("timezone")
+        ? { ...groupRow, timezone: "Europe/Madrid", seasons_enabled: true }
+        : groupRow;
+      return json(visible ? [row] : []);
     }
     if (url.pathname === "/rest/v1/players") return json(players);
     if (url.pathname === "/rest/v1/user_preferences") return json(preferenceRows);
@@ -630,13 +634,6 @@ describe("MCP protocol and tools", () => {
 });
 
 describe("group, pair and rivalry stats", () => {
-  // m1 (27 Oct) is older than 30 days; m2 and m3 are not.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
-  });
-  afterEach(() => vi.useRealTimers());
-
   const ana = { id: ANA, name: "Ana" };
   const pablo = { id: PABLO, name: "Pablo" };
   const lucia = { id: LUCIA, name: "Lucía" };
@@ -654,7 +651,7 @@ describe("group, pair and rivalry stats", () => {
 
   it("lists results like the stats page, unranked, with pairs and rivalries", async () => {
     const result = await stats("get_group_stats", { group_id: GROUP_ID });
-    expect(result.range).toBe("all");
+    expect(result.period).toBe("all");
     expect(result.matches).toBe(3);
     // Most matches first, then by name, whatever the win rate; the deleted
     // player is left out, as on the stats page.
@@ -693,11 +690,25 @@ describe("group, pair and rivalry stats", () => {
     expect(result.pairs).toEqual({ by: "winRate", minimumMatches: 3, total: 0, top: [] });
   });
 
-  it("limits every list to the range", async () => {
-    const result = await stats("get_group_stats", { group_id: GROUP_ID, range: "30d" });
-    expect(result).toMatchObject({ range: "30d", matches: 2 });
-    expect(result.results.top.find((p: { id: string }) => p.id === MARTA)).toMatchObject({ matches: 1 });
-    expect(result.rivalries.top[0]).toMatchObject({ matches: 1 });
+  it.each([
+    ["all", 5],
+    ["2026", 5],
+    ["2025", 0],
+    ["2026-Q4", 4],
+    ["2026-Q3", 0],
+    ["2026-Q1", 1],
+  ])("limits every list to the period %s, in the group's time zone", async (period, played) => {
+    // In UTC m5 is 30 September and m4 is New Year's Eve 2025; in Madrid they are 1 October and New Year's Day 2026.
+    const games = [
+      ...matches,
+      match("m5", "2026-09-30T22:30:00Z", [ANA, PABLO], [LUCIA, MARTA], [[6, 0]]),
+      match("m4", "2025-12-31T23:30:00Z", [ANA, PABLO], [LUCIA, MARTA], [[6, 0]]),
+    ];
+    stubSupabase((url) => url.pathname === "/rest/v1/matches"
+      ? Response.json(games, { headers: { "Content-Range": `0-${games.length - 1}/${games.length}` } })
+      : undefined);
+    const result = await stats("get_group_stats", { group_id: GROUP_ID, period });
+    expect(result).toMatchObject({ period, matches: played });
   });
 
   it("caps the results at ten, pairs and rivalries at five", async () => {
@@ -749,23 +760,15 @@ describe("group, pair and rivalry stats", () => {
     });
   });
 
-  it("counts only the range's events, but MVP votes for all time", async () => {
+  it("counts only the period's events, but MVP votes for all time", async () => {
     const all = await stats("get_group_stats", { group_id: GROUP_ID });
-    const recent = await stats("get_group_stats", { group_id: GROUP_ID, range: "30d" });
-    expect(recent.events.total).toBe(4);
-    expect(recent.events.leaderboards).toHaveLength(3);
-    expect(recent.events.leaderboards[0]).toEqual({
-      type: "vibora", label: "Víbora letal", total: 2,
-      leaders: [
-        { player: ana, count: 1, matchesPlayed: 2, perMatch: 0.5, eligible: false },
-        { player: pablo, count: 1, matchesPlayed: 2, perMatch: 0.5, eligible: false },
-      ],
-      record: { player: ana, count: 1, matchId: "m3", date: "2026-11-10T19:00:00.000Z" },
-    });
-    // Play-of-the-match votes are left out; m1's vote still counts in the 30-day range.
-    const mvp = { range: "all", votes: 3, top: [{ player: ana, votes: 2 }, { player: pablo, votes: 1 }] };
+    const lastYear = await stats("get_group_stats", { group_id: GROUP_ID, period: "2025" });
+    expect(all.events.total).toBe(6);
+    expect(lastYear.events).toMatchObject({ total: 0, leaderboards: [] });
+    // Play-of-the-match votes are left out; every MVP vote still counts in a period without matches.
+    const mvp = { period: "all", votes: 3, top: [{ player: ana, votes: 2 }, { player: pablo, votes: 1 }] };
     expect(all.mvp).toEqual(mvp);
-    expect(recent.mvp).toEqual(mvp);
+    expect(lastYear.mvp).toEqual(mvp);
   });
 
   it("lists every event type, with up to three leaders each", async () => {
@@ -779,7 +782,7 @@ describe("group, pair and rivalry stats", () => {
     expect(result.events.leaderboards[0].leaders).toHaveLength(3);
     // An event type Padelaso no longer offers keeps its stored name as its label.
     expect(result.events.leaderboards.find((b: { type: string }) => b.type === "puntazo").label).toBe("puntazo");
-    expect(result.mvp).toEqual({ range: "all", votes: 0, top: [] });
+    expect(result.mvp).toEqual({ period: "all", votes: 0, top: [] });
   });
 
   it("treats the group as missing when the event stats find no membership", async () => {
@@ -802,9 +805,9 @@ describe("group, pair and rivalry stats", () => {
   });
 
   it("returns empty records for players who never met", async () => {
-    const result = await stats("compare_players", { group_id: GROUP_ID, player_ids: [LUCIA, MARTA], range: "30d" });
+    const result = await stats("compare_players", { group_id: GROUP_ID, player_ids: [LUCIA, MARTA] });
     expect(result.against).toEqual({ matches: 0, player1Wins: 0, player2Wins: 0 });
-    expect(result.together).toEqual({ matches: 1, wins: 0, losses: 1, winRate: 0, currentStreak: -1 });
+    expect(result.together).toEqual({ matches: 2, wins: 0, losses: 2, winRate: 0, currentStreak: -2 });
   });
 
   it("describes one pair and its rivals, in either player order", async () => {
@@ -836,8 +839,11 @@ describe("group, pair and rivalry stats", () => {
     const outside = await callTool(name, { group_id: GROUP_ID, player_ids: [ANA, GONE] });
     expect(outside.isError).toBe(true);
     expect(outside.content[0].text).toMatch(/Player not found/);
-    const bad = await callTool(name, { group_id: GROUP_ID, player_ids: [ANA], range: "7d" });
+    const bad = await callTool(name, { group_id: GROUP_ID, player_ids: [ANA], period: "2026" });
     expect(bad.isError).toBe(true);
+    const badPeriod = await callTool(name, { group_id: GROUP_ID, player_ids: [ANA, PABLO], period: "30d" });
+    expect(badPeriod.isError).toBe(true);
+    expect(badPeriod.content[0].text).toMatch(/a season such as 2026-Q4/);
   });
 });
 
