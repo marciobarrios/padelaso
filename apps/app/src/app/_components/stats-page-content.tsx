@@ -22,23 +22,19 @@ import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import { useGroup } from "@/components/group/group-provider";
 import {
   filterEventsToMatches,
-  filterMatchesFrom,
   getGroupResults,
-  getTimeRangeCutoff,
   getEventLeaderboards,
   getEventRecords,
   getPairStats,
   getHeadToHeadStats,
   getMvpRankings,
   computeFunAwards,
-  type TimeRange,
 } from "@padelaso/domain/stats";
 import { FUN_AWARD_CONFIGS } from "@padelaso/domain/events";
 import { buildPlayerMap } from "@/lib/utils";
 import type { PlayerId } from "@padelaso/domain/types";
 
 import { PlayerFilter } from "@/app/stats/_components/player-filter";
-import { TimeRangeFilter } from "@/app/stats/_components/time-range-filter";
 import { GeneralTab } from "@/app/stats/_components/general-tab";
 import { ParejasTab } from "@/app/stats/_components/parejas-tab";
 import { EventosTab } from "@/app/stats/_components/eventos-tab";
@@ -105,13 +101,6 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const [rawSeasonId, setSeasonId] = useState<string | null>(null);
 
   const [rawSelectedPlayer, setSelectedPlayer] = useState<PlayerId | null>(null);
-  const [timeRange, setTimeRange] = useState<TimeRange>("all");
-  const [cutoffMs, setCutoffMs] = useState<number | null>(null);
-
-  const onTimeRangeChange = (value: TimeRange) => {
-    setTimeRange(value);
-    setCutoffMs(getTimeRangeCutoff(value));
-  };
 
   const selectedPlayer =
     rawSelectedPlayer && players.some((p) => p.id === rawSelectedPlayer)
@@ -166,33 +155,28 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   );
   const currentSeason = competition && currentSeasonStandings(competition.seasons, competition.standings);
 
-  const timeFilteredMatches = filterMatchesFrom(matches, cutoffMs);
-
-  const timeFilteredEvents =
-    cutoffMs == null ? events : filterEventsToMatches(events, timeFilteredMatches);
-
-  // The counters follow the open tab: the selected season or the time range.
-  const countedMatches = tab === "temporada" ? seasonMatches : timeFilteredMatches;
-  const countedEvents = tab === "temporada" ? seasonEvents : timeFilteredEvents;
+  // The counters follow the open tab: the selected season or all time.
+  const countedMatches = tab === "temporada" ? seasonMatches : matches;
+  const countedEvents = tab === "temporada" ? seasonEvents : events;
 
   const filteredEvents = selectedPlayer
-    ? timeFilteredEvents.filter((e) => e.playerId === selectedPlayer)
-    : timeFilteredEvents;
+    ? events.filter((e) => e.playerId === selectedPlayer)
+    : events;
 
   const results = getGroupResults(
     players.map((p) => p.id),
-    timeFilteredMatches,
+    matches,
   );
   const allStats = results.flatMap((stats) => {
     const player = playerMap.get(stats.playerId);
     return player ? [{ player, stats }] : [];
   });
 
-  const leaderboards = getEventLeaderboards(filteredEvents, timeFilteredMatches);
-  const eventRecords = getEventRecords(timeFilteredEvents, timeFilteredMatches);
+  const leaderboards = getEventLeaderboards(filteredEvents, matches);
+  const eventRecords = getEventRecords(events, matches);
 
-  const pairStats = getPairStats(timeFilteredMatches);
-  const h2hStats = getHeadToHeadStats(timeFilteredMatches);
+  const pairStats = getPairStats(matches);
+  const h2hStats = getHeadToHeadStats(matches);
   const mvpRankings = getMvpRankings(votes);
   const funAwards = computeFunAwards(filteredEvents, FUN_AWARD_CONFIGS);
 
@@ -215,7 +199,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
     : null;
 
   const playerMatches = selectedPlayer
-    ? timeFilteredMatches
+    ? matches
         .filter(
           (m) =>
             m.team1.includes(selectedPlayer) ||
@@ -227,8 +211,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
         )
     : [];
 
-  const period =
-    timeRange === "all" ? t("period.all") : t("period.lastDays", { days: timeRange === "30d" ? 30 : 90 });
+  const period = t("period.all");
 
   if (!pageLoaded) {
     return (
@@ -243,11 +226,9 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
     <PlayerCardDialog
       key={activeGroup?.id}
       players={players}
-      matches={timeFilteredMatches}
-      events={timeFilteredEvents}
+      matches={matches}
+      events={events}
       period={period}
-      range={timeRange}
-      since={cutoffMs}
       season={currentSeason && {
         standings: currentSeason.standings,
         nameOf: (id) => playerMap.get(id)?.name ?? tCommon("deletedPlayer"),
@@ -285,11 +266,6 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
             <TabsTrigger value="parejas">{t("tabs.pairs")}</TabsTrigger>
             <TabsTrigger value="eventos">{t("tabs.events")}</TabsTrigger>
           </TabsList>
-
-          {/* The season selector replaces the time range on Temporada. */}
-          {tab !== "temporada" && (
-            <TimeRangeFilter value={timeRange} onChange={onTimeRangeChange} />
-          )}
 
           <div className="grid grid-cols-2 gap-3">
             <Card>
@@ -361,7 +337,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
           <TabsContent value="general">
             <GeneralTab
               players={players}
-              matches={timeFilteredMatches}
+              matches={matches}
               playerMap={playerMap}
               allStats={allStats}
               period={period}

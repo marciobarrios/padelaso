@@ -1378,11 +1378,6 @@
       "pairs": "Duos",
       "season": "Saison"
     },
-    "timeRange": {
-      "all": "Alle",
-      "label": "Zeitraum",
-      "lastDays": "{days} Tage"
-    },
     "title": "Stats"
   },
   "wrapped": {

@@ -1378,11 +1378,6 @@
       "pairs": "Duplas",
       "season": "Temporada"
     },
-    "timeRange": {
-      "all": "Tudo",
-      "label": "Intervalo de tempo",
-      "lastDays": "{days} dias"
-    },
     "title": "Stats"
   },
   "wrapped": {

@@ -22,7 +22,10 @@ export interface PlayerStats {
 
 // ---------- Time ranges ----------
 
-/** The stats page's periods: all time, or the last 90 or 30 days. */
+/**
+ * Periods of the MCP stats tools and the player card image: all time, or the
+ * last 90 or 30 days. The stats page always shows all time.
+ */
 export const TIME_RANGES = ["all", "90d", "30d"] as const;
 export type TimeRange = (typeof TIME_RANGES)[number];
 

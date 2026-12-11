@@ -191,7 +191,7 @@ const playedAt = z.iso.datetime({ offset: true });
 /** update_match's field names, as the tool's input calls them. */
 const correctable = z.enum(["team1", "team2", "sets", "played_at", "court"]);
 const timeRange = z.enum(TIME_RANGES).default("all").describe(
-  "Period: all (every match), 90d or 30d (matches played in the last 90 or 30 days), as on Padelaso's stats page.");
+  "Period: all (every match), 90d or 30d (matches played in the last 90 or 30 days).");
 const record = {
   matches: z.number(),
   wins: z.number(),

@@ -1378,11 +1378,6 @@
       "pairs": "Paires",
       "season": "Saison"
     },
-    "timeRange": {
-      "all": "Tout",
-      "label": "Période",
-      "lastDays": "{days} jours"
-    },
     "title": "Stats"
   },
   "wrapped": {
