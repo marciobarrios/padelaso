@@ -118,7 +118,7 @@ export function EventosTab({
                 </button>
                 {topPlayer && (
                   <PlayerCardTrigger player={topPlayer} className="max-w-1/2 gap-1.5">
-                    <PlayerAvatar emoji={topPlayer.emoji} size="sm" />
+                    <PlayerAvatar emoji={topPlayer.emoji} mascot={topPlayer.mascot} size="sm" />
                     <span className="text-sm font-medium truncate">
                       {topPlayer.name}
                     </span>
@@ -167,7 +167,7 @@ export function EventosTab({
                             {idx + 1}
                           </span>
                           <PlayerCardTrigger player={p} className="flex-1 gap-3">
-                            <PlayerAvatar emoji={p.emoji} size="sm" className="size-6 text-sm" />
+                            <PlayerAvatar emoji={p.emoji} mascot={p.mascot} size="sm" className="size-6 text-sm" />
                             <span className="truncate text-sm">{p.name}</span>
                           </PlayerCardTrigger>
                           <CountRate entry={entry} />

@@ -65,7 +65,7 @@ export function RankingRow({
           )}
         </span>
       )}
-      {player ? <PlayerAvatar emoji={player.emoji} size="sm" /> : <DeletedPlayerAvatar />}
+      {player ? <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" /> : <DeletedPlayerAvatar />}
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium">{player?.name ?? common("deletedPlayer")}</span>

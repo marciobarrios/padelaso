@@ -32,7 +32,7 @@ export function PlayerList({ players }: PlayerListProps) {
             href={`/players/${player.id}`}
             className="flex items-center gap-3 px-4 py-3 flex-1 min-w-0"
           >
-            <PlayerAvatar emoji={player.emoji} name={player.name} />
+            <PlayerAvatar emoji={player.emoji} mascot={player.mascot} name={player.name} />
             <span className="font-medium flex-1">{player.name}</span>
             {player.userId === user?.id && (
               <UserCheck className="size-4 text-primary shrink-0" />

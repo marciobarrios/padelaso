@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlayerSaveFailure } from "@padelaso/data/queries";
+import { chooseEmoji, playerMascot, type PlayerAvatarChoice } from "@padelaso/domain/mascots";
 import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH } from "@padelaso/domain/players";
 import type { Player } from "@padelaso/domain/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/components/auth/auth-provider";
 import { savePlayer } from "@/lib/supabase-mutations";
-import { EmojiPicker } from "./emoji-picker";
+import { AvatarPicker } from "./avatar-picker";
 
 interface PlayerFormProps {
   groupId: string;
@@ -25,7 +26,11 @@ export function PlayerForm({ groupId, player, onSaved, onBusyChange }: PlayerFor
   const t = useTranslations("players");
   const { user } = useAuth();
   const [name, setName] = useState(player?.name ?? "");
-  const [emoji, setEmoji] = useState(player?.emoji ?? DEFAULT_PLAYER_EMOJI);
+  const [avatar, setAvatar] = useState<PlayerAvatarChoice>(() =>
+    player
+      ? { emoji: player.emoji, mascot: playerMascot(player.mascot)?.id ?? null }
+      : chooseEmoji(DEFAULT_PLAYER_EMOJI),
+  );
   // One save at a time, so a late answer can't show a message for a name no longer in the field.
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<PlayerSaveFailure | null>(null);
@@ -35,7 +40,7 @@ export function PlayerForm({ groupId, player, onSaved, onBusyChange }: PlayerFor
     setBusy(true);
     onBusyChange(true);
     setError(null);
-    const failure = await savePlayer({ groupId, userId: user.id, player, name, emoji });
+    const failure = await savePlayer({ groupId, userId: user.id, player, name, ...avatar });
     setBusy(false);
     onBusyChange(false);
     if (failure) setError(failure);
@@ -61,7 +66,7 @@ export function PlayerForm({ groupId, player, onSaved, onBusyChange }: PlayerFor
           {t(error, { max: PLAYER_NAME_MAX_LENGTH })}
         </p>
       )}
-      <EmojiPicker value={emoji} onChange={setEmoji} />
+      <AvatarPicker value={avatar} onChange={setAvatar} />
       <Button onClick={handleSubmit} disabled={busy} className="w-full">
         {player ? t("edit.save") : t("create.submit")}
       </Button>

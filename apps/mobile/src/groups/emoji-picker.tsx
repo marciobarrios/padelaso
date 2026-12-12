@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 import { GROUP_EMOJIS } from "@padelaso/domain/groups";
+import { chooseEmoji, chooseMascot, PLAYER_MASCOTS, type PlayerAvatarChoice } from "@padelaso/domain/mascots";
 import { PLAYER_EMOJIS } from "@padelaso/domain/players";
 import { Body } from "../components/ui";
+import { MASCOT_IMAGES } from "../players/mascot-images";
 import { theme } from "../theme";
 
 type PickerProps = {
@@ -17,10 +19,49 @@ export function GroupEmojiPicker(props: PickerProps) {
   return <EmojiPicker label={t("icon")} options={GROUP_EMOJIS} {...props} />;
 }
 
-/** A player's avatar choice, when adding or editing one. */
-export function PlayerEmojiPicker(props: PickerProps) {
+/** A player's avatar choice, when adding or editing one: a drawn character or an emoji. */
+export function PlayerAvatarPicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: PlayerAvatarChoice;
+  onChange: (avatar: PlayerAvatarChoice) => void;
+  disabled: boolean;
+}) {
   const t = useTranslations("players");
-  return <EmojiPicker label={t("pickAvatar")} options={PLAYER_EMOJIS} {...props} />;
+  return (
+    <View style={styles.field}>
+      <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={t("avatarCharacters")}>
+        <Body muted>{t("avatarCharacters")}</Body>
+        <View style={styles.emojis}>
+          {PLAYER_MASCOTS.map((mascot) => {
+            const selected = value.mascot === mascot.id;
+            return (
+              <Pressable
+                key={mascot.id}
+                accessibilityRole="radio"
+                accessibilityLabel={t(`mascots.${mascot.id}`)}
+                accessibilityState={{ checked: selected, disabled }}
+                disabled={disabled}
+                onPress={() => onChange(chooseMascot(mascot))}
+                style={[styles.emoji, selected && styles.selected]}
+              >
+                <Image source={MASCOT_IMAGES[mascot.id]} style={styles.mascot} accessibilityIgnoresInvertColors />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <EmojiPicker
+        label={t("avatarEmojis")}
+        options={PLAYER_EMOJIS}
+        value={value.mascot ? "" : value.emoji}
+        onChange={(emoji) => onChange(chooseEmoji(emoji))}
+        disabled={disabled}
+      />
+    </View>
+  );
 }
 
 function EmojiPicker({
@@ -69,7 +110,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "transparent",
     backgroundColor: theme.color.surface,
+    overflow: "hidden",
   },
   selected: { borderColor: theme.color.accent },
   emojiText: { fontSize: 24 },
+  mascot: { width: 44, height: 44 },
 });

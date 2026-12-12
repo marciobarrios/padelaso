@@ -143,7 +143,7 @@ export function MatchVoting({
                       )}
                     >
                       <PlayerAvatar
-                        emoji={player.emoji}
+                        emoji={player.emoji} mascot={player.mascot}
                         name={player.name}
                         size="sm"
                       />
@@ -181,7 +181,7 @@ export function MatchVoting({
                       )}
                     >
                       <PlayerAvatar
-                        emoji={player.emoji}
+                        emoji={player.emoji} mascot={player.mascot}
                         name={player.name}
                         size="sm"
                       />

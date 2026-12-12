@@ -57,7 +57,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                     "w-full flex items-center gap-2 p-3 rounded-lg border-2 border-blue-500/30 bg-blue-500/10 transition-colors hover:bg-blue-500/20"
                   )}
                 >
-                  <PlayerAvatar emoji={p.emoji} size="md" />
+                  <PlayerAvatar emoji={p.emoji} mascot={p.mascot} size="md" />
                   {name(p)}
                 </button>
               );
@@ -83,7 +83,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                     "w-full flex items-center gap-2 p-3 rounded-lg border-2 border-orange-500/30 bg-orange-500/10 transition-colors hover:bg-orange-500/20"
                   )}
                 >
-                  <PlayerAvatar emoji={p.emoji} size="md" />
+                  <PlayerAvatar emoji={p.emoji} mascot={p.mascot} size="md" />
                   {name(p)}
                 </button>
               );

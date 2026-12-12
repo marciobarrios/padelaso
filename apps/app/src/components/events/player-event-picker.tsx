@@ -54,7 +54,7 @@ export function PlayerEventPicker({
                 }}
                 className="flex items-center gap-3 p-4 rounded-xl border border-border hover:bg-muted/50 transition-colors active:scale-95"
               >
-                <PlayerAvatar emoji={player.emoji} size="lg" />
+                <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="lg" />
                 <span className="font-medium">{player.name}</span>
               </button>
             ))}

@@ -91,6 +91,8 @@ export interface PlayerSummary {
   id: string;
   name: string;
   emoji: string;
+  /** The drawn character worn instead of the emoji, or null. */
+  mascot: string | null;
   userId: string | null;
 }
 
@@ -165,12 +167,13 @@ export interface GroupPlayer extends PlayerSummary {
   createdBy: string | null;
 }
 
-const PLAYER_COLUMNS = 'id,name,emoji,user_id,created_by';
+const PLAYER_COLUMNS = 'id,name,emoji,mascot,user_id,created_by';
 
 const groupPlayer = (row: Record<string, unknown>): GroupPlayer => ({
   id: row.id as string,
   name: row.name as string,
   emoji: row.emoji as string,
+  mascot: (row.mascot as string | null) ?? null,
   userId: (row.user_id as string | null) ?? null,
   createdBy: (row.created_by as string | null) ?? null,
 });
@@ -189,10 +192,11 @@ export async function listGroupPlayers(client: SupabaseClient, groupId: string):
  * name another player in the group has, an isDuplicatePlayerNameError.
  */
 export async function createGroupPlayer(client: SupabaseClient,
-  { groupId, userId, name, emoji }: { groupId: string; userId: string; name: string; emoji: string },
+  { groupId, userId, name, emoji, mascot = null }:
+    { groupId: string; userId: string; name: string; emoji: string; mascot?: string | null },
 ): Promise<GroupPlayer> {
   const { data, error } = await client.from('players')
-    .insert({ name, emoji, created_by: uuid.parse(userId), group_id: uuid.parse(groupId) })
+    .insert({ name, emoji, mascot, created_by: uuid.parse(userId), group_id: uuid.parse(groupId) })
     .select(PLAYER_COLUMNS).single();
   if (error) throw error;
   return groupPlayer(data);
@@ -205,7 +209,7 @@ export async function createGroupPlayer(client: SupabaseClient,
  * another player in the group has gets an isDuplicatePlayerNameError.
  */
 export async function updateGroupPlayer(client: SupabaseClient, playerId: string,
-  details: { name?: string; emoji?: string }): Promise<GroupPlayer> {
+  details: { name?: string; emoji?: string; mascot?: string | null }): Promise<GroupPlayer> {
   const { data, error } = await client.from('players').update(details)
     .eq('id', uuid.parse(playerId)).select(PLAYER_COLUMNS);
   if (error) throw error;
@@ -229,8 +233,9 @@ const EDIT_FAILURES = { refused: 'notAllowed', other: 'saveFailed' } as const;
  * saved, or why it wasn't; it never throws.
  */
 export async function saveGroupPlayer(client: SupabaseClient,
-  { groupId, userId, player, name, emoji }: {
-    groupId: string; userId: string; player?: Pick<GroupPlayer, 'id' | 'name' | 'emoji'>; name: string; emoji: string;
+  { groupId, userId, player, name, emoji, mascot = null }: {
+    groupId: string; userId: string; player?: Pick<GroupPlayer, 'id' | 'name' | 'emoji'> & { mascot?: string | null };
+    name: string; emoji: string; mascot?: string | null;
   }): Promise<PlayerSaveFailure | null> {
   const cleanName = cleanPlayerName(name);
   // An old name with extra spaces isn't a change, so an avatar edit leaves it alone.
@@ -248,9 +253,13 @@ export async function saveGroupPlayer(client: SupabaseClient,
     }
     if (player) {
       // Only what changed, so a new avatar doesn't undo a rename someone saved meanwhile.
-      const changes = { ...(nameChanged ? { name: cleanName } : {}), ...(emoji !== player.emoji ? { emoji } : {}) };
+      const changes = {
+        ...(nameChanged ? { name: cleanName } : {}),
+        ...(emoji !== player.emoji ? { emoji } : {}),
+        ...(mascot !== (player.mascot ?? null) ? { mascot } : {}),
+      };
       if (Object.keys(changes).length) await updateGroupPlayer(client, player.id, changes);
-    } else await createGroupPlayer(client, { groupId, userId, name: cleanName, emoji });
+    } else await createGroupPlayer(client, { groupId, userId, name: cleanName, emoji, mascot });
     return null;
   } catch (cause) {
     return isDuplicatePlayerNameError(cause) ? 'duplicateName'
@@ -1208,10 +1217,11 @@ export async function linkPlayer(client: SupabaseClient, playerId: string, userI
 
 /** Creates a player in the group already linked to the signed-in user, in one insert. */
 export async function createLinkedPlayer(client: SupabaseClient,
-  { name, emoji, userId, groupId }: { name: string; emoji: string; userId: string; groupId: string },
+  { name, emoji, mascot = null, userId, groupId }:
+    { name: string; emoji: string; mascot?: string | null; userId: string; groupId: string },
 ): Promise<LinkPlayerResult> {
   const { data, error } = await client.from('players')
-    .insert({ name, emoji, created_by: userId, group_id: groupId, user_id: userId })
+    .insert({ name, emoji, mascot, created_by: userId, group_id: groupId, user_id: userId })
     .select('id')
     .single();
   if (error?.code === UNIQUE_VIOLATION) {
