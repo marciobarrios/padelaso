@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { playerMascot } from "@padelaso/domain/mascots";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent, Player } from "@padelaso/domain/types";
 import type { SeasonStanding } from "@padelaso/domain/seasons";
@@ -33,6 +34,7 @@ export function PlayerTradingCard({
   const { results, aciertos, fallos, espectaculo, signature } =
     calculatePlayerCardStats(player.id, matches, events);
   const standing = season?.standings.find((s) => s.playerId === player.id);
+  const mascot = playerMascot(player.mascot);
   const streak = results.currentStreak;
   const streakLabel = streak === 0
     ? t("noStreak")
@@ -59,7 +61,19 @@ export function PlayerTradingCard({
             <div className="absolute inset-x-0 top-1/2 border-t-2 border-primary/20" />
             <div className="absolute inset-y-0 left-1/2 border-l-2 border-primary/20" />
           </div>
-          <span aria-hidden="true" className="relative text-7xl">{player.emoji}</span>
+          {mascot ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a small static file
+            <img
+              src={`/mascots/${mascot.id}.webp`}
+              alt=""
+              width={192}
+              height={192}
+              draggable={false}
+              className="relative size-32"
+            />
+          ) : (
+            <span aria-hidden="true" className="relative text-7xl">{player.emoji}</span>
+          )}
           <span className="absolute bottom-2 right-3 text-xs text-muted-foreground">
             {t("matches", { count: results.matches })}
           </span>

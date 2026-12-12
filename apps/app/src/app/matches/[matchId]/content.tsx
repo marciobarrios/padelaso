@@ -261,7 +261,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
                     player ? (
                       <PlayerAvatar
                         key={id ?? i}
-                        emoji={player.emoji}
+                        emoji={player.emoji} mascot={player.mascot}
                         name={player.name}
                         size="md"
                       />
@@ -315,7 +315,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
                     player ? (
                       <PlayerAvatar
                         key={id ?? i}
-                        emoji={player.emoji}
+                        emoji={player.emoji} mascot={player.mascot}
                         name={player.name}
                         size="md"
                       />

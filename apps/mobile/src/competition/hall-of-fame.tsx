@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "../players/player-avatar";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import type { SeasonSnapshot } from "@padelaso/data/queries";
@@ -87,7 +88,7 @@ export function HallOfFameScreen({ id }: { id: string }) {
         </View>
       ) : (
         <>
-          <HallOfFame seasons={seasons} nameOf={nameOf} emojiOf={(playerId) => players.get(playerId)?.emoji} />
+          <HallOfFame seasons={seasons} nameOf={nameOf} playerOf={(playerId) => players.get(playerId)} />
           <ChampionsBySeason groupId={data.group.id} seasons={seasons} nameOf={nameOf} />
         </>
       )}
@@ -98,11 +99,11 @@ export function HallOfFameScreen({ id }: { id: string }) {
 function HallOfFame({
   seasons,
   nameOf,
-  emojiOf,
+  playerOf,
 }: {
   seasons: SeasonSnapshot[];
   nameOf: NameOf;
-  emojiOf: (playerId: string) => string | undefined;
+  playerOf: (playerId: string) => { emoji: string; mascot?: string | null } | undefined;
 }) {
   const locale = useLocale();
   const entries = buildHallOfFame(seasons, nameOf, locale);
@@ -142,7 +143,7 @@ function HallOfFame({
                 .join(", ")}`}
               style={[ui.card, styles.entry]}
             >
-              <Text style={styles.emoji}>{emojiOf(entry.playerId) ?? "👤"}</Text>
+              <PlayerAvatar player={playerOf(entry.playerId)} size={22} />
               <View style={styles.entryBody}>
                 <View style={awardStyles.awardTitleRow}>
                   <Text style={styles.name}>{name}</Text>
@@ -228,7 +229,6 @@ const styles = StyleSheet.create({
   section: { gap: theme.space.sm },
   sectionTitle: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 28 },
   entry: { flexDirection: "row", alignItems: "center", gap: theme.space.md - 4, padding: theme.space.md - 4 },
-  emoji: { fontSize: 22 },
   entryBody: { flex: 1, minWidth: 0, gap: theme.space.xs },
   name: { flexShrink: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.xs },

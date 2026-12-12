@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "../players/player-avatar";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -170,7 +171,7 @@ export function RecordMatchForm({
     ...roster,
     ...[...(original?.team1 ?? []), ...(original?.team2 ?? [])]
       .filter((playerId) => !roster.some((player) => player.id === playerId))
-      .map((playerId) => ({ id: playerId, name: common("deletedPlayer"), emoji: "👤", userId: null, createdBy: null })),
+      .map((playerId) => ({ id: playerId, name: common("deletedPlayer"), emoji: "👤", mascot: null, userId: null, createdBy: null })),
   ];
   const byId = new Map(players.map((player) => [player.id, player]));
   const originalDaysAgo = original ? daysSince(new Date(original.date)) : 0;
@@ -449,9 +450,7 @@ export function RecordMatchForm({
                 onPress={() => togglePlayer(player.id)}
                 style={({ pressed }) => [ui.card, styles.row, picked && styles.chosen, (pressed || full) && ui.pressed]}
               >
-                <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
-                  {player.emoji}
-                </Text>
+                <PlayerAvatar player={player} size={28} />
                 <Text style={styles.name}>{player.name}</Text>
                 <Text style={styles.check}>{picked ? "✓" : ""}</Text>
               </Pressable>
@@ -482,9 +481,7 @@ export function RecordMatchForm({
                     onPress={() => switchTeam(playerId)}
                     style={({ pressed }) => [styles.row, styles.teamRow, pressed && ui.pressed]}
                   >
-                    <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
-                      {player?.emoji}
-                    </Text>
+                    <PlayerAvatar player={player} size={28} />
                     <Text style={styles.name}>{player?.name}</Text>
                     <Text style={styles.check}>⇅</Text>
                   </Pressable>
@@ -634,7 +631,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
   chosen: { borderColor: theme.color.accent },
   teamRow: { minHeight: 48 },
-  emoji: { fontSize: 28 },
   name: { flex: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   check: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
   teamLabel: { color: theme.color.muted, fontFamily: theme.font.heading, fontSize: 15, lineHeight: 20 },
