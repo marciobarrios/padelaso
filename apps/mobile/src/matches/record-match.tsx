@@ -89,6 +89,8 @@ export interface MatchEdit {
   stale?: boolean;
   /** Reads the match again, when a save was refused as stale. */
   onStale: () => void;
+  /** The match was deleted meanwhile, on another device: leaves the form. */
+  onMissing: () => void;
 }
 
 const sameTeam = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
@@ -310,6 +312,10 @@ export function RecordMatchForm({
           return;
         }
         const failure = REFUSALS[result.code] ?? "saveFailed";
+        if (failure === "matchMissing") {
+          current.onMissing();
+          return;
+        }
         if (failure === "playersChanged") onPlayersChanged();
         setError({ failure });
         setBusy(false);

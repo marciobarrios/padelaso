@@ -18,8 +18,8 @@ import { useMounted } from "../groups/use-mounted";
 import { readMatch, readMatchDetail } from "../matches/read-match";
 import { LiveMatchChoice } from "../live/live-match-card";
 
-/** Back to the group's match list, read again: the match is gone (MAR-452). */
-function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
+/** Back to the group's match list, read again: the match is gone (MAR-452, MAR-502). */
+export function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
   announceGroupChange(groupId);
   // A link to this match that brought the user here stops opening it.
   const link = pendingPath(`/matches/${matchId}`);
