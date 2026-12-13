@@ -9,6 +9,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { richTags } from "@/components/rich-text";
 import { Link } from "@/i18n/navigation";
 import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
+import { BallLogo } from "./_landing/ball-logo";
 import { Faq, faqStructuredData } from "./_landing/faq";
 import { bricolage, jetbrainsMono } from "./_landing/fonts";
 import { AssistantChat, Badges, MatchList, Podium, ShareCards, WatchScore, WrappedSlides } from "./_landing/graphics";
@@ -63,23 +64,11 @@ function AppLink({ children, variant = "solid" }: { children: ReactNode; variant
   );
 }
 
-function Brand() {
-  const t = useTranslations("home");
-  return (
-    <a className="l-brand" href="#inicio" aria-label={t("brandLabel")}>
-      {/* The app's felt-ball "p", on a transparent background. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- a 160px PNG, already sized */}
-      <img src="/brand/padelaso-ball.png" width={48} height={48} alt="" />
-      padelaso
-    </a>
-  );
-}
-
 function Nav() {
   const t = useTranslations("home");
   return (
     <nav className="l-nav" aria-label={t("navLabel")}>
-      <Brand />
+      <BallLogo label={t("brandLabel")} />
       <div className="l-links">
         <a className="l-nav-section" href="#como-funciona">
           {t("nav.howItWorks")}

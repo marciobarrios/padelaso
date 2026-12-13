@@ -149,15 +149,45 @@ body:has(.landing) {
   text-decoration: none;
 }
 
-.l-brand img {
-  width: 48px;
-  height: 48px;
+.l-ball {
+  position: relative;
+  z-index: 2;
+  display: block;
   margin: -4px 0 -4px -4px;
-  transition: rotate 600ms var(--ease-spring);
 }
 
-.l-brand:hover img {
-  rotate: 200deg;
+/* Squashes from where it touches the ground. */
+.l-ball-body {
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+.l-ball img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  -webkit-user-drag: none;
+}
+
+.l-wordmark span {
+  display: inline-block;
+  transform-origin: 30% 100%;
+}
+
+/* Out of sight until it rolls in; shown anyway if the script never runs. */
+@media (prefers-reduced-motion: no-preference) {
+  .l-ball:not([data-live]) {
+    animation: l-ball-failsafe 0s 2s both;
+  }
+}
+
+@keyframes l-ball-failsafe {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .l-links {
