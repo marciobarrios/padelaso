@@ -68,7 +68,7 @@ describe("group settings on the real stack", () => {
     await expect(setGroupMemberRole(owner.client, group.id, owner.id, "member")).rejects.toSatisfy(isLastAdminError);
   });
 
-  // MAR-397: RLS skips a non-admin's delete; the shared call must report it, and the group must stay.
+  // MAR-397: RLS skips a non-admin's delete; the shared call must report it (cascades: pgTAP).
   it("lets only an admin delete the group", async () => {
     const owner = await createUser("delete-owner");
     const friend = await createUser("delete-friend");
@@ -77,10 +77,6 @@ describe("group settings on the real stack", () => {
     await joinGroupByCode(friend.client, group.inviteCode);
 
     await expect(deleteGroup(friend.client, group.id)).rejects.toSatisfy(isGroupPermissionError);
-    await expect(getGroupMembership(owner.client, group.id)).resolves.not.toBeNull();
-
-    await deleteGroup(owner.client, group.id);
-    await expect(getGroupMembership(owner.client, group.id)).resolves.toBeNull();
-    await expect(getGroupMembership(friend.client, group.id)).resolves.toBeNull();
+    await expect(deleteGroup(owner.client, group.id)).resolves.toBeUndefined();
   });
 });

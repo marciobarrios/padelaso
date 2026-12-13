@@ -313,7 +313,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
             returnKeyType="done"
           />
           <GroupEmojiPicker value={emoji} onChange={setEmoji} disabled={!!busy} />
-          {error && <ErrorText>{errorText(error)}</ErrorText>}
+          {error && error !== "deleteFailed" && <ErrorText>{errorText(error)}</ErrorText>}
           <Action
             label={busy === "save" ? t("saving") : groupsT("save")}
             disabled={!!busy}
