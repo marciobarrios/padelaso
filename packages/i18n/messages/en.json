@@ -916,6 +916,9 @@
     },
     "namePlaceholder": "Name",
     "pickAvatar": "Pick an avatar",
+    "generatedAvatar": "Generated avatar",
+    "shuffleAvatar": "Another face",
+    "avatarCredit": "“Fun Emoji” avatars by Davis Uche (CC BY 4.0), via DiceBear",
     "profile": {
       "deleteFailed": "Couldn't delete the player. Try again.",
       "linkFailed": "Couldn't link the account. Try again.",

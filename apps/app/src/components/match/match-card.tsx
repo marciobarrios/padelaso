@@ -80,7 +80,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
                   player ? (
                     <PlayerAvatar
                       key={id ?? i}
-                      emoji={player.emoji}
+                      emoji={player.emoji} avatarSeed={player.avatarSeed}
                       name={player.name}
                       size="sm"
                     />
@@ -108,7 +108,7 @@ export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProp
                   player ? (
                     <PlayerAvatar
                       key={id ?? i}
-                      emoji={player.emoji}
+                      emoji={player.emoji} avatarSeed={player.avatarSeed}
                       name={player.name}
                       size="sm"
                     />

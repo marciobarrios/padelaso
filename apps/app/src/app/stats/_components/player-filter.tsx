@@ -36,7 +36,7 @@ export function PlayerFilter({
           {selectedPlayerObj ? (
             <>
               <PlayerAvatar
-                emoji={selectedPlayerObj.emoji}
+                emoji={selectedPlayerObj.emoji} avatarSeed={selectedPlayerObj.avatarSeed}
                 size="sm"
                 className="size-5 text-xs"
               />
@@ -82,7 +82,7 @@ export function PlayerFilter({
                 }`}
                 onClick={() => onSelect(p.id)}
               >
-                <PlayerAvatar emoji={p.emoji} size="sm" />
+                <PlayerAvatar emoji={p.emoji} avatarSeed={p.avatarSeed} size="sm" />
                 {p.name}
               </button>
             </DrawerClose>

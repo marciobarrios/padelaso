@@ -7,6 +7,13 @@ export const PLAYER_EMOJIS = [
 
 export const DEFAULT_PLAYER_EMOJI = PLAYER_EMOJIS[0];
 
+/**
+ * The DiceBear «Fun Emoji» avatar for `seed` (https://www.dicebear.com): the
+ * same seed always draws the same face. The style is by Davis Uche, CC BY 4.0.
+ */
+export const playerAvatarUrl = (seed: string, format: "svg" | "png" = "svg") =>
+  `https://api.dicebear.com/9.x/fun-emoji/${format}?seed=${encodeURIComponent(seed)}`;
+
 /** Long enough for a name and a surname, short enough for a standings row. */
 export const PLAYER_NAME_MAX_LENGTH = 40;
 

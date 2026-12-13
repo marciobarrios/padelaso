@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/components/auth/auth-provider";
 import { savePlayer } from "@/lib/supabase-mutations";
-import { EmojiPicker } from "./emoji-picker";
+import { AvatarPicker, newPlayerAvatarSeed, type AvatarChoice } from "./avatar-picker";
 
 interface PlayerFormProps {
   groupId: string;
@@ -25,7 +25,11 @@ export function PlayerForm({ groupId, player, onSaved, onBusyChange }: PlayerFor
   const t = useTranslations("players");
   const { user } = useAuth();
   const [name, setName] = useState(player?.name ?? "");
-  const [emoji, setEmoji] = useState(player?.emoji ?? DEFAULT_PLAYER_EMOJI);
+  // A new player starts with a generated avatar; one being edited keeps its own.
+  const [avatar, setAvatar] = useState<AvatarChoice>(() => ({
+    emoji: player?.emoji ?? DEFAULT_PLAYER_EMOJI,
+    avatarSeed: player ? (player.avatarSeed ?? null) : newPlayerAvatarSeed(),
+  }));
   // One save at a time, so a late answer can't show a message for a name no longer in the field.
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<PlayerSaveFailure | null>(null);
@@ -35,7 +39,7 @@ export function PlayerForm({ groupId, player, onSaved, onBusyChange }: PlayerFor
     setBusy(true);
     onBusyChange(true);
     setError(null);
-    const failure = await savePlayer({ groupId, userId: user.id, player, name, emoji });
+    const failure = await savePlayer({ groupId, userId: user.id, player, name, ...avatar });
     setBusy(false);
     onBusyChange(false);
     if (failure) setError(failure);
@@ -61,7 +65,7 @@ export function PlayerForm({ groupId, player, onSaved, onBusyChange }: PlayerFor
           {t(error, { max: PLAYER_NAME_MAX_LENGTH })}
         </p>
       )}
-      <EmojiPicker value={emoji} onChange={setEmoji} />
+      <AvatarPicker value={avatar} onChange={setAvatar} />
       <Button onClick={handleSubmit} disabled={busy} className="w-full">
         {player ? t("edit.save") : t("create.submit")}
       </Button>

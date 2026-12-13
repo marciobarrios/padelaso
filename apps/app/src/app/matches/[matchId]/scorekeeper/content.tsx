@@ -559,7 +559,7 @@ function TeamPanel({
   onDecrement,
 }: {
   color: "blue" | "rose";
-  players: { emoji: string; name: string }[];
+  players: { emoji: string; avatarSeed?: string | null; name: string }[];
   score: number;
   busy: boolean;
   onIncrement: () => void;
@@ -575,7 +575,7 @@ function TeamPanel({
     <div className={`relative flex flex-col rounded-xl ${tint}`}>
       <div className="flex items-center gap-1.5 p-3 text-sm font-medium">
         {players.map((p, i) => (
-          <PlayerAvatar key={i} emoji={p.emoji} name={p.name} size="sm" />
+          <PlayerAvatar key={i} emoji={p.emoji} avatarSeed={p.avatarSeed} name={p.name} size="sm" />
         ))}
         <span className="truncate">
           {players.map((p) => p.name).join(" · ")}

@@ -364,8 +364,12 @@ export function claimPlayer(playerId: PlayerId, userId: string) {
   return linkPlayer(supabase(), playerId, userId);
 }
 
-export function createOwnPlayer(name: string, emoji: string, userId: string, groupId: GroupId) {
-  return createLinkedPlayer(supabase(), { name, emoji, userId, groupId });
+export function createOwnPlayer(
+  { name, emoji, avatarSeed }: { name: string; emoji: string; avatarSeed: string | null },
+  userId: string,
+  groupId: GroupId
+) {
+  return createLinkedPlayer(supabase(), { name, emoji, avatarSeed, userId, groupId });
 }
 
 export async function unlinkPlayerFromUser(
