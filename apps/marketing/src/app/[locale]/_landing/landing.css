@@ -270,7 +270,10 @@ body:has(.landing) {
 
 .l-hero-body {
   position: relative;
-  padding-top: 50px;
+  /* The hero's spacing and title also follow the screen's height, so on wide
+     but short screens (tablets in landscape, laptops) the whole header fits
+     and the cards peek in below it. */
+  padding-top: clamp(16px, 7svh - 22px, 50px);
   text-align: center;
 }
 
@@ -280,9 +283,9 @@ body:has(.landing) {
 }
 
 .l-h1 {
-  margin: 26px 0 44px;
+  margin: clamp(14px, 3svh, 26px) 0 clamp(24px, 6svh - 10px, 44px);
   color: #fff;
-  font-size: clamp(44px, 12.4vw, 150px);
+  font-size: clamp(44px, min(12.4vw, 30svh - 120px), 150px);
 }
 
 .l-line {
@@ -316,7 +319,7 @@ body:has(.landing) {
 
 .l-lead {
   max-width: 640px;
-  margin: 0 auto 36px;
+  margin: 0 auto clamp(22px, 5svh - 8px, 36px);
   color: var(--haze);
   font-size: clamp(19px, 1.7vw, 23px);
   line-height: 1.5;
@@ -349,7 +352,7 @@ body:has(.landing) {
 
 .l-fan {
   container-type: inline-size;
-  margin-top: 64px;
+  margin-top: clamp(36px, 8svh - 8px, 64px);
 }
 
 .l-fan-stage {
