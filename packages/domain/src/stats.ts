@@ -6,8 +6,9 @@ import {
   MatchEventType,
   StatsEvent,
   StatsVote,
+  Player,
 } from "./types";
-import { getSetWins } from "./matches";
+import { compareIds, getEligibleMatchResult, getSetWins, sortChronologically, toMicros } from "./matches";
 import { type FunAwardConfig } from "./events";
 
 export interface PlayerStats {
@@ -365,6 +366,160 @@ export function getPlayerVersusStats(
     else if (won === false) player2Wins++;
   }
   return { matches: player1Wins + player2Wins, player1Wins, player2Wins };
+}
+
+// ---------- Rivalries (MAR-482) ----------
+
+/** One rival of a player: someone they faced, with the player's record against them. */
+export interface PlayerRivalry {
+  rivalId: PlayerId;
+  /** Decided, finished matches on opposite teams (getPlayerVersusStats). */
+  matches: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+}
+
+/**
+ * Everyone a player faced in finished matches with a winner, with the
+ * player's record against them as getPlayerVersusStats counts it. Deleted
+ * players (missing from `players`) are left out. Most matches first, then the
+ * most recent, then by name and id, whatever order the matches come in.
+ */
+export function getPlayerRivalries(
+  playerId: PlayerId,
+  matches: readonly Match[],
+  players: readonly Pick<Player, "id" | "name">[],
+): PlayerRivalry[] {
+  const names = new Map(players.map((player) => [player.id, player.name]));
+  const decided = matches.filter((match) => {
+    const result = getEligibleMatchResult(match);
+    return result === "team1" || result === "team2";
+  });
+  const lastPlayed = new Map<PlayerId, number>();
+  for (const match of decided) {
+    const rivals = match.team1.includes(playerId) ? match.team2 : match.team2.includes(playerId) ? match.team1 : [];
+    for (const rival of rivals) {
+      if (!names.has(rival)) continue;
+      lastPlayed.set(rival, Math.max(lastPlayed.get(rival) ?? 0, toMicros(match.date)));
+    }
+  }
+  return [...lastPlayed.keys()]
+    .map((rivalId) => {
+      const versus = getPlayerVersusStats(playerId, rivalId, decided);
+      return { rivalId, matches: versus.matches, wins: versus.player1Wins, losses: versus.player2Wins, winRate: versus.player1Wins / versus.matches };
+    })
+    .sort(
+      (a, b) =>
+        b.matches - a.matches ||
+        lastPlayed.get(b.rivalId)! - lastPlayed.get(a.rivalId)! ||
+        compareIds(names.get(a.rivalId)!, names.get(b.rivalId)!) ||
+        compareIds(a.rivalId, b.rivalId),
+    );
+}
+
+export interface NamedRivalries {
+  /** «A quién dominas»: more wins than losses, the highest win rate. */
+  dominates: PlayerRivalry | null;
+  /** «Tu bestia negra»: more losses than wins, the lowest win rate. */
+  nemesis: PlayerRivalry | null;
+}
+
+/**
+ * The player's named rivals among those with at least `minMatches` matches
+ * against them. Ties in win rate go to more matches, then the most recent,
+ * then the name (getPlayerRivalries' order).
+ */
+export function namedRivalries(
+  playerId: PlayerId,
+  matches: readonly Match[],
+  players: readonly Pick<Player, "id" | "name">[],
+  minMatches = MIN_MATCHES_FOR_RATE,
+): NamedRivalries {
+  return pickNamedRivalries(getPlayerRivalries(playerId, matches, players).filter((r) => r.matches >= minMatches));
+}
+
+/** Dominated and nemesis among rivals in getPlayerRivalries' order, which breaks ties: sort is stable. */
+function pickNamedRivalries(rivals: PlayerRivalry[]): NamedRivalries {
+  return {
+    dominates: rivals.filter((r) => r.wins > r.losses).sort((a, b) => b.winRate - a.winRate)[0] ?? null,
+    nemesis: rivals.filter((r) => r.losses > r.wins).sort((a, b) => a.winRate - b.winRate)[0] ?? null,
+  };
+}
+
+/**
+ * What a match did to a player's named rivalries. Won: `revenge` (beat the
+ * nemesis), `now_dominates` (a new dominated rival), `dominance_confirmed`
+ * (beat the dominated rival again). Lost: `new_nemesis`, `still_nemesis`
+ * (lost to the nemesis again), `dominance_lost` (the dominated rival no
+ * longer is).
+ */
+export type RivalryMomentCode =
+  | "revenge"
+  | "now_dominates"
+  | "dominance_confirmed"
+  | "new_nemesis"
+  | "still_nemesis"
+  | "dominance_lost";
+
+export interface RivalryMoment {
+  playerId: PlayerId;
+  code: RivalryMomentCode;
+  rivalId: PlayerId;
+  /** The player's record against the rival including this match. */
+  matches: number;
+  wins: number;
+  losses: number;
+}
+
+/**
+ * Each named player's rivalry moment in `match`, in team order: their named
+ * rivalries over the matches played before it, compared with those including
+ * it. Matches played after it don't count, and `match` replaces any copy of
+ * it in `matches`, so a corrected result is read as given. None for a match
+ * that is live, drawn or not eligible.
+ */
+export function rivalryMomentForMatch(
+  match: Match,
+  matches: readonly Match[],
+  players: readonly Pick<Player, "id" | "name">[],
+): RivalryMoment[] {
+  const result = getEligibleMatchResult(match);
+  if (result !== "team1" && result !== "team2") return [];
+  const ordered = sortChronologically([
+    ...matches.filter((m) => m.id !== match.id && getEligibleMatchResult(m) !== null),
+    match,
+  ]);
+  const before = ordered.slice(0, ordered.indexOf(match));
+  const after = [...before, match];
+  const named = new Set(players.map((player) => player.id));
+
+  const moments: RivalryMoment[] = [];
+  for (const playerId of [...match.team1, ...match.team2]) {
+    if (!named.has(playerId)) continue;
+    const won = (result === "team1") === match.team1.includes(playerId);
+    const opponents = match.team1.includes(playerId) ? match.team2 : match.team1;
+    const was = namedRivalries(playerId, before, players);
+    const now = namedRivalries(playerId, after, players);
+    const faced = (rival: PlayerRivalry | null) => rival !== null && opponents.includes(rival.rivalId);
+    const same = (a: PlayerRivalry | null, b: PlayerRivalry | null) => a?.rivalId === b?.rivalId;
+
+    let moment: [RivalryMomentCode, PlayerId] | null = null;
+    if (won) {
+      if (faced(was.nemesis)) moment = ["revenge", was.nemesis!.rivalId];
+      else if (faced(now.dominates) && !same(was.dominates, now.dominates)) moment = ["now_dominates", now.dominates!.rivalId];
+      else if (faced(was.dominates)) moment = ["dominance_confirmed", was.dominates!.rivalId];
+    } else {
+      if (faced(now.nemesis) && !same(was.nemesis, now.nemesis)) moment = ["new_nemesis", now.nemesis!.rivalId];
+      else if (faced(was.nemesis)) moment = ["still_nemesis", was.nemesis!.rivalId];
+      else if (faced(was.dominates) && !same(was.dominates, now.dominates)) moment = ["dominance_lost", was.dominates!.rivalId];
+    }
+    if (!moment) continue;
+    const [code, rivalId] = moment;
+    const versus = getPlayerVersusStats(playerId, rivalId, after);
+    moments.push({ playerId, code, rivalId, matches: versus.matches, wins: versus.player1Wins, losses: versus.player2Wins });
+  }
+  return moments;
 }
 
 // ---------- Head-to-head stats ----------
