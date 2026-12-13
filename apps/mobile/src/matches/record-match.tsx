@@ -304,8 +304,8 @@ export function RecordMatchForm({
     setError(null);
     try {
       const result = await updateMatch(supabase, request);
-      if (!mounted.current) return;
       if (result.status === "rejected") {
+        if (!mounted.current) return;
         // Someone changed the match meanwhile: show theirs and let this person decide again.
         if (result.code === "STALE_VERSION") {
           current.onStale();
@@ -321,8 +321,9 @@ export function RecordMatchForm({
         setBusy(false);
         return;
       }
+      // The match, the list and the season read again, even if this screen was closed meanwhile.
       announceGroupChange(groupId);
-      router.back();
+      if (mounted.current) router.back();
     } catch {
       if (!mounted.current) return;
       setError({ failure: "saveFailed" });
