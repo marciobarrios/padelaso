@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import { router } from "expo-router";
 import { getMatchDetail } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Screen } from "../components/ui";
@@ -13,6 +14,16 @@ import { RecordMatchForm } from "./record-match";
 
 type Detail = { match: Match; version: number; stale: boolean };
 type State = { status: "loading" | "missing" | "failed" } | { status: "ready"; detail: Detail };
+
+/**
+ * The match is gone: leaves the edit screen and the match detail under it
+ * (its only way in), so after a link with no list behind them, Back never
+ * shows the deleted match.
+ */
+function leaveDeletedMatch(controller: Parameters<typeof backToMatchList>[0], groupId: string, matchId: string) {
+  router.dismiss();
+  backToMatchList(controller, matchId, groupId);
+}
 
 /** The match with the version a save must name, as the caller sees it. */
 async function loadDetail(groupId: string, matchId: string, stale: boolean): Promise<State> {
@@ -47,7 +58,7 @@ export function EditMatchScreen({ groupId, matchId }: { groupId: string; matchId
       void loadDetail(groupId, matchId, stale).then((next) => {
         if (!mounted.current) return;
         // Read again after a refused save and found gone: deleted on another device meanwhile.
-        if (stale && next.status === "missing") backToMatchList(controller, matchId, groupId);
+        if (stale && next.status === "missing") leaveDeletedMatch(controller, groupId, matchId);
         else setState(next);
       }),
     [groupId, matchId, mounted, controller],
@@ -99,7 +110,7 @@ export function EditMatchScreen({ groupId, matchId }: { groupId: string; matchId
           announceGroupChange(groupId);
           read(true);
         },
-        onMissing: () => backToMatchList(controller, matchId, groupId),
+        onMissing: () => leaveDeletedMatch(controller, groupId, matchId),
       }}
     />
   );
