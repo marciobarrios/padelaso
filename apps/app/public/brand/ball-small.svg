@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 80 80" width="32" height="32">
+  <title>Padelaso</title>
+  <clipPath id="ball"><circle cx="50" cy="50" r="40"/></clipPath>
+  <g clip-path="url(#ball)">
+    <circle cx="50" cy="50" r="40" fill="#d5f03a"/>
+    <path d="M41 96C32 85 27 67 28.5 48C30 35 40.5 26 52.5 25.5C64.5 25 72.5 31.5 72.5 40C72.5 49 64.5 54 54 54C44 54 35.5 55 29.5 60" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
