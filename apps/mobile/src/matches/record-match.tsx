@@ -553,7 +553,7 @@ export function RecordMatchForm({
       {step === "confirm" && (
         <Card>
           <View style={styles.meta}>
-            <Text style={styles.detail}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
+            <Text style={[styles.detail, styles.date]}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
             {courtNumber ? <Text style={styles.detail}>{native("match.court", { number: courtNumber })}</Text> : null}
           </View>
           <MatchScoreboard match={draft} players={byId} />
@@ -666,5 +666,6 @@ const styles = StyleSheet.create({
   scoreInput: { width: 72, textAlign: "center", fontVariant: ["tabular-nums"] },
   meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+  date: { flex: 1 },
   actions: { gap: theme.space.sm },
 });
