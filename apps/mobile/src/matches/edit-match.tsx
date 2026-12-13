@@ -4,6 +4,8 @@ import { getMatchDetail } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Screen } from "../components/ui";
 import { supabase } from "../auth/client";
+import { backToMatchList } from "../auth/linked-match";
+import { useAuth } from "../auth/provider";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
@@ -28,11 +30,13 @@ async function loadDetail(groupId: string, matchId: string, stale: boolean): Pro
  * Corrects a recorded match's day, court, teams and score (MAR-451), with the
  * recording form's own checks. Saves through update_match with the version
  * read here: if someone changed the match meanwhile, the save is refused and
- * the form starts again from the fresh match, saying so.
+ * the form starts again from the fresh match, saying so. If it was deleted
+ * meanwhile, the phone goes back to the group's match list (MAR-502).
  */
 export function EditMatchScreen({ groupId, matchId }: { groupId: string; matchId: string }) {
   const t = useTranslations("native");
   const common = useTranslations("common");
+  const { controller } = useAuth();
   const roster = useGroupRoster(groupId);
   useGroupChange(groupId, roster.refresh);
   const [state, setState] = useState<State>({ status: "loading" });
@@ -41,9 +45,12 @@ export function EditMatchScreen({ groupId, matchId }: { groupId: string; matchId
   const read = useCallback(
     (stale: boolean) =>
       void loadDetail(groupId, matchId, stale).then((next) => {
-        if (mounted.current) setState(next);
+        if (!mounted.current) return;
+        // Read again after a refused save and found gone: deleted on another device meanwhile.
+        if (stale && next.status === "missing") backToMatchList(controller, matchId, groupId);
+        else setState(next);
       }),
-    [groupId, matchId, mounted],
+    [groupId, matchId, mounted, controller],
   );
 
   useEffect(() => read(false), [read]);
@@ -92,6 +99,7 @@ export function EditMatchScreen({ groupId, matchId }: { groupId: string; matchId
           announceGroupChange(groupId);
           read(true);
         },
+        onMissing: () => backToMatchList(controller, matchId, groupId),
       }}
     />
   );
