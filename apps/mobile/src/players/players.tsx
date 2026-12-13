@@ -2,15 +2,24 @@ import { useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
-import { saveGroupPlayer, type GroupPlayer, type PlayerSaveFailure } from "@padelaso/data/queries";
+import {
+  createPlayerInvite,
+  saveGroupPlayer,
+  type GroupPlayer,
+  type GroupSummary,
+  type PlayerSaveFailure,
+} from "@padelaso/data/queries";
+import { personalInviteShareText } from "@padelaso/domain/invites";
 import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH, canEditPlayer } from "@padelaso/domain/players";
 import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink, styles as ui } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { useGroupRoster, type GroupLoadState, type GroupRosterData } from "../competition/use-group-season";
 import { PlayerEmojiPicker } from "../groups/emoji-picker";
+import { InviteActions, inviteUrl, type InviteLink } from "../groups/invite-actions";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
+import { useMessage } from "../i18n/message";
 import { theme } from "../theme";
 
 /** Which account a player is linked to, as the players list and its card say it. */
@@ -191,10 +200,11 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
 }
 
 /**
- * The player card's account line and its way in to editing, for those the
- * database lets edit this player.
+ * The player card's account line, its way in to editing for those the
+ * database lets edit this player, and a personal invite for a player no
+ * account has yet.
  */
-export function PlayerAccount({ groupId, player }: { groupId: string; player: GroupPlayer }) {
+export function PlayerAccount({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
   const t = useTranslations("native.players");
   const userId = useAuth().state.session?.user.id;
   const accountLine = useAccountLine();
@@ -208,11 +218,41 @@ export function PlayerAccount({ groupId, player }: { groupId: string; player: Gr
           outline
           label={t("edit")}
           onPress={() =>
-            router.push({ pathname: "/groups/[id]/players/[playerId]/edit", params: { id: groupId, playerId: player.id } })
+            router.push({ pathname: "/groups/[id]/players/[playerId]/edit", params: { id: group.id, playerId: player.id } })
           }
         />
       )}
+      {player.userId === null && <PlayerInvite group={group} player={player} />}
     </View>
+  );
+}
+
+/**
+ * «Invitar a Juan por WhatsApp» (MAR-411), as on the web (MAR-309): whoever
+ * joins with the link is linked to this player. The token is made on the
+ * tap, not on render, so opening a card writes nothing; the server gives the
+ * same link again while the group's code stays the same.
+ */
+function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
+  const t = useTranslations("players.invite");
+  const invite = useTranslations("groups.invite");
+  const m = useMessage();
+
+  async function link(): Promise<InviteLink> {
+    if (!supabase) throw new Error("Supabase is not configured");
+    // Asked on every tap: the link follows a code regenerated since the card opened.
+    const { token, inviteCode } = await createPlayerInvite(supabase, player.id);
+    return { url: inviteUrl(inviteCode, token), text: m(personalInviteShareText(group, player.name)) };
+  }
+
+  return (
+    <InviteActions
+      outline
+      whatsAppLabel={t("whatsapp", { name: player.name })}
+      shareTitle={invite("shareTitle", { name: group.name })}
+      link={link}
+      failed={t("failed")}
+    />
   );
 }
 
