@@ -55,7 +55,7 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
                     <span aria-hidden="true">—</span>
                     <span className="sr-only">{t("noRank")}</span>
                   </span>
-                  <PlayerAvatar emoji={player.emoji} size="sm" />
+                  <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">{player.name}</span>
                   <span>
                     0 <span className="text-xs text-muted-foreground">{t("pointsUnit")}</span>
@@ -80,7 +80,7 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
               return (
                 <li key={standing.playerId} className="flex items-center gap-2 text-sm tabular-nums">
                   <span className="w-8 text-muted-foreground">{m(ordinal(standing.rank))}</span>
-                  {player && <PlayerAvatar emoji={player.emoji} size="sm" />}
+                  {player && <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" />}
                   <span className="min-w-0 flex-1 truncate font-medium">{nameOf(standing.playerId)}</span>
                   <span>
                     {standing.points} <span className="text-xs text-muted-foreground">{t("pointsUnit")}</span>

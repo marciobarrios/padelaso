@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "../players/player-avatar";
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { PlayerSummary } from "@padelaso/data/queries";
@@ -82,7 +83,7 @@ export function MatchRatingCard({
                 .join(". ");
               return (
                 <View key={change.playerId} accessible accessibilityLabel={spoken} style={styles.row}>
-                  <Text style={styles.emoji}>{players.get(change.playerId)?.emoji ?? "👤"}</Text>
+                  <PlayerAvatar player={players.get(change.playerId)} size={20} />
                   <View style={styles.middle}>
                     <Text style={styles.name}>
                       {name}
@@ -144,7 +145,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: theme.space.xs,
   },
-  emoji: { fontSize: 20 },
   middle: { flex: 1, minWidth: 0 },
   name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16 },
   change: { minWidth: 48, textAlign: "right", fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },

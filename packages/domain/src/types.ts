@@ -28,6 +28,8 @@ export interface Player {
   id: PlayerId;
   name: string;
   emoji: string;
+  /** A drawn character worn instead of the emoji, by its id in PLAYER_MASCOTS; null or absent for none. */
+  mascot?: string | null;
   userId?: string | null;
   groupId: GroupId;
   createdBy?: string;

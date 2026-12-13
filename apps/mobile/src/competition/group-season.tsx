@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "../players/player-avatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useFocusEffect, useNavigation } from "expo-router";
@@ -415,7 +416,7 @@ function StandingRow({
         <Text style={styles.rankText}>{standing.rank}</Text>
         {medal && <Text style={styles.small}>{medal}</Text>}
       </View>
-      <Text style={styles.emoji}>{player?.emoji ?? "👤"}</Text>
+      <PlayerAvatar player={player} size={22} />
       <View style={styles.middle}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={2}>
@@ -456,7 +457,7 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
           <View style={styles.rank}>
             <Text style={styles.rankText}>—</Text>
           </View>
-          <Text style={styles.emoji}>{player.emoji}</Text>
+          <PlayerAvatar player={player} size={22} />
           <View style={styles.middle}>
             <Text style={styles.name} numberOfLines={1}>
               {player.name}
@@ -504,7 +505,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontVariant: ["tabular-nums"],
   },
-  emoji: { fontSize: 22 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
   nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.xs + 2 },
   name: {

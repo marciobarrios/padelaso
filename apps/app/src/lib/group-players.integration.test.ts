@@ -65,7 +65,7 @@ describe("group players on the real stack", () => {
     await joinGroupByCode(friend.client, group.inviteCode);
 
     const lucia = await createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "Lucía", emoji: "🦊" });
-    expect(lucia).toEqual({ id: expect.any(String), name: "Lucía", emoji: "🦊", userId: null, createdBy: friend.id });
+    expect(lucia).toEqual({ id: expect.any(String), name: "Lucía", emoji: "🦊", mascot: null, userId: null, createdBy: friend.id });
     // Another member sees it at once.
     expect(await listGroupPlayers(owner.client, group.id)).toEqual([lucia]);
     await expect(createGroupPlayer(outsider.client, { groupId: group.id, userId: outsider.id, name: "Intruso", emoji: "👻" }))
@@ -95,6 +95,19 @@ describe("group players on the real stack", () => {
       .resolves.toBe("notAllowed");
     await expect(saveGroupPlayer(outsider.client, { groupId: group.id, userId: outsider.id, name: "Intruso", emoji: "👻" }))
       .resolves.toBe("notMember");
+
+    // A drawn character is saved with its emoji, which the text-only places show; going back to an emoji clears it.
+    const [lucia2] = (await listGroupPlayers(owner.client, group.id)).filter((player) => player.id === lucia.id);
+    await expect(saveGroupPlayer(owner.client, { groupId: group.id, userId: owner.id, player: lucia2, name: lucia2.name, emoji: "🦊", mascot: "fox" }))
+      .resolves.toBeNull();
+    const withMascot = (await listGroupPlayers(friend.client, group.id)).find((player) => player.id === lucia.id)!;
+    expect(withMascot).toMatchObject({ emoji: "🦊", mascot: "fox" });
+    await expect(saveGroupPlayer(owner.client, { groupId: group.id, userId: owner.id, player: withMascot, name: withMascot.name, emoji: "🦁", mascot: null }))
+      .resolves.toBeNull();
+    expect((await listGroupPlayers(friend.client, group.id)).find((player) => player.id === lucia.id))
+      .toMatchObject({ emoji: "🦁", mascot: null });
+    // Only an id's shape is checked; a build that doesn't know the id shows the emoji.
+    await expect(updateGroupPlayer(owner.client, lucia.id, { mascot: "Not An Id" })).rejects.toMatchObject({ code: "23514" });
   });
 
   it("keeps one player per name when two members save it at the same moment (MAR-430)", async () => {

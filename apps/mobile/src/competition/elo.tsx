@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "../players/player-avatar";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
@@ -177,7 +178,7 @@ function EloRow({
       style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
     >
       <Text style={styles.rank}>{rank ?? "—"}</Text>
-      <Text style={styles.emoji}>{player.emoji}</Text>
+      <PlayerAvatar player={player} size={22} />
       <View style={styles.middle}>
         <Text style={styles.name} numberOfLines={2}>
           {player.name}
@@ -412,7 +413,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontVariant: ["tabular-nums"],
   },
-  emoji: { fontSize: 22 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
   name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   spark: { width: 48 },

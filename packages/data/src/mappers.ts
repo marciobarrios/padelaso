@@ -7,6 +7,7 @@ export function mapPlayer(row: Record<string, unknown>): Player {
     id: row.id as string,
     name: row.name as string,
     emoji: row.emoji as string,
+    mascot: (row.mascot as string | null | undefined) ?? null,
     userId: (row.user_id as string) ?? null,
     groupId: row.group_id as string,
     createdBy: row.created_by as string,

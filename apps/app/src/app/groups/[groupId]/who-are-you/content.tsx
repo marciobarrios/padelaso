@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { UserPlus } from "lucide-react";
 import { isDuplicatePlayerNameError, type LinkPlayerResult } from "@padelaso/data/queries";
+import { chooseEmoji, type PlayerAvatarChoice } from "@padelaso/domain/mascots";
+import { DEFAULT_PLAYER_EMOJI } from "@padelaso/domain/players";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
-import { EmojiPicker } from "@/components/players/emoji-picker";
+import { AvatarPicker } from "@/components/players/avatar-picker";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +31,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const { players, loaded } = usePlayers(groupId);
   const [mode, setMode] = useState<"pick" | "create">("pick");
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("😎");
+  const [avatar, setAvatar] = useState<PlayerAvatarChoice>(() => chooseEmoji(DEFAULT_PLAYER_EMOJI));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The name the database refused, so the message goes once the field changes.
@@ -80,7 +82,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     setError(null);
     setTakenName(null);
     try {
-      await finish(await createOwnPlayer(submitted, emoji, user.id, groupId));
+      await finish(await createOwnPlayer(submitted, avatar, user.id, groupId));
     } catch (cause) {
       if (isDuplicatePlayerNameError(cause)) setTakenName(submitted);
       else setError(t("failed"));
@@ -118,7 +120,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
                       aria-busy={busy === player.id}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/50 active:bg-muted transition-colors disabled:opacity-60"
                     >
-                      <PlayerAvatar emoji={player.emoji} name={player.name} />
+                      <PlayerAvatar emoji={player.emoji} mascot={player.mascot} name={player.name} />
                       <span className="font-medium flex-1 break-words">{player.name}</span>
                       {busy === player.id && (
                         <span className="text-xs text-muted-foreground">{t("linking")}</span>
@@ -146,7 +148,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
               onKeyDown={(e) => e.key === "Enter" && create()}
               autoFocus
             />
-            <EmojiPicker value={emoji} onChange={setEmoji} />
+            <AvatarPicker value={avatar} onChange={setAvatar} />
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => { setMode("pick"); setError(null); }} disabled={!!busy}>
                 {t("back")}

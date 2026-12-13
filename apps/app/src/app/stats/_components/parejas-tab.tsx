@@ -67,7 +67,7 @@ export function ParejasTab({
                       <div className="flex flex-wrap items-center gap-x-1">
                         {[p1, p2].map((player) => (
                           <PlayerCardTrigger key={player.id} player={player} className="gap-1.5">
-                            <PlayerAvatar emoji={player.emoji} size="sm" />
+                            <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" />
                             <span className="truncate text-sm font-medium">{player.name}</span>
                           </PlayerCardTrigger>
                         ))}
@@ -127,7 +127,7 @@ export function ParejasTab({
                         <div className="min-w-0">
                           {[p1a, p1b].map((player) => (
                             <PlayerCardTrigger key={player.id} player={player} className="max-w-28 gap-1.5">
-                              <PlayerAvatar emoji={player.emoji} size="sm" className="size-6 text-xs" />
+                              <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" className="size-6 text-xs" />
                               <span className="truncate text-xs font-medium">{player.name}</span>
                             </PlayerCardTrigger>
                           ))}
@@ -140,7 +140,7 @@ export function ParejasTab({
                         <div className="min-w-0">
                           {[p2a, p2b].map((player) => (
                             <PlayerCardTrigger key={player.id} player={player} className="max-w-28 gap-1.5">
-                              <PlayerAvatar emoji={player.emoji} size="sm" className="size-6 text-xs" />
+                              <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" className="size-6 text-xs" />
                               <span className="truncate text-xs font-medium">{player.name}</span>
                             </PlayerCardTrigger>
                           ))}

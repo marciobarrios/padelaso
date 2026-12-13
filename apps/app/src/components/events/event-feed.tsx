@@ -52,7 +52,7 @@ export function EventFeed({
             </div>
             {player && (
               <div className="flex items-center gap-1.5">
-                <PlayerAvatar emoji={player.emoji} size="sm" />
+                <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" />
                 <span className="text-xs text-muted-foreground">
                   {player.name}
                 </span>

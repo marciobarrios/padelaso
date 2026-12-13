@@ -22,6 +22,7 @@
     "./share-links": "./src/share-links.ts",
     "./groups": "./src/groups.ts",
     "./players": "./src/players.ts",
+    "./mascots": "./src/mascots.ts",
     "./wrapped": "./src/wrapped.ts",
     "./wrapped-palette": "./src/wrapped-palette.ts",
     "./wrapped-display": "./src/wrapped-display.ts"

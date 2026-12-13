@@ -3,12 +3,14 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import { saveGroupPlayer, type GroupPlayer, type PlayerSaveFailure } from "@padelaso/data/queries";
+import { chooseEmoji, playerMascot, type PlayerAvatarChoice } from "@padelaso/domain/mascots";
 import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH, canEditPlayer } from "@padelaso/domain/players";
 import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink, styles as ui } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { useGroupRoster, type GroupLoadState, type GroupRosterData } from "../competition/use-group-season";
-import { PlayerEmojiPicker } from "../groups/emoji-picker";
+import { PlayerAvatarPicker } from "../groups/emoji-picker";
+import { PlayerAvatar } from "./player-avatar";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { theme } from "../theme";
@@ -93,9 +95,7 @@ export function PlayersScreen({ id }: { id: string }) {
               }
               style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
             >
-              <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
-                {player.emoji}
-              </Text>
+              <PlayerAvatar player={player} size={28} />
               <View style={styles.middle}>
                 <Text style={styles.name}>{player.name}</Text>
                 <Text style={styles.detail}>{accountLine(player)}</Text>
@@ -140,7 +140,11 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
   const userId = useAuth().state.session?.user.id;
   const mounted = useMounted();
   const [name, setName] = useState(player?.name ?? "");
-  const [emoji, setEmoji] = useState(player?.emoji ?? DEFAULT_PLAYER_EMOJI);
+  const [avatar, setAvatar] = useState<PlayerAvatarChoice>(() =>
+    player
+      ? { emoji: player.emoji, mascot: playerMascot(player.mascot)?.id ?? null }
+      : chooseEmoji(DEFAULT_PLAYER_EMOJI),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<PlayerSaveFailure | null>(null);
 
@@ -148,7 +152,7 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
     if (busy || !supabase || !userId) return;
     setBusy(true);
     setError(null);
-    const failure = await saveGroupPlayer(supabase, { groupId, userId, player, name, emoji });
+    const failure = await saveGroupPlayer(supabase, { groupId, userId, player, name, ...avatar });
     if (!failure) {
       // The list, the player card and the group screen read again, even if this one was closed meanwhile.
       announceGroupChange(groupId);
@@ -177,7 +181,7 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
           editable={!busy}
           returnKeyType="done"
         />
-        <PlayerEmojiPicker value={emoji} onChange={setEmoji} disabled={busy} />
+        <PlayerAvatarPicker value={avatar} onChange={setAvatar} disabled={busy} />
         {error && <ErrorText>{copy(error, { max: PLAYER_NAME_MAX_LENGTH })}</ErrorText>}
         <Action
           label={busy ? t(player ? "saving" : "creating") : player ? copy("edit.save") : copy("create.submit")}
@@ -201,7 +205,14 @@ export function PlayerAccount({ groupId, player }: { groupId: string; player: Gr
   return (
     <View style={styles.account}>
       {/* The header clips a long name; here it wraps at any text size. */}
-      <Heading>{`${player.emoji} ${player.name}`}</Heading>
+      {playerMascot(player.mascot) ? (
+        <View style={styles.identity}>
+          <PlayerAvatar player={player} size={40} />
+          <Heading>{player.name}</Heading>
+        </View>
+      ) : (
+        <Heading>{`${player.emoji} ${player.name}`}</Heading>
+      )}
       <Body muted>{accountLine(player)}</Body>
       {canEditPlayer(player, userId) && (
         <Action
@@ -232,7 +243,7 @@ const styles = StyleSheet.create({
   note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
-  emoji: { fontSize: 28 },
+  identity: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   middle: { flex: 1, minWidth: 0, gap: 2 },
   name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },

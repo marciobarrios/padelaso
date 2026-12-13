@@ -89,7 +89,7 @@ function HallOfFame({
 }: {
   seasons: SeasonSnapshot[];
   nameOf: (playerId: string) => string;
-  playerMap: Map<string, { emoji: string }>;
+  playerMap: Map<string, { emoji: string; mascot?: string | null }>;
 }) {
   const t = useTranslations("seasons");
   const awardsCopy = useTranslations("awards");
@@ -113,7 +113,7 @@ function HallOfFame({
               <li key={entry.playerId}>
                 <Card>
                   <CardContent className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 p-3">
-                    {player ? <PlayerAvatar emoji={player.emoji} size="sm" /> : <DeletedPlayerAvatar />}
+                    {player ? <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" /> : <DeletedPlayerAvatar />}
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                         <span className="truncate font-medium">{nameOf(entry.playerId)}</span>

@@ -1,5 +1,6 @@
 import { createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
+import type { PlayerAvatarChoice } from "@padelaso/domain/mascots";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
 
@@ -364,8 +365,8 @@ export function claimPlayer(playerId: PlayerId, userId: string) {
   return linkPlayer(supabase(), playerId, userId);
 }
 
-export function createOwnPlayer(name: string, emoji: string, userId: string, groupId: GroupId) {
-  return createLinkedPlayer(supabase(), { name, emoji, userId, groupId });
+export function createOwnPlayer(name: string, avatar: PlayerAvatarChoice, userId: string, groupId: GroupId) {
+  return createLinkedPlayer(supabase(), { name, ...avatar, userId, groupId });
 }
 
 export async function unlinkPlayerFromUser(

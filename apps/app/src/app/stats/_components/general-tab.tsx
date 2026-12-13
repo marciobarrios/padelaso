@@ -130,7 +130,7 @@ export function GeneralTab({
         <Card>
           <CardContent className="p-4">
             <PlayerCardTrigger player={selectedPlayerObj} className="mb-3 w-full gap-3">
-              <PlayerAvatar emoji={selectedPlayerObj.emoji} size="md" />
+              <PlayerAvatar emoji={selectedPlayerObj.emoji} mascot={selectedPlayerObj.mascot} size="md" />
               <div>
                 <p className="font-medium">{selectedPlayerObj.name}</p>
                 <p className="text-xs text-muted-foreground">
@@ -239,7 +239,7 @@ export function GeneralTab({
                       {i + 1}
                     </span>
                     <PlayerCardTrigger player={p} className="flex-1 gap-3">
-                      <PlayerAvatar emoji={p.emoji} size="sm" />
+                      <PlayerAvatar emoji={p.emoji} mascot={p.mascot} size="sm" />
                       <span className="truncate text-sm font-medium">{p.name}</span>
                     </PlayerCardTrigger>
                     <Badge variant="secondary">
@@ -288,7 +288,7 @@ export function GeneralTab({
                             {!selectedPlayer ? (
                               <PlayerCardTrigger player={player} className="gap-1.5">
                                 <PlayerAvatar
-                                  emoji={player.emoji}
+                                  emoji={player.emoji} mascot={player.mascot}
                                   size="sm"
                                   className="size-5 text-xs"
                                 />

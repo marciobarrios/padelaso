@@ -81,7 +81,7 @@ export function MatchRatingChanges({
                       <th scope="row" className="w-full max-w-0 py-2 text-left font-normal">
                         <span className="flex min-w-0 items-center gap-2">
                           {player ? (
-                            <PlayerAvatar emoji={player.emoji} size="sm" />
+                            <PlayerAvatar emoji={player.emoji} mascot={player.mascot} size="sm" />
                           ) : (
                             <DeletedPlayerAvatar size="sm" />
                           )}
