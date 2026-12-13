@@ -14,12 +14,6 @@
       "action": "Ver o Padelaso em português",
       "dismiss": "Fechar aviso"
     },
-    "theme": {
-      "label": "Tema de cores",
-      "system": "Usar tema do sistema",
-      "light": "Usar tema claro",
-      "dark": "Usar tema escuro"
-    },
     "copyUrl": {
       "copy": "Copiar URL",
       "copied": "Copiado",
@@ -40,17 +34,26 @@
     "navLabel": "Navegação principal",
     "brandLabel": "Padelaso, início",
     "openApp": "Abrir a app",
+    "nav": {
+      "howItWorks": "Como funciona",
+      "stats": "Estatísticas",
+      "assistants": "Assistentes de IA",
+      "faq": "Perguntas"
+    },
     "hero": {
       "eyebrow": "A app para o teu grupo de padel",
       "titleLine1": "O terceiro set",
-      "titleLine2": "começa aqui.",
+      "titleLine2": "começa aqui",
       "lead": "Guarda as partidas, acompanha as estatísticas e revive os grandes momentos do teu grupo de padel.",
       "start": "Começar a jogar",
       "howItWorks": "Ver como funciona",
       "perks": "Grátis · Sem folhas de cálculo · Feito para o telemóvel",
-      "stickerShot": "Pontaço!",
-      "stickerStreak": "🔥 4 seguidas",
-      "dashboardLabel": "Ecrã principal do Padelaso com as últimas partidas do grupo"
+      "cardsLabel": "Cromos de quatro jogadores de um grupo, com o nível Elo, o lado do campo e as partidas jogadas",
+      "sides": {
+        "backhand": "Revés",
+        "forehand": "Direita"
+      },
+      "matches": "{count, plural, one {# partida} other {# partidas}}"
     },
     "ticker": {
       "matches": "PARTIDAS",
@@ -62,80 +65,142 @@
       "standings": "CLASSIFICAÇÃO",
       "streaks": "SÉRIES"
     },
+    "steps": {
+      "eyebrow": "Como funciona",
+      "title": "Três passos e para o campo.",
+      "create": {
+        "title": "Cria o teu grupo",
+        "copy": "Convida a malta com um link. Cada um escolhe o seu jogador e já está: nada de folhas de cálculo."
+      },
+      "log": {
+        "title": "Regista a partida",
+        "copy": "O resultado no fim, a partir do telemóvel, ou ponto a ponto e com grandes momentos a partir do Apple Watch."
+      },
+      "share": {
+        "title": "Exibe-te no chat",
+        "copy": "Estatísticas, classificação e uma imagem pronta a enviar para o grupo do WhatsApp."
+      }
+    },
     "features": {
-      "eyebrow": "O JOGO CONTINUA",
-      "titleLine1": "Tudo o que acontece",
-      "titleLine2": "fora do campo.",
+      "label": "Funcionalidades",
       "group": {
         "eyebrow": "O teu grupo, as tuas regras",
-        "title": "Todas as partidas no mesmo sítio",
+        "title": "Todas as partidas no mesmo sítio.",
         "copy": "Criem o vosso grupo, adicionem jogadores e deixem de procurar resultados perdidos no chat."
       },
       "moments": {
         "eyebrow": "Muito mais do que o marcador",
-        "title": "Que nenhum grande momento se perca",
+        "title": "Que nenhum grande momento se perca.",
         "copy": "Adiciona pontos e eventos em tempo real a partir do Apple Watch: ases, quedas épicas, reviravoltas e pancadas impossíveis."
       },
       "stats": {
         "eyebrow": "Picardia saudável",
-        "title": "Estatísticas com memória",
+        "title": "Estatísticas com memória.",
         "copy": "Séries, duplas, adversários e conquistas, algumas bem divertidas, que aparecem ao combinar vários eventos."
+      },
+      "art": {
+        "groupName": "As quintas",
+        "groupMatches": "{count, plural, one {# partida} other {# partidas}}",
+        "watchSet": "Set 3 · Campo 2",
+        "watchSetWon": "Set!",
+        "watchButton": "+ Pontaço",
+        "badges": {
+          "streak": "Série de 4",
+          "pair": "Dupla invencível",
+          "comeback": "Reviravolta do ano",
+          "lob": "Rei do lob",
+          "wall": "Muralha",
+          "mvp": "MVP"
+        }
       }
     },
-    "showcase": {
-      "eyebrow": "OS DADOS FALAM",
-      "titleLine1": "A memória do grupo,",
-      "titleLine2": "partida a partida.",
-      "copy": "O Padelaso transforma cada resultado em histórias que dão conversa para semanas: a dupla invencível, a reviravolta do ano ou aquela série de que ninguém quer falar.",
-      "ranking": "Classificação ajustada pela experiência",
-      "history": "Histórico de duplas e adversários",
-      "moments": "Conquistas e grandes momentos do grupo",
-      "statsLabel": "Estatísticas de jogadores e classificação dentro do Padelaso"
+    "more": {
+      "eyebrow": "E há mais",
+      "title": "Para quem leva isto (quase) a sério.",
+      "seasons": {
+        "title": "Temporadas e nível Elo",
+        "copy": "Cada trimestre arranca uma temporada com o seu pódio, os seus troféus e o seu Hall da Fama. E um nível Elo que diz quem joga melhor, não só quem joga mais."
+      },
+      "cards": {
+        "title": "Cromos para o chat",
+        "copy": "Partilha o teu cromo, o resultado da partida ou o pódio da temporada como imagem, em formato história ou quadrado."
+      },
+      "wrapped": {
+        "title": "O teu ano de padel",
+        "copy": "Todos os dezembros, um Wrapped para ti e outro para o grupo: partidas, séries, duplas e grandes momentos do ano, diapositivo a diapositivo."
+      },
+      "assistants": {
+        "title": "Pergunta à tua IA",
+        "copy": "Liga o ChatGPT, o Claude ou o Grok Bot e pede-lhe as tuas estatísticas, a classificação ou que registe a partida de hoje.",
+        "link": "Como ligar"
+      },
+      "art": {
+        "points": "{points} pts",
+        "storyKicker": "Resultado",
+        "squareWin": "Vitória!",
+        "wrappedKicker": "Wrapped",
+        "chatQuestion": "Quem vai em primeiro na temporada?",
+        "chatAnswer": "A Marta, com 27 pontos. O Javi está a 3, com menos uma partida.",
+        "chatFollowUp": "Regista a de hoje: Marta e Javi 6-4 7-5."
+      }
+    },
+    "faq": {
+      "title": "Perguntas <mark>frequentes</mark>",
+      "lead": "O que o Padelaso é, e o que não é, antes de perguntares no grupo.",
+      "items": {
+        "what": {
+          "q": "O que é o Padelaso?",
+          "a": "Uma app para grupos de amigos que jogam padel. Registam as partidas e o Padelaso guarda o histórico e transforma-o em estatísticas, classificações, conquistas e alguma picardia saudável."
+        },
+        "price": {
+          "q": "Quanto custa?",
+          "a": "Nada: neste momento o Padelaso é grátis. Se um dia adicionarmos funcionalidades pagas, avisamos-te antes e nunca te cobraremos nada que não tenhas aceitado."
+        },
+        "booking": {
+          "q": "Serve para reservar campo ou encontrar jogo?",
+          "a": "Não. O Padelaso não reserva campos nem te arranja adversários: é para o que acontece com o teu grupo de sempre, durante a partida e depois. Para reservar, continua a usar a app do teu clube."
+        },
+        "official": {
+          "q": "É um ranking oficial?",
+          "a": "Não. O nível Elo e as temporadas só contam as partidas do teu grupo. Servem para saber quem manda entre vocês, não para torneios nem federações."
+        },
+        "install": {
+          "q": "Tenho de instalar alguma coisa?",
+          "a": "Não. O Padelaso funciona no browser do telemóvel ou do computador: entra em <app>app.padelaso.com</app> e cria o teu grupo."
+        },
+        "accounts": {
+          "q": "Todos no grupo precisam de conta?",
+          "a": "Não. Podes adicionar jogadores sem conta e registar as partidas deles. Quando alguém entra com o link de convite, escolhe o seu jogador e fica com todo o histórico."
+        },
+        "watch": {
+          "q": "Preciso de um Apple Watch?",
+          "a": "Não. Podes registar o resultado a partir do telemóvel no fim. O relógio é para quem quiser levar o marcador e os grandes momentos em direto, ponto a ponto."
+        },
+        "groups": {
+          "q": "Posso estar em vários grupos?",
+          "a": "Sim: o das quintas, o do trabalho e o do verão. Cada grupo tem as suas partidas, a sua classificação e as suas picardias."
+        },
+        "privacy": {
+          "q": "Quem vê as nossas partidas?",
+          "a": "Só os membros do teu grupo. Os grupos são privados e entra-se por convite. Os detalhes estão na <privacy>política de privacidade</privacy>."
+        },
+        "assistants": {
+          "q": "Funciona com o ChatGPT ou o Claude?",
+          "a": "Sim. Liga a tua conta ao ChatGPT, ao Claude ou ao Grok Bot e pede-lhe as tuas estatísticas, a classificação ou que registe a partida de hoje. <assistants>Vê como ligar</assistants>."
+        },
+        "delete": {
+          "q": "Posso apagar a minha conta?",
+          "a": "Sim, quando quiseres, nas definições da app. Apagamos a tua conta, o teu perfil e as tuas preferências; as partidas que jogaste ficam no histórico do grupo para que as estatísticas dos outros continuem a bater certo."
+        }
+      }
     },
     "cta": {
       "eyebrow": "A JOGAR",
       "titleLine1": "A tua próxima partida",
       "titleLine2": "merece um pós-jogo.",
-      "copy": "Cria o grupo, regista o resultado e deixa o Padelaso lembrar-se do resto.",
       "button": "Entrar no Padelaso"
     },
     "footer": "Feito para grupos que levam o padel a sério, q.b. <privacy>Privacidade</privacy> · <terms>Termos</terms>"
-  },
-  "previews": {
-    "group": "Os de quinta",
-    "groupSummary": "24 partidas · 8 jogadores",
-    "addMatch": "+ Adicionar partida",
-    "recentMatches": "Últimas partidas",
-    "seeAll": "Ver todas",
-    "versus": "vs",
-    "yesterday": "Ontem",
-    "august12": "12 ago",
-    "august7": "7 ago",
-    "comeback": "🔄 Reviravolta épica",
-    "vibora": "🐍 Víbora letal",
-    "fall": "🤸 Queda épica",
-    "rankingDetail": "{matches} partidas · série {streak}",
-    "nav": {
-      "home": "Início",
-      "matches": "Partidas",
-      "new": "Adicionar",
-      "players": "Jogadores",
-      "stats": "Stats"
-    },
-    "statsTitle": "Estatísticas",
-    "statsSubtitle": "A classificação não mente (quase nunca).",
-    "overall": "Geral",
-    "pairs": "Duplas",
-    "events": "Eventos",
-    "hotStreak": "Jogador em série",
-    "streakWins": "🔥 4 vitórias",
-    "groupRanking": "Ranking do grupo",
-    "minMatches": "mín. 10 partidas",
-    "wins": "vitórias",
-    "mostAccurate": "🎯 Mais certeiro",
-    "mostAccurateValue": "Pau · 9 ases",
-    "showman": "🤸 Showman",
-    "showmanValue": "Javi · 7 quedas"
   },
   "assistants": {
     "metaTitle": "O Padelaso no teu assistente de IA · Padelaso",
