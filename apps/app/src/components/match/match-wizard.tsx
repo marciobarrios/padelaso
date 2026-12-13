@@ -247,7 +247,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                         : "border-border hover:bg-muted/50"
                     )}
                   >
-                    <PlayerAvatar emoji={player.emoji} size="md" />
+                    <PlayerAvatar emoji={player.emoji} avatarSeed={player.avatarSeed} size="md" />
                     <span className="font-medium text-sm truncate">
                       {player.name}
                     </span>
@@ -395,7 +395,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                   return (
                     p && (
                       <div key={id} className="flex items-center gap-2">
-                        <PlayerAvatar emoji={p.emoji} size="sm" />
+                        <PlayerAvatar emoji={p.emoji} avatarSeed={p.avatarSeed} size="sm" />
                         <span className="text-sm">{p.name}</span>
                       </div>
                     )
@@ -409,7 +409,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                   return (
                     p && (
                       <div key={id} className="flex items-center gap-2">
-                        <PlayerAvatar emoji={p.emoji} size="sm" />
+                        <PlayerAvatar emoji={p.emoji} avatarSeed={p.avatarSeed} size="sm" />
                         <span className="text-sm">{p.name}</span>
                       </div>
                     )

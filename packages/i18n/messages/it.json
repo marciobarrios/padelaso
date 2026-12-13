@@ -914,6 +914,9 @@
     },
     "namePlaceholder": "Nome",
     "pickAvatar": "Scegli avatar",
+    "generatedAvatar": "Avatar generato",
+    "shuffleAvatar": "Un'altra faccia",
+    "avatarCredit": "Avatar «Fun Emoji» di Davis Uche (CC BY 4.0), con DiceBear",
     "profile": {
       "deleteFailed": "Impossibile eliminare il giocatore. Riprova.",
       "linkFailed": "Impossibile collegare l'account. Riprova.",

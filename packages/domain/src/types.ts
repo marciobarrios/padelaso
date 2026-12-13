@@ -28,6 +28,8 @@ export interface Player {
   id: PlayerId;
   name: string;
   emoji: string;
+  /** Seed of the generated DiceBear avatar; null or missing shows the emoji. */
+  avatarSeed?: string | null;
   userId?: string | null;
   groupId: GroupId;
   createdBy?: string;

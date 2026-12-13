@@ -304,6 +304,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
               <div className="flex items-center gap-2">
                 <PlayerAvatar
                   emoji={playerMap.get(topPartner.partnerId)?.emoji ?? "❓"}
+                  avatarSeed={playerMap.get(topPartner.partnerId)?.avatarSeed}
                   size="sm"
                 />
                 <span className="font-medium">

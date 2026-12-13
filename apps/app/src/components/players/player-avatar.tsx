@@ -1,7 +1,10 @@
+import { playerAvatarUrl } from "@padelaso/domain/players";
 import { cn } from "@/lib/utils";
 
 interface PlayerAvatarProps {
   emoji: string;
+  /** The generated DiceBear avatar's seed; without one the emoji shows. */
+  avatarSeed?: string | null;
   name?: string;
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -15,6 +18,7 @@ const sizeClasses = {
 
 export function PlayerAvatar({
   emoji,
+  avatarSeed,
   name,
   size = "md",
   className,
@@ -22,13 +26,25 @@ export function PlayerAvatar({
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-full bg-muted shrink-0",
+        "flex items-center justify-center rounded-full bg-muted shrink-0 overflow-hidden",
         sizeClasses[size],
         className
       )}
       title={name}
     >
-      {emoji}
+      {avatarSeed ? (
+        // An SVG from DiceBear: next/image would only pass it through.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={playerAvatarUrl(avatarSeed)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="size-full"
+        />
+      ) : (
+        emoji
+      )}
     </div>
   );
 }

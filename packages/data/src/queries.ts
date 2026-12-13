@@ -189,10 +189,12 @@ export async function listGroupPlayers(client: SupabaseClient, groupId: string):
  * name another player in the group has, an isDuplicatePlayerNameError.
  */
 export async function createGroupPlayer(client: SupabaseClient,
-  { groupId, userId, name, emoji }: { groupId: string; userId: string; name: string; emoji: string },
+  { groupId, userId, name, emoji, avatarSeed }: {
+    groupId: string; userId: string; name: string; emoji: string; avatarSeed?: string | null;
+  },
 ): Promise<GroupPlayer> {
   const { data, error } = await client.from('players')
-    .insert({ name, emoji, created_by: uuid.parse(userId), group_id: uuid.parse(groupId) })
+    .insert({ name, emoji, ...avatarColumn(avatarSeed), created_by: uuid.parse(userId), group_id: uuid.parse(groupId) })
     .select(PLAYER_COLUMNS).single();
   if (error) throw error;
   return groupPlayer(data);
@@ -205,14 +207,22 @@ export async function createGroupPlayer(client: SupabaseClient,
  * another player in the group has gets an isDuplicatePlayerNameError.
  */
 export async function updateGroupPlayer(client: SupabaseClient, playerId: string,
-  details: { name?: string; emoji?: string }): Promise<GroupPlayer> {
-  const { data, error } = await client.from('players').update(details)
+  { avatarSeed, ...details }: { name?: string; emoji?: string; avatarSeed?: string | null }): Promise<GroupPlayer> {
+  const { data, error } = await client.from('players').update({ ...details, ...avatarColumn(avatarSeed) })
     .eq('id', uuid.parse(playerId)).select(PLAYER_COLUMNS);
   if (error) throw error;
   // RLS skips the row instead of failing.
   if (!data?.length) throw refused('You can\'t edit this player');
   return groupPlayer(data[0]);
 }
+
+/**
+ * The generated avatar to write: a seed, null to show the emoji again, or
+ * nothing when `avatarSeed` is undefined, so a client that doesn't know
+ * generated avatars (an older phone build) never clears one.
+ */
+const avatarColumn = (avatarSeed: string | null | undefined) =>
+  avatarSeed === undefined ? {} : { avatar_seed: avatarSeed };
 
 /** Why a player wasn't saved; each is a message in the `players` catalog. */
 export type PlayerSaveFailure = 'nameRequired' | 'nameTooLong' | 'duplicateName' | 'createFailed' | 'saveFailed'
@@ -229,8 +239,11 @@ const EDIT_FAILURES = { refused: 'notAllowed', other: 'saveFailed' } as const;
  * saved, or why it wasn't; it never throws.
  */
 export async function saveGroupPlayer(client: SupabaseClient,
-  { groupId, userId, player, name, emoji }: {
-    groupId: string; userId: string; player?: Pick<GroupPlayer, 'id' | 'name' | 'emoji'>; name: string; emoji: string;
+  { groupId, userId, player, name, emoji, avatarSeed }: {
+    groupId: string; userId: string; player?: Pick<GroupPlayer, 'id' | 'name' | 'emoji'> & { avatarSeed?: string | null };
+    name: string; emoji: string;
+    /** The generated avatar's seed, null for the emoji; leave it out to keep what the player has. */
+    avatarSeed?: string | null;
   }): Promise<PlayerSaveFailure | null> {
   const cleanName = cleanPlayerName(name);
   // An old name with extra spaces isn't a change, so an avatar edit leaves it alone.
@@ -248,9 +261,13 @@ export async function saveGroupPlayer(client: SupabaseClient,
     }
     if (player) {
       // Only what changed, so a new avatar doesn't undo a rename someone saved meanwhile.
-      const changes = { ...(nameChanged ? { name: cleanName } : {}), ...(emoji !== player.emoji ? { emoji } : {}) };
+      const changes = {
+        ...(nameChanged ? { name: cleanName } : {}),
+        ...(emoji !== player.emoji ? { emoji } : {}),
+        ...(avatarSeed !== undefined && avatarSeed !== (player.avatarSeed ?? null) ? { avatarSeed } : {}),
+      };
       if (Object.keys(changes).length) await updateGroupPlayer(client, player.id, changes);
-    } else await createGroupPlayer(client, { groupId, userId, name: cleanName, emoji });
+    } else await createGroupPlayer(client, { groupId, userId, name: cleanName, emoji, avatarSeed });
     return null;
   } catch (cause) {
     return isDuplicatePlayerNameError(cause) ? 'duplicateName'
@@ -1208,10 +1225,12 @@ export async function linkPlayer(client: SupabaseClient, playerId: string, userI
 
 /** Creates a player in the group already linked to the signed-in user, in one insert. */
 export async function createLinkedPlayer(client: SupabaseClient,
-  { name, emoji, userId, groupId }: { name: string; emoji: string; userId: string; groupId: string },
+  { name, emoji, avatarSeed, userId, groupId }: {
+    name: string; emoji: string; avatarSeed?: string | null; userId: string; groupId: string;
+  },
 ): Promise<LinkPlayerResult> {
   const { data, error } = await client.from('players')
-    .insert({ name, emoji, created_by: userId, group_id: groupId, user_id: userId })
+    .insert({ name, emoji, ...avatarColumn(avatarSeed), created_by: userId, group_id: groupId, user_id: userId })
     .select('id')
     .single();
   if (error?.code === UNIQUE_VIOLATION) {

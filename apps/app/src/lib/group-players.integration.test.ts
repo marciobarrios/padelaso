@@ -97,6 +97,27 @@ describe("group players on the real stack", () => {
       .resolves.toBe("notMember");
   });
 
+  it("keeps a generated avatar through an edit that doesn't mention it, as the phone's", async () => {
+    const owner = await createUser("avatar");
+    const group = await createGroup(owner.client, { name: `Avatars ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
+    createdGroups.push(group.id);
+    const seedOf = async (id: string) =>
+      (await admin.from("players").select("avatar_seed").eq("id", id).single()).data?.avatar_seed;
+
+    const save = (details: Partial<Parameters<typeof saveGroupPlayer>[1]>) => saveGroupPlayer(owner.client,
+      { groupId: group.id, userId: owner.id, name: "Lucía", emoji: "😎", ...details });
+    await expect(save({ avatarSeed: "seed-1" })).resolves.toBeNull();
+    const [lucia] = await listGroupPlayers(owner.client, group.id);
+    expect(await seedOf(lucia.id)).toBe("seed-1");
+
+    // The phone sends the emoji only: the face stays.
+    await expect(save({ player: lucia, emoji: "🦊" })).resolves.toBeNull();
+    expect(await seedOf(lucia.id)).toBe("seed-1");
+    // Picking an emoji on the web clears it.
+    await expect(save({ player: { ...lucia, emoji: "🦊", avatarSeed: "seed-1" }, emoji: "🦊", avatarSeed: null })).resolves.toBeNull();
+    expect(await seedOf(lucia.id)).toBeNull();
+  });
+
   it("keeps one player per name when two members save it at the same moment (MAR-430)", async () => {
     const owner = await createUser("racer-a");
     const friend = await createUser("racer-b");

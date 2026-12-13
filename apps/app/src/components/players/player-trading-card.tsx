@@ -5,6 +5,7 @@ import type { SeasonStanding } from "@padelaso/domain/seasons";
 import { standingRecordLine } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
 import { SeasonPlace } from "@/components/season/season-place";
+import { PlayerAvatar } from "./player-avatar";
 
 /** The group's current season, when seasons are enabled (see currentSeasonStandings). */
 export interface CurrentSeasonStandings {
@@ -59,7 +60,15 @@ export function PlayerTradingCard({
             <div className="absolute inset-x-0 top-1/2 border-t-2 border-primary/20" />
             <div className="absolute inset-y-0 left-1/2 border-l-2 border-primary/20" />
           </div>
-          <span aria-hidden="true" className="relative text-7xl">{player.emoji}</span>
+          {player.avatarSeed ? (
+            <PlayerAvatar
+              emoji={player.emoji}
+              avatarSeed={player.avatarSeed}
+              className="relative size-28 bg-transparent"
+            />
+          ) : (
+            <span aria-hidden="true" className="relative text-7xl">{player.emoji}</span>
+          )}
           <span className="absolute bottom-2 right-3 text-xs text-muted-foreground">
             {t("matches", { count: results.matches })}
           </span>

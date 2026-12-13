@@ -7,6 +7,8 @@ export function mapPlayer(row: Record<string, unknown>): Player {
     id: row.id as string,
     name: row.name as string,
     emoji: row.emoji as string,
+    // Undefined when the select left the column out.
+    avatarSeed: row.avatar_seed as string | null | undefined,
     userId: (row.user_id as string) ?? null,
     groupId: row.group_id as string,
     createdBy: row.created_by as string,
