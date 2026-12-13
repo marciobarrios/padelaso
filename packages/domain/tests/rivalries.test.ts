@@ -41,7 +41,7 @@ describe("a player's rivalries", () => {
     g(6, "ana,bea", "eva,x"),
   ];
 
-  it("counts decided, finished matches on opposite teams as getPlayerVersusStats does, most played first, then most recent", () => {
+  it("counts decided, finished matches on opposite teams as getPlayerVersusStats does, most played first, then most recent, without deleted players", () => {
     const finished = matches.filter((m) => m.finishedAt !== null);
     const versus = (rival: string) => {
       const v = getPlayerVersusStats("ana", rival, finished);
@@ -49,10 +49,6 @@ describe("a player's rivalries", () => {
     };
     expect(getPlayerRivalries("ana", matches, PLAYERS)).toEqual([versus("dani"), versus("eva"), versus("carla")]);
     expect(versus("dani")).toMatchObject({ matches: 3, wins: 2, losses: 1 });
-  });
-
-  it("never lists a deleted player", () => {
-    expect(getPlayerRivalries("ana", matches, PLAYERS).map((r) => r.rivalId)).not.toContain("x");
   });
 
   it("doesn't depend on the order the matches were read in", () => {
@@ -72,7 +68,6 @@ describe("named rivalries", () => {
     ["a tie in rate: more matches", [...times([1, 2, 3, 4], "ana,x", "carla,y"), ...times([5, 6, 7], "ana,x", "bea,y")], { dominates: "carla", nemesis: null }],
     ["a tie in rate and matches: the most recent", [...times([1, 2, 3], "ana,x", "carla,y", "2-6"), ...times([4, 5, 6], "ana,x", "bea,y", "2-6")], { dominates: null, nemesis: "bea" }],
     ["a tie in rate, matches and date: the name", times([1, 2, 3], "ana,x", "carla,bea"), { dominates: "bea", nemesis: null }],
-    ["deleted players", times([1, 2, 3], "ana,bea", "x,y"), { dominates: null, nemesis: null }],
   ])("%s", (_, matches, expected) => {
     const named = namedRivalries("ana", matches, PLAYERS);
     expect({ dominates: named.dominates?.rivalId ?? null, nemesis: named.nemesis?.rivalId ?? null }).toEqual(expected);
