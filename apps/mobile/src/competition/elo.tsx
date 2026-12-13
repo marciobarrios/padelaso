@@ -230,7 +230,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   return (
     <ReadyScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
-      <PlayerAccount groupId={id} player={player} />
+      <PlayerAccount group={data.group} player={player} />
       <ShareCardButton
         card="player"
         groupId={id}
