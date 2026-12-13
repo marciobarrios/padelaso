@@ -3,6 +3,7 @@ import { Alert, Platform, Pressable, RefreshControl, Share, StyleSheet, Text, Vi
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
+  deleteGroup,
   getGroupMembership,
   isGroupPermissionError,
   isLastAdminError,
@@ -34,7 +35,7 @@ type LoadState =
   | { status: "missing" }
   | { status: "failed" }
   | { status: "ready"; data: Loaded };
-type Failure = "nameRequired" | "notAdmin" | "saveFailed" | "regenerateFailed" | "leaveFailed" | "lastAdmin" | "memberFailed";
+type Failure = "nameRequired" | "notAdmin" | "saveFailed" | "regenerateFailed" | "leaveFailed" | "deleteFailed" | "lastAdmin" | "memberFailed";
 
 /** Why a change failed: the database's refusal, or anything else (network, server). */
 const failure = (error: unknown, otherwise: Failure): Failure =>
@@ -44,7 +45,7 @@ const failure = (error: unknown, otherwise: Failure): Failure =>
  * A group's settings, as on the web (MAR-375): its name and icon, the invite
  * code and its sharing, who belongs, and leaving. Only what the database lets
  * this person do is offered (admins: rename, new code, members' roles and
- * removal, MAR-396); it checks every change.
+ * removal, MAR-396; deleting the group, MAR-397); it checks every change.
  */
 export function GroupSettingsScreen({ id }: { id: string }) {
   const t = useTranslations("native.groupSettings");
@@ -64,7 +65,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
-  const [busy, setBusy] = useState<"save" | "regenerate" | "leave" | "member" | null>(null);
+  const [busy, setBusy] = useState<"save" | "regenerate" | "leave" | "delete" | "member" | null>(null);
   const [error, setError] = useState<Failure | null>(null);
 
   const load = useCallback(async () => {
@@ -216,6 +217,26 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     }
   }
 
+  async function deleteTheGroup() {
+    if (busy || !supabase) return;
+    setBusy("delete");
+    setError(null);
+    try {
+      await deleteGroup(supabase, id);
+      // The group screen under this one finds it gone, even if this one was closed meanwhile.
+      announceGroupChange(id);
+      // The account screen reads the groups again and opens another one, if any.
+      if (mounted.current) router.dismissTo("/");
+    } catch (cause) {
+      if (!mounted.current) return;
+      const refused = failure(cause, "deleteFailed");
+      setError(refused);
+      setBusy(null);
+      // Refused: no longer an admin, so show the group as the database has it now.
+      if (refused === "notAdmin") setAttempt((value) => value + 1);
+    }
+  }
+
   function share() {
     const text = m(inviteShareText(group));
     const url = webOrigin && `${webOrigin}${invitePath(group.inviteCode)}`;
@@ -257,6 +278,12 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     Alert.alert(groupsT("leaveGroup"), groupsT("leaveConfirm", { name: group.name }), [
       { text: common("cancel"), style: "cancel" },
       { text: groupsT("leaveAction"), style: "destructive", onPress: () => void leave() },
+    ]);
+
+  const confirmDelete = () =>
+    Alert.alert(groupsT("deleteGroup"), groupsT("deleteConfirm", { name: group.name }), [
+      { text: common("cancel"), style: "cancel" },
+      { text: groupsT("deleteAction"), style: "destructive", onPress: () => void deleteTheGroup() },
     ]);
 
   return (
@@ -325,7 +352,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
         </View>
       )}
       {stale && <Body muted>{native("season.stale")}</Body>}
-      {error && !editing && <ErrorText>{errorText(error)}</ErrorText>}
+      {error && error !== "deleteFailed" && !editing && <ErrorText>{errorText(error)}</ErrorText>}
       <Card>
         <Body muted>{groupsT("inviteCode")}</Body>
         <Text selectable style={styles.code} accessibilityLabel={group.inviteCode.split("").join(" ")}>
@@ -385,6 +412,8 @@ export function GroupSettingsScreen({ id }: { id: string }) {
           );
         })}
       </View>
+      {/* Above the buttons, so it shows where the person just tapped. */}
+      {error === "deleteFailed" && <ErrorText>{t("deleteFailed")}</ErrorText>}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: !!busy }}
@@ -394,6 +423,17 @@ export function GroupSettingsScreen({ id }: { id: string }) {
       >
         <Text style={styles.leaveText}>{busy === "leave" ? t("leaving") : groupsT("leaveGroup")}</Text>
       </Pressable>
+      {isAdmin && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !!busy }}
+          disabled={!!busy}
+          onPress={confirmDelete}
+          style={({ pressed }) => [styles.leave, (pressed || !!busy) && styles.pressed]}
+        >
+          <Text style={styles.leaveText}>{busy === "delete" ? t("deleting") : groupsT("deleteGroup")}</Text>
+        </Pressable>
+      )}
     </Screen>
   );
 }

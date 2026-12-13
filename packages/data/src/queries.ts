@@ -1064,6 +1064,18 @@ export async function leaveGroup(client: SupabaseClient, groupId: string, userId
 }
 
 /**
+ * Deletes the group with all its players, matches and events (MAR-397).
+ * Admins only: anyone else gets an isGroupPermissionError, and nothing changes.
+ */
+export async function deleteGroup(client: SupabaseClient, groupId: string): Promise<void> {
+  const { data, error } = await client.from('groups').delete()
+    .eq('id', uuid.parse(groupId)).select('id');
+  if (error) throw error;
+  // RLS skips the row for a non-admin instead of failing.
+  if (!data?.length) throw notAdmin();
+}
+
+/**
  * A personal invite for a player no account has (MAR-309): the token and the
  * group's current code, for the invite link. Any member of the player's group may make one; sending
  * it twice gives the same token while the group's code stays the same.

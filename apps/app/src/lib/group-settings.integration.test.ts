@@ -1,5 +1,6 @@
 import {
   createGroup,
+  deleteGroup,
   getGroupMembership,
   isGroupPermissionError,
   isLastAdminError,
@@ -65,5 +66,21 @@ describe("group settings on the real stack", () => {
 
     await expect(removeGroupMember(friend.client, group.id, owner.id)).rejects.toSatisfy(isGroupPermissionError);
     await expect(setGroupMemberRole(owner.client, group.id, owner.id, "member")).rejects.toSatisfy(isLastAdminError);
+  });
+
+  // MAR-397: RLS skips a non-admin's delete; the shared call must report it, and the group must stay.
+  it("lets only an admin delete the group", async () => {
+    const owner = await createUser("delete-owner");
+    const friend = await createUser("delete-friend");
+    const group = await createGroup(owner.client, { name: `Delete ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
+    trackGroup(group.id);
+    await joinGroupByCode(friend.client, group.inviteCode);
+
+    await expect(deleteGroup(friend.client, group.id)).rejects.toSatisfy(isGroupPermissionError);
+    await expect(getGroupMembership(owner.client, group.id)).resolves.not.toBeNull();
+
+    await deleteGroup(owner.client, group.id);
+    await expect(getGroupMembership(owner.client, group.id)).resolves.toBeNull();
+    await expect(getGroupMembership(friend.client, group.id)).resolves.toBeNull();
   });
 });
