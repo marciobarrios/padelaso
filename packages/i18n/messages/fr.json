@@ -462,6 +462,9 @@
     "team2": "Équipe 2",
     "set": "Set {number}",
     "addSet": "+ Ajouter un set",
+    "removeGame": "Retirer un jeu à l'équipe {team} dans le set {set}",
+    "addGame": "Ajouter un jeu à l'équipe {team} dans le set {set}",
+    "removeSet": "Supprimer le set {set}",
     "saveChanges": "Enregistrer",
     "who": "Qui\u00a0?",
     "home": {

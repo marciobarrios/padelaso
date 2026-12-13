@@ -44,6 +44,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
                 size="icon"
                 className="size-9 touch-manipulation"
                 onClick={() => removeSet(i)}
+                aria-label={t("removeSet", { set: i + 1 })}
               >
                 <Trash2 className="size-3.5" />
               </Button>
@@ -57,6 +58,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
                 size="icon"
                 className="size-11 rounded-full touch-manipulation"
                 onClick={() => updateSet(i, "team1Score", -1)}
+                aria-label={t("removeGame", { team: 1, set: i + 1 })}
                 disabled={set.team1Score <= 0}
               >
                 <Minus className="size-4" />
@@ -69,6 +71,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
                 size="icon"
                 className="size-11 rounded-full touch-manipulation"
                 onClick={() => updateSet(i, "team1Score", 1)}
+                aria-label={t("addGame", { team: 1, set: i + 1 })}
                 disabled={set.team1Score >= MAX_SET_SCORE}
               >
                 <Plus className="size-4" />
@@ -84,6 +87,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
                 size="icon"
                 className="size-11 rounded-full touch-manipulation"
                 onClick={() => updateSet(i, "team2Score", -1)}
+                aria-label={t("removeGame", { team: 2, set: i + 1 })}
                 disabled={set.team2Score <= 0}
               >
                 <Minus className="size-4" />
@@ -96,6 +100,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
                 size="icon"
                 className="size-11 rounded-full touch-manipulation"
                 onClick={() => updateSet(i, "team2Score", 1)}
+                aria-label={t("addGame", { team: 2, set: i + 1 })}
                 disabled={set.team2Score >= MAX_SET_SCORE}
               >
                 <Plus className="size-4" />
