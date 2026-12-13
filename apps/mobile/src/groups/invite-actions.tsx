@@ -6,6 +6,7 @@ import { invitePath, whatsAppShareUrl } from "@padelaso/domain/invites";
 import { Action, ErrorText } from "../components/ui";
 import { appSchemes } from "../config/public-settings";
 import { settings, webOrigin } from "../config/settings";
+import { useMounted } from "./use-mounted";
 
 /**
  * The invite link people tap: the web app's `/join/CODE` (with a personal
@@ -48,11 +49,10 @@ export function InviteActions({
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mounted = useRef(true);
+  const mounted = useMounted();
 
   useEffect(
     () => () => {
-      mounted.current = false;
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
     },
     [],
@@ -72,7 +72,9 @@ export function InviteActions({
       }
       return;
     }
-    if (mounted.current) setBusy(false);
+    // Left the screen while the link was made: don't open WhatsApp or the sheet on the next one.
+    if (!mounted.current) return;
+    setBusy(false);
     await send(resolved).catch(() => {});
   }
 
