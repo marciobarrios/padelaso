@@ -19,10 +19,13 @@ import { useGroupElo } from "./use-group-season";
  */
 export function MatchCompetition({
   match,
+  ratingsRevision,
   scoreCurrent,
   onFinished,
 }: {
   match: Match;
+  /** Changes when another of the group's matches was edited: replaying it can change this one's ratings. */
+  ratingsRevision: number;
   /** False when the score couldn't be read again after finishing: Elo waits for it. */
   scoreCurrent: boolean;
   onFinished: (finishedAt: string) => Promise<void>;
@@ -37,8 +40,9 @@ export function MatchCompetition({
         <Body muted>{t("eloAfterScore")}</Body>
       ) : (
         // Mounted once finished, so it reads the rating history the finish replayed, and again
-        // whenever a re-read brings other teams, score or date (MAR-499): the ratings were replayed.
-        <FinishedMatchElo key={ratingInputs(match)} match={match} />
+        // whenever a re-read brings other teams, score or date (MAR-499) or follows an edit to
+        // another of the group's matches (MAR-505): the ratings were replayed. One key, one read.
+        <FinishedMatchElo key={`${ratingsRevision}:${ratingInputs(match)}`} match={match} />
       )}
     </>
   );
