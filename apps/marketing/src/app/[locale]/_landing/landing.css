@@ -354,14 +354,10 @@ body:has(.landing) {
   height: calc(var(--u) * 430);
 }
 
-@container (max-width: 760px) {
-  .l-fan-stage {
-    --u: calc(100cqw / 720);
-    height: calc(var(--u) * 400);
-  }
-}
-
 .l-slot {
+  --x: var(--x-wide);
+  --y: var(--y-wide);
+  --r: var(--r-wide);
   position: absolute;
   left: calc(50% + var(--u) * var(--x));
   bottom: calc(var(--u) * var(--y));
@@ -373,6 +369,21 @@ body:has(.landing) {
 
 .l-slot:hover {
   z-index: 3;
+}
+
+/* Phones: a tighter fan, measured with its tilted corners, so no card hangs
+   off the hero's clipped edges. */
+@container (max-width: 760px) {
+  .l-fan-stage {
+    --u: calc(100cqw / 880);
+    height: calc(var(--u) * 420);
+  }
+
+  .l-slot {
+    --x: var(--x-small);
+    --y: var(--y-small);
+    --r: var(--r-small);
+  }
 }
 
 .l-float {
