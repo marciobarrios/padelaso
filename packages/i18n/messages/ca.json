@@ -777,9 +777,11 @@
       "shareCode": "{text} Codi d'invitació: {code}",
       "regenerateConfirm": "El codi actual i els enllaços que ja has enviat deixaran de funcionar.",
       "leaving": "Sortint…",
+      "deleting": "Eliminant…",
       "saveFailed": "No s'han pogut desar els canvis. Revisa la connexió i torna-ho a provar.",
       "regenerateFailed": "No s'ha pogut canviar el codi. Revisa la connexió i torna-ho a provar.",
       "leaveFailed": "No s'ha pogut sortir del grup. Revisa la connexió i torna-ho a provar.",
+      "deleteFailed": "No s'ha pogut eliminar el grup. Revisa la connexió i torna-ho a provar.",
       "notAdmin": "Només els admins del grup poden fer aquest canvi."
     },
     "players": {

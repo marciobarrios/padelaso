@@ -777,9 +777,11 @@
       "shareCode": "{text} Código de invitación: {code}",
       "regenerateConfirm": "El código actual y los enlaces que ya has enviado dejarán de funcionar.",
       "leaving": "Saliendo…",
+      "deleting": "Eliminando…",
       "saveFailed": "No se pudieron guardar los cambios. Revisa la conexión e inténtalo de nuevo.",
       "regenerateFailed": "No se pudo cambiar el código. Revisa la conexión e inténtalo de nuevo.",
       "leaveFailed": "No se pudo salir del grupo. Revisa la conexión e inténtalo de nuevo.",
+      "deleteFailed": "No se pudo eliminar el grupo. Revisa la conexión e inténtalo de nuevo.",
       "notAdmin": "Solo los admins del grupo pueden hacer este cambio."
     },
     "players": {
