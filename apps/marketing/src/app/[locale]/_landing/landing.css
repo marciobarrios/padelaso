@@ -127,6 +127,11 @@ body:has(.landing) {
   translate: 3px -3px;
 }
 
+/* An arrow moves the way it points. */
+.l-btn:hover svg.lucide-arrow-right {
+  translate: 4px 0;
+}
+
 /* Nav ---------------------------------------------------------------------- */
 
 .l-nav {
@@ -877,7 +882,7 @@ body:has(.landing) {
   position: relative;
   display: grid;
   place-items: end center;
-  height: 280px;
+  flex: 1 0 280px;
   margin: 28px 28px 0;
   overflow: hidden;
   border: 3px solid var(--navy);
@@ -907,7 +912,7 @@ body:has(.landing) {
 
   .l-tile-art {
     margin: 22px 18px 0;
-    height: 240px;
+    flex-basis: 240px;
   }
 }
 
@@ -1036,7 +1041,8 @@ body:has(.landing) {
   position: relative;
   width: 150px;
   height: 200px;
-  margin-bottom: 34px;
+  /* Hang off the bottom edge, like the share card's phone. */
+  margin-bottom: -24px;
 }
 
 .l-slide {
@@ -1045,7 +1051,8 @@ body:has(.landing) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px;
+  /* The bottom 24px hang off the tile. */
+  padding: 16px 16px 40px;
   border: 3px solid var(--navy);
   border-radius: 20px;
   background: var(--c);
