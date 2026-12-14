@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
 import { inviteCodeFailure, invitePath, memberCountLabel } from "@padelaso/domain/invites";
 import type { GroupInvitePreview, PlayerInvite } from "@padelaso/data/queries";
@@ -83,6 +84,12 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
     try {
       if (choice === "personal" && personal && playerToken) {
         const { group, linkedPlayerId } = await joinGroupByPlayerInvite(code, playerToken);
+        posthog.capture("group_joined", {
+          group_id: group.id,
+          source: "invite_link",
+          method: "personal_invite",
+          player_linked: !!linkedPlayerId,
+        });
         invalidate(keys.groups());
         setActiveGroup(group);
         // Linked already: no «¿Quién eres?». Fell back (used meanwhile): ask.
@@ -90,6 +97,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
         return;
       }
       const group = await joinGroupByCode(code);
+      posthog.capture("group_joined", { group_id: group.id, source: "invite_link", method: "invite_code" });
       invalidate(keys.groups());
       setActiveGroup(group);
       router.replace(whoAreYouPath(group.id));

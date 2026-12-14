@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { logToPostHog } from "@/lib/posthog-logs";
 import { isSafeInternalPath } from "@/lib/safe-redirect";
 
 export async function GET(request: NextRequest) {
@@ -39,10 +40,16 @@ export async function GET(request: NextRequest) {
     );
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
+      logToPostHog(
+        "Auth callback code exchange failed",
+        { endpoint: "/auth/callback", errorStatus: error.status ?? 0 },
+        "warn",
+      );
       return NextResponse.redirect(
         new URL(`/login?error=${encodeURIComponent(error.message)}`, origin)
       );
     }
+    logToPostHog("Auth callback signed a user in", { endpoint: "/auth/callback" });
   }
 
   return response;

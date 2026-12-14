@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Player, PlayerId, MatchSet, MatchEventType, GroupId } from "@padelaso/domain/types";
@@ -138,6 +139,12 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       pendingEvents,
       groupId
     );
+    posthog.capture("match_recorded", {
+      match_id: matchId,
+      group_id: groupId,
+      set_count: sets.length,
+      event_count: pendingEvents.length,
+    });
     if (groupId) {
       invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
     }
@@ -164,6 +171,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
     // live match so Siri/Watch flows automatically target it. No-op when
     // no token row exists — minting stays an explicit decision in the
     // scorekeeper SetupView.
+    posthog.capture("live_match_started", { match_id: matchId, group_id: groupId, destination });
     await repointScoreToken(user.id, matchId);
     if (groupId) {
       invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
