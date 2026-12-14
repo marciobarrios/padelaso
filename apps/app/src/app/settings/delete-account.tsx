@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import posthog from "posthog-js";
 import type { GroupSummary } from "@padelaso/data/queries";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -27,8 +28,10 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
   useEffect(() => {
     if (!deleted || signedOut.current) return;
     signedOut.current = true;
+    // Captured before signOut, which resets the PostHog identity.
+    posthog.capture("account_deleted", { groups_deleted_count: groupsDeleted.length });
     void signOut();
-  }, [deleted, signOut]);
+  }, [deleted, signOut, groupsDeleted.length]);
 
   return (
     <section aria-labelledby="delete-account-title" className="space-y-4">

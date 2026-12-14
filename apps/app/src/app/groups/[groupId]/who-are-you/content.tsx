@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
 import { UserPlus } from "lucide-react";
 import { isDuplicatePlayerNameError, type LinkPlayerResult } from "@padelaso/data/queries";
@@ -49,13 +50,14 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     setMode("create");
   }
 
-  async function finish(result: LinkPlayerResult, takenName?: string) {
+  async function finish(result: LinkPlayerResult, method: "claimed_existing" | "created_own", takenName?: string) {
     if (result.status === "taken") {
       await invalidate(keys.players(groupId));
       setError(t("taken", { name: takenName ?? "" }));
       setBusy(null);
       return;
     }
+    posthog.capture("player_claimed", { group_id: groupId, method });
     // Linked now, or already had a player here: either way this step is done.
     invalidate(matchAll.players);
     router.replace("/");
@@ -66,7 +68,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     setBusy(playerId);
     setError(null);
     try {
-      await finish(await claimPlayer(playerId, user.id), playerName);
+      await finish(await claimPlayer(playerId, user.id), "claimed_existing", playerName);
     } catch {
       setError(t("failed"));
       setBusy(null);
@@ -80,7 +82,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     setError(null);
     setTakenName(null);
     try {
-      await finish(await createOwnPlayer(submitted, emoji, user.id, groupId));
+      await finish(await createOwnPlayer(submitted, emoji, user.id, groupId), "created_own");
     } catch (cause) {
       if (isDuplicatePlayerNameError(cause)) setTakenName(submitted);
       else setError(t("failed"));

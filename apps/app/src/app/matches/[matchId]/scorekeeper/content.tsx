@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useFormatter, useTranslations } from "next-intl";
 import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square } from "lucide-react";
 import { MobileShell } from "@/components/layout/mobile-shell";
@@ -158,6 +159,7 @@ function SetupView({ matchId }: { matchId: string }) {
     try {
       // Also stops this user's token from pointing at the match.
       await finishMatch(matchId);
+      posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "scorekeeper" });
       invalidate(keys.match(matchId));
       if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
       setToken((t) => (t?.currentMatchId === matchId ? { ...t, currentMatchId: null } : t));

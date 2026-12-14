@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import posthog from "posthog-js";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,7 @@ export function MatchVoting({
           playerId,
           config.type,
         );
+        posthog.capture("match_vote_cast", { match_id: match.id, vote_type: config.type });
       }
       invalidate(keys.matchVotes(match.id));
       setIsChangingVote(false);
