@@ -5,6 +5,7 @@ import * as Crypto from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { executeNativeCommand, fetchNativeSnapshot } from "@padelaso/data/native";
 import { supabase } from "../auth/client";
+import type { AuthState } from "../auth/controller";
 import { settings } from "../config/settings";
 import { ScoreQueue, type ScoreQueueState } from "./score-queue";
 
@@ -62,8 +63,33 @@ function clientFor(token: string): SupabaseClient | null {
   return tokenClient.client;
 }
 
+/** The matches with a stored queue for this user. */
+function storedMatches(userId: string): string[] {
+  try {
+    const folder = folderFor(userId);
+    if (!folder.exists) return [];
+    // A leftover temporary file is a queue whose move was cut short.
+    const ids = folder.list().map((entry) => entry.name.replace(/\.json(\.tmp)?$/, ""));
+    return [...new Set(ids)].filter((id) => UUID.test(id));
+  } catch {
+    return [];
+  }
+}
+
+/** The users with stored queues on this phone. */
+function storedUsers(): string[] {
+  try {
+    const folder = new Directory(Paths.document, "score-queue");
+    return folder.exists ? folder.list().map((entry) => entry.name).filter((id) => UUID.test(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Stops every queue of an account that signed out, and drops its stored taps. */
 function signOutQueues(userId: string) {
+  // A queue not yet read drops its stored taps as soon as it reads them.
+  for (const matchId of storedMatches(userId)) queueFor(userId, matchId);
   for (const [key, queue] of queues) {
     if (!key.startsWith(`${userId}:`)) continue;
     queue.signOut();
@@ -108,29 +134,24 @@ export type ScoreLoad = "loading" | "ready" | "failed" | "missing" | "signedOut"
 /**
  * Starts sending the taps the signed-in user left on this phone for any
  * match, not just the live one: a restart or a change of live match never
- * strands them. When that user signs out, by hand or because the sign-in
- * ended, their queues stop and their stored taps are dropped.
+ * strands them. Signing out, by hand or because the sign-in ended, stops the
+ * queues and drops every stored tap on the phone; so does another account
+ * signing in. A session that can't be checked right now (`error`, offline)
+ * drops nothing: the queues keep retrying.
  */
-export function useStoredScoreQueues(userId: string | undefined) {
-  const previous = useRef(userId);
+export function useStoredScoreQueues(userId: string | undefined, status: AuthState["status"]) {
+  const owner = useRef<string | null>(null);
   useEffect(() => {
-    if (previous.current && previous.current !== userId) signOutQueues(previous.current);
-    previous.current = userId;
-  }, [userId]);
-  useEffect(() => {
-    if (!userId || !UUID.test(userId)) return;
-    let names: string[] = [];
-    try {
-      const folder = folderFor(userId);
-      names = folder.exists ? folder.list().map((entry) => entry.name) : [];
-    } catch {
+    if (status === "signedOut") {
+      owner.current = null;
+      for (const user of storedUsers()) signOutQueues(user);
       return;
     }
-    for (const name of names) {
-      const matchId = name.replace(/\.json$/, "");
-      if (name.endsWith(".json") && UUID.test(matchId)) queueFor(userId, matchId);
-    }
-  }, [userId]);
+    if (status !== "ready" || !userId || !UUID.test(userId)) return;
+    if (owner.current && owner.current !== userId) signOutQueues(owner.current);
+    owner.current = userId;
+    for (const matchId of storedMatches(userId)) queueFor(userId, matchId);
+  }, [userId, status]);
 }
 
 const EMPTY: ScoreQueueState = {

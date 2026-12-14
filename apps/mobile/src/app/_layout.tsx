@@ -37,7 +37,7 @@ export default function RootLayout() {
 
 function Navigation() {
   const { controller, state } = useAuth();
-  useStoredScoreQueues(state.session?.user.id);
+  useStoredScoreQueues(state.session?.user.id, state.status);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");
