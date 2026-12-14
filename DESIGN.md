@@ -12,12 +12,13 @@ There are three kinds of header.
 
 | Kind | Screens | Header |
 | --- | --- | --- |
-| Inicio | Inicio | The group is the title: avatar, group name and ▾ at title size. Below it, a small line: «48 partidos · 6 jugadores». |
+| Inicio | Inicio | The group is the title: group name and ▾ at title size. Below it, a small line: «48 partidos · 6 jugadores». |
 | Other tabs | Jugadores, Stats | One row: screen title on the left; a compact group pill and the screen's actions on the right. |
 | Detail | Partidos, Partido, Jugador, Campeones, Ajustes del grupo, Marcador, Nuevo partido | One row: back, title (30 px), actions. No group switcher. |
 
 Rules:
 
+- Groups have no avatar. The name identifies the group, and the ▾ shows it can be changed.
 - The group switcher appears only on tab screens. A screen you reach from another screen shows back and a title.
 - The match and player counts appear only on Inicio. No other screen shows them at a glance, so they stay there; other headers don't repeat them.
 - Inicio has no «Padelaso» title and no refresh button. Pull to refresh replaces the button (MAR-561).
@@ -38,7 +39,7 @@ The app's screens use a flat version of the ball from the app icon. Its files ar
 
 - The ball keeps its own chartreuse (`#d5f03a`); it is not the app's yellow.
 - The seam's stem runs off the edge of the ball; it does not end with a round cap.
-- Where the logo goes in the app: MAR-561 (pull to refresh), MAR-562 (empty states), MAR-563 (screens outside a group), MAR-564 (share images and Wrapped), MAR-565 (Ajustes footer), MAR-566 (default group avatar).
+- Where the logo goes in the app: MAR-561 (pull to refresh), MAR-562 (empty states), MAR-563 (screens outside a group), MAR-564 (share images and Wrapped), MAR-565 (Ajustes footer).
 
 ## Dark mode
 
