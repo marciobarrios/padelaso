@@ -43,21 +43,27 @@ function server() {
 const disk = () => new Map();
 
 let ids = 0;
-async function queue(send, { userId = async () => user, owner = user, storage = disk(), clientId = "phone", now = () => 1_000_000 } = {}) {
+async function queue(send, { userId = async () => user, owner = user, storage = disk(), clientId = "phone", now = () => 1_000_000, save } = {}) {
   let sequence = 0;
   const sent = [];
+  const tokens = [];
   const q = new ScoreQueue(match, {
     userId: owner,
     load: async () => storage.get(owner) ?? null,
     save: async (raw) => {
+      if (save) await save(raw);
       if (raw === null) storage.delete(owner);
       else storage.set(owner, raw);
     },
-    send: async (command) => {
+    send: async (command, accessToken) => {
       sent.push(command);
+      tokens.push(accessToken);
       return send(command);
     },
-    currentUserId: userId,
+    currentUser: async () => {
+      const id = await userId();
+      return id ? { id, accessToken: `token-${id}` } : id;
+    },
     now,
     uuid: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, "0")}`,
     // Timers never fire on their own: a send answers first unless it hangs.
@@ -66,7 +72,7 @@ async function queue(send, { userId = async () => user, owner = user, storage = 
     nextSequence: () => ++sequence,
   });
   await q.ready;
-  return { q, sent, storage };
+  return { q, sent, storage, tokens };
 }
 
 const point = (team, delta = 1) => ({ kind: "score.delta", setId: "set-1", team, delta });
@@ -241,20 +247,29 @@ test("a stored queue is read only for the account and match it names", () => {
     assert.equal(parseStoredQueue(text, userId, matchId), null, name);
 });
 
-test("another account on the phone never sends the previous account's stored taps", async () => {
+test("a command is sent only once it is stored, and with the token of the account that was checked", async () => {
   const s = server();
-  const storage = disk();
-  const first = await queue(async () => new Promise(() => {}), { storage });
-  first.q.applySnapshot(s.snapshot());
-  first.q.tap(target, point(1));
+  let failing = true;
+  let checks = 0;
+  const { q, sent, tokens } = await queue(async (command) => s.apply(command), {
+    save: async () => {
+      if (failing) throw new Error("disk full");
+    },
+    // The session changes right after each check.
+    userId: async () => (checks++ % 2 === 0 ? user : "22222222-2222-4222-8222-222222222222"),
+  });
+  q.applySnapshot(s.snapshot());
+  q.tap(target, point(1));
   for (let i = 0; i < 3; i++) await flush();
-  const other = "22222222-2222-4222-8222-222222222222";
-  // The other account's queue is given the first account's file.
-  storage.set(other, storage.get(user));
-  const next = await queue(async (command) => s.apply(command), { storage, owner: other, userId: async () => other });
-  for (let i = 0; i < 3; i++) await flush();
-  assert.equal(next.sent.length, 0);
-  assert.equal(next.q.getState().pending.length, 0);
+  assert.equal(sent.length, 0, "a command that a restart couldn't resend identically is not sent");
+  assert.equal(q.getState().retrying, true);
+  failing = false;
+  checks = 0;
+  q.resume();
+  for (let i = 0; i < 5; i++) await flush();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(tokens, [`token-${user}`]);
+  assert.equal(s.sets[0].team1Score, 3);
 });
 
 test("stored taps older than their lifetime are dropped, and the next open says so", async () => {

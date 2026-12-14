@@ -51,7 +51,11 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
             <Action label={common("retry")} onPress={reload} />
           </>
         ) : load === "missing" ? (
-          <Body>{t("scorer.missing")}</Body>
+          <>
+            {/* Taps dropped earlier (removed from the group, say) are explained first. */}
+            {state.problem && queue && <Status state={state} onResume={() => queue.resume()} />}
+            <Body>{t("scorer.missing")}</Body>
+          </>
         ) : load === "signedOut" ? (
           <Body>{t("scorer.signedOut")}</Body>
         ) : (
