@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import * as Crypto from "expo-crypto";
+import { Directory, File, Paths } from "expo-file-system";
 import { executeNativeCommand, fetchNativeSnapshot } from "@padelaso/data/native";
 import { supabase } from "../auth/client";
 import { ScoreQueue, type ScoreQueueState } from "./score-queue";
@@ -8,17 +9,52 @@ import { ScoreQueue, type ScoreQueueState } from "./score-queue";
 /*
  * One queue per user and match for the whole app process, so leaving the
  * scorer doesn't drop taps still being sent. The client ID is new each launch,
- * which keeps sequences increasing without storing anything (MAR-570 will).
+ * which keeps sequences increasing without storing a counter: a command stored
+ * before a restart keeps the client ID and sequence it was first sent with.
+ *
+ * Each queue is stored in its own file, `score-queue/<user>/<match>.json` in the
+ * app's documents, written to a temporary file and moved into place.
  */
 const clientId = Crypto.randomUUID();
 let sequence = 0;
 const queues = new Map<string, ScoreQueue>();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const folderFor = (userId: string) => new Directory(Paths.document, "score-queue", userId);
+
+async function load(userId: string, matchId: string): Promise<string | null> {
+  const file = new File(folderFor(userId), `${matchId}.json`);
+  return file.exists ? file.text() : null;
+}
+
+async function save(userId: string, matchId: string, raw: string | null) {
+  const folder = folderFor(userId);
+  const file = new File(folder, `${matchId}.json`);
+  if (raw === null) {
+    if (file.exists) file.delete();
+    return;
+  }
+  folder.create({ idempotent: true, intermediates: true });
+  const temporary = new File(folder, `${matchId}.json.tmp`);
+  await temporary.write(raw);
+  temporary.move(file, { overwrite: true });
+}
+
+// Signing out stops every queue of the account that was signed in.
+supabase?.auth.onAuthStateChange((event) => {
+  if (event !== "SIGNED_OUT") return;
+  for (const queue of queues.values()) queue.signOut();
+  queues.clear();
+});
 
 function queueFor(userId: string, matchId: string): ScoreQueue {
   const key = `${userId}:${matchId}`;
   let queue = queues.get(key);
   if (!queue) {
     queue = new ScoreQueue(matchId, {
+      userId,
+      load: () => load(userId, matchId),
+      save: (raw) => save(userId, matchId, raw),
       send: (command) =>
         supabase
           ? executeNativeCommand(supabase, command)
@@ -44,7 +80,30 @@ function queueFor(userId: string, matchId: string): ScoreQueue {
 /** How the last read of the match went: "missing" covers deleted and no longer a member. */
 export type ScoreLoad = "loading" | "ready" | "failed" | "missing" | "signedOut";
 
+/**
+ * Starts sending the taps the signed-in user left on this phone for any
+ * match, not just the live one: a restart or a change of live match never
+ * strands them.
+ */
+export function useStoredScoreQueues(userId: string | undefined) {
+  useEffect(() => {
+    if (!userId || !UUID.test(userId)) return;
+    let names: string[] = [];
+    try {
+      const folder = folderFor(userId);
+      names = folder.exists ? folder.list().map((entry) => entry.name) : [];
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      const matchId = name.replace(/\.json$/, "");
+      if (name.endsWith(".json") && UUID.test(matchId)) queueFor(userId, matchId);
+    }
+  }, [userId]);
+}
+
 const EMPTY: ScoreQueueState = {
+  restored: false,
   snapshot: null,
   pending: [],
   retrying: false,

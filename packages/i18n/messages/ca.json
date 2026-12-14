@@ -913,6 +913,7 @@
       "saved": "✓ Tot desat.",
       "sending": "⏳ Desant {count, plural, one {# canvi} other {# canvis}}…",
       "retrying": "⚠️ El servidor no respon. Continuem enviant els mateixos canvis: no es comptaran dues vegades.",
+      "full": "⚠️ Hi ha {count} canvis sense desar. Espera que es desin per continuar marcant.",
       "retryNow": "Tornar-ho a provar ara",
       "dismiss": "Entesos",
       "problem": {

@@ -10,7 +10,7 @@ import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../compon
 import { useTeamName } from "../i18n/team";
 import { theme } from "../theme";
 import { scoringTarget, useLiveMatch, type LiveMatch } from "./live-match";
-import { pendingPoints, type ScoreIntent } from "./score-queue";
+import { MAX_PENDING, pendingPoints, type ScoreIntent } from "./score-queue";
 import { useScorer } from "./scorer";
 
 /** The phone scorer for the user's live match (MAR-569). */
@@ -40,9 +40,9 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const { queue, state, load, reload } = useScorer(userId, live.matchId);
   // The set being corrected and the revision its form opened at: a newer score closes the form.
   const [correcting, setCorrecting] = useState<{ setId: string; revision: number } | null>(null);
-  const { snapshot, pending, problem, awaitingSnapshot } = state;
+  const { restored, snapshot, pending, problem, awaitingSnapshot } = state;
 
-  if (!snapshot || !queue || load === "missing" || load === "signedOut")
+  if (!snapshot || !queue || !restored || load === "missing" || load === "signedOut")
     return (
       <Screen>
         {load === "failed" ? (
@@ -71,7 +71,9 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const active = activeIndex >= 0 ? snapshot.sets[activeIndex] : null;
   const unsaved = pendingPoints(state);
   // A new set or correction in flight changes what + and − would target: wait for it.
-  const blocked = problem !== null || awaitingSnapshot || pending.some((item) => item.intent.kind !== "score.delta");
+  const full = pending.length >= MAX_PENDING;
+  const blocked =
+    full || problem !== null || awaitingSnapshot || pending.some((item) => item.intent.kind !== "score.delta");
   const settled = pending.length === 0 && !blocked;
   const editing = correcting?.revision === snapshot.revision ? correcting.setId : null;
   const tap = (intent: ScoreIntent) => queue.tap(scoringTarget(userId, live), intent);
@@ -93,6 +95,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
     <Screen refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}>
       <Heading>{t("titles.scorer")}</Heading>
       <Status state={state} onResume={() => queue.resume()} />
+      {full && !problem && <ErrorText>{t("scorer.full", { count: MAX_PENDING })}</ErrorText>}
       {load === "failed" && (
         <Card>
           <ErrorText>{t("scorer.failed")}</ErrorText>

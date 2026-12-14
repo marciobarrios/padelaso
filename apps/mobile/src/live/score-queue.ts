@@ -15,7 +15,14 @@ import type { ScoringTarget } from "./live-match-target";
  * it and every tap after it and asks for a reload (`problem: "stale"`).
  * Corrections and new sets are only accepted with nothing pending.
  *
- * Kept in memory only; keeping it across restarts is MAR-570.
+ * Kept on the device (MAR-570), one file per user and match, through `load`
+ * and `save`. A command is stored before its first send, so a restart retries
+ * the identical command (same ID, client, sequence and revision) and the
+ * server replays it if it had already committed. Taps that were never sent are
+ * sent after it against the revision it leaves, as they would have been. When
+ * the queue drops taps it stores why, so the next open still says what
+ * happened to them. The file is only ever read for the user and match it
+ * names: another account, or another live match, never sends these taps.
  */
 
 export type ScoreIntent =
@@ -36,6 +43,8 @@ export type PendingTap = Readonly<{
 export type ScoreProblem = "stale" | "auth" | "signedOut" | "forbidden" | "missing" | "expired" | "rejected";
 
 export type ScoreQueueState = Readonly<{
+  /** The taps stored on the device have been read; taps wait until then. */
+  restored: boolean;
   snapshot: NativeSnapshot | null;
   pending: readonly PendingTap[];
   /** The last attempt had an unknown outcome; the same command is being retried. */
@@ -52,6 +61,12 @@ export type ScoreQueueState = Readonly<{
 export type SendResult = { ok: true; data: NativeAcknowledgement } | { ok: false; error: NativeError };
 
 export type ScoreQueueDeps = {
+  /** The account this queue's taps belong to. */
+  userId: string;
+  /** The stored queue for this user and match, null for none. */
+  load(): Promise<string | null>;
+  /** Stores the queue, null to remove it. Resolves once it's on the device. */
+  save(raw: string | null): Promise<void>;
   send(command: NativeCommand): Promise<SendResult>;
   /** The signed-in user now, null when signed out, undefined when it can't tell (offline refresh). */
   currentUserId(): Promise<string | null | undefined>;
@@ -65,8 +80,10 @@ export type ScoreQueueDeps = {
 
 /** A request that hasn't answered by then is an unknown outcome. */
 export const SEND_TIMEOUT_MS = 10_000;
-/** The server accepts up to 24 hours; a tap that old isn't worth sending. */
-export const TAP_LIFETIME_MS = 60 * 60 * 1000;
+/** The longest the server accepts; after that a stored tap is dropped. */
+export const TAP_LIFETIME_MS = 24 * 60 * 60 * 1000;
+/** Taps kept at once for a match; more wait until these are saved. */
+export const MAX_PENDING = 100;
 const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 15_000];
 
 const UNKNOWN: unique symbol = Symbol("unknown");
@@ -95,8 +112,58 @@ function problemFor(code: NativeError["code"]): ScoreProblem | null {
   }
 }
 
+const PROBLEMS: readonly ScoreProblem[] = ["stale", "auth", "signedOut", "forbidden", "missing", "expired", "rejected"];
+const INTENTS: readonly ScoreIntent["kind"][] = ["score.delta", "score.correct", "set.create"];
+
+type StoredQueue = {
+  version: 1;
+  userId: string;
+  matchId: string;
+  base: number | null;
+  pending: PendingTap[];
+  /** The commands already sent at least once, frozen. */
+  sent: NativeCommand[];
+  /** Why the last taps were dropped, until the user has seen it. */
+  problem: ScoreProblem | null;
+};
+
+const isString = (value: unknown): value is string => typeof value === "string";
+
+/**
+ * The stored queue for this user and match, or null for none, anything
+ * unreadable, or one that names another account or match.
+ */
+export function parseStoredQueue(raw: string | null, userId: string, matchId: string) {
+  if (!raw) return null;
+  let value: StoredQueue;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof value !== "object" || value === null || value.version !== 1) return null;
+  if (value.userId !== userId || value.matchId !== matchId) return null;
+  if (!Array.isArray(value.pending) || !Array.isArray(value.sent) || value.pending.length > MAX_PENDING) return null;
+  if (value.base !== null && !Number.isInteger(value.base)) return null;
+  if (value.problem !== null && !PROBLEMS.includes(value.problem)) return null;
+  const ids = new Set<string>();
+  for (const tap of value.pending) {
+    if (typeof tap !== "object" || tap === null || !isString(tap.commandId) || !isString(tap.sessionId)) return null;
+    if (tap.target?.userId !== userId || tap.target.matchId !== matchId || !isString(tap.target.groupId)) return null;
+    if (!INTENTS.includes(tap.intent?.kind) || !isString(tap.createdAt) || Number.isNaN(Date.parse(tap.expiresAt)))
+      return null;
+    ids.add(tap.commandId);
+  }
+  for (const command of value.sent) {
+    if (typeof command !== "object" || command === null || !ids.has(command.commandId)) return null;
+    if (command.matchId !== matchId) return null;
+  }
+  return value;
+}
+
 export class ScoreQueue {
   private state: ScoreQueueState = {
+    restored: false,
     snapshot: null,
     pending: [],
     retrying: false,
@@ -111,13 +178,55 @@ export class ScoreQueue {
   private running = false;
   private wake: (() => void) | null = null;
   private listeners = new Set<() => void>();
+  /** Saves run in order, so the last state is the one stored. */
+  private writes: Promise<void> = Promise.resolve();
+  /** Signed out: nothing is sent or stored any more. */
+  private closed = false;
 
   readonly matchId: string;
   private readonly deps: ScoreQueueDeps;
+  /** Resolves once the stored taps are read and sending has started. */
+  readonly ready: Promise<void>;
 
   constructor(matchId: string, deps: ScoreQueueDeps) {
     this.matchId = matchId;
     this.deps = deps;
+    this.ready = this.restore();
+  }
+
+  private async restore() {
+    const raw = await this.deps.load().catch(() => null);
+    const stored = parseStoredQueue(raw, this.deps.userId, this.matchId);
+    if (stored && !this.closed) {
+      for (const command of stored.sent) this.sent.set(command.commandId, command);
+      // The queued taps go against the revision they were queued after, not a newer read.
+      if (stored.pending.length > 0) this.base = stored.base;
+      this.set({ pending: stored.pending, problem: stored.problem });
+    }
+    this.set({ restored: true });
+    void this.pump();
+  }
+
+  /**
+   * Stores the queue as it is now. Only drops are stored with their reason:
+   * kept taps are simply sent again on the next launch.
+   */
+  private save(): Promise<void> {
+    if (this.closed) return this.writes;
+    const { pending, problem } = this.state;
+    const stored: StoredQueue = {
+      version: 1,
+      userId: this.deps.userId,
+      matchId: this.matchId,
+      base: this.base,
+      pending: [...pending],
+      sent: pending.flatMap((tap) => this.sent.get(tap.commandId) ?? []),
+      problem: pending.length === 0 ? problem : null,
+    };
+    const raw = pending.length === 0 && !stored.problem ? null : JSON.stringify(stored);
+    // A failed save only loses what a restart would bring back.
+    this.writes = this.writes.then(() => this.deps.save(raw)).catch(() => {});
+    return this.writes;
   }
 
   getState = () => this.state;
@@ -152,8 +261,10 @@ export class ScoreQueue {
    * comes while taps are pending.
    */
   tap(target: ScoringTarget, intent: ScoreIntent): boolean {
-    const { snapshot, pending, problem, awaitingSnapshot } = this.state;
-    if (!snapshot || problem || awaitingSnapshot || target.matchId !== this.matchId) return false;
+    const { restored, snapshot, pending, problem, awaitingSnapshot } = this.state;
+    if (!restored || this.closed || !snapshot || problem || awaitingSnapshot) return false;
+    if (target.matchId !== this.matchId || target.userId !== this.deps.userId) return false;
+    if (pending.length >= MAX_PENDING) return false;
     if (intent.kind !== "score.delta" && pending.length > 0) return false;
     const now = this.deps.now();
     const tap: PendingTap = Object.freeze({
@@ -165,6 +276,7 @@ export class ScoreQueue {
       expiresAt: new Date(now + TAP_LIFETIME_MS).toISOString(),
     });
     this.set({ pending: [...pending, tap] });
+    void this.save();
     void this.pump();
     return true;
   }
@@ -176,7 +288,19 @@ export class ScoreQueue {
       return;
     }
     this.set({ problem: null });
+    void this.save();
     void this.pump();
+  }
+
+  /**
+   * The account signed out: drops the taps not yet saved, stores why for the
+   * next time this account opens the scorer, and never sends or stores again.
+   */
+  signOut() {
+    if (this.closed) return;
+    if (this.state.pending.length > 0) this.stop("signedOut");
+    this.closed = true;
+    this.wake?.();
   }
 
   private stop(problem: ScoreProblem, keep = false) {
@@ -192,9 +316,11 @@ export class ScoreQueue {
       staleReads: this.state.staleReads + (stale ? 1 : 0),
       awaitingSnapshot: this.state.awaitingSnapshot || stale,
     });
+    void this.save();
   }
 
-  private command(tap: PendingTap): NativeCommand {
+  /** The command for the tap, frozen and stored before it's first sent. */
+  private async command(tap: PendingTap): Promise<NativeCommand> {
     const frozen = this.sent.get(tap.commandId);
     if (frozen) return frozen;
     const common = {
@@ -210,6 +336,7 @@ export class ScoreQueue {
     };
     const command: NativeCommand = { ...common, ...tap.intent };
     this.sent.set(tap.commandId, command);
+    await this.save();
     return command;
   }
 
@@ -227,7 +354,7 @@ export class ScoreQueue {
     this.running = true;
     let attempt = 0;
     try {
-      while (this.state.pending.length > 0 && !this.state.problem) {
+      while (this.state.restored && this.state.pending.length > 0 && !this.state.problem && !this.closed) {
         const tap = this.state.pending[0];
         const userId = await this.deps.currentUserId();
         if (userId === undefined) {
@@ -238,7 +365,8 @@ export class ScoreQueue {
         }
         if (userId !== tap.target.userId) return this.stop("signedOut");
         if (this.deps.now() >= Date.parse(tap.expiresAt)) return this.stop("expired");
-        const command = this.command(tap);
+        const command = await this.command(tap);
+        if (this.closed || this.state.pending[0] !== tap) return;
         const result = await Promise.race([
           this.deps.send(command).catch((): typeof UNKNOWN => UNKNOWN),
           this.deps.wait(SEND_TIMEOUT_MS).then((): typeof UNKNOWN => UNKNOWN),
@@ -254,6 +382,7 @@ export class ScoreQueue {
           // after seeing `snapshot`.
           this.base = rest.length > 0 ? result.data.appliedRevision : snapshot.revision;
           this.set({ pending: rest, retrying: false, snapshot });
+          void this.save();
           continue;
         }
         const problem = result === UNKNOWN ? null : problemFor(result.error.code);

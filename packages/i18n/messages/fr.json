@@ -913,6 +913,7 @@
       "saved": "✓ Tout est enregistré.",
       "sending": "⏳ Enregistrement de {count, plural, one {# modification} other {# modifications}}…",
       "retrying": "⚠️ Le serveur ne répond pas. On continue d'envoyer les mêmes modifications\u00a0: elles ne compteront pas deux fois.",
+      "full": "⚠️ Il y a {count} modifications non enregistrées. Attends qu'elles soient enregistrées pour continuer à marquer.",
       "retryNow": "Réessayer maintenant",
       "dismiss": "Compris",
       "problem": {
