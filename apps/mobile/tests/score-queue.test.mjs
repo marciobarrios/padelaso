@@ -83,7 +83,10 @@ test("a tap whose answer never came is retried as the identical command and coun
     const result = s.apply(command); // committed on the server…
     if (dropFirst) {
       dropFirst = false;
-      throw new Error("network lost"); // …but the phone never heard back.
+      // …another device scores meanwhile…
+      s.sets[0].team2Score += 1;
+      s.revision += 1;
+      throw new Error("network lost"); // …and the phone never heard back.
     }
     return result;
   });
@@ -98,7 +101,12 @@ test("a tap whose answer never came is retried as the identical command and coun
   assert.deepEqual(sent[1], sent[0]);
   assert.equal(s.sets[0].team1Score, 3, "the point counts once");
   assert.equal(q.getState().pending.length, 0);
-  assert.equal(q.getState().snapshot.sets[0].team1Score, 3);
+  assert.deepEqual(q.getState().snapshot.sets[0], { id: "set-1", team1Score: 3, team2Score: 2 }, "the replay shows the newer score");
+  // The next tap is made after seeing that score, so it goes against it.
+  q.tap(target, point(2));
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(q.getState().problem, null);
+  assert.equal(s.sets[0].team2Score, 3);
 });
 
 test("a change made on another device stops the queue instead of rebasing the taps after it", async () => {
@@ -151,12 +159,19 @@ test("taps made by an account that is no longer signed in are dropped, not sent"
   assert.equal(q.getState().pending.length, 0);
 });
 
-test("a correction or a new set waits until no tap is pending", async () => {
+test("a sign-in that can't be checked (offline refresh) keeps the tap instead of dropping it", async () => {
   const s = server();
-  const { q } = queue(() => new Promise(() => {}));
+  let offline = true;
+  const { q, sent } = queue(async (command) => s.apply(command), { userId: async () => (offline ? undefined : user) });
   q.applySnapshot(s.snapshot());
   q.tap(target, point(1));
-  assert.equal(q.tap(target, { kind: "score.correct", setId: "set-1", score: { team1Score: 6, team2Score: 4 } }), false);
-  assert.equal(q.tap(target, { kind: "set.create", afterSetId: "set-1", setId: "set-2" }), false);
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(sent.length, 0);
+  assert.equal(q.getState().problem, null);
   assert.equal(q.getState().pending.length, 1);
+  offline = false;
+  q.resume();
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(sent.length, 1);
+  assert.equal(s.sets[0].team1Score, 3);
 });

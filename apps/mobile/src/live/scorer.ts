@@ -25,7 +25,9 @@ function queueFor(userId: string, matchId: string): ScoreQueue {
           : Promise.reject(new Error("Supabase is not configured")),
       currentUserId: async () => {
         if (!supabase) return null;
-        const { data } = await supabase.auth.getSession();
+        const { data, error } = await supabase.auth.getSession();
+        // An error (an offline refresh, say) isn't a sign-out.
+        if (error) return undefined;
         return data.session?.user.id ?? null;
       },
       now: Date.now,
@@ -42,7 +44,14 @@ function queueFor(userId: string, matchId: string): ScoreQueue {
 /** How the last read of the match went: "missing" covers deleted and no longer a member. */
 export type ScoreLoad = "loading" | "ready" | "failed" | "missing" | "signedOut";
 
-const EMPTY: ScoreQueueState = { snapshot: null, pending: [], retrying: false, problem: null };
+const EMPTY: ScoreQueueState = {
+  snapshot: null,
+  pending: [],
+  retrying: false,
+  problem: null,
+  staleReads: 0,
+  awaitingSnapshot: false,
+};
 const noop = () => () => {};
 
 /**
@@ -65,7 +74,7 @@ export function useScorer(userId: string, matchId: string | null) {
   }, [reload]);
 
   // Stopping on a change made elsewhere reads the score again.
-  const stale = state.problem === "stale";
+  const { staleReads } = state;
   useEffect(() => {
     if (!queue || !supabase) return;
     let cancelled = false;
@@ -79,13 +88,12 @@ export function useScorer(userId: string, matchId: string | null) {
       const { code } = result.error;
       const next: ScoreLoad =
         code === "NOT_FOUND" || code === "FORBIDDEN" ? "missing" : code === "AUTH_EXPIRED" || code === "AUTH_STALE" ? "signedOut" : "failed";
-      // A failed re-read keeps the score already shown.
-      setLoad((last) => (next === "failed" && queue.getState().snapshot ? last : next));
+      setLoad(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [queue, attempt, stale]);
+  }, [queue, attempt, staleReads]);
 
   return { queue, state, load, reload };
 }

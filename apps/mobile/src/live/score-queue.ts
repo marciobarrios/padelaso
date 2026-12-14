@@ -41,14 +41,20 @@ export type ScoreQueueState = Readonly<{
   /** The last attempt had an unknown outcome; the same command is being retried. */
   retrying: boolean;
   problem: ScoreProblem | null;
+  /**
+   * Bumped each time the queue stops on a change made elsewhere: the screen
+   * reads the score again. Taps wait for that read (`awaitingSnapshot`).
+   */
+  staleReads: number;
+  awaitingSnapshot: boolean;
 }>;
 
 export type SendResult = { ok: true; data: NativeAcknowledgement } | { ok: false; error: NativeError };
 
 export type ScoreQueueDeps = {
   send(command: NativeCommand): Promise<SendResult>;
-  /** The signed-in user now, or null when signed out. */
-  currentUserId(): Promise<string | null>;
+  /** The signed-in user now, null when signed out, undefined when it can't tell (offline refresh). */
+  currentUserId(): Promise<string | null | undefined>;
   now(): number;
   uuid(): string;
   wait(ms: number): Promise<void>;
@@ -90,7 +96,14 @@ function problemFor(code: NativeError["code"]): ScoreProblem | null {
 }
 
 export class ScoreQueue {
-  private state: ScoreQueueState = { snapshot: null, pending: [], retrying: false, problem: null };
+  private state: ScoreQueueState = {
+    snapshot: null,
+    pending: [],
+    retrying: false,
+    problem: null,
+    staleReads: 0,
+    awaitingSnapshot: false,
+  };
   /** The revision the next queued tap is sent against. */
   private base: number | null = null;
   /** Commands frozen at their first send, by command ID. */
@@ -127,10 +140,10 @@ export class ScoreQueue {
    */
   applySnapshot(snapshot: NativeSnapshot) {
     if (snapshot.matchId !== this.matchId) return;
-    const shown = this.state.snapshot;
-    if (shown && shown.sessionId === snapshot.sessionId && snapshot.revision < shown.revision) return;
+    // Replacing the session also moves the revision on, so one comparison covers both.
+    if (this.state.snapshot && snapshot.revision < this.state.snapshot.revision) return;
     if (this.state.pending.length === 0) this.base = snapshot.revision;
-    this.set({ snapshot });
+    this.set({ snapshot, awaitingSnapshot: false });
   }
 
   /**
@@ -139,8 +152,8 @@ export class ScoreQueue {
    * comes while taps are pending.
    */
   tap(target: ScoringTarget, intent: ScoreIntent): boolean {
-    const { snapshot, pending, problem } = this.state;
-    if (!snapshot || problem || target.matchId !== this.matchId) return false;
+    const { snapshot, pending, problem, awaitingSnapshot } = this.state;
+    if (!snapshot || problem || awaitingSnapshot || target.matchId !== this.matchId) return false;
     if (intent.kind !== "score.delta" && pending.length > 0) return false;
     const now = this.deps.now();
     const tap: PendingTap = Object.freeze({
@@ -171,7 +184,14 @@ export class ScoreQueue {
       for (const tap of this.state.pending) this.sent.delete(tap.commandId);
       this.base = this.state.snapshot?.revision ?? null;
     }
-    this.set({ problem, retrying: false, pending: keep ? this.state.pending : [] });
+    const stale = problem === "stale";
+    this.set({
+      problem,
+      retrying: false,
+      pending: keep ? this.state.pending : [],
+      staleReads: this.state.staleReads + (stale ? 1 : 0),
+      awaitingSnapshot: this.state.awaitingSnapshot || stale,
+    });
   }
 
   private command(tap: PendingTap): NativeCommand {
@@ -209,7 +229,14 @@ export class ScoreQueue {
     try {
       while (this.state.pending.length > 0 && !this.state.problem) {
         const tap = this.state.pending[0];
-        if ((await this.deps.currentUserId()) !== tap.target.userId) return this.stop("signedOut");
+        const userId = await this.deps.currentUserId();
+        if (userId === undefined) {
+          // Can't tell who is signed in (e.g. an offline token refresh): keep the tap and retry.
+          this.set({ retrying: true });
+          await this.sleep(BACKOFF_MS[Math.min(attempt++, BACKOFF_MS.length - 1)]);
+          continue;
+        }
+        if (userId !== tap.target.userId) return this.stop("signedOut");
         if (this.deps.now() >= Date.parse(tap.expiresAt)) return this.stop("expired");
         const command = this.command(tap);
         const result = await Promise.race([
@@ -219,13 +246,13 @@ export class ScoreQueue {
         if (result !== UNKNOWN && result.ok) {
           attempt = 0;
           this.sent.delete(tap.commandId);
-          this.base = result.data.appliedRevision;
           const rest = this.state.pending.slice(1);
           const shown = this.state.snapshot;
-          const snapshot =
-            shown && shown.sessionId === result.data.snapshot.sessionId && shown.revision > result.data.snapshot.revision
-              ? shown
-              : result.data.snapshot;
+          const snapshot = shown && shown.revision > result.data.snapshot.revision ? shown : result.data.snapshot;
+          // Taps already queued were made before any change this ack shows from elsewhere,
+          // so they go against this command's revision; once drained, the next tap is made
+          // after seeing `snapshot`.
+          this.base = rest.length > 0 ? result.data.appliedRevision : snapshot.revision;
           this.set({ pending: rest, retrying: false, snapshot });
           continue;
         }

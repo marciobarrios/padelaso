@@ -38,10 +38,11 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const common = useTranslations("common");
   const teamName = useTeamName();
   const { queue, state, load, reload } = useScorer(userId, live.matchId);
-  const [correcting, setCorrecting] = useState<string | null>(null);
-  const { snapshot, pending, problem } = state;
+  // The set being corrected and the revision its form opened at: a newer score closes the form.
+  const [correcting, setCorrecting] = useState<{ setId: string; revision: number } | null>(null);
+  const { snapshot, pending, problem, awaitingSnapshot } = state;
 
-  if (!snapshot || !queue)
+  if (!snapshot || !queue || load === "missing" || load === "signedOut")
     return (
       <Screen>
         {load === "failed" ? (
@@ -70,8 +71,9 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const active = activeIndex >= 0 ? snapshot.sets[activeIndex] : null;
   const unsaved = pendingPoints(state);
   // A new set or correction in flight changes what + and − would target: wait for it.
-  const blocked = problem !== null || pending.some((item) => item.intent.kind !== "score.delta");
+  const blocked = problem !== null || awaitingSnapshot || pending.some((item) => item.intent.kind !== "score.delta");
   const settled = pending.length === 0 && !blocked;
+  const editing = correcting?.revision === snapshot.revision ? correcting.setId : null;
   const tap = (intent: ScoreIntent) => queue.tap(scoringTarget(userId, live), intent);
 
   const startSet = () => {
@@ -91,6 +93,12 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
     <Screen refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}>
       <Heading>{t("titles.scorer")}</Heading>
       <Status state={state} onResume={() => queue.resume()} />
+      {load === "failed" && (
+        <Card>
+          <ErrorText>{t("scorer.failed")}</ErrorText>
+          <Action outline label={common("retry")} onPress={reload} />
+        </Card>
+      )}
       {active ? (
         <Card>
           <Body muted>{t("scorer.activeSet", { number: activeIndex + 1 })}</Body>
@@ -134,7 +142,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
       )}
       <Action outline={!!active} label={active ? t("scorer.newSet") : t("scorer.firstSet")} disabled={!settled} onPress={startSet} />
       {snapshot.sets.map((set, index) =>
-        correcting === set.id ? (
+        editing === set.id ? (
           <Correction
             key={set.id}
             number={index + 1}
@@ -153,7 +161,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
               outline
               label={t("scorer.correct", { number: index + 1 })}
               disabled={!settled}
-              onPress={() => setCorrecting(set.id)}
+              onPress={() => setCorrecting({ setId: set.id, revision: snapshot.revision })}
             />
           </Card>
         ),
