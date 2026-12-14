@@ -15,8 +15,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Pencil, Plus, Trash2, Radio, Flag } from "lucide-react";
 import { EventFeed } from "@/components/events/event-feed";
-import { useMatch, useMatchEvents, useMatchVotes, usePlayers, useGroupElo, invalidate, keys } from "@/lib/db-hooks";
+import { useMatch, useMatches, useMatchEvents, useMatchVotes, usePlayers, useGroupElo, invalidate, keys } from "@/lib/db-hooks";
 import { MatchRatingChanges } from "@/components/elo/match-rating-changes";
+import { MatchRivalryLines } from "@/components/match/match-rivalry-lines";
 import { useGroup } from "@/components/group/group-provider";
 import { addMatchEvent, removeMatchEvent, deleteMatch, finishMatch } from "@/lib/supabase-mutations";
 import { revalidateGroupData } from "@/lib/server-actions";
@@ -62,6 +63,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const votes = useMatchVotes(matchId);
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
   const { elo } = useGroupElo(activeGroup?.id);
+  const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
   const currentUserPlayerId =
     players.find((p) => p.userId === user?.id)?.id ?? null;
   const [editOpen, setEditOpen] = useState(false);
@@ -128,6 +130,8 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       invalidate(keys.matchEvents(matchId));
       if (activeGroup?.id) {
         invalidate(keys.allMatchEvents(activeGroup.id));
+        // Another match corrected meanwhile changes the rivalry line and the Elo card.
+        invalidate(keys.matches(activeGroup.id));
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
@@ -344,6 +348,15 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             )}
           </CardContent>
         </Card>
+
+        {matchesLoaded && (
+          <MatchRivalryLines
+            match={match}
+            matches={matches}
+            players={players}
+            viewerPlayerId={currentUserPlayerId}
+          />
+        )}
 
         {elo && (
           <MatchRatingChanges

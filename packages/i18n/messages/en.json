@@ -565,6 +565,38 @@
       "draw": "Draw",
       "seasonPoints": "{points, plural, one {+# point} other {+# points}}",
       "title": "Image to share"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Revenge! {player} finally beats {rival}, their nemesis",
+        "toPlayer": "Revenge! You finally beat {rival}, your nemesis",
+        "toRival": "Revenge! {player} finally beats their nemesis: you"
+      },
+      "newNemesis": {
+        "them": "{rival} is {player}'s new nemesis",
+        "toPlayer": "New nemesis: {rival}",
+        "toRival": "You're {player}'s new nemesis"
+      },
+      "nowDominates": {
+        "them": "{player} now owns {rival}",
+        "toPlayer": "You now own {rival}",
+        "toRival": "{player} now owns you"
+      },
+      "dominanceLost": {
+        "them": "{rival} won't be owned by {player} anymore",
+        "toPlayer": "{rival} won't be owned by you anymore",
+        "toRival": "{player} doesn't own you anymore"
+      },
+      "stillNemesis": {
+        "them": "{rival} is still {player}'s nemesis",
+        "toPlayer": "{rival} is still your nemesis",
+        "toRival": "You're still {player}'s nemesis"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} still owns {rival}",
+        "toPlayer": "You still own {rival}",
+        "toRival": "{player} still owns you"
+      }
     }
   },
   "native": {

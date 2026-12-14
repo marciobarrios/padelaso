@@ -565,6 +565,38 @@
       "draw": "Pareggio",
       "seasonPoints": "{points, plural, one {+# punto} other {+# punti}}",
       "title": "Immagine da condividere"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Vendetta! {player} batte finalmente {rival}, la sua bestia nera",
+        "toPlayer": "Vendetta! Finalmente batti {rival}, la tua bestia nera",
+        "toRival": "Vendetta! {player} batte finalmente la sua bestia nera: te"
+      },
+      "newNemesis": {
+        "them": "{rival} è la nuova bestia nera di {player}",
+        "toPlayer": "Nuova bestia nera: {rival}",
+        "toRival": "Sei la nuova bestia nera di {player}"
+      },
+      "nowDominates": {
+        "them": "{player} ormai domina {rival}",
+        "toPlayer": "Ormai domini {rival}",
+        "toRival": "{player} ormai ti domina"
+      },
+      "dominanceLost": {
+        "them": "{rival} non si fa più dominare da {player}",
+        "toPlayer": "{rival} non si fa più dominare da te",
+        "toRival": "Non ti fai più dominare da {player}"
+      },
+      "stillNemesis": {
+        "them": "{rival} resta la bestia nera di {player}",
+        "toPlayer": "{rival} resta la tua bestia nera",
+        "toRival": "Resti la bestia nera di {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} continua a dominare {rival}",
+        "toPlayer": "Continui a dominare {rival}",
+        "toRival": "{player} continua a dominarti"
+      }
     }
   },
   "native": {

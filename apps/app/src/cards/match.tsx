@@ -8,9 +8,10 @@ import { TIME_ZONE } from "@padelaso/i18n";
 import { getMatchRatingSummary, type MatchRatingChange } from "@padelaso/domain/elo-display";
 import { getEventConfig, matchHighlights, voteWinners, type MatchHighlight } from "@padelaso/domain/events";
 import { getMatchTeamSlots, getSetWins } from "@padelaso/domain/matches";
+import { pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_EMOJI, type RivalryMoment } from "@padelaso/domain/stats";
 import type { Match, MatchEvent, MatchVote, PlayerId } from "@padelaso/domain/types";
 import { mapMatch, mapMatchEvent, mapMatchVote } from "@padelaso/data/mappers";
-import { getGroupElo, getMemberGroupSettings, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
+import { getGroupElo, getMemberGroupSettings, listAllGroupMatches, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
 import { matchDay } from "@/i18n/config";
 import type { CardContext, CardDefinition } from "./card-route";
 import { CardFrame, CardPanel, MomentChip, MomentChips, PlayerRow, SetScore, oneLine } from "./components";
@@ -26,6 +27,8 @@ export interface MatchCardData {
   /** Each player's rating change, or null when the match isn't rated (void, not projected yet). */
   ratings: MatchRatingChange[] | null;
   seasonsEnabled: boolean;
+  /** The rivalry line's moment (MAR-485): the one the match detail shows first to the caller. */
+  rivalry: RivalryMoment | null;
 }
 
 /**
@@ -33,14 +36,20 @@ export interface MatchCardData {
  * it isn't one of the group's finished matches. Reads the same rows as the
  * match detail, so a corrected match shows its corrected result.
  */
-export async function loadMatchCard(client: SupabaseClient, groupId: string, matchId: string): Promise<MatchCardData | null> {
-  const [settings, matchRow, events, votes, players, elo] = await Promise.all([
+export async function loadMatchCard(
+  client: SupabaseClient,
+  userId: string,
+  groupId: string,
+  matchId: string,
+): Promise<MatchCardData | null> {
+  const [settings, matchRow, events, votes, players, elo, matches] = await Promise.all([
     getMemberGroupSettings(client, groupId),
     client.from("matches").select("*").eq("id", matchId).eq("group_id", groupId).maybeSingle(),
     client.from("match_events").select("*").eq("match_id", matchId),
     client.from("match_votes").select("*").eq("match_id", matchId),
     listGroupPlayers(client, groupId),
     getGroupElo(client, groupId),
+    listAllGroupMatches(client, groupId),
   ]);
   for (const result of [matchRow, events, votes]) if (result.error) throw result.error;
   if (!settings || !matchRow.data) return null;
@@ -54,6 +63,12 @@ export async function loadMatchCard(client: SupabaseClient, groupId: string, mat
     players,
     ratings: getMatchRatingSummary(elo.events, match.id)?.changes ?? null,
     seasonsEnabled: settings.seasonsEnabled,
+    rivalry:
+      pickRivalryMoments(
+        rivalryMomentForMatch(match, matches, players),
+        players.find((player) => player.userId === userId)?.id ?? null,
+        1,
+      )[0] ?? null,
   };
 }
 
@@ -68,7 +83,7 @@ export function MatchCardView({
   data: MatchCardData;
   context: Pick<CardContext, "group" | "layout" | "locale" | "t" | "write">;
 }) {
-  const { match, events, votes, ratings, seasonsEnabled } = data;
+  const { match, events, votes, ratings, seasonsEnabled, rivalry } = data;
   const playerMap = new Map(data.players.map((player) => [player.id, player]));
   const name = (id: PlayerId) => playerMap.get(id)?.name ?? t("common.deletedPlayer");
   const team1 = getMatchTeamSlots(match.team1, playerMap);
@@ -126,6 +141,13 @@ export function MatchCardView({
           // Wraps rather than cut a name: on a tie, everyone tied is MVP.
           <div style={{ display: "flex", fontSize: layout.text.body }}>
             {`🏆 ${t("events.votes.mvp")} · ${mvpNames.join(", ")}`}
+          </div>
+        )}
+        {!wide && rivalry && (
+          // About both players, never «you»: the image is for the group chat. The story wraps it;
+          // 1:1 has no room for a second line, so it's cut with «…» to keep the highlights.
+          <div style={{ ...(layout.format === "square" ? oneLine : { display: "flex" }), fontSize: layout.text.body }}>
+            {`${RIVALRY_MOMENT_EMOJI[rivalry.code]} ${write(rivalryLine(rivalry, null, name))}`}
           </div>
         )}
       </CardPanel>
@@ -191,7 +213,7 @@ export const matchCard: CardDefinition<{ match: string }> = {
   name: "match",
   params: z.object({ match: z.uuid() }),
   async render(context, { match }) {
-    const data = await loadMatchCard(context.client, context.group.id, match);
+    const data = await loadMatchCard(context.client, context.userId, context.group.id, match);
     return data ? <MatchCardView data={data} context={context} /> : null;
   },
 };

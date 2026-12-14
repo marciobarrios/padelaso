@@ -565,6 +565,38 @@
       "draw": "Match nul",
       "seasonPoints": "{points, plural, one {+# point} other {+# points}}",
       "title": "Image à partager"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Vengeance\u00a0! {player} bat enfin {rival}, sa bête noire",
+        "toPlayer": "Vengeance\u00a0! Tu bats enfin {rival}, ta bête noire",
+        "toRival": "Vengeance\u00a0! {player} bat enfin sa bête noire\u00a0: toi"
+      },
+      "newNemesis": {
+        "them": "{rival} est la nouvelle bête noire de {player}",
+        "toPlayer": "Nouvelle bête noire\u00a0: {rival}",
+        "toRival": "Tu es la nouvelle bête noire de {player}"
+      },
+      "nowDominates": {
+        "them": "{player} domine désormais {rival}",
+        "toPlayer": "Tu domines désormais {rival}",
+        "toRival": "{player} te domine désormais"
+      },
+      "dominanceLost": {
+        "them": "{rival} ne se laisse plus dominer par {player}",
+        "toPlayer": "{rival} ne se laisse plus dominer par toi",
+        "toRival": "Tu ne te laisses plus dominer par {player}"
+      },
+      "stillNemesis": {
+        "them": "{rival} reste la bête noire de {player}",
+        "toPlayer": "{rival} reste ta bête noire",
+        "toRival": "Tu restes la bête noire de {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} domine toujours {rival}",
+        "toPlayer": "Tu domines toujours {rival}",
+        "toRival": "{player} te domine toujours"
+      }
     }
   },
   "native": {

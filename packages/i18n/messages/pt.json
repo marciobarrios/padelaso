@@ -565,6 +565,38 @@
       "draw": "Empate",
       "seasonPoints": "{points, plural, one {+# ponto} other {+# pontos}}",
       "title": "Imagem para partilhar"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Vingança! {player} finalmente vence {rival}, o seu pesadelo",
+        "toPlayer": "Vingança! Finalmente vences {rival}, o teu pesadelo",
+        "toRival": "Vingança! {player} finalmente vence o seu pesadelo: tu"
+      },
+      "newNemesis": {
+        "them": "{rival} é o novo pesadelo de {player}",
+        "toPlayer": "Novo pesadelo: {rival}",
+        "toRival": "És o novo pesadelo de {player}"
+      },
+      "nowDominates": {
+        "them": "{player} já domina {rival}",
+        "toPlayer": "Já dominas {rival}",
+        "toRival": "{player} já te domina"
+      },
+      "dominanceLost": {
+        "them": "{rival} já não se deixa dominar por {player}",
+        "toPlayer": "{rival} já não se deixa dominar por ti",
+        "toRival": "Já não te deixas dominar por {player}"
+      },
+      "stillNemesis": {
+        "them": "{rival} continua a ser o pesadelo de {player}",
+        "toPlayer": "{rival} continua a ser o teu pesadelo",
+        "toRival": "Continuas a ser o pesadelo de {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} continua a dominar {rival}",
+        "toPlayer": "Continuas a dominar {rival}",
+        "toRival": "{player} continua a dominar-te"
+      }
     }
   },
   "native": {

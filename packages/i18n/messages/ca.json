@@ -565,6 +565,38 @@
       "draw": "Empat",
       "seasonPoints": "{points, plural, one {+# punt} other {+# punts}}",
       "title": "Imatge per compartir"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Venjança! {player} per fi guanya {rival}, la seva bèstia negra",
+        "toPlayer": "Venjança! Per fi guanyes {rival}, la teva bèstia negra",
+        "toRival": "Venjança! {player} per fi guanya la seva bèstia negra: tu"
+      },
+      "newNemesis": {
+        "them": "{rival} és la nova bèstia negra de {player}",
+        "toPlayer": "Nova bèstia negra: {rival}",
+        "toRival": "Ets la nova bèstia negra de {player}"
+      },
+      "nowDominates": {
+        "them": "{player} ja domina {rival}",
+        "toPlayer": "Ja domines {rival}",
+        "toRival": "{player} ja et domina"
+      },
+      "dominanceLost": {
+        "them": "{rival} ja no es deixa dominar per {player}",
+        "toPlayer": "{rival} ja no es deixa dominar per tu",
+        "toRival": "Ja no et deixes dominar per {player}"
+      },
+      "stillNemesis": {
+        "them": "{rival} continua sent la bèstia negra de {player}",
+        "toPlayer": "{rival} continua sent la teva bèstia negra",
+        "toRival": "Continues sent la bèstia negra de {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} continua dominant {rival}",
+        "toPlayer": "Continues dominant {rival}",
+        "toRival": "{player} continua dominant-te"
+      }
     }
   },
   "native": {
