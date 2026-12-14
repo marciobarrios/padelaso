@@ -4,6 +4,7 @@ import {
   getPlayerRivalries,
   getPlayerVersusStats,
   namedRivalries,
+  pickRivalryMoments,
   rivalryMomentForMatch,
   type RivalryMoment,
 } from "../src/stats";
@@ -123,5 +124,30 @@ describe("a match's rivalry moments", () => {
     const later = times([11, 12, 13, 14], "ana,bea", "eva,x");
     const expected = rivalryMomentForMatch(match, [...history, match], PLAYERS);
     expect(rivalryMomentForMatch(match, [...later, match, ...history].reverse(), PLAYERS)).toEqual(expected);
+  });
+});
+
+describe("the rivalry moments a match shows", () => {
+  const moment = (playerId: string, code: RivalryMoment["code"], rivalId: string): RivalryMoment =>
+    ({ playerId, code, rivalId, matches: 3, wins: 0, losses: 3 });
+  // In team order, as rivalryMomentForMatch gives them.
+  const moments = [
+    moment("ana", "dominance_confirmed", "eva"),
+    moment("bea", "now_dominates", "dani"),
+    moment("dani", "new_nemesis", "bea"),
+    moment("eva", "still_nemesis", "ana"),
+    moment("carla", "dominance_lost", "x"),
+  ];
+  const shown = (viewer: string | null, limit = 2) =>
+    pickRivalryMoments(moments, viewer, limit).map((m) => `${m.playerId}:${m.code}`);
+
+  it.each<[string, string | null, number, string[]]>([
+    ["the biggest changes first, one per pair", null, 5, ["dani:new_nemesis", "carla:dominance_lost", "eva:still_nemesis"]],
+    ["at most the limit", null, 2, ["dani:new_nemesis", "carla:dominance_lost"]],
+    ["the viewer's own moment first", "ana", 2, ["ana:dominance_confirmed", "dani:new_nemesis"]],
+    ["then one where the viewer is the rival", "bea", 2, ["bea:now_dominates", "carla:dominance_lost"]],
+    ["the viewer as rival before others' moments", "x", 2, ["carla:dominance_lost", "dani:new_nemesis"]],
+  ])("%s", (_, viewer, limit, expected) => {
+    expect(shown(viewer, limit)).toEqual(expected);
   });
 });

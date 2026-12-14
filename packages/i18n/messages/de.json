@@ -565,6 +565,38 @@
       "draw": "Unentschieden",
       "seasonPoints": "{points, plural, one {+# Punkt} other {+# Punkte}}",
       "title": "Bild zum Teilen"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Rache! {player} schlägt endlich den Angstgegner {rival}",
+        "toPlayer": "Rache! Du schlägst endlich deinen Angstgegner {rival}",
+        "toRival": "Rache! {player} schlägt endlich dich, den Angstgegner"
+      },
+      "newNemesis": {
+        "them": "{rival} ist der neue Angstgegner von {player}",
+        "toPlayer": "Neuer Angstgegner: {rival}",
+        "toRival": "Du bist der neue Angstgegner von {player}"
+      },
+      "nowDominates": {
+        "them": "{player} dominiert jetzt {rival}",
+        "toPlayer": "Du dominierst jetzt {rival}",
+        "toRival": "{player} dominiert dich jetzt"
+      },
+      "dominanceLost": {
+        "them": "{rival} lässt sich nicht mehr von {player} dominieren",
+        "toPlayer": "{rival} lässt sich nicht mehr von dir dominieren",
+        "toRival": "Du lässt dich nicht mehr von {player} dominieren"
+      },
+      "stillNemesis": {
+        "them": "{rival} bleibt der Angstgegner von {player}",
+        "toPlayer": "{rival} bleibt dein Angstgegner",
+        "toRival": "Du bleibst der Angstgegner von {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} dominiert {rival} weiterhin",
+        "toPlayer": "Du dominierst {rival} weiterhin",
+        "toRival": "{player} dominiert dich weiterhin"
+      }
     }
   },
   "native": {

@@ -14,6 +14,7 @@ let otherGroupId: string;
 let finished: string;
 let live: string;
 let otherGroupMatch: string;
+let bea: string;
 
 const rosters = new Map<string, string[]>();
 
@@ -44,6 +45,13 @@ describe("match card", () => {
     otherGroupId = await createGroup(`Match card other ${run}`, member.id, "member");
     const played = await addMatch(groupId, member.id);
     finished = played.id;
+    // Carla and Dani beat Ana and Bea three times before: the match is both their revenge.
+    for (const day of [1, 2, 3]) {
+      await addMatch(groupId, member.id, { date: `2026-12-0${day}T19:00:00Z`, sets: [{ team1Score: 2, team2Score: 6 }] });
+    }
+    // The member plays as Bea.
+    must(await admin.from("players").update({ user_id: member.id }).eq("id", played.players[1]).select("id"));
+    bea = played.players[1];
     must(await admin.from("match_events").insert([
       { match_id: finished, player_id: played.players[0], type: "vibora", created_by: member.id },
       { match_id: finished, player_id: played.players[2], type: "cinta", created_by: member.id },
@@ -66,8 +74,9 @@ describe("match card", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("reads the match, its events and every player's rating change as the member", async () => {
-    const data = await loadMatchCard(member.client, groupId, finished);
+  it("reads the match, its events, every player's rating change and the member's own rivalry moment", async () => {
+    const data = await loadMatchCard(member.client, member.id, groupId, finished);
+    expect(data?.rivalry).toMatchObject({ playerId: bea, code: "revenge", matches: 4, wins: 1, losses: 3 });
     expect(data?.events.map((e) => e.type).sort()).toEqual(["cinta", "vibora"]);
     expect(data?.ratings?.map((r) => r.points).sort()).toEqual([1, 1, 3, 3]);
     expect(data?.seasonsEnabled).toBe(true);

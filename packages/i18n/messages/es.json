@@ -565,6 +565,38 @@
       "draw": "Empate",
       "seasonPoints": "{points, plural, one {+# punto} other {+# puntos}}",
       "title": "Imagen para compartir"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "¡Venganza! {player} por fin le gana a {rival}, su bestia negra",
+        "toPlayer": "¡Venganza! Por fin le ganas a {rival}, tu bestia negra",
+        "toRival": "¡Venganza! {player} por fin te gana: eras su bestia negra"
+      },
+      "newNemesis": {
+        "them": "{rival} es la nueva bestia negra de {player}",
+        "toPlayer": "Nueva bestia negra: {rival}",
+        "toRival": "Eres la nueva bestia negra de {player}"
+      },
+      "nowDominates": {
+        "them": "{player} ya domina a {rival}",
+        "toPlayer": "Ya dominas a {rival}",
+        "toRival": "{player} ya te domina"
+      },
+      "dominanceLost": {
+        "them": "{rival} ya no se deja dominar por {player}",
+        "toPlayer": "{rival} ya no se deja dominar por ti",
+        "toRival": "Ya no te dejas dominar por {player}"
+      },
+      "stillNemesis": {
+        "them": "{rival} sigue siendo la bestia negra de {player}",
+        "toPlayer": "{rival} sigue siendo tu bestia negra",
+        "toRival": "Sigues siendo la bestia negra de {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} sigue dominando a {rival}",
+        "toPlayer": "Sigues dominando a {rival}",
+        "toRival": "{player} sigue dominándote"
+      }
     }
   },
   "native": {

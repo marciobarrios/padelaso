@@ -10,6 +10,7 @@ import {
 } from "./types";
 import { compareIds, getEligibleMatchResult, getSetWins, sortChronologically, toMicros } from "./matches";
 import { type FunAwardConfig } from "./events";
+import { message, messageKeyOf, type Message } from "./message";
 
 export interface PlayerStats {
   playerId: PlayerId;
@@ -520,6 +521,74 @@ export function rivalryMomentForMatch(
     moments.push({ playerId, code, rivalId, matches: versus.matches, wins: versus.player1Wins, losses: versus.player2Wins });
   }
   return moments;
+}
+
+/** Each moment's emoji, before its line. */
+export const RIVALRY_MOMENT_EMOJI: Record<RivalryMomentCode, string> = {
+  revenge: "🔥",
+  new_nemesis: "😈",
+  still_nemesis: "😈",
+  now_dominates: "👑",
+  dominance_confirmed: "👑",
+  dominance_lost: "🔄",
+};
+
+/** How much each moment changes, the biggest first: what a match shows when it has several. */
+const RIVALRY_MOMENT_ORDER: readonly RivalryMomentCode[] = [
+  "revenge",
+  "new_nemesis",
+  "now_dominates",
+  "dominance_lost",
+  "still_nemesis",
+  "dominance_confirmed",
+];
+
+/**
+ * The rivalry moments a match shows (MAR-485): at most `limit`, one per pair
+ * of players. The viewer's own moments come first, then those where they are
+ * the rival; then the biggest change (RIVALRY_MOMENT_ORDER), then team order.
+ */
+export function pickRivalryMoments(
+  moments: readonly RivalryMoment[],
+  viewerPlayerId: PlayerId | null,
+  limit: number,
+): RivalryMoment[] {
+  const role = (moment: RivalryMoment) =>
+    viewerPlayerId === null ? 2 : moment.playerId === viewerPlayerId ? 0 : moment.rivalId === viewerPlayerId ? 1 : 2;
+  const pairs = new Set<string>();
+  return moments
+    .map((moment, index) => ({ moment, index }))
+    .sort(
+      (a, b) =>
+        role(a.moment) - role(b.moment) ||
+        RIVALRY_MOMENT_ORDER.indexOf(a.moment.code) - RIVALRY_MOMENT_ORDER.indexOf(b.moment.code) ||
+        a.index - b.index,
+    )
+    .map(({ moment }) => moment)
+    .filter((moment) => {
+      const pair = [moment.playerId, moment.rivalId].sort().join("|");
+      if (pairs.has(pair)) return false;
+      pairs.add(pair);
+      return true;
+    })
+    .slice(0, limit);
+}
+
+/**
+ * A rivalry moment as a line: «¡Venganza! Ana por fin le gana a Eva…». Said
+ * to the viewer when they are the moment's player or rival, about both of
+ * them otherwise; with no viewer (an image for others), always about both.
+ */
+export function rivalryLine(
+  moment: RivalryMoment,
+  viewerPlayerId: PlayerId | null,
+  name: (id: PlayerId) => string,
+): Message {
+  const to = moment.playerId === viewerPlayerId ? "toPlayer" : moment.rivalId === viewerPlayerId ? "toRival" : "them";
+  return message(`matches.rivalry.${messageKeyOf(moment.code)}.${to}`, {
+    player: name(moment.playerId),
+    rival: name(moment.rivalId),
+  });
 }
 
 // ---------- Head-to-head stats ----------

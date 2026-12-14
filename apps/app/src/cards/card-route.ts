@@ -20,6 +20,8 @@ export type CardTranslator = Awaited<ReturnType<typeof getTranslator>>;
 export interface CardContext {
   /** Acts as the caller: RLS only shows the groups they belong to. */
   client: SupabaseClient;
+  /** The caller's account. */
+  userId: string;
   /** The group in the URL, already checked: the caller is a member. */
   group: GroupSummary;
   layout: CardLayout;
@@ -63,8 +65,9 @@ export function cardRoute<Params>(card: CardDefinition<Params>) {
     if (!base.success || !params.success) return failure("invalid", 400);
 
     try {
-      const client = await callerClient(request);
-      if (!client) return failure("unauthorized", 401);
+      const caller = await callerClient(request);
+      if (!caller) return failure("unauthorized", 401);
+      const { client, userId } = caller;
 
       const group = await getMemberGroup(client, base.data.group);
       if (!group) return failure("not_found", 404);
@@ -72,7 +75,7 @@ export function cardRoute<Params>(card: CardDefinition<Params>) {
       const locale = await cardLocale(request, client);
       const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
       const layout = cardLayout(base.data.format);
-      const element = await card.render({ client, group, layout, locale, t, write }, params.data);
+      const element = await card.render({ client, userId, group, layout, locale, t, write }, params.data);
       if (!element) return failure("not_found", 404);
 
       return await renderCard(element, base.data.format, `padelaso-${card.name}-${base.data.format}.png`);
@@ -105,23 +108,24 @@ export async function renderCard(element: ReactElement, format: CardFormat, file
 }
 
 /**
- * The caller as a database client, or null when nobody valid is signed in.
+ * The caller as a database client, with their account, or null when nobody
+ * valid is signed in.
  * The bearer token comes only from the header, never from the URL.
  */
-async function callerClient(request: Request): Promise<SupabaseClient | null> {
+async function callerClient(request: Request): Promise<{ client: SupabaseClient; userId: string } | null> {
   const header = request.headers.get("authorization");
   if (header?.toLowerCase().startsWith("bearer ")) {
     const token = header.slice(7).trim();
     if (!token) return null;
     const { data } = await createAnonSupabaseClient().auth.getUser(token);
-    return data.user ? createUserSupabaseClient(token) : null;
+    return data.user ? { client: createUserSupabaseClient(token), userId: data.user.id } : null;
   }
   // The web's session cookies. Without one, skip asking Supabase Auth, as `getServerAuth` does.
   if (!/(?:^|;\s*)sb-/.test(request.headers.get("cookie") ?? "")) return null;
   // Through `next/headers`, so a refreshed session is saved on the response.
   const client = await createServerSupabaseClient();
   const { data } = await client.auth.getUser();
-  return data.user ? client : null;
+  return data.user ? { client, userId: data.user.id } : null;
 }
 
 /**
