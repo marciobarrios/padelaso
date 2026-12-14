@@ -15,6 +15,7 @@ import {
 } from "@padelaso/domain/season-recap";
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { seasonLabel } from "@padelaso/domain/elo-display";
+import { Ball } from "@/components/layout/ball";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
@@ -62,7 +63,7 @@ export function SeasonHistoryContent() {
     const seasons = latestVersions(competition.snapshots).filter((s) => s.standings.standings.length > 0);
     const current = competition.seasons.seasons.find((season) => season.status === "active");
     body = seasons.length === 0 ? (
-      <p className="rounded-2xl bg-muted/40 p-4 text-center text-sm">
+      <p className="space-y-4 py-12 text-center text-muted-foreground"><Ball size={56} />
         {t("noneClosed")}
         {current && <> {t("firstChampion", { season: m(seasonShortName(current)) })}</>}
       </p>

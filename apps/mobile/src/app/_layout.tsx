@@ -3,9 +3,10 @@ import { useEffect } from "react";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ActivityIndicator, Platform, View } from "react-native";
-import { Body, styles } from "../components/ui";
-import { theme } from "../theme";
+import { Ball } from "../components/ball";
+import { Platform, View } from "react-native";
+import { Body, useStyles } from "../components/ui";
+import { theme, useColors } from "../theme";
 import { useTranslations } from "use-intl";
 import { AuthProvider, useAuth } from "../auth/provider";
 import { reachedGroupDestination } from "../auth/links";
@@ -35,6 +36,8 @@ export default function RootLayout() {
 }
 
 function Navigation() {
+  const styles = useStyles();
+  const colors = useColors();
   const { controller, state } = useAuth();
   const t = useTranslations("native");
   const common = useTranslations("common");
@@ -47,8 +50,10 @@ function Navigation() {
     if (reached) void controller?.dismissPending(reached);
   }, [reached, controller]);
   const [loaded, error] = useFonts({
-    Geist: require("../../assets/fonts/Geist-Regular.ttf"),
-    GeistMono: require("../../assets/fonts/GeistMono-Regular.ttf"),
+    BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
+    BricolageBold: require("../../assets/fonts/BricolageBold.ttf"),
+    BricolageDisplay: require("../../assets/fonts/BricolageDisplay.ttf"),
+    JetBrainsMono: require("../../assets/fonts/JetBrainsMono.ttf"),
   });
   if ((!loaded && !error) || state.status === "loading") {
     return (
@@ -65,7 +70,7 @@ function Navigation() {
           accessibilityRole="progressbar"
           accessibilityLabel={t("app.loading")}
         >
-          <ActivityIndicator color={theme.color.accent} />
+          <Ball />
           <Body>{t("app.loading")}</Body>
         </View>
       </SafeAreaProvider>
@@ -78,12 +83,15 @@ function Navigation() {
       <Stack
         key={`${state.session?.user.id ?? "signed-out"}:${state.revision}`}
         screenOptions={{
-          headerStyle: { backgroundColor: theme.color.background },
-          headerTintColor: theme.color.text,
-          contentStyle: { backgroundColor: theme.color.background },
-          headerBackTitle: t("titles.matches"),
+          headerStyle: { backgroundColor: colors.court },
+          headerTintColor: "white",
+          headerTitleAlign: "left",
+          headerBackButtonDisplayMode: "minimal",
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
           headerTitleStyle: {
             fontFamily: loaded ? theme.font.heading : undefined,
+            fontSize: 27,
           },
         }}
       >

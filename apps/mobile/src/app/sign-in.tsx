@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Action, Body, Heading, Screen } from "../components/ui";
+import { Action, Body, CoverHeading, Screen } from "../components/ui";
 import { AccountActions } from "../auth/account-actions";
 import { useAuth } from "../auth/provider";
 import { PasswordSignIn } from "../auth/password-sign-in";
@@ -11,7 +11,7 @@ export default function SignInScreen() {
   const t = useTranslations("native");
   return (
     <Screen>
-      <Heading>{t("auth.title")}</Heading>
+      <CoverHeading title={t("auth.title")} />
       {settings.status !== "configured" ? (
         <>
           <Body>

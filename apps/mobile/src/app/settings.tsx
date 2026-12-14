@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { Ball } from "../components/ball";
+import { TabFrame } from "../components/tab-frame";
+import { useLocalSearchParams } from "expo-router";
 import { Platform } from "react-native";
 import { watchSpike } from "../../modules/watch-spike";
-import { Action, Body, Card, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, Screen } from "../components/ui";
 import { serverOrigin, settings } from "../config/settings";
 import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
@@ -16,9 +19,9 @@ export default function SettingsScreen() {
   const { state, controller } = useAuth();
   const [watchError, setWatchError] = useState(false);
   const t = useTranslations("native");
-  return (
+  const { group } = useLocalSearchParams<{group?: string}>();
+  const content = (
     <Screen>
-      <Heading>{t("titles.settings")}</Heading>
       {state.session && (
         <Card>
           <Body>{state.session.user.email ?? t("settings.accountFallback")}</Body>
@@ -83,6 +86,8 @@ export default function SettingsScreen() {
           )}
         </Card>
       )}
+      <Ball size={32} />
     </Screen>
   );
+  return group && state.session ? <TabFrame tab="settings" id={group}>{content}</TabFrame> : content;
 }

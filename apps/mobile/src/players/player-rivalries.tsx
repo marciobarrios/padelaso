@@ -11,9 +11,9 @@ import {
 } from "@padelaso/domain/stats";
 import type { Match } from "@padelaso/domain/types";
 import { useAuth } from "../auth/provider";
-import { Body, styles as ui } from "../components/ui";
+import { Body, useStyles as useUIStyles } from "../components/ui";
 import { MatchRow } from "../matches/matches";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 
 type Kind = "dominates" | "nemesis";
 
@@ -36,6 +36,7 @@ export function PlayerRivalries({
   /** The player's matches, or null when they couldn't be read. */
   matches: readonly Match[] | null;
 }) {
+  const styles = useStyles();
   const t = useTranslations("players.profile.rivalries");
   const userId = useAuth().state.session?.user.id;
   const [open, setOpen] = useState<Kind | null>(null);
@@ -106,6 +107,8 @@ function RivalryCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("players.profile.rivalries");
   if (!rivalry || !rival)
     return (
@@ -137,20 +140,20 @@ function RivalryCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: theme.space.sm },
   cards: { flexDirection: "row", gap: theme.space.sm },
   card: { flex: 1, gap: theme.space.xs, padding: theme.space.md - 4 },
   // One point thicker, one point less padding: the content stays put.
-  expanded: { borderColor: theme.color.accent, borderWidth: 2, padding: theme.space.md - 5 },
+  expanded: { borderColor: colors.accent, borderWidth: 2, padding: theme.space.md - 5 },
   rival: { flexDirection: "row", alignItems: "center", gap: theme.space.xs },
   emoji: { fontSize: 22 },
-  name: { flexShrink: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
-  record: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 28, fontVariant: ["tabular-nums"] },
-  up: { color: theme.color.accent },
+  name: { flexShrink: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  record: { color: colors.text, fontFamily: theme.font.heading, fontSize: 28, fontVariant: ["tabular-nums"] },
+  up: { color: colors.accent },
   list: { gap: theme.space.sm },
-  subheading: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600", paddingTop: theme.space.xs },
-  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  muted: { color: theme.color.muted },
+  subheading: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600", paddingTop: theme.space.xs },
+  small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  muted: { color: colors.muted },
   caps: { textTransform: "uppercase", letterSpacing: 1, fontWeight: "600" },
-});
+}));

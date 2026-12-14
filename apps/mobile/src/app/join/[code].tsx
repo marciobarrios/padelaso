@@ -1,3 +1,4 @@
+import { Ball } from "../../components/ball";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -34,7 +35,7 @@ type Load =
   | { kind: "ready"; preview: GroupInvitePreview; personal: PlayerInvite | null };
 
 /**
- * An invite link (`/join/CODE`), as on the web: the group's emoji, name and
+ * An invite link (`/join/CODE`), as on the web: the group's name and
  * member count, then one «Unirme al grupo». A personal invite (`?p=TOKEN`)
  * names the player and joins already linked to them. Only signed-in people
  * reach it; opening the link never joins anyone by itself.
@@ -177,9 +178,7 @@ export default function InviteScreen() {
   const { preview, personal } = load;
   return (
     <Screen>
-      <Text style={styles.emoji} accessible={false}>
-        {preview.emoji}
-      </Text>
+      <Ball />
       <Body muted>
         {personal
           ? personal.inviterName

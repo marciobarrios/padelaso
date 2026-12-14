@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { MobileShell } from "@/components/layout/mobile-shell";
-import { PageHeader } from "@/components/layout/page-header";
+import { Ball } from "@/components/layout/ball";
+import { TabHeader } from "@/components/layout/page-header";
 import { requireGroupContext } from "@/lib/server-data";
 import { GroupDataHydrator } from "@/lib/swr-hydration";
 import { SeasonLinkNotice, StatsPageContent } from "@/app/_components/stats-page-content";
@@ -27,22 +28,22 @@ export default async function StatsPage({
   if (data.matches.length === 0) {
     return (
       <MobileShell>
-        <PageHeader title={t("title")} />
-        <div className="flex-1 flex flex-col items-center justify-center gap-6 px-4">
+        <TabHeader title={t("title")} />
+        <div className="min-h-[65dvh] flex flex-col items-center justify-center gap-6 px-4">
           {linkElsewhere && (
             <div className="w-full max-w-lg">
               <SeasonLinkNotice groupId={link.groupId} />
             </div>
           )}
           <div className={cn("text-center space-y-2", !linkElsewhere && "-mt-20")}>
-            <p className="text-4xl">📊</p>
+            <Ball size={84} />
             <p className="text-muted-foreground">
               {t("empty.title")}
             </p>
             {activeGroup.seasonsEnabled !== false && (
               <Link
                 href="/matches/new"
-                className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                className="inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print"
               >
                 {t("empty.recordMatch")}
               </Link>

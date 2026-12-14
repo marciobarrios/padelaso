@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 import { GROUP_EMOJIS } from "@padelaso/domain/groups";
 import { PLAYER_EMOJIS } from "@padelaso/domain/players";
 import { Body } from "../components/ui";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 
 type PickerProps = {
   value: string;
@@ -30,6 +30,7 @@ function EmojiPicker({
   onChange,
   disabled,
 }: PickerProps & { label: string; options: readonly string[] }) {
+  const styles = useStyles();
   return (
     <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Body muted>{label}</Body>
@@ -57,7 +58,7 @@ function EmojiPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   field: { gap: theme.space.sm },
   emojis: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
   emoji: {
@@ -68,8 +69,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 2,
     borderColor: "transparent",
-    backgroundColor: theme.color.surface,
+    backgroundColor: colors.surface,
   },
-  selected: { borderColor: theme.color.accent },
+  selected: { borderColor: colors.accent },
   emojiText: { fontSize: 24 },
-});
+}));

@@ -25,7 +25,11 @@ Rules:
 - A long group name ends with «…»; the pill has a maximum width.
 - Details about one item go in a small line below the header, not in the title. Partido shows «Lun 16 nov · Creado por Marta» above the scoreboard.
 - On tab screens, the large title collapses to a one-line bar when you scroll: the title is centred, the actions stay on the right, and the group pill hides until you scroll back to the top. Detail headers don't change on scroll.
-- Undecided: whether Ajustes becomes a tab with the group switcher and no back button.
+- Ajustes is an account tab. It has no back button or group switcher. Group settings remain a detail screen.
+
+## Stats
+
+The period and player controls apply across Ranking, Parejas and Eventos. Default to the current quarter when seasons are enabled and offer the full history in the same picker. Elo always spans the group's history. Leave at least 20 px between the title row and filters and 16 px between each row of controls.
 
 ## Logo in the app
 

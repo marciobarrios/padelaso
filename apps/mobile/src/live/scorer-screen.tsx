@@ -8,7 +8,7 @@ import { MAX_SET_SCORE } from "@padelaso/domain/matches";
 import type { NativeSnapshot } from "@padelaso/data/contracts";
 import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
 import { useTeamName } from "../i18n/team";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 import { scoringTarget, useLiveMatch, type LiveMatch } from "./live-match";
 import { pendingPoints, type ScoreIntent } from "./score-queue";
 import { useScorer } from "./scorer";
@@ -34,6 +34,7 @@ export function ScorerScreen({ userId }: { userId: string }) {
 }
 
 function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
+  const styles = useStyles();
   const t = useTranslations("native");
   const common = useTranslations("common");
   const teamName = useTeamName();
@@ -179,6 +180,7 @@ function Status({
   state: ReturnType<typeof useScorer>["state"];
   onResume: () => void;
 }) {
+  const styles = useStyles();
   const t = useTranslations("native.scorer");
   const { pending, problem, retrying } = state;
   if (problem)
@@ -217,6 +219,7 @@ function ScoreButton({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -273,7 +276,7 @@ function Correction({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   team: { gap: theme.space.sm },
   who: { gap: theme.space.xs },
   avatars: { fontSize: 24 },
@@ -281,7 +284,7 @@ const styles = StyleSheet.create({
   games: {
     flex: 1,
     textAlign: "center",
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.heading,
     fontSize: 48,
     lineHeight: 56,
@@ -291,13 +294,14 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: theme.radius,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-    backgroundColor: theme.color.background,
+    borderWidth: 3,
+    borderColor: colors.ink,
+    boxShadow: colors.shadow,
+    backgroundColor: colors.sun,
     alignItems: "center",
     justifyContent: "center",
   },
-  buttonText: { color: theme.color.accent, fontSize: 36, lineHeight: 42 },
+  buttonText: { color: colors.ink, fontSize: 36, lineHeight: 42 },
   pressed: { opacity: 0.5 },
-  status: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26 },
-});
+  status: { color: colors.muted, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26 },
+}));

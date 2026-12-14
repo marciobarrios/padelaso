@@ -12,11 +12,12 @@ import {
   latestVersions,
   seasonPodium,
 } from "@padelaso/domain/season-recap";
-import { Body, GroupNotReady, GroupScreen, styles as ui } from "../components/ui";
-import { theme } from "../theme";
+import { Ball } from "../components/ball";
+import { Body, GroupNotReady, GroupScreen, useStyles as useUIStyles } from "../components/ui";
+import { theme, themedStyles } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
-import { styles as awardStyles } from "./season-awards";
+import { useStyles as useAwardStyles } from "./season-awards";
 import { useHallOfFame } from "./use-group-season";
 
 type NameOf = (playerId: string) => string;
@@ -27,6 +28,7 @@ type NameOf = (playerId: string) => string;
  * snapshots (MAR-240). Only what people won; never a «worst» list.
  */
 export function HallOfFameScreen({ id }: { id: string }) {
+  const styles = useStyles();
   const { state, refreshing, refresh, retry } = useHallOfFame(id);
   const t = useTranslations("native.season");
   const common = useTranslations("common");
@@ -49,6 +51,7 @@ export function HallOfFameScreen({ id }: { id: string }) {
         </View>
       ) : seasons.length === 0 ? (
         <View style={styles.note}>
+          <Ball size={56} />
           <Body>
             {t("noneClosed")}
             {current && ` ${t("firstChampion", { season: m(seasonShortName(current)) })}`}
@@ -73,6 +76,9 @@ function HallOfFame({
   nameOf: NameOf;
   emojiOf: (playerId: string) => string | undefined;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
+  const awardStyles = useAwardStyles();
   const locale = useLocale();
   const entries = buildHallOfFame(seasons, nameOf, locale);
   const t = useTranslations("native.season");
@@ -136,6 +142,9 @@ function HallOfFame({
 }
 
 function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seasons: SeasonSnapshot[]; nameOf: NameOf }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
+  const awardStyles = useAwardStyles();
   const t = useTranslations("native.season");
   const awards = useTranslations("awards");
   const locale = useLocale();
@@ -192,17 +201,17 @@ function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seas
   );
 }
 
-const styles = StyleSheet.create({
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   section: { gap: theme.space.sm },
-  sectionTitle: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 28 },
+  sectionTitle: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 28 },
   entry: { flexDirection: "row", alignItems: "center", gap: theme.space.md - 4, padding: theme.space.md - 4 },
   emoji: { fontSize: 22 },
   entryBody: { flex: 1, minWidth: 0, gap: theme.space.xs },
-  name: { flexShrink: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  name: { flexShrink: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.xs },
   season: { gap: theme.space.xs },
   seasonHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
-  seasonName: { flexShrink: 1, color: theme.color.text, fontFamily: theme.font.heading, fontSize: 16 },
-  line: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
-});
+  seasonName: { flexShrink: 1, color: colors.text, fontFamily: theme.font.heading, fontSize: 16 },
+  line: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
+}));

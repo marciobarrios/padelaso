@@ -11,6 +11,7 @@ const { state, query } = vi.hoisted(() => ({
   query: vi.fn(),
 }));
 
+vi.mock("@/components/group/group-switcher", () => ({ GroupSwitcher: () => null }));
 vi.mock("@/components/group/group-provider", () => ({
   useGroup: () => ({ activeGroup: { id: state.groupId } }),
 }));

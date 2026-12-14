@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslations } from "use-intl";
 import { inviteShareText } from "@padelaso/domain/invites";
-import { Action, Body, Heading, Screen } from "../../../components/ui";
+import { Action, Body, CoverHeading, Screen } from "../../../components/ui";
 import { supabase } from "../../../auth/client";
 import { InviteActions, inviteUrl } from "../../../groups/invite-actions";
 import { useMessage } from "../../../i18n/message";
@@ -84,11 +83,7 @@ export default function InviteStepScreen() {
 
   return (
     <Screen>
-      <Text style={styles.emoji} accessible={false}>
-        {group.emoji}
-      </Text>
-      <Heading>{group.name}</Heading>
-      <Body muted>{t("intro")}</Body>
+      <CoverHeading title={group.name} subtitle={t("intro")} />
       <InviteActions
         whatsAppLabel={t("whatsapp")}
         shareTitle={t("shareTitle", { name: group.name })}
@@ -98,7 +93,3 @@ export default function InviteStepScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  emoji: { fontSize: 64, lineHeight: 76 },
-});

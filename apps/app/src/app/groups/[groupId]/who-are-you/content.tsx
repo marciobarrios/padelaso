@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { UserPlus } from "lucide-react";
 import { isDuplicatePlayerNameError, type LinkPlayerResult } from "@padelaso/data/queries";
 import { useAuth } from "@/components/auth/auth-provider";
-import { useGroup } from "@/components/group/group-provider";
+import { Ball } from "@/components/layout/ball";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { EmojiPicker } from "@/components/players/emoji-picker";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -26,7 +26,6 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   const playerCopy = useTranslations("players");
   const router = useRouter();
   const { user } = useAuth();
-  const { groups } = useGroup();
   const { players, loaded } = usePlayers(groupId);
   const [mode, setMode] = useState<"pick" | "create">("pick");
   const [name, setName] = useState("");
@@ -36,7 +35,6 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
   // The name the database refused, so the message goes once the field changes.
   const [takenName, setTakenName] = useState<string | null>(null);
 
-  const group = groups.find((g) => g.id === groupId);
   const alreadyLinked = !!user && players.some((p) => p.userId === user.id);
   const free = players.filter((p) => !p.userId);
 
@@ -96,12 +94,8 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
     <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          {group && (
-            <p className="text-5xl leading-none mb-4" aria-hidden="true">
-              {group.emoji}
-            </p>
-          )}
-          <h1 className="text-3xl font-bold font-heading">{t("title")}</h1>
+          <Ball />
+          <h1 className="text-4xl font-extrabold font-heading">{t("title")}</h1>
           <p className="text-sm text-muted-foreground text-pretty">
             {mode === "pick" ? t("intro") : t("createIntro")}
           </p>
@@ -110,7 +104,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
         {mode === "pick" && (
           <div className="space-y-3">
             {free.length > 0 ? (
-              <ul className="rounded-xl border border-border divide-y divide-border overflow-hidden">
+              <ul className="rounded-xl border-[3px] border-line bg-card shadow-print divide-y divide-border overflow-hidden">
                 {free.map((player) => (
                   <li key={player.id}>
                     <button

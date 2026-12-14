@@ -43,6 +43,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
   const router = useRouter();
   const { user } = useAuth();
   const t = useTranslations("matches");
+  const record = useTranslations("native.record");
   const tCommon = useTranslations("common");
   const eloLabel = useEloLabel();
 
@@ -216,20 +217,20 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
   return (
     <div className="flex flex-col flex-1 max-w-lg mx-auto w-full">
       {/* Progress bar */}
-      <div className="flex gap-1 px-4 pt-4">
+      <div className="wizard-progress mx-4 flex gap-1.5 pb-5 pt-1">
         {STEPS.map((_, i) => (
           <div
             key={i}
             className={cn(
-              "h-1 flex-1 rounded-full transition-colors",
-              i <= step ? "bg-primary" : "bg-muted"
+              "h-2.5 flex-1 rounded-full transition-colors",
+              i <= step ? "bg-sun" : "bg-white/25"
             )}
           />
         ))}
       </div>
 
-      <div className="px-4 pt-2 pb-1">
-        <h2 className="text-lg font-bold font-heading">{t(`wizard.steps.${STEPS[step]}`)}</h2>
+      <div className="px-4 pt-6 pb-1">
+        <h2 className="text-[28px] font-extrabold font-heading">{record("progress", { current: step + 1, total: STEPS.length, step: t(`wizard.steps.${STEPS[step]}`) })}</h2>
       </div>
 
       {/* Content */}
@@ -247,12 +248,13 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                   <button
                     key={player.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => togglePlayer(player.id)}
                     className={cn(
-                      "flex items-center gap-3 p-3 rounded-xl border-2 transition-all active:scale-95",
+                      "flex items-center gap-2 min-h-17 p-2.5 rounded-xl border-2 border-line font-bold transition-colors",
                       selected
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:bg-muted/50"
+                        ? "bg-sun text-ink shadow-print"
+                        : "bg-card hover:bg-muted"
                     )}
                   >
                     <PlayerAvatar emoji={player.emoji} size="md" />
@@ -260,7 +262,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                       {player.name}
                     </span>
                     {selected && (
-                      <Check className="size-4 text-primary ml-auto shrink-0" />
+                      <Check className="size-4 text-ink ml-auto shrink-0" />
                     )}
                   </button>
                 );
@@ -469,7 +471,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       </div>
 
       {/* Navigation */}
-      <div className="sticky bottom-0 border-t border-border bg-background p-4 flex gap-3">
+      <div className="sticky bottom-0 border-t-[3px] border-line bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 [&>button]:min-w-0">
         {step === 0 ? (
           <Button variant="outline" onClick={() => router.back()} className="flex-1">
             {tCommon("cancel")}

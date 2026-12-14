@@ -476,7 +476,8 @@
       "refreshed": "Inici actualitzat",
       "refreshFailed": "No s'ha pogut actualitzar. Torna-ho a provar.",
       "empty": "Encara no hi ha partits.",
-      "createFirst": "Crea el teu primer partit!"
+      "createFirst": "Crea el teu primer partit!",
+      "viewAll": "Veure tots"
     },
     "list": {
       "empty": "Encara no hi ha partits"
@@ -794,7 +795,7 @@
       "spokenSeasonPoints": "{count, plural, one {# punt de temporada} other {# punts de temporada}}",
       "spokenCalibrating": "{name}, nivell en calibratge",
       "spokenMove": "Nivell Elo de {before} a {after}",
-      "move": "Nivell\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Nivell Elo {before} → {after}"
     },
     "groupForm": {
       "joinFailed": "No t'hem pogut unir al grup. Revisa la connexió i torna-ho a provar.",
@@ -1301,23 +1302,6 @@
       "systemSettings": "Obre la configuració del telèfon",
       "title": "Idioma"
     },
-    "theme": {
-      "change": "Canvia el tema",
-      "families": {
-        "default": "Default",
-        "gameboy": "Gameboy",
-        "sega": "Sega",
-        "zelda": "Zelda"
-      },
-      "modes": {
-        "dark": "Dark",
-        "light": "Light"
-      },
-      "option": "{family} · {mode}",
-      "system": "System",
-      "systemHint": "Tema Default segons el teu sistema",
-      "title": "Tema"
-    },
     "title": "Configuració",
     "deleteAccount": {
       "title": "Eliminar el compte",
@@ -1451,7 +1435,8 @@
     },
     "period": {
       "all": "Tot l'historial",
-      "lastDays": "Últims {days} dies"
+      "lastDays": "Últims {days} dies",
+      "title": "Període"
     },
     "playerFilter": {
       "all": "Tots",
@@ -1467,7 +1452,8 @@
       "events": "Esdeveniments",
       "general": "General",
       "pairs": "Parelles",
-      "season": "Temporada"
+      "season": "Temporada",
+      "ranking": "Rànquing"
     },
     "title": "Stats"
   },

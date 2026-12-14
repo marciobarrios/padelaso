@@ -1,3 +1,5 @@
+import { TabFrame } from "../components/tab-frame";
+import { Ball } from "../components/ball";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -22,7 +24,7 @@ import {
   Heading,
   Screen,
   TextLink,
-  styles as ui,
+  useStyles as useUIStyles,
 } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
@@ -32,7 +34,7 @@ import { InviteActions, inviteUrl, type InviteLink } from "../groups/invite-acti
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useMessage } from "../i18n/message";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 
 /** Which account a player is linked to, as the players list and its card say it. */
 function useAccountLine() {
@@ -47,23 +49,24 @@ function useAccountLine() {
  * avatar, name and whether an account is linked, and a way to add one.
  */
 export function PlayersScreen({ id }: { id: string }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const { state, refreshing, refresh, retry } = useGroupRoster(id);
   // A player added or renamed here: read again, so back shows it.
   useGroupChange(id, refresh);
   const t = useTranslations("native");
   const players = useTranslations("players");
   const accountLine = useAccountLine();
+  const userId = useAuth().state.session?.user.id;
   if (state.status !== "ready")
     return <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
   const { data } = state;
   return (
+    <TabFrame tab="players" id={id} name={data.group.name}
+      action={{ label: t("players.add"), onPress: () => router.push({ pathname: "/groups/[id]/players/new", params: { id } }) }}>
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
-      <Action
-        label={t("players.add")}
-        onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id } })}
-      />
       {data.players.length === 0 ? (
-        <Body muted>{players("empty")}</Body>
+        <><Ball /><Body muted>{players("empty")}</Body></>
       ) : (
         <View style={styles.list}>
           {data.players.map((player) => (
@@ -75,20 +78,21 @@ export function PlayersScreen({ id }: { id: string }) {
               onPress={() =>
                 router.push({ pathname: "/groups/[id]/players/[playerId]", params: { id, playerId: player.id } })
               }
-              style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
+              style={({ pressed }) => [ui.card, styles.row, player.userId === userId && styles.mine, pressed && ui.pressed]}
             >
-              <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
+              <Text style={[styles.emoji, { backgroundColor: avatarColors[(player.emoji.codePointAt(0) ?? 0) % avatarColors.length] }]} maxFontSizeMultiplier={1.5}>
                 {player.emoji}
               </Text>
               <View style={styles.middle}>
-                <Text style={styles.name}>{player.name}</Text>
-                <Text style={styles.detail}>{accountLine(player)}</Text>
+                <Text style={[styles.name, player.userId === userId && styles.onSun]}>{player.name}</Text>
+                <Text style={[styles.detail, player.userId === userId && styles.onSun]}>{accountLine(player)}</Text>
               </View>
             </Pressable>
           ))}
         </View>
       )}
     </GroupScreen>
+    </TabFrame>
   );
 }
 
@@ -181,6 +185,7 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
  * account has yet.
  */
 export function PlayerAccount({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
+  const styles = useStyles();
   const t = useTranslations("native.players");
   const userId = useAuth().state.session?.user.id;
   const accountLine = useAccountLine();
@@ -244,12 +249,16 @@ export function PlayersLink({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: theme.space.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
-  emoji: { fontSize: 28 },
+const avatarColors = ["#c9f5e2", "#ffd0e6", "#ffe14d", "#c9b6ff", "#b9c8ff", "#ffbc83"];
+
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  list: { gap: 12 },
+  mine: { backgroundColor: colors.sun, borderColor: colors.ink, boxShadow: colors.shadow },
+  onSun: { color: colors.ink },
+  row: { borderWidth: 2, boxShadow: "none", paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
+  emoji: { fontSize: 22, lineHeight: 40, width: 40, textAlign: "center", borderRadius: 20, overflow: "hidden" },
   middle: { flex: 1, minWidth: 0, gap: 2 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
-  detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 24 },
+  detail: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
   account: { gap: theme.space.sm },
-});
+}));

@@ -1,3 +1,4 @@
+import { Ball } from "../components/ball";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -12,13 +13,13 @@ import {
 } from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
 import type { Match, MatchSet } from "@padelaso/domain/types";
-import { Action, Body, Card, ErrorText, Field, Heading, Screen, styles as ui } from "../components/ui";
+import { Action, Body, Card, ErrorText, Field, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
-import { theme } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
 import { MatchScoreboard } from "./matches";
 
 const STEPS = ["when", "players", "teams", "score", "confirm"] as const;
@@ -134,7 +135,7 @@ export function RecordMatchScreen({ id }: { id: string }) {
   if (players.length < 4 && !started)
     return (
       <Screen>
-        <Heading>{matches("new.needPlayers")}</Heading>
+        <><Ball /><Heading>{matches("new.needPlayers")}</Heading></>
         <Body muted>{matches("new.addMore", { count: 4 - players.length })}</Body>
         <Action
           label={t("players.add")}
@@ -158,6 +159,9 @@ export function RecordMatchForm({
   /** Corrects this match through update_match instead of recording a new one. */
   edit?: MatchEdit;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
+  const colors = useColors();
   const t = useTranslations("native.record");
   const wizard = useTranslations("matches.wizard");
   const copy = useTranslations("matches");
@@ -394,6 +398,11 @@ export function RecordMatchForm({
         </View>
       )}
       {!edit && (
+        <View style={styles.progress}>
+          {STEPS.map((item, i) => <View key={item} style={[styles.segment, i <= index && styles.complete]} />)}
+        </View>
+      )}
+      {!edit && (
         <Body muted>
           {t("progress", { current: index + 1, total: STEPS.length, step: step === "when" ? t("when") : wizard(`steps.${step}`) })}
         </Body>
@@ -537,7 +546,7 @@ export function RecordMatchForm({
                     keyboardType="number-pad"
                     maxLength={2}
                     placeholder="0"
-                    placeholderTextColor={theme.color.muted}
+                    placeholderTextColor={colors.muted}
                     style={[ui.input, styles.scoreInput]}
                   />
                 </View>
@@ -621,6 +630,8 @@ function StepperButton({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -635,44 +646,47 @@ function StepperButton({
   );
 }
 
-const styles = StyleSheet.create({
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
-  chosen: { borderColor: theme.color.accent },
+  progress: { backgroundColor: colors.court, flexDirection: "row", gap: 6, marginTop: -22, marginHorizontal: -16, padding: 16, borderBottomWidth: 3, borderBottomColor: colors.line },
+  segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
+  complete: { backgroundColor: colors.sun },
+  chosen: { borderColor: colors.accent, backgroundColor: colors.tint },
   teamRow: { minHeight: 48 },
   emoji: { fontSize: 28 },
-  name: { flex: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
-  check: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
-  teamLabel: { color: theme.color.muted, fontFamily: theme.font.heading, fontSize: 15, lineHeight: 20 },
+  name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+  check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
+  teamLabel: { color: colors.muted, fontFamily: theme.font.heading, fontSize: 15, lineHeight: 20 },
   stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   stepperButton: {
     width: 48,
     height: 48,
     borderRadius: theme.radius,
-    borderWidth: 1,
-    borderColor: theme.color.border,
+    borderWidth: 2,
+    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
   },
-  stepperText: { color: theme.color.text, fontSize: 24, lineHeight: 28 },
-  disabledText: { color: theme.color.muted },
+  stepperText: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  disabledText: { color: colors.muted },
   day: {
     flex: 1,
     textAlign: "center",
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.body,
     fontSize: 17,
     lineHeight: 24,
   },
   setHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
   remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  removeText: { color: theme.color.muted, fontSize: 18 },
+  removeText: { color: colors.muted, fontSize: 18 },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   scoreName: { minWidth: 0 },
-  scoreInput: { width: 72, textAlign: "center", fontVariant: ["tabular-nums"] },
+  scoreInput: { width: 72, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
   meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
-  detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+  detail: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
   date: { flex: 1 },
   actions: { gap: theme.space.sm },
-});
+}));

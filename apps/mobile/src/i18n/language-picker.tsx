@@ -5,7 +5,7 @@ import { useTranslations } from "use-intl";
 import { localeNames } from "@padelaso/i18n";
 import type { LocalePreference } from "@padelaso/data/contracts";
 import { Action, Body, Card } from "../components/ui";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 import { languageChoices } from "./catalogs";
 import { useLanguageSetting } from "./provider";
 
@@ -15,6 +15,7 @@ import { useLanguageSetting } from "./provider";
  * applies at once. Signed in only; the caller checks.
  */
 export function LanguagePicker() {
+  const styles = useStyles();
   const t = useTranslations("settings.language");
   const { saved, automatic, choose } = useLanguageSetting();
   const [busy, setBusy] = useState(false);
@@ -73,8 +74,8 @@ export function LanguagePicker() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26, fontWeight: "600" },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  title: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26, fontWeight: "600" },
   group: { gap: theme.space.sm },
   option: {
     flexDirection: "row",
@@ -84,11 +85,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius,
     borderWidth: 1,
-    borderColor: theme.color.border,
+    borderColor: colors.border,
   },
-  checked: { borderColor: theme.color.accent },
+  checked: { borderColor: colors.accent },
   pressed: { opacity: 0.75 },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.color.muted },
-  dotChecked: { borderColor: theme.color.accent, borderWidth: 6 },
-  label: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26, flexShrink: 1 },
-});
+  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.muted },
+  dotChecked: { borderColor: colors.accent, borderWidth: 6 },
+  label: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26, flexShrink: 1 },
+}));

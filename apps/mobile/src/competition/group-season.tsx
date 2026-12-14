@@ -1,3 +1,5 @@
+import { TabFrame } from "../components/tab-frame";
+import { Ball } from "../components/ball";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useFocusEffect, useNavigation } from "expo-router";
@@ -32,21 +34,22 @@ import {
   seasonStandingRows,
   type SeasonStandingRow,
 } from "@padelaso/domain/seasons";
-import { Action, Body, Card, GroupScreen, Heading, Screen, styles as ui } from "../components/ui";
+import { Action, Body, Card, GroupScreen, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
 import { useGroupChange } from "../groups/group-changes";
 import { GroupSettingsLink } from "../groups/group-settings";
 import { MatchesLink } from "../matches/matches";
 import { PlayersLink } from "../players/players";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 import { ShareSeasonImageButton } from "./season-card";
 import { SeasonSelector, SeasonStatusChip } from "./season-selector";
-import { useGroupSeason, type GroupSeasonData } from "./use-group-season";
+import { StatsPanel } from "./stats-panel";
+import { useGroupSeason, type GroupSeasonData, type GroupStatsData } from "./use-group-season";
 
 /**
  * `season`: the selected quarter («2026-Q1»), kept in the route's `temporada`
@@ -76,7 +79,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   if (state.status === "loading")
     return (
       <Screen>
-        <Body>{t("season.loading")}</Body>
+        <><Ball /><Body>{t("season.loading")}</Body></>
       </Screen>
     );
   if (state.status === "missing")
@@ -100,8 +103,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
     );
   const { group } = state.data;
   return (
+    <TabFrame tab="stats" id={id} name={group.name}>
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
-      <Stack.Screen options={{ title: `${group.emoji} ${group.name}` }} />
       <SeasonView
         data={state.data}
         seasonKey={season ?? null}
@@ -114,6 +117,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
       <PlayersLink groupId={group.id} />
       <GroupSettingsLink groupId={group.id} />
     </GroupScreen>
+    </TabFrame>
   );
 }
 
@@ -159,7 +163,7 @@ function seasonView(
   };
 }
 
-/** The Temporada tab as the web shows it (MAR-236 §4): the picker, the season card and its table. */
+/** One period across the three stats tabs. Keep shared season links in the route. */
 function SeasonView({
   data,
   seasonKey,
@@ -167,19 +171,17 @@ function SeasonView({
   refreshing,
   onRefresh,
 }: {
-  data: GroupSeasonData;
+  data: GroupStatsData;
   seasonKey: string | null;
   onSelectSeason: (seasonKey: string | null) => void;
   refreshing: boolean;
   onRefresh: () => void;
 }) {
+  const [history, setHistory] = useState(false);
   const userId = useAuth().state.session?.user.id;
   const t = useTranslations("native.season");
   const copy = useTranslations("seasons");
-  const awardsCopy = useTranslations("awards");
-  const common = useTranslations("common");
   const locale = useLocale();
-  const m = useMessage();
   const options = useMemo(() => buildSeasonOptions(data.seasons, data.tables), [data]);
   const chosenId = seasonKey
     ? options.find((option) => option.selectable && seasonKeyOf(option.season) === seasonKey)?.season.id
@@ -199,6 +201,8 @@ function SeasonView({
     } else onSelectSeason(null);
   }, [dropped, refreshing, seasonKey, onRefresh, onSelectSeason]);
   const select = (id: string) => {
+    setHistory(id === "all");
+    if (id === "all") return onSelectSeason(null);
     const option = options.find((candidate) => candidate.season.id === id);
     if (option) onSelectSeason(seasonKeyOf(option.season));
   };
@@ -207,18 +211,33 @@ function SeasonView({
     () => seasonView(data, options, seasonId, userId, locale),
     [data, options, seasonId, userId, locale],
   );
-  if (!data.seasons.seasonsEnabled)
-    return (
-      <Card>
-        <Body>{copy("disabledNotice")}</Body>
-      </Card>
-    );
-  if (!view)
-    return (
-      <Card>
-        <Body>{t("failed")}</Body>
-      </Card>
-    );
+  const selected = history && !seasonKey ? null : view;
+  return (
+    <StatsPanel data={data} season={selected?.season}
+      picker={data.seasons.seasonsEnabled && (
+        <SeasonSelector options={options} selectedId={selected?.season.id} onSelect={select} />
+      )}>
+      {!data.seasons.seasonsEnabled ? <Body muted>{copy("disabledNotice")}</Body>
+        : selected ? <SeasonDetails data={data} view={selected} options={options} select={select} />
+        : !history ? <Body>{t("failed")}</Body> : <HallOfFameLink groupId={data.group.id} />}
+    </StatsPanel>
+  );
+}
+
+function SeasonDetails({ data, view, options, select }: {
+  data: GroupSeasonData;
+  view: NonNullable<ReturnType<typeof seasonView>>;
+  options: SeasonOption[];
+  select: (id: string) => void;
+}) {
+  const styles = useStyles();
+  const ui = useUIStyles();
+  const t = useTranslations("native.season");
+  const copy = useTranslations("seasons");
+  const awardsCopy = useTranslations("awards");
+  const common = useTranslations("common");
+  const locale = useLocale();
+  const m = useMessage();
   const { season, final, closing, standings, awards, notes, recap, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   const remaining = season.status === "active" ? daysLeft(season) : null;
@@ -228,7 +247,6 @@ function SeasonView({
 
   return (
     <>
-      <SeasonSelector options={options} selectedId={season.id} onSelect={select} />
 
       {closing && (season.status === "active" || season.id === closing.id) && (
         <View accessibilityRole="summary" style={styles.note}>
@@ -361,6 +379,8 @@ function StandingRow({
   /** Opens the player's Elo card; absent for a deleted player. */
   onPress?: () => void;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const moved = rankMovementCopy(movement);
   const t = useTranslations("native");
@@ -424,6 +444,8 @@ function StandingRow({
 
 /** `low.data`: everyone at 0 pts, alphabetical, rank «—». */
 function EmptySeason({ players }: { players: PlayerSummary[] }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native.season");
   const copy = useTranslations("seasons");
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "es"));
@@ -457,14 +479,14 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   note: {
-    backgroundColor: theme.color.surface,
+    backgroundColor: colors.surface,
     borderRadius: theme.radius,
     padding: theme.space.md,
   },
-  mine: { borderColor: theme.color.accent, borderWidth: 2 },
-  podium: { backgroundColor: "#232a1b" },
+  mine: { borderColor: colors.accent, borderWidth: 2 },
+  podium: { backgroundColor: colors.podium },
   titleRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -473,7 +495,7 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
   },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 17, fontWeight: "600" },
+  linkText: { color: colors.accent, fontFamily: theme.font.body, fontSize: 17, fontWeight: "600" },
   pressed: { opacity: 0.75 },
   list: { gap: theme.space.sm },
   section: { textTransform: "uppercase", letterSpacing: 1 },
@@ -485,7 +507,7 @@ const styles = StyleSheet.create({
   },
   rank: { width: 28, alignItems: "center" },
   rankText: {
-    color: theme.color.muted,
+    color: colors.muted,
     fontFamily: theme.font.heading,
     fontSize: 18,
     fontVariant: ["tabular-nums"],
@@ -495,26 +517,26 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.xs + 2 },
   name: {
     flexShrink: 1,
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.body,
     fontSize: 16,
     fontWeight: "600",
   },
   you: {
-    color: theme.color.accent,
+    color: colors.accent,
     fontFamily: theme.font.body,
     fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase",
   },
-  up: { color: theme.color.accent },
+  up: { color: colors.accent },
   points: {
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.body,
     fontSize: 17,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
-  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  muted: { color: theme.color.muted },
-});
+  small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  muted: { color: colors.muted },
+}));

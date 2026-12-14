@@ -4,8 +4,8 @@ import { finishMatch, getMemberGroupSettings } from "@padelaso/data/queries";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
-import { Action, Body, styles as ui } from "../components/ui";
-import { theme } from "../theme";
+import { Action, Body, useStyles as useUIStyles } from "../components/ui";
+import { theme, themedStyles } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { MatchRatingCard } from "./match-elo";
@@ -61,6 +61,8 @@ function LiveMatch({
   match: Match;
   onFinished: (finishedAt: string) => Promise<void>;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   // Whether finishing also counts for the season; until known, say only what holds for every group.
   const [seasonsEnabled, setSeasonsEnabled] = useState(false);
   useEffect(() => {
@@ -108,6 +110,7 @@ function LiveMatch({
 }
 
 function FinishedMatchElo({ match }: { match: Match }) {
+  const styles = useStyles();
   const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
   const t = useTranslations("native");
   const common = useTranslations("common");
@@ -134,10 +137,10 @@ function FinishedMatchElo({ match }: { match: Match }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   live: { gap: theme.space.md - 4 },
   retry: { gap: theme.space.sm },
-  text: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
+  text: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
   strong: { fontWeight: "600" },
-  muted: { color: theme.color.muted },
-});
+  muted: { color: colors.muted },
+}));

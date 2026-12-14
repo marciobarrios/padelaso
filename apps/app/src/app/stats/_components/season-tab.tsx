@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
 import { ShareSeasonImageButton } from "./share-season-image";
 import { RankingRow } from "./ranking-row";
-import { SeasonSelector, SeasonStatusChip } from "./season-selector";
+import { SeasonSteps, SeasonStatusChip } from "./season-selector";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 
 function Movement({ delta }: { delta: number | null | undefined }) {
@@ -179,7 +179,6 @@ export function SeasonTab({
 
   return (
     <div className="space-y-4">
-      <SeasonSelector options={options} selectedId={season.id} onSelect={onSelectSeason} />
 
       {closing && (season.status === "active" || season.id === closing.id) && (
         <div role="note" className="rounded-2xl border border-border bg-muted/40 p-3 text-sm">
@@ -199,7 +198,10 @@ export function SeasonTab({
       <Card>
         <CardContent className="space-y-1 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-heading text-lg font-bold">{m(seasonName(season))}</h2>
+            <h2 className="font-heading text-[22px]">{m(seasonName(season))}</h2>
+            <SeasonSteps options={options} selectedId={season.id} onSelect={onSelectSeason} />
+          </div>
+          <div className="pb-1">
             <SeasonStatusChip season={season} />
           </div>
           <p className="text-xs text-muted-foreground">

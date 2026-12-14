@@ -63,7 +63,7 @@ export function PlayerInviteButton({ player, icon = false }: { player: Pick<Play
         aria-busy={busy}
         aria-label={iconLabel}
         title={iconLabel}
-        className={failed ? "text-destructive" : "text-muted-foreground"}
+        className={failed ? "text-destructive" : "rounded-xl bg-[#c9f5e2] text-ink hover:bg-[#a1f2cf]"}
       >
         <MessageCircle className="size-4" aria-hidden="true" />
       </Button>

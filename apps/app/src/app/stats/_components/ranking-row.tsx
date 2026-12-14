@@ -52,7 +52,10 @@ export function RankingRow({
       {rank && (
         <span className="flex w-7 flex-col items-center text-center sm:w-8">
           <span
-            className="font-heading text-lg font-bold text-muted-foreground tabular-nums"
+            className={cn("font-heading grid size-7 place-items-center rounded-full text-lg tabular-nums",
+              rank.shown === 1 && "border-2 border-ink bg-sun text-ink",
+              rank.shown === 2 && "border-2 border-ink bg-[#e2e4f2] text-ink",
+              rank.shown === 3 && "border-2 border-ink bg-[#ffb783] text-ink")}
             aria-hidden={rank.spoken ? true : undefined}
           >
             {rank.shown}
@@ -68,7 +71,7 @@ export function RankingRow({
       {player ? <PlayerAvatar emoji={player.emoji} size="sm" /> : <DeletedPlayerAvatar />}
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{player?.name ?? common("deletedPlayer")}</span>
+          <span className="truncate text-[15px] font-bold">{player?.name ?? common("deletedPlayer")}</span>
           {badges}
         </span>
         {detail && (
@@ -81,7 +84,7 @@ export function RankingRow({
     </>
   );
   return (
-    <Card className={className}>
+    <Card className={cn("border-2 shadow-none", className)}>
       <CardContent className="p-0">
         {player ? (
           <PlayerCardTrigger player={player} place={rank?.spoken} className={grid}>

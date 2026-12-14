@@ -22,7 +22,7 @@ describe("MobileShell", () => {
   it("labels the navigation in Spanish, as before", () => {
     renderWithIntl(<MobileShell>page</MobileShell>);
 
-    expect(navLabels()).toEqual(["Inicio", "Jugadores", "Stats", "Salir"]);
+    expect(navLabels()).toEqual(["Inicio", "Jugadores", "", "Stats", "Ajustes"]);
     expect(screen.getByRole("link", { name: "Ajustes" }).getAttribute("href")).toBe("/settings");
   });
 
@@ -33,7 +33,7 @@ describe("MobileShell", () => {
       </IntlClientProvider>,
     );
 
-    expect(navLabels()).toEqual(["Home", "Players", "Stats", "Sign out"]);
+    expect(navLabels()).toEqual(["Home", "Players", "", "Stats", "Settings"]);
     expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
   });
 });

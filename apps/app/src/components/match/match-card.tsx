@@ -6,7 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
-import { getSetWins } from "@/lib/utils";
+import { Trophy } from "lucide-react";
+import { cn, getSetWins } from "@/lib/utils";
 import { matchDay } from "@/i18n/config";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 
@@ -16,126 +17,127 @@ interface MatchCardProps {
   highlightPlayerId?: PlayerId;
 }
 
-export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProps) {
+export function MatchCard(props: MatchCardProps) {
+  return (
+    <Link href={`/matches/${props.match.id}`} className="block rounded-xl">
+      <Scoreboard {...props} />
+    </Link>
+  );
+}
+
+export function Scoreboard({
+  match,
+  playerMap,
+  highlightPlayerId,
+  detail = false,
+}: MatchCardProps & { detail?: boolean }) {
   const format = useFormatter();
   const t = useTranslations("matches.card");
   const common = useTranslations("common");
-  const team1Slots = getMatchTeamSlots(match.team1, playerMap);
-  const team2Slots = getMatchTeamSlots(match.team2, playerMap);
-
-  let creatorName: string | undefined;
-  if (match.createdBy) {
-    for (const p of playerMap.values()) {
-      if (p.userId === match.createdBy) { creatorName = p.name; break; }
-    }
-  }
-
-  const team1Total = match.sets.reduce((s, set) => s + set.team1Score, 0);
-  const team2Total = match.sets.reduce((s, set) => s + set.team2Score, 0);
+  const creator = match.createdBy && [...playerMap.values()].find((p) => p.userId === match.createdBy);
+  const date = format.dateTime(new Date(match.date), matchDay);
   const { team1Wins, team2Wins } = getSetWins(match.sets);
+  const winner = team1Wins === team2Wins ? null : team1Wins > team2Wins ? 0 : 1;
+  const teams = [match.team1, match.team2];
+  const names = teams.map((team) => getMatchTeamLabel(getMatchTeamSlots(team, playerMap), common("deletedPlayer")));
 
-  // When highlighting a player, show losing score in red
-  const showLossColor = highlightPlayerId && team1Wins !== team2Wins;
-  const highlightInTeam1 = highlightPlayerId
-    ? match.team1.includes(highlightPlayerId)
-    : false;
-  const team1Won = team1Wins > team2Wins;
-
-  function scoreClass(isTeam1Score: boolean): string {
-    if (showLossColor) {
-      // From the highlighted player's perspective: only color their team's score
-      const isPlayerTeam = isTeam1Score ? highlightInTeam1 : !highlightInTeam1;
-      if (!isPlayerTeam) return "";
-      const playerWon = highlightInTeam1 ? team1Won : !team1Won;
-      return playerWon ? "text-primary" : "text-destructive";
-    }
-    // Default: highlight the winner in green
-    if (team1Wins === team2Wins) return "";
-    const isWinningTeam = isTeam1Score ? team1Won : !team1Won;
-    return isWinningTeam ? "text-primary" : "";
-  }
-
+  const metadata = (
+    <div
+      className={cn(
+        "flex items-center justify-between gap-2 text-xs",
+        detail ? "pb-3 text-white" : "border-b-2 border-dashed px-3.5 py-2 text-muted-foreground",
+      )}
+    >
+      <span className="min-w-0 break-words">{creator ? t("createdBy", { date, name: creator.name }) : date}</span>
+      {match.courtNumber && <span className="shrink-0">{t("court", { number: match.courtNumber })}</span>}
+    </div>
+  );
   return (
-    <Link href={`/matches/${match.id}`} className="block">
-      <Card className="hover:bg-muted/30 transition-colors">
-        <CardContent className="p-3 sm:p-4">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs text-muted-foreground">
-              {creatorName
-                ? t("createdBy", { date: format.dateTime(new Date(match.date), matchDay), name: creatorName })
-                : format.dateTime(new Date(match.date), matchDay)}
-            </span>
-            {match.courtNumber && (
-              <span className="text-xs text-muted-foreground">
-                {t("court", { number: match.courtNumber })}
-              </span>
-            )}
+    <>
+      {detail && metadata}
+      <Card className="gap-0">
+        <CardContent className="p-0">
+          {!detail && metadata}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 px-3.5 py-3">
+            {teams.map((team, index) => {
+              const mine = highlightPlayerId && team.includes(highlightPlayerId);
+              return (
+                <div key={index} className="contents">
+                  <div
+                    className={cn(
+                      "flex min-w-0 gap-2",
+                      match.sets.length > 3
+                        ? "flex-col"
+                        : match.sets.length > 1
+                          ? "flex-col min-[376px]:flex-row min-[376px]:items-center"
+                          : "items-center",
+                    )}
+                  >
+                    <div className="flex -space-x-2">
+                      {getMatchTeamSlots(team, playerMap).map(({ id, player }, i) =>
+                        player ? (
+                          <PlayerAvatar key={id ?? i} emoji={player.emoji} name={player.name} size="sm" />
+                        ) : (
+                          <DeletedPlayerAvatar key={id ?? i} />
+                        ),
+                      )}
+                    </div>
+                    <span
+                      className={cn(
+                        "min-w-0 [overflow-wrap:anywhere] text-[15px] font-bold",
+                        mine && winner !== null && (winner === index ? "text-primary" : "text-destructive"),
+                      )}
+                    >
+                      {names[index]}
+                    </span>
+                  </div>
+                  <div className="flex gap-1 font-heading text-2xl tabular-nums">
+                    {match.sets.map(({ team1Score, team2Score }, set) => {
+                      const score = index === 0 ? team1Score : team2Score;
+                      const won = score > (index === 0 ? team2Score : team1Score);
+                      return (
+                        <span
+                          key={set}
+                          aria-hidden="true"
+                          className={cn(
+                            "grid min-h-8 w-8 place-items-center rounded-[8px] sm:w-10",
+                            won ? "bg-sun text-ink" : "text-muted-foreground",
+                            detail && "text-3xl min-h-10",
+                            match.sets.length > 3 && "w-6 text-xl sm:w-8",
+                          )}
+                        >
+                          {score}
+                        </span>
+                      );
+                    })}
+                    {match.sets.length > 1 && (
+                      <span
+                        className={cn(
+                          "min-w-7 border-l-2 pl-1.5 text-right text-lg self-center",
+                          winner === index ? "text-primary" : "text-muted-foreground",
+                        )}
+                      >
+                        {match.sets.reduce((sum, set) => sum + (index === 0 ? set.team1Score : set.team2Score), 0)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-          <div className="flex items-center">
-            {/* Team 1 */}
-            <div className="flex-1 space-y-1">
-              <div className="flex items-center gap-1">
-                {team1Slots.map(({ id, player }, i) =>
-                  player ? (
-                    <PlayerAvatar
-                      key={id ?? i}
-                      emoji={player.emoji}
-                      name={player.name}
-                      size="sm"
-                    />
-                  ) : (
-                    <DeletedPlayerAvatar key={id ?? `deleted-${i}`} />
-                  ),
-                )}
-              </div>
-              <div className="text-sm">
-                {getMatchTeamLabel(team1Slots, common("deletedPlayer"))}
-              </div>
-            </div>
-
-            {/* Score */}
-            <div className="flex items-center gap-1 font-heading text-lg font-bold tabular-nums">
-              <span className={scoreClass(true)}>{team1Total}</span>
-              <span className="text-muted-foreground">-</span>
-              <span className={scoreClass(false)}>{team2Total}</span>
-            </div>
-
-            {/* Team 2 */}
-            <div className="flex-1 space-y-1 text-right">
-              <div className="flex items-center gap-1 justify-end">
-                {team2Slots.map(({ id, player }, i) =>
-                  player ? (
-                    <PlayerAvatar
-                      key={id ?? i}
-                      emoji={player.emoji}
-                      name={player.name}
-                      size="sm"
-                    />
-                  ) : (
-                    <DeletedPlayerAvatar key={id ?? `deleted-${i}`} />
-                  ),
-                )}
-              </div>
-              <div className="text-sm">
-                {getMatchTeamLabel(team2Slots, common("deletedPlayer"))}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap justify-center mt-2">
+          <div className="sr-only">
             {match.sets.map((set, i) => (
-              <span
-                key={i}
-                className="text-xs text-muted-foreground tabular-nums"
-              >
-                {i > 0 && <span className="mx-1">·</span>}
-                {t("setScore", { number: i + 1, team1: set.team1Score, team2: set.team2Score })}
-              </span>
+              <span key={i}>{t("setScore", { number: i + 1, team1: set.team1Score, team2: set.team2Score })}</span>
             ))}
           </div>
+          {detail && winner !== null && (
+            <div className="flex items-center gap-2 border-t-2 border-dashed px-4 py-3 font-bold">
+              <Trophy className="size-5 shrink-0" />
+              <span className="rounded-full bg-[#3ddc97] px-3 py-1 text-ink break-words">{names[winner]}</span>
+            </div>
+          )}
         </CardContent>
       </Card>
-    </Link>
+    </>
   );
 }

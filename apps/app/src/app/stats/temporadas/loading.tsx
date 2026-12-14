@@ -4,7 +4,7 @@ import { MobileShellSkeleton, PageHeaderShell, PlayerListSkeleton } from "@/comp
 export default function Loading() {
   const t = useTranslations("seasons.history");
   return (
-    <MobileShellSkeleton>
+    <MobileShellSkeleton detail>
       <PageHeaderShell title={t("title")} />
       <PlayerListSkeleton />
     </MobileShellSkeleton>

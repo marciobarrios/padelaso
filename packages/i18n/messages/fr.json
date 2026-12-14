@@ -476,7 +476,8 @@
       "refreshed": "Accueil actualisé",
       "refreshFailed": "Impossible d'actualiser. Réessaie.",
       "empty": "Aucun match pour l'instant.",
-      "createFirst": "Crée ton premier match\u00a0!"
+      "createFirst": "Crée ton premier match\u00a0!",
+      "viewAll": "Tout voir"
     },
     "list": {
       "empty": "Aucun match pour l'instant"
@@ -1301,23 +1302,6 @@
       "systemSettings": "Ouvrir les réglages du téléphone",
       "title": "Langue"
     },
-    "theme": {
-      "change": "Changer de thème",
-      "families": {
-        "default": "Default",
-        "gameboy": "Gameboy",
-        "sega": "Sega",
-        "zelda": "Zelda"
-      },
-      "modes": {
-        "dark": "Dark",
-        "light": "Light"
-      },
-      "option": "{family} · {mode}",
-      "system": "System",
-      "systemHint": "Thème Default selon ton système",
-      "title": "Thème"
-    },
     "title": "Réglages",
     "deleteAccount": {
       "title": "Supprimer le compte",
@@ -1451,7 +1435,8 @@
     },
     "period": {
       "all": "Tout l'historique",
-      "lastDays": "{days} derniers jours"
+      "lastDays": "{days} derniers jours",
+      "title": "Période"
     },
     "playerFilter": {
       "all": "Tous",
@@ -1467,7 +1452,8 @@
       "events": "Événements",
       "general": "Général",
       "pairs": "Paires",
-      "season": "Saison"
+      "season": "Saison",
+      "ranking": "Classement"
     },
     "title": "Stats"
   },

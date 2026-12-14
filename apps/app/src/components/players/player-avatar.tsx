@@ -22,7 +22,10 @@ export function PlayerAvatar({
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-full bg-muted shrink-0",
+        "flex items-center justify-center rounded-full border-2 border-card shrink-0 text-ink",
+        ["bg-[#c9f5e2]", "bg-[#ffd0e6]", "bg-[#ffe14d]", "bg-[#c9b6ff]", "bg-[#b9c8ff]", "bg-[#ffbc83]"][
+          (emoji.codePointAt(0) ?? 0) % 6
+        ],
         sizeClasses[size],
         className
       )}

@@ -1,82 +1,76 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Home, Users, BarChart3, LogOut, Settings } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Home, Users, BarChart3, Plus, Settings, LogOut } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
-import { GroupSwitcher } from "@/components/group/group-switcher";
+import { Button } from "@/components/ui/button";
 import { MobileShellSkeleton } from "./skeletons";
 
 const NAV_ITEMS = [
   { href: "/", label: "home", icon: Home },
   { href: "/players", label: "players", icon: Users },
+  { href: "/matches/new", label: "newMatch", icon: Plus },
   { href: "/stats", label: "stats", icon: BarChart3 },
+  { href: "/settings", label: "settings", icon: Settings },
 ] as const;
 
-export function MobileShell({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("nav");
+export function BottomNav() {
+  const t = useTranslations();
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
-  const { groups, loading: groupLoading } = useGroup();
+  return (
+    <nav className="fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-line bg-card pb-[env(safe-area-inset-bottom)]">
+      <div className="grid grid-cols-5 items-center max-w-lg mx-auto p-2 gap-1">
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) =>
+          label === "newMatch" ? (
+            <Link
+              key={href}
+              href={href}
+              aria-label={t("matches.newMatch")}
+              className="-mt-7 grid size-14 sm:size-16 justify-self-center place-items-center -rotate-4 rounded-[20px] border-[3px] border-line bg-court text-white shadow-print active:rotate-0"
+            >
+              <Plus className="size-8" strokeWidth={3} />
+            </Link>
+          ) : (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-[16px] text-center text-[11px] min-[370px]:text-xs leading-tight font-bold text-muted-foreground hover:bg-muted aria-current:bg-sun aria-current:text-ink"
+            >
+              <Icon className="size-6" strokeWidth={2.25} />
+              <span className="max-w-full tracking-tight break-words">{t(`nav.${label}`)}</span>
+            </Link>
+          ),
+        )}
+      </div>
+    </nav>
+  );
+}
 
-  // SSR's requireGroupContext is the auth gate; a duplicate client redirect here once produced a loop on SSR/client state mismatch.
-  if (!user || groupLoading || groups.length === 0) {
-    return <MobileShellSkeleton />;
-  }
+export function SignOutButton() {
+  const { signOut } = useAuth();
+  const t = useTranslations("nav");
+  return (
+    <Button className="w-full" variant="outline" onClick={signOut}>
+      <LogOut />
+      {t("signOut")}
+    </Button>
+  );
+}
 
+export function MobileShell({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const { groups, loading } = useGroup();
+  const pathname = usePathname();
+  if (!user || loading || groups.length === 0) return <MobileShellSkeleton />;
+  const isTab = NAV_ITEMS.some(({ href }) => href === pathname);
   return (
     <div className="flex flex-col min-h-dvh">
-      {/* Group switcher bar */}
-      <div className="relative mx-auto flex w-full max-w-lg items-center justify-center px-14 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] in-[.ios-web-app]:pt-[calc(env(safe-area-inset-top)+1.25rem)]">
-        <GroupSwitcher />
-        <Link href="/settings" aria-label={t("settings")} className="absolute left-2 p-3 rounded-full focus-visible:ring-2 focus-visible:ring-ring"><Settings className="size-5" /></Link>
-      </div>
-      <main className="flex-1 overflow-y-auto pb-20">{children}</main>
-      <nav className="fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active =
-              href === "/" ? pathname === "/" : pathname.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                prefetch
-                className={cn(
-                  "flex flex-col items-center gap-1 px-3 py-2 text-xs transition-colors",
-                  active
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <Icon className="size-5" />
-                <span>{t(label)}</span>
-              </Link>
-            );
-          })}
-          <button
-            onClick={signOut}
-            className="flex flex-col items-center gap-1 px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            {user.user_metadata?.avatar_url ? (
-              <Image
-                src={user.user_metadata.avatar_url}
-                alt=""
-                width={20}
-                height={20}
-                className="size-5 rounded-full"
-              />
-            ) : (
-              <LogOut className="size-5" />
-            )}
-            <span>{t("signOut")}</span>
-          </button>
-        </div>
-      </nav>
+      <main className={isTab ? "flex-1 pb-28" : "flex-1 pb-8"}>{children}</main>
+      {isTab && <BottomNav />}
     </div>
   );
 }

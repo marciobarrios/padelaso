@@ -8,7 +8,7 @@ import {
 export default async function Loading() {
   const t = await getTranslations("matches");
   return (
-    <MobileShellSkeleton>
+    <MobileShellSkeleton detail>
       <PageHeaderShell title={t("title")} />
       <MatchesListSkeleton />
     </MobileShellSkeleton>

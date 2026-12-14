@@ -1,5 +1,7 @@
 "use client";
 
+import { Ball } from "@/components/layout/ball";
+
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -20,7 +22,7 @@ export function MatchesPageContent() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader backHref="/"
         title={t("title")}
         action={
           <Link
@@ -38,6 +40,7 @@ export function MatchesPageContent() {
         <div className="max-w-lg mx-auto px-4 py-4 space-y-3">
           {matches.length === 0 ? (
             <p className="text-center text-muted-foreground py-12">
+              <Ball />
               {t("list.empty")}
             </p>
           ) : (

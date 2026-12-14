@@ -1,4 +1,5 @@
-import type { ReactElement, ReactNode } from "react";
+import { createContext, useContext, type ReactElement, type ReactNode } from "react";
+import { Ball } from "./ball";
 import { isLoaded } from "expo-font";
 import {
   Pressable,
@@ -14,7 +15,21 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
 import type { GroupLoadState } from "../competition/group-load";
-import { theme } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
+
+export const ScreenScroll = createContext<((compact: boolean) => void) | null>(null);
+
+/** Extends the stack header over the intro on screens outside the group tabs. */
+export function CoverHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.cover}>
+      <Ball size={92} />
+      <Text accessibilityRole="header" style={styles.coverTitle}>{title}</Text>
+      {subtitle && <Text style={styles.coverCopy}>{subtitle}</Text>}
+    </View>
+  );
+}
 
 export function Screen({
   children,
@@ -23,9 +38,13 @@ export function Screen({
   children: ReactNode;
   refreshControl?: ReactElement<RefreshControlProps>;
 }) {
+  const styles = useStyles();
+  const collapse = useContext(ScreenScroll);
   return (
-    <SafeAreaView style={styles.fill} edges={["left", "right", "bottom"]}>
+    <SafeAreaView style={styles.fill} edges={collapse ? ["left", "right"] : ["left", "right", "bottom"]}>
       <ScrollView
+        onScroll={collapse ? (event) => collapse(event.nativeEvent.contentOffset.y > 12) : undefined}
+        scrollEventThrottle={32}
         contentContainerStyle={styles.content}
         refreshControl={refreshControl}
         // A tap on a button submits even while the keyboard is open.
@@ -59,7 +78,7 @@ export function GroupNotReady({
   return (
     <Screen>
       {state.status === "loading" ? (
-        <Body>{loading}</Body>
+        <><Ball /><Body>{loading}</Body></>
       ) : state.status === "missing" ? (
         <Body>{t("missingGroup")}</Body>
       ) : (
@@ -86,6 +105,8 @@ export function GroupScreen({
   refresh: () => void;
   children: ReactNode;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const t = useTranslations("native.season");
   return (
     <Screen
@@ -93,8 +114,8 @@ export function GroupScreen({
         <RefreshControl
           refreshing={refreshing}
           onRefresh={refresh}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
         />
       }
     >
@@ -108,6 +129,7 @@ export function GroupScreen({
   );
 }
 export function Heading({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Text
       accessibilityRole="header"
@@ -127,6 +149,7 @@ export function Body({
   children: ReactNode;
   muted?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <Text
       style={[
@@ -140,6 +163,7 @@ export function Body({
   );
 }
 export function Card({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return <View style={styles.card}>{children}</View>;
 }
 export function Action({
@@ -157,6 +181,7 @@ export function Action({
   /** An action that deletes something for good, like the web's destructive button. */
   destructive?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -185,6 +210,7 @@ export function Action({
 }
 /** A centred text link, like the group screen's ways in to its other screens. */
 export function TextLink({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="link"
@@ -217,12 +243,14 @@ export function Field({
   | "autoComplete"
   | "textContentType"
 >) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.field}>
       <Body muted>{label}</Body>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={theme.color.muted}
+        placeholderTextColor={colors.muted}
         style={[styles.input, !isLoaded(theme.font.body) && { fontFamily: undefined }]}
         {...input}
       />
@@ -231,6 +259,7 @@ export function Field({
 }
 /** A form error, announced when it appears. */
 export function ErrorText({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Text
       accessibilityRole="alert"
@@ -241,71 +270,81 @@ export function ErrorText({ children }: { children: ReactNode }) {
     </Text>
   );
 }
-export const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: theme.color.background },
+export const useStyles = themedStyles((colors) => StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.background },
   content: {
-    padding: theme.space.lg,
-    gap: theme.space.lg,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: 22,
+    gap: 20,
     flexGrow: 1,
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
   },
+  cover: { alignItems: "center", padding: 28, gap: 16, marginTop: -22, marginHorizontal: -16, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line },
+  coverTitle: { fontFamily: theme.font.heading, fontSize: 38, letterSpacing: -1, color: "white", textAlign: "center" },
+  coverCopy: { fontFamily: theme.font.body, fontSize: 17, color: "white", textAlign: "center" },
   heading: {
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.heading,
     fontSize: 28,
-    lineHeight: 36,
+    lineHeight: 30,
+    letterSpacing: -0.75,
   },
   body: {
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.body,
-    fontSize: 17,
-    lineHeight: 26,
+    fontSize: 16,
+    lineHeight: 22,
   },
-  muted: { color: theme.color.muted },
-  error: { color: theme.color.danger },
+  muted: { color: colors.muted },
+  error: { color: colors.danger },
   field: { gap: theme.space.sm },
   input: {
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.body,
     fontSize: 17,
     minHeight: 48,
     paddingHorizontal: theme.space.md,
     paddingVertical: theme.space.sm,
-    borderColor: theme.color.border,
-    borderWidth: 1,
+    borderColor: colors.line,
+    borderWidth: 2,
     borderRadius: theme.radius,
-    backgroundColor: theme.color.surface,
+    backgroundColor: colors.surface,
   },
   card: {
-    backgroundColor: theme.color.surface,
-    borderColor: theme.color.border,
-    borderWidth: 1,
+    backgroundColor: colors.surface,
+    borderColor: colors.line,
+    borderWidth: 3,
+    boxShadow: colors.shadow,
     borderRadius: theme.radius,
     padding: theme.space.md,
     gap: theme.space.md,
   },
   action: {
-    backgroundColor: theme.color.accent,
+    backgroundColor: colors.sun,
+    borderWidth: 3,
+    borderColor: colors.ink,
+    boxShadow: colors.shadow,
     borderRadius: theme.radius,
-    padding: theme.space.md,
-    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: theme.space.md,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
   },
   actionText: {
-    color: theme.color.onAccent,
-    fontFamily: theme.font.body,
+    color: colors.ink,
+    fontFamily: theme.font.bold,
     fontSize: 17,
     textAlign: "center",
   },
-  outline: { backgroundColor: "transparent", borderColor: theme.color.border, borderWidth: 1 },
-  outlineText: { color: theme.color.text },
-  destructive: { backgroundColor: "transparent", borderColor: theme.color.danger, borderWidth: 1 },
-  destructiveText: { color: theme.color.danger },
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
-  pressed: { opacity: 0.75 },
+  outline: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 2 },
+  outlineText: { color: colors.text },
+  destructive: { backgroundColor: colors.surface, borderColor: colors.danger, borderWidth: 2, boxShadow: "none" },
+  destructiveText: { color: colors.danger },
+  note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
+  pressed: { opacity: 0.7, boxShadow: "none" },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
-  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
-});
+  linkText: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 16 },
+}));

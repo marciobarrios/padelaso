@@ -10,6 +10,7 @@ import {
   isUuid,
   listAllGroupMatches,
   listGroupPlayers,
+  listGroupMatchEvents,
   listMatches,
   type GroupPlayer,
   type GroupSummary,
@@ -33,10 +34,18 @@ export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapsh
 
 export type GroupSeasonState = GroupLoadState<GroupSeasonData>;
 
-async function load(groupId: string, onMember?: (groupId: string) => void): Promise<GroupSeasonData | null> {
+export interface GroupStatsData extends GroupSeasonData {
+  events: Awaited<ReturnType<typeof listGroupMatchEvents>> | null;
+}
+
+async function load(groupId: string, onMember?: (groupId: string) => void): Promise<GroupStatsData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
-  return readGroupSeason({
+  // Reuse these reads for all-time stats even when there is no season table.
+  const players = listGroupPlayers(client, groupId);
+  const matches = listAllGroupMatches(client, groupId);
+  const events = listGroupMatchEvents(client, groupId).catch(() => null);
+  const data = await readGroupSeason({
     member: () =>
       getMemberGroup(client, groupId).then((group) => {
         if (group) onMember?.(group.id);
@@ -46,10 +55,12 @@ async function load(groupId: string, onMember?: (groupId: string) => void): Prom
     snapshots: () => getGroupSeasonSnapshots(client, groupId),
     standings: () => getGroupSeasonStandings(client, groupId),
     awards: () => getGroupSeasonAwards(client, groupId),
-    players: () => listGroupPlayers(client, groupId),
+    players: () => players,
     elo: () => getGroupElo(client, groupId),
-    matches: () => listAllGroupMatches(client, groupId),
+    matches: () => matches,
   });
+  if (!data) return null;
+  return { ...data, players: await players, matches: await matches, events: await events };
 }
 
 async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {

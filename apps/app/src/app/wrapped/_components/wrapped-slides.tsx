@@ -1,5 +1,7 @@
 "use client";
 
+import { Ball } from "@/components/layout/ball";
+
 import type { ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { messageKeyOf, type Message } from "@padelaso/domain/message";
@@ -29,7 +31,7 @@ function Kicker({ children }: { children: ReactNode }) {
 /** The slide's one big number or word. */
 function Hero({ children, small = false }: { children: ReactNode; small?: boolean }) {
   return (
-    <p className={small ? "my-2 text-5xl font-black leading-none break-words" : "my-2 text-[5.5rem] font-black leading-[0.9] tracking-tight tabular-nums break-words"}>
+    <p className={small ? "my-2 font-heading text-5xl font-black leading-none break-words" : "my-2 font-heading text-[5.5rem] font-black leading-[0.9] tracking-tight tabular-nums break-words"}>
       {children}
     </p>
   );
@@ -117,6 +119,7 @@ export function usePlayerSlides(wrapped: PlayerWrapped, me: Pick<Player, "name" 
       case "cover":
         return (
           <>
+            <Ball mono size={80} />
             <Hero>{slide.data.year}</Hero>
             <Headline>{t("cover.headline", { year: slide.data.year, name: `${me.emoji} ${me.name}` })}</Headline>
             <Detail>{t("cover.detail")}</Detail>

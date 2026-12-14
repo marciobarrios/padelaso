@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { Alert, AppState, Text, View } from "react-native";
+import { useColors, theme } from "../theme";
 import { router } from "expo-router";
 import { deleteMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Card, ErrorText, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, ErrorText, Screen } from "../components/ui";
 import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
 import type { AuthController } from "./controller";
@@ -123,9 +124,11 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     await controller?.dismissPending();
     router.replace("/");
   };
+  const colors = useColors();
+  const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
+  const date = match && format.dateTime(new Date(match.date), { dateStyle: "medium", timeStyle: "short" });
   return (
     <Screen>
-      <Heading>{t("titles.match")}</Heading>
       {valid && status === "loading" && (
         <Body>{t("match.checking")}</Body>
       )}
@@ -146,11 +149,12 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         </>
       )}
       {match && (
-        <Card>
-          <Body>
-            {format.dateTime(new Date(match.date), { dateStyle: "medium", timeStyle: "short" })}
+        <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line }}>
+          <Text style={{ color: "white", fontFamily: theme.font.body }}>
+            {creator && date ? matchesT("card.createdBy", { date, name: creator.name }) : date}
             {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
-          </Body>
+          </Text>
+          <Card>
           <MatchScoreboard match={match} players={players} stale={scoreStale} />
           {match.sets.length === 0 && (
             <Body>{t("match.noScore")}</Body>
@@ -176,7 +180,8 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
               />
             </>
           )}
-        </Card>
+          </Card>
+        </View>
       )}
       {match && !scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
       {match && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}

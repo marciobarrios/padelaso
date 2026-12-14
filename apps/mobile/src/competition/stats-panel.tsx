@@ -1,0 +1,241 @@
+import { useMemo, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFormatter, useTranslations } from "use-intl";
+import { getEventConfig } from "@padelaso/domain/events";
+import { filterEventsToMatches, getEventLeaderboards, getGroupResults, getPairStats } from "@padelaso/domain/stats";
+import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
+import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
+import { Ball } from "../components/ball";
+import { Action, Body, Card, Heading } from "../components/ui";
+import { useMessage } from "../i18n/message";
+import { theme, themedStyles } from "../theme";
+import { FilterSheet } from "./season-selector";
+import type { GroupStatsData } from "./use-group-season";
+
+const tabs = ["ranking", "pairs", "events"] as const;
+
+export function StatsPanel({
+  data,
+  season,
+  picker,
+  children,
+}: {
+  data: GroupStatsData;
+  season?: GroupSeason;
+  picker: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useTranslations("stats");
+  const common = useTranslations("common");
+  const native = useTranslations("native.season");
+  const format = useFormatter();
+  const styles = useStyles();
+  const m = useMessage();
+  const [tab, setTab] = useState<(typeof tabs)[number]>("ranking");
+  const [playerId, setPlayer] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const players = useMemo(() => new Map(data.players.map((p) => [p.id, p])), [data.players]);
+  const player = playerId ? players.get(playerId) : undefined;
+  const name = (id: string) => {
+    const p = players.get(id);
+    return p ? p.emoji + " " + p.name : common("deletedPlayer");
+  };
+  const choose = (id: string | null) => {
+    setOpen(false);
+    setPlayer(id);
+  };
+  const matches = useMemo(
+    () =>
+      season
+        ? getSeasonMatches(data.matches, { season: seasonKeyOf(season), timeZone: season.timezone })
+        : data.matches,
+    [data.matches, season],
+  );
+  const events = useMemo(
+    () => data.events && filterEventsToMatches(data.events, matches).filter((e) => !player || e.playerId === player.id),
+    [data.events, matches, player],
+  );
+  const results = useMemo(
+    () => getGroupResults(player ? [player.id] : [...players.keys()], matches),
+    [player, players, matches],
+  );
+  const pairs = useMemo(
+    () =>
+      tab === "pairs"
+        ? getPairStats(matches).filter((p) => !player || p.player1Id === player.id || p.player2Id === player.id)
+        : [],
+    [matches, player, tab],
+  );
+  const boards = useMemo(
+    () => (tab === "events" && events ? getEventLeaderboards(events, matches) : []),
+    [events, matches, tab],
+  );
+  const count = player
+    ? matches.filter((match) => match.team1.includes(player.id) || match.team2.includes(player.id)).length
+    : matches.length;
+  return (
+    <>
+      <View style={styles.header}>
+        <View style={styles.row}>
+          {picker}
+          <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.filter}>
+            <Text style={styles.filterText} numberOfLines={1}>
+              {player?.name ?? t("playerFilter.all")}
+            </Text>
+            <Text style={styles.filterText}>▾</Text>
+          </Pressable>
+        </View>
+        <FilterSheet title={t("playerFilter.title")} open={open} close={() => setOpen(false)}>
+          <Action label={t("playerFilter.all")} outline={!!player} onPress={() => choose(null)} />
+          {data.players.map((p) => (
+            <Action key={p.id} label={name(p.id)} outline={player?.id !== p.id} onPress={() => choose(p.id)} />
+          ))}
+        </FilterSheet>
+        <View accessibilityRole="tablist" style={styles.tabs}>
+          {tabs.map((key) => (
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: key === tab }}
+              key={key}
+              onPress={() => setTab(key)}
+              style={[styles.tab, key === tab && styles.active]}
+            >
+              <Text style={[styles.label, key === tab && styles.selected]}>{t(`tabs.${key}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.row}>
+          <View style={styles.counter}>
+            <Text style={styles.count}>{count}</Text>
+            <Text style={styles.caption}>{t("counters.matches")}</Text>
+          </View>
+          <View style={styles.counter}>
+            <Text style={styles.count}>{events?.length ?? "—"}</Text>
+            <Text style={styles.caption}>{t("counters.events")}</Text>
+          </View>
+        </View>
+      </View>
+      {tab === "ranking" && (
+        <>
+          {children}
+          <Heading>{t("general.results")}</Heading>
+          {!results.length && <Body muted>{t("general.noResults")}</Body>}
+          {results.map((r) => (
+            <Card key={r.playerId}>
+              <Body>{name(r.playerId)}</Body>
+              <Body muted>{t("general.record", { wins: r.wins, losses: r.losses, matches: r.matches })}</Body>
+            </Card>
+          ))}
+        </>
+      )}
+      {tab === "pairs" && (
+        <>
+          <Heading>{t("pairs.ranking")}</Heading>
+          {!pairs.length && (
+            <>
+              <Ball />
+              <Body muted>{t("pairs.empty")}</Body>
+            </>
+          )}
+          {pairs.map((pair, i) => (
+            <Card key={pair.player1Id + ":" + pair.player2Id}>
+              <Body>
+                {i + 1} · {name(pair.player1Id)} · {name(pair.player2Id)}
+              </Body>
+              <Body muted>{t("general.record", { wins: pair.wins, losses: pair.losses, matches: pair.matches })}</Body>
+            </Card>
+          ))}
+        </>
+      )}
+      {tab === "events" &&
+        (!events ? (
+          <Body>{native("failed")}</Body>
+        ) : !boards.length ? (
+          <>
+            <Ball />
+            <Body muted>{t("events.empty")}</Body>
+          </>
+        ) : (
+          boards.map((board) => {
+            const config = getEventConfig(board.type);
+            return (
+              <Card key={board.type}>
+                <Heading>
+                  {config.emoji} {m(config.label)}
+                </Heading>
+                {board.entries.map((entry) => (
+                  <View key={entry.playerId} style={styles.row}>
+                    <View style={styles.flex}>
+                      <Body>{name(entry.playerId)}</Body>
+                    </View>
+                    <Body>
+                      {entry.count} ·{" "}
+                      {entry.eligible
+                        ? t("events.perMatch", { value: format.number(entry.perMatch, { maximumFractionDigits: 1 }) })
+                        : "—"}
+                    </Body>
+                  </View>
+                ))}
+              </Card>
+            );
+          })
+        ))}
+    </>
+  );
+}
+
+const useStyles = themedStyles((colors) =>
+  StyleSheet.create({
+    header: {
+      backgroundColor: colors.court,
+      gap: 16,
+      marginTop: -22,
+      marginHorizontal: -16,
+      paddingHorizontal: 16,
+      paddingTop: 8,
+      paddingBottom: 22,
+      borderBottomWidth: 3,
+      borderColor: colors.line,
+    },
+    row: { flexDirection: "row", alignItems: "stretch", gap: 12 },
+    flex: { flex: 1 },
+    filter: {
+      flex: 1,
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: "white",
+      minHeight: 48,
+      borderWidth: 3,
+      borderColor: colors.ink,
+      borderRadius: 28,
+      paddingHorizontal: 10,
+      boxShadow: colors.shadow,
+    },
+    filterText: { flexShrink: 1, color: colors.ink, fontFamily: theme.font.bold, fontSize: 15 },
+    tabs: {
+      flexDirection: "row",
+      borderRadius: 28,
+      borderColor: colors.line,
+      borderWidth: 3,
+      padding: 4,
+      backgroundColor: colors.surface,
+    },
+    tab: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 40, borderRadius: 24 },
+    active: { backgroundColor: colors.text },
+    label: { fontFamily: theme.font.bold, fontSize: 14, color: colors.muted },
+    selected: { color: colors.background },
+    counter: {
+      flex: 1,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderWidth: 2,
+      borderColor: "#ffffff55",
+      backgroundColor: "#ffffff20",
+      borderRadius: 14,
+    },
+    count: { fontFamily: theme.font.heading, fontSize: 30, color: "white" },
+    caption: { fontFamily: theme.font.body, fontSize: 14, color: "white" },
+  }),
+);

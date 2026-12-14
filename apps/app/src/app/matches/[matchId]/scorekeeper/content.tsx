@@ -496,7 +496,7 @@ function PinnedScorer({ matchId }: { matchId: string }) {
   const team2Players = match.team2.map((id) => playerMap.get(id));
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col select-none">
+    <div className="fixed inset-0 bg-background flex flex-col select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <span className="text-xs text-muted-foreground font-medium">
           {t("set", { number: effectiveSets.length })}
@@ -514,7 +514,7 @@ function PinnedScorer({ matchId }: { matchId: string }) {
         </div>
       </div>
 
-      <div className="flex-1 grid grid-cols-2 gap-1 p-1">
+      <div className="flex-1 grid grid-cols-2 gap-2 p-2">
         <TeamPanel
           color="blue"
           players={team1Players.filter(Boolean).map((p) => ({
@@ -570,11 +570,11 @@ function TeamPanel({
   const t = useTranslations("scorekeeper.scorer");
   const tint =
     color === "blue"
-      ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
-      : "bg-rose-500/10 text-rose-600 dark:text-rose-300";
+      ? "bg-court text-white"
+      : "bg-pink text-ink";
 
   return (
-    <div className={`relative flex flex-col rounded-xl ${tint}`}>
+    <div className={`relative min-w-0 flex flex-col rounded-xl border-[3px] border-line ${tint}`}>
       <div className="flex items-center gap-1.5 p-3 text-sm font-medium">
         {players.map((p, i) => (
           <PlayerAvatar key={i} emoji={p.emoji} name={p.name} size="sm" />
@@ -586,7 +586,7 @@ function TeamPanel({
       <button
         onClick={onIncrement}
         disabled={busy || score >= MAX_SET_SCORE}
-        className="flex-1 flex items-center justify-center text-8xl font-heading font-black tabular-nums active:scale-95 transition-transform disabled:opacity-50"
+        className="flex-1 flex items-center justify-center text-[clamp(4rem,19vw,12rem)] leading-none font-heading font-black tabular-nums active:scale-95 transition-transform disabled:opacity-50"
         aria-label={t("addPoint")}
       >
         {score}
@@ -595,7 +595,7 @@ function TeamPanel({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-11 border-2 border-ink bg-white text-ink"
           onClick={onDecrement}
           disabled={busy || score === 0}
           aria-label={t("removePoint")}
@@ -605,7 +605,7 @@ function TeamPanel({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-11 border-2 border-ink bg-white text-ink"
           onClick={onIncrement}
           disabled={busy || score >= MAX_SET_SCORE}
           aria-label={t("addPoint")}

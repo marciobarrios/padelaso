@@ -1,5 +1,7 @@
 "use client";
 
+import { Ball } from "@/components/layout/ball";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -157,12 +159,10 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
   }[status];
 
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
+    <main className="court-cover min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <p className="text-7xl leading-none mb-6" aria-hidden="true">
-            {preview.emoji}
-          </p>
+          <Ball size={96} />
           {personal ? (
             <p className="text-sm text-muted-foreground text-balance">
               {personal.inviterName
@@ -213,7 +213,7 @@ export function InvalidInvite({ tooManyAttempts = false }: { tooManyAttempts?: b
   const t = useTranslations("join");
   const tInvites = useTranslations("invites");
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
+    <main className="court-cover min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-6 text-center">
         <p className="text-6xl leading-none" aria-hidden="true">
           🤔

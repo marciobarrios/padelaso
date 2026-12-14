@@ -33,7 +33,7 @@ vi.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({ user: { id: "user-ana" } }),
 }));
 vi.mock("@/components/layout/page-header", () => ({
-  PageHeader: () => <h1>Stats</h1>,
+  TabHeader: () => <h1>Stats</h1>,
 }));
 vi.mock("@/lib/db-hooks", () => ({
   usePlayers: () => ({ players: state.players, loaded: true }),
@@ -202,21 +202,24 @@ describe("player cards in statistics", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens on Temporada when seasons are on, then General counts every match", async () => {
+  it("keeps the active quarter across tabs and includes earlier matches when clearing the period", async () => {
     const user = userEvent.setup();
     state.seasonsEnabled = true;
     state.competition = competitionFor("group");
     renderWithIntl(<StatsPageContent />);
 
-    expect(screen.getAllByRole("tab").slice(0, 2).map((tab) => tab.textContent)).toEqual(["Temporada", "General"]);
-    expect(screen.getByRole("tab", { name: "Temporada" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Ranking" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
     // Only this season's match counts.
     expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("1");
     // The viewer is linked to Ana, who shares 1st with Bruno.
     expect(screen.getByText(/Empatado con Bruno en cabeza/)).toBeTruthy();
 
-    await user.click(screen.getByRole("tab", { name: "General" }));
+    await user.click(screen.getByRole("tab", { name: "Parejas" }));
+    expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("1");
+    await user.click(screen.getByRole("button", { name: "Temporada T4 2026" }));
+    screen.getByRole("button", { name: "Todo el historial" }).focus();
+    await user.keyboard("{Enter}");
     expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("2");
   });
 
@@ -224,7 +227,7 @@ describe("player cards in statistics", () => {
     state.competition = { ...competitionFor("group"), seasons: { ...competitionFor("group").seasons, seasonsEnabled: false } };
     renderWithIntl(<StatsPageContent />);
     expect(screen.queryByRole("tab", { name: "Temporada" })).toBeNull();
-    expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Ranking" }).getAttribute("aria-selected")).toBe("true");
   });
 
   describe("a shared season link", () => {
@@ -245,9 +248,9 @@ describe("player cards in statistics", () => {
       expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
       expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
       // Whatever tab is open, the switch lands on the season.
-      await user.click(screen.getByRole("tab", { name: "General" }));
+      await user.click(screen.getByRole("tab", { name: "Eventos" }));
       await user.click(screen.getByRole("button", { name: "Ver en Amigos del jueves" }));
-      expect(screen.getByRole("tab", { name: "Temporada", selected: true })).toBeTruthy();
+      expect(screen.getByRole("tab", { name: "Ranking", selected: true })).toBeTruthy();
       expect(setActiveGroupId).toHaveBeenCalledWith("friends");
       expect(refresh).toHaveBeenCalled();
     });

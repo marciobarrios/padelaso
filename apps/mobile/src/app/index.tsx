@@ -1,3 +1,4 @@
+import { Ball } from "../components/ball";
 import { router } from "expo-router";
 import { Action, Body, Card, Heading, Screen } from "../components/ui";
 import { sampleCourt, teamNames, setWins } from "../sample";
@@ -15,6 +16,7 @@ export default function MatchesScreen() {
   if (state.session) return <AccountHome />;
   return (
     <Screen>
+      <Ball />
       <Heading>{t("sample.subtitle")}</Heading>
       <Body muted>{t("sample.hint")}</Body>
       <Card>

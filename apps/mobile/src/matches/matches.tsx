@@ -1,14 +1,15 @@
+import { Ball } from "../components/ball";
 import { useEffect, useRef } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, GroupScreen, Screen, TextLink, styles as ui } from "../components/ui";
+import { Action, Body, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useTeamName } from "../i18n/team";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 
 type Players = ReadonlyMap<string, TeamSlotPlayer>;
 
@@ -46,6 +47,7 @@ export function MatchScoreboard({
   /** False inside a list row whose own label already says the score, so TalkBack doesn't stop on it twice. */
   spoken?: boolean;
 }) {
+  const styles = useStyles();
   const teamLabel = useTeamLabel();
   const score = useScoreSummary();
   const winner = stale ? null : winnerOf(match);
@@ -74,7 +76,7 @@ export function MatchScoreboard({
               const games = team === 1 ? set.team1Score : set.team2Score;
               const other = team === 1 ? set.team2Score : set.team1Score;
               return (
-                <Text key={index} style={[styles.game, games > other && styles.won]} maxFontSizeMultiplier={1.5}>
+                <Text key={index} style={[styles.game, games > other && styles.setWon]} maxFontSizeMultiplier={1.5}>
                   {games}
                 </Text>
               );
@@ -88,6 +90,8 @@ export function MatchScoreboard({
 
 /** «🏆 Ana y Luis» under the score, as on the web; nothing for a draw. */
 export function MatchWinner({ match, players }: { match: Match; players: Players }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native.matches");
   const teamLabel = useTeamLabel();
   const winner = winnerOf(match);
@@ -132,6 +136,7 @@ function useMatchSummary() {
  * (MAR-449). Each one opens its detail.
  */
 export function MatchesScreen({ id }: { id: string }) {
+  const styles = useStyles();
   const { state, refreshing, refresh, retry } = useGroupMatches(id);
   // A player renamed or the group changed elsewhere in the app: read again.
   useGroupChange(id, refresh);
@@ -178,7 +183,7 @@ export function MatchesScreen({ id }: { id: string }) {
         onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
       />
       {data.matches.length === 0 ? (
-        <Body muted>{matches("list.empty")}</Body>
+        <><Ball /><Body muted>{matches("list.empty")}</Body></>
       ) : (
         <View style={styles.list}>
           {data.matches.map((match) => (
@@ -192,6 +197,8 @@ export function MatchesScreen({ id }: { id: string }) {
 
 /** One match in a list: its day, court and scoreboard. Opens its detail. */
 export function MatchRow({ groupId, match, players }: { groupId: string; match: Match; players: Players }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native");
   const format = useFormatter();
   const summary = useMatchSummary();
@@ -227,25 +234,29 @@ export function MatchesLink({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: theme.space.sm },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  list: { gap: theme.space.md },
   row: { gap: theme.space.sm },
-  meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
-  detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+  meta: { borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 8, flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
+  detail: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, lineHeight: 20 },
   board: { gap: theme.space.sm },
   team: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   players: { flex: 1, minWidth: 0 },
   avatars: { fontSize: 20 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
-  games: { flexDirection: "row", gap: theme.space.sm },
+  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16, lineHeight: 22 },
+  games: { flexDirection: "row", gap: 3, maxWidth: "60%", flexWrap: "wrap" },
   game: {
-    minWidth: 20,
+    minWidth: 26,
+    paddingHorizontal: 3,
+    borderRadius: 8,
+    overflow: "hidden",
     textAlign: "center",
-    color: theme.color.muted,
+    color: colors.muted,
     fontFamily: theme.font.heading,
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: 25,
+    lineHeight: 32,
     fontVariant: ["tabular-nums"],
   },
-  won: { color: theme.color.accent },
-});
+  setWon: { backgroundColor: colors.sun, color: colors.ink },
+  won: { color: colors.accent },
+}));

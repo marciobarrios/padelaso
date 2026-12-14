@@ -55,11 +55,11 @@ export default function GlobalError({
   const t = copy[locale];
   return (
     <html lang={locale}>
-      <body>
+      <body style={{ margin: 0, fontFamily: "system-ui", background: "#2f57f5", color: "white", minHeight: "100dvh", display: "grid", placeContent: "center", paddingInline: 24 }}>
         <title>{t.title}</title>
         <h1>{t.heading}</h1>
         <p>{t.body}</p>
-        <button onClick={() => retry()}>{t.retry}</button>
+        <button style={{ background: "#ffe14d", color: "#14163a", fontWeight: 800, border: "3px solid #14163a", borderRadius: 14, padding: 14 }} onClick={() => retry()}>{t.retry}</button>
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import { Ball } from "../../components/ball";
 import { useRef, useState } from "react";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
@@ -47,6 +48,7 @@ export default function CreateGroupScreen() {
 
   return (
     <Screen>
+      <Ball size={56} />
       <Field
         label={t("namePlaceholder")}
         value={name}

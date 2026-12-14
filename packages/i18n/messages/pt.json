@@ -476,7 +476,8 @@
       "refreshed": "Início atualizado",
       "refreshFailed": "Não foi possível atualizar. Tenta novamente.",
       "empty": "Ainda não há partidas.",
-      "createFirst": "Cria a tua primeira partida!"
+      "createFirst": "Cria a tua primeira partida!",
+      "viewAll": "Ver todos"
     },
     "list": {
       "empty": "Ainda não há partidas"
@@ -794,7 +795,7 @@
       "spokenSeasonPoints": "{count, plural, =1 {# ponto de temporada} other {# pontos de temporada}}",
       "spokenCalibrating": "{name}, nível em calibração",
       "spokenMove": "Nível Elo de {before} para {after}",
-      "move": "Nível\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Nível Elo {before} → {after}"
     },
     "groupForm": {
       "joinFailed": "Não conseguimos juntar-te ao grupo. Verifica a ligação e tenta novamente.",
@@ -1301,23 +1302,6 @@
       "systemSettings": "Abrir definições do telemóvel",
       "title": "Idioma"
     },
-    "theme": {
-      "change": "Mudar tema",
-      "families": {
-        "default": "Default",
-        "gameboy": "Gameboy",
-        "sega": "Sega",
-        "zelda": "Zelda"
-      },
-      "modes": {
-        "dark": "Dark",
-        "light": "Light"
-      },
-      "option": "{family} · {mode}",
-      "system": "System",
-      "systemHint": "Tema Default de acordo com o teu sistema",
-      "title": "Tema"
-    },
     "title": "Definições",
     "deleteAccount": {
       "title": "Eliminar conta",
@@ -1451,7 +1435,8 @@
     },
     "period": {
       "all": "Todo o histórico",
-      "lastDays": "Últimos {days} dias"
+      "lastDays": "Últimos {days} dias",
+      "title": "Período"
     },
     "playerFilter": {
       "all": "Todos",
@@ -1467,7 +1452,8 @@
       "events": "Eventos",
       "general": "Geral",
       "pairs": "Duplas",
-      "season": "Temporada"
+      "season": "Temporada",
+      "ranking": "Classificação"
     },
     "title": "Stats"
   },

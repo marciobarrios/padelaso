@@ -11,8 +11,8 @@ import {
 } from "@padelaso/domain/elo-display";
 import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
-import { styles as ui } from "../components/ui";
-import { theme } from "../theme";
+import { useStyles as useUIStyles } from "../components/ui";
+import { theme, themedStyles } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { EloHelp } from "./elo";
@@ -37,6 +37,8 @@ export function MatchRatingCard({
   /** The group's timezone, for the correction date. */
   timeZone: string;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native.elo");
   const common = useTranslations("common");
   const elo = useTranslations("elo");
@@ -131,7 +133,7 @@ export function MatchRatingCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   card: { gap: theme.space.md - 4 },
   rows: { gap: theme.space.xs },
   header: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
@@ -140,21 +142,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.space.sm,
     minHeight: 44,
-    borderTopColor: theme.color.border,
+    borderTopColor: colors.border,
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: theme.space.xs,
   },
   emoji: { fontSize: 20 },
   middle: { flex: 1, minWidth: 0 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16 },
+  name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16 },
   change: { minWidth: 48, textAlign: "right", fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   notes: { gap: theme.space.xs },
-  footer: { borderTopColor: theme.color.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: theme.space.sm },
-  body: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
-  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  strong: { color: theme.color.text },
-  muted: { color: theme.color.muted },
+  footer: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: theme.space.sm },
+  body: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
+  small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  strong: { color: colors.text },
+  muted: { color: colors.muted },
   heading: { fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
-  up: { color: theme.color.accent },
-});
+  up: { color: colors.accent },
+}));

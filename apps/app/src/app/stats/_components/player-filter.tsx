@@ -1,6 +1,6 @@
 "use client";
 
-import { Filter } from "lucide-react";
+import { Users, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Drawer,
@@ -32,7 +32,7 @@ export function PlayerFilter({
   return (
     <Drawer>
       <DrawerTrigger asChild>
-        <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-muted text-sm font-medium transition-colors hover:bg-muted/80">
+        <button className="flex min-h-11 flex-auto items-center justify-center gap-2 rounded-full border-[3px] border-line bg-card px-3 text-sm font-extrabold text-foreground shadow-print hover:bg-muted">
           {selectedPlayerObj ? (
             <>
               <PlayerAvatar
@@ -46,13 +46,14 @@ export function PlayerFilter({
             </>
           ) : (
             <>
-              <Filter className="size-3.5" />
+              <Users className="size-3.5" />
               <span>{t("all")}</span>
             </>
           )}
+          <ChevronDown className="size-4" />
         </button>
       </DrawerTrigger>
-      <DrawerContent>
+      <DrawerContent aria-describedby={undefined}>
         <DrawerHeader>
           <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
@@ -67,7 +68,7 @@ export function PlayerFilter({
               onClick={() => onSelect(null)}
             >
               <div className="size-8 flex items-center justify-center rounded-full bg-muted shrink-0">
-                <Filter className="size-4" />
+                <Users className="size-4" />
               </div>
               {t("all")}
             </button>

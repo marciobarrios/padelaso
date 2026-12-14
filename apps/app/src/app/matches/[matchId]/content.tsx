@@ -6,11 +6,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
-import { PlayerAvatar } from "@/components/players/player-avatar";
-import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
+import { Scoreboard } from "@/components/match/match-card";
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -25,14 +24,12 @@ import { revalidateGroupData } from "@/lib/server-actions";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getBrowserClient } from "@/lib/supabase";
 import { MatchEventType, MatchEventId } from "@padelaso/domain/types";
-import { buildPlayerMap, getSetWins } from "@/lib/utils";
+import { buildPlayerMap } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
 import { MatchShareImage } from "@/components/match/match-share-image";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
-import { matchDay } from "@/i18n/config";
-import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 import { useMessage } from "@/i18n/message";
 import { MatchDetailSkeleton } from "@/components/match/match-detail-skeleton";
 
@@ -51,10 +48,8 @@ const PlayerEventPicker = dynamic(() =>
 
 export function MatchDetailContent({ matchId }: { matchId: string }) {
   const router = useRouter();
-  const format = useFormatter();
   const t = useTranslations("matches");
   const tScorekeeper = useTranslations("scorekeeper");
-  const common = useTranslations("common");
   const m = useMessage();
   const { user } = useAuth();
   const { activeGroup } = useGroup();
@@ -197,18 +192,11 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   if (!playersLoaded) return <MatchDetailSkeleton />;
 
   const playerMap = buildPlayerMap(players);
-  const team1Slots = getMatchTeamSlots(match.team1, playerMap);
-  const team2Slots = getMatchTeamSlots(match.team2, playerMap);
-  const { team1Wins, team2Wins } = getSetWins(match.sets);
-  const teamNames = (slots: typeof team1Slots) =>
-    slots
-      .map(({ player }) => player?.name ?? t("detail.deletedPlayer"))
-      .reduce((first, second) => t("detail.pair", { first, second }));
 
   return (
     <MobileShell>
       <PageHeader
-        title={format.dateTime(new Date(match.date), matchDay)}
+        title={t("match")}
         back
         action={
           <div className="flex gap-1">
@@ -238,6 +226,9 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
           </div>
         }
       />
+      <div className="mx-auto max-w-lg px-4">
+        <div className="score-cover pb-6"><Scoreboard match={match} playerMap={playerMap} detail /></div>
+      </div>
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         {/* Live scoring still open: it only counts for the season once finished. */}
         {match.finishedAt === null && (
@@ -256,101 +247,6 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             </CardContent>
           </Card>
         )}
-
-        {/* Score */}
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              {/* Team 1 */}
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center gap-2">
-                  {team1Slots.map(({ id, player }, i) =>
-                    player ? (
-                      <PlayerAvatar
-                        key={id ?? i}
-                        emoji={player.emoji}
-                        name={player.name}
-                        size="md"
-                      />
-                    ) : (
-                      <DeletedPlayerAvatar
-                        key={id ?? `deleted-${i}`}
-                        size="md"
-                      />
-                    ),
-                  )}
-                </div>
-                <div className="text-sm">
-                  {getMatchTeamLabel(team1Slots, common("deletedPlayer"))}
-                </div>
-              </div>
-
-              {/* Score */}
-              <div className="px-4 text-center">
-                {match.sets.map((set, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-2 text-2xl font-heading font-bold tabular-nums"
-                  >
-                    <span
-                      className={
-                        set.team1Score > set.team2Score
-                          ? "text-primary"
-                          : "text-muted-foreground"
-                      }
-                    >
-                      {set.team1Score}
-                    </span>
-                    <span className="text-muted-foreground text-base">-</span>
-                    <span
-                      className={
-                        set.team2Score > set.team1Score
-                          ? "text-primary"
-                          : "text-muted-foreground"
-                      }
-                    >
-                      {set.team2Score}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Team 2 */}
-              <div className="flex-1 space-y-2 items-end text-right">
-                <div className="flex items-center gap-2 justify-end">
-                  {team2Slots.map(({ id, player }, i) =>
-                    player ? (
-                      <PlayerAvatar
-                        key={id ?? i}
-                        emoji={player.emoji}
-                        name={player.name}
-                        size="md"
-                      />
-                    ) : (
-                      <DeletedPlayerAvatar
-                        key={id ?? `deleted-${i}`}
-                        size="md"
-                      />
-                    ),
-                  )}
-                </div>
-                <div className="text-sm">
-                  {getMatchTeamLabel(team2Slots, common("deletedPlayer"))}
-                </div>
-              </div>
-            </div>
-
-            {/* Winner badge */}
-            {team1Wins !== team2Wins && (
-              <div className="text-center mt-4">
-                <span className="text-sm text-primary font-medium">
-                  🏆{" "}
-                  {teamNames(team1Wins > team2Wins ? team1Slots : team2Slots)}
-                </span>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {matchesLoaded && (
           <MatchRivalryLines

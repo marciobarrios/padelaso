@@ -18,8 +18,8 @@ import {
   type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
-import { Body, GroupNotReady, GroupScreen, Screen, TextLink, styles as ui } from "../components/ui";
-import { theme } from "../theme";
+import { Body, GroupNotReady, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
+import { theme, themedStyles, useColors } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { useGroupChange } from "../groups/group-changes";
@@ -34,6 +34,7 @@ import { useGroupElo, usePlayerMatches } from "./use-group-season";
  * «Nivel en calibración». Each row opens the player's Elo card.
  */
 export function EloRankingScreen({ id }: { id: string }) {
+  const styles = useStyles();
   const { state, refreshing, refresh, retry } = useGroupElo(id);
   // A player renamed from its card: read again, so back shows the new name.
   useGroupChange(id, refresh);
@@ -99,6 +100,8 @@ function EloRow({
   player: PlayerSummary;
   recent: { points: number[]; change: number } | undefined;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native");
   const m = useMessage();
   const detail = rating.provisional ? m(calibrationBadge(rating.matches)) : t("elo.matches", { count: rating.matches });
@@ -142,6 +145,8 @@ function EloRow({
 
 /** A player's «Nivel Elo» card (§4.11): rating, calibration, trend by period and the highest rating reached. */
 export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const eloLoad = useGroupElo(id);
   const matchesLoad = usePlayerMatches(id, playerId);
   const { state } = eloLoad;
@@ -184,7 +189,12 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
 
   return (
     <GroupScreen stale={state.stale || (matchesLoad.state.status === "ready" && matchesLoad.state.stale)} refreshing={refreshing} refresh={refresh}>
-      <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
+      <Stack.Screen options={{ title: player.name }} />
+      <View style={styles.court}>
+        <View style={styles.baseline} />
+        <View style={styles.net} />
+        <Text style={styles.portrait}>{player.emoji}</Text>
+      </View>
       <PlayerAccount group={data.group} player={player} />
       <ShareCardButton
         card="player"
@@ -261,6 +271,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
 
 /** «Variación de Elo»: signed, with a spelled-out label for screen readers. */
 function EloChange({ change }: { change: number }) {
+  const styles = useStyles();
   const m = useMessage();
   return (
     <Text
@@ -277,6 +288,7 @@ function EloChange({ change }: { change: number }) {
  * Decorative: callers give the same trend as text, so screen readers skip it.
  */
 export function EloTrendLine({ points, height }: { points: readonly number[]; height: number }) {
+  const colors = useColors();
   const [width, setWidth] = useState(0);
   const stroke = 2;
   // Drawn at the measured width in real points, so the stroke keeps its width (the web scales a viewBox instead).
@@ -293,7 +305,7 @@ export function EloTrendLine({ points, height }: { points: readonly number[]; he
           <Polyline
             points={coords.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")}
             fill="none"
-            stroke={theme.color.accent}
+            stroke={colors.accent}
             strokeWidth={stroke}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -306,6 +318,8 @@ export function EloTrendLine({ points, height }: { points: readonly number[]; he
 
 /** «¿Cómo funciona?»: Nivel Elo, season points and which number to read, as the web's ⓘ drawer. */
 export function EloHelp({ seasonsEnabled }: { seasonsEnabled: boolean }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const [open, setOpen] = useState(false);
   const t = useTranslations("native");
   const elo = useTranslations("elo");
@@ -336,6 +350,7 @@ export function EloHelp({ seasonsEnabled }: { seasonsEnabled: boolean }) {
 }
 
 function HelpSection({ title, paragraphs }: { title: string; paragraphs: string[] }) {
+  const styles = useStyles();
   return (
     <View style={styles.helpSection}>
       <Text accessibilityRole="header" style={styles.helpTitle}>
@@ -362,27 +377,31 @@ export function EloLink({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   section: { gap: theme.space.xs },
   list: { gap: theme.space.sm },
+  court: { backgroundColor: colors.court, borderColor: colors.line, borderWidth: 3, borderRadius: 20, minHeight: 154, alignItems: "center", justifyContent: "center", boxShadow: colors.shadow, transform: [{ rotate: "-1deg" }] },
+  baseline: { position: "absolute", inset: 14, borderColor: "#ffffff99", borderWidth: 2 },
+  net: { position: "absolute", left: 14, right: 14, height: 2, backgroundColor: "#ffffff99" },
+  portrait: { fontSize: 54, padding: 14, backgroundColor: colors.sun, borderRadius: 60, overflow: "hidden", borderColor: colors.ink, borderWidth: 2 },
   subheading: { paddingTop: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, padding: theme.space.sm + 4 },
   rank: {
     minWidth: 24,
     textAlign: "center",
-    color: theme.color.muted,
+    color: colors.muted,
     fontFamily: theme.font.heading,
     fontSize: 18,
     fontVariant: ["tabular-nums"],
   },
   emoji: { fontSize: 22 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   spark: { width: 48 },
   value: { alignItems: "flex-end", minWidth: 44 },
   rating: {
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.body,
     fontSize: 17,
     fontWeight: "600",
@@ -390,11 +409,11 @@ const styles = StyleSheet.create({
   },
   card: { gap: theme.space.md - 4 },
   headline: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.md - 4, rowGap: theme.space.xs },
-  big: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 44, lineHeight: 52, fontVariant: ["tabular-nums"] },
+  big: { color: colors.text, fontFamily: theme.font.heading, fontSize: 44, lineHeight: 52, fontVariant: ["tabular-nums"] },
   badge: {
     overflow: "hidden",
-    color: theme.color.text,
-    backgroundColor: theme.color.background,
+    color: colors.text,
+    backgroundColor: colors.background,
     borderRadius: 999,
     paddingHorizontal: theme.space.sm + 2,
     paddingVertical: 3,
@@ -406,26 +425,26 @@ const styles = StyleSheet.create({
     gap: theme.space.xs,
     padding: theme.space.xs,
     borderRadius: theme.radius,
-    backgroundColor: theme.color.background,
+    backgroundColor: colors.background,
   },
   tab: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: theme.radius - 4, paddingHorizontal: theme.space.xs },
-  tabSelected: { backgroundColor: theme.color.surface, borderColor: theme.color.border, borderWidth: 1 },
-  tabText: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
-  tabTextSelected: { color: theme.color.text, fontWeight: "600" },
+  tabSelected: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+  tabText: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
+  tabTextSelected: { color: colors.text, fontWeight: "600" },
   trend: { gap: theme.space.sm },
   highest: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   help: { gap: theme.space.sm },
   helpBody: { gap: theme.space.md + 4 },
   helpSection: { gap: theme.space.sm },
-  helpTitle: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  helpTitle: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   helpText: { fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   centered: { alignSelf: "center" },
-  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
-  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  muted: { color: theme.color.muted },
+  linkText: { color: colors.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+  small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  muted: { color: colors.muted },
   caps: { textTransform: "uppercase", letterSpacing: 1 },
   heading: { fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
-  up: { color: theme.color.accent },
-});
+  up: { color: colors.accent },
+}));

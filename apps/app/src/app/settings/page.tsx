@@ -12,7 +12,9 @@ import { latestWrappedYear, wrappedBannerYear } from "@padelaso/domain/wrapped-d
 import { getServerAuth } from "@/lib/server-auth";
 import { groupTimeZone } from "@/lib/wrapped-data";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
-import { PageHeader } from "@/components/layout/page-header";
+import { BottomNav, SignOutButton } from "@/components/layout/mobile-shell";
+import { Ball } from "@/components/layout/ball";
+import { TabHeader } from "@/components/layout/page-header";
 import { resolveLocale } from "@/i18n/locale";
 import { getAccountLocale } from "@/i18n/request-locale";
 import { DeleteAccount } from "./delete-account";
@@ -31,14 +33,17 @@ export default async function SettingsPage() {
     createServerSupabaseClient().then((supabase) => listGroupsOnlyMine(supabase, user.id)),
   ]);
   return (
-    <main className="min-h-dvh">
-      <PageHeader title={t("title")} backHref="/" />
-      <div className="max-w-lg mx-auto p-4 space-y-8">
+    <main className="min-h-dvh pb-28">
+      <TabHeader title={t("title")} group={false} />
+      <div className="max-w-lg mx-auto p-4 space-y-5 [&>section]:rounded-xl [&>section]:border-[3px] [&>section]:border-line [&>section]:bg-card [&>section]:p-4 [&>section]:shadow-print">
         <Wrapped userId={user.id} group={groups.find((group) => group.id === activeGroupId) ?? groups[0]} />
         {languageChoices.length > 1 && <Language />}
         <Integrations />
+        <SignOutButton />
         <DeleteAccount groupsDeleted={groupsDeleted} />
+        <footer className="flex items-center justify-center py-4 font-heading text-xl"><span className="mr-2"><Ball size={28} /></span>Padelaso</footer>
       </div>
+      {groups.length > 0 && <BottomNav />}
     </main>
   );
 }

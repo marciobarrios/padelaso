@@ -46,21 +46,21 @@ export function PlayerTradingCard({
   return (
     <article
       aria-label={t("label", { name: player.name })}
-      className="mx-auto w-full max-w-sm rounded-2xl border-4 border-primary bg-card p-2 text-card-foreground shadow-lg"
+      className="mx-auto w-full max-w-md -rotate-1 overflow-hidden rounded-[22px] border-[3px] border-line bg-card text-card-foreground shadow-print"
     >
-      <div className="overflow-hidden rounded-lg border border-primary/40">
-        <div className="flex items-center justify-between gap-3 bg-primary/10 px-4 py-3">
-          <h2 className="min-w-0 break-words text-lg font-bold">{player.name}</h2>
-          <span className="shrink-0 text-xs font-medium text-muted-foreground">{t("sport")}</span>
+      <div className="overflow-hidden">
+        <div className="flex items-center justify-between gap-3 bg-sun text-ink px-4 py-3">
+          <h2 className="min-w-0 break-words text-2xl font-extrabold">{player.name}</h2>
+          <span className="shrink-0 text-xs uppercase tracking-wider">{t("sport")}</span>
         </div>
 
-        <div className="relative isolate flex min-h-40 items-center justify-center overflow-hidden border-y border-primary/40 bg-muted">
-          <div aria-hidden="true" className="absolute inset-4 border-2 border-primary/20">
-            <div className="absolute inset-x-0 top-1/2 border-t-2 border-primary/20" />
-            <div className="absolute inset-y-0 left-1/2 border-l-2 border-primary/20" />
+        <div className="relative isolate flex min-h-40 items-center justify-center overflow-hidden border-y-2 border-line bg-court">
+          <div aria-hidden="true" className="absolute inset-4 border-2 border-white/60">
+            <div className="absolute inset-x-0 top-1/2 border-t-2 border-white/60" />
+            <div className="absolute inset-y-0 left-1/2 border-l-2 border-white/60" />
           </div>
-          <span aria-hidden="true" className="relative text-7xl">{player.emoji}</span>
-          <span className="absolute bottom-2 right-3 text-xs text-muted-foreground">
+          <span aria-hidden="true" className="relative grid size-24 place-items-center rounded-full border-2 border-ink bg-[#c9f5e2] text-6xl">{player.emoji}</span>
+          <span className="absolute bottom-2 right-3 rounded-full bg-ink px-3 py-1 font-mono text-xs text-white">
             {t("matches", { count: results.matches })}
           </span>
         </div>
@@ -75,14 +75,14 @@ export function PlayerTradingCard({
             </span>
           </div>
 
-          <dl className="divide-y rounded-md border bg-background/50 px-3">
+          <dl className="divide-y rounded-md border-2 border-line bg-background/50 px-3">
             {attributes.map(({ key, emoji, value }) => (
               <div key={key} className="flex items-center justify-between gap-2 py-2">
                 <dt className="flex items-center gap-2 text-sm">
                   <span aria-hidden="true" className="text-lg">{emoji}</span>
                   {t(key)}
                 </dt>
-                <dd className="text-xl font-bold tabular-nums">{value}</dd>
+                <dd className="text-2xl font-heading font-extrabold tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
