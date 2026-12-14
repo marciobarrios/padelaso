@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { isLoaded } from "expo-font";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +12,8 @@ import {
   type RefreshControlProps,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslations } from "use-intl";
+import type { GroupLoadState } from "../competition/group-load";
 import { theme } from "../theme";
 
 export function Screen({
@@ -33,6 +36,75 @@ export function Screen({
         {children}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+/**
+ * A group screen before its data is ready: the `loading` line, the
+ * not-a-member message, or `failed` with «Reintentar». Null once it's ready.
+ */
+export function GroupNotReady({
+  state,
+  retry,
+  loading,
+  failed,
+}: {
+  state: GroupLoadState<unknown>;
+  retry: () => void;
+  loading: string;
+  failed: string;
+}) {
+  const t = useTranslations("native.season");
+  const common = useTranslations("common");
+  if (state.status === "ready") return null;
+  return (
+    <Screen>
+      {state.status === "loading" ? (
+        <Body>{loading}</Body>
+      ) : state.status === "missing" ? (
+        <Body>{t("missingGroup")}</Body>
+      ) : (
+        <>
+          <Body>{failed}</Body>
+          <Action label={common("retry")} onPress={retry} />
+        </>
+      )}
+    </Screen>
+  );
+}
+/**
+ * A group screen with its data: pull to refresh, and the «couldn't update»
+ * note while it still shows the previous load (`stale`).
+ */
+export function GroupScreen({
+  stale,
+  refreshing,
+  refresh,
+  children,
+}: {
+  stale: boolean;
+  refreshing: boolean;
+  refresh: () => void;
+  children: ReactNode;
+}) {
+  const t = useTranslations("native.season");
+  return (
+    <Screen
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refresh}
+          tintColor={theme.color.accent}
+          colors={[theme.color.accent]}
+        />
+      }
+    >
+      {stale && (
+        <View accessibilityRole="alert" style={styles.note}>
+          <Body muted>{t("stale")}</Body>
+        </View>
+      )}
+      {children}
+    </Screen>
   );
 }
 export function Heading({ children }: { children: ReactNode }) {
@@ -232,6 +304,7 @@ export const styles = StyleSheet.create({
   outlineText: { color: theme.color.text },
   destructive: { backgroundColor: "transparent", borderColor: theme.color.danger, borderWidth: 1 },
   destructiveText: { color: theme.color.danger },
+  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
   pressed: { opacity: 0.75 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
   linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },

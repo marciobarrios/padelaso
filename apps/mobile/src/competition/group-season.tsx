@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useFocusEffect, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
@@ -32,7 +32,7 @@ import {
   seasonStandingRows,
   type SeasonStandingRow,
 } from "@padelaso/domain/seasons";
-import { Action, Body, Card, Heading, Screen, styles as ui } from "../components/ui";
+import { Action, Body, Card, GroupScreen, Heading, Screen, styles as ui } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
 import { useGroupChange } from "../groups/group-changes";
@@ -100,22 +100,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
     );
   const { group } = state.data;
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
-        />
-      }
-    >
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${group.emoji} ${group.name}` }} />
-      {state.stale && (
-        <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{t("season.stale")}</Body>
-        </View>
-      )}
       <SeasonView
         data={state.data}
         seasonKey={season ?? null}
@@ -127,7 +113,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
       <MatchesLink groupId={group.id} />
       <PlayersLink groupId={group.id} />
       <GroupSettingsLink groupId={group.id} />
-    </Screen>
+    </GroupScreen>
   );
 }
 

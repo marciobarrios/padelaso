@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import Svg, { Polyline } from "react-native-svg";
 import type { PlayerSummary } from "@padelaso/data/queries";
@@ -18,73 +18,14 @@ import {
   type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
-import { Action, Body, Screen, TextLink, styles as ui } from "../components/ui";
+import { Body, GroupNotReady, GroupScreen, Screen, TextLink, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { useGroupChange } from "../groups/group-changes";
 import { PlayerAccount } from "../players/players";
 import { ShareCardButton } from "../cards/share-card";
-import { useGroupElo, type GroupEloData, type GroupLoadState } from "./use-group-season";
-
-/** Loading, missing and failed states shared by the Elo screens; null when the data is ready. */
-function NotReady({ state, retry }: { state: GroupLoadState<GroupEloData>; retry: () => void }) {
-  const t = useTranslations("native");
-  const common = useTranslations("common");
-  if (state.status === "loading")
-    return (
-      <Screen>
-        <Body>{t("elo.loading")}</Body>
-      </Screen>
-    );
-  if (state.status === "missing")
-    return (
-      <Screen>
-        <Body>{t("season.missingGroup")}</Body>
-      </Screen>
-    );
-  if (state.status === "failed")
-    return (
-      <Screen>
-        <Body>{t("elo.failed")}</Body>
-        <Action label={common("retry")} onPress={retry} />
-      </Screen>
-    );
-  return null;
-}
-
-function ReadyScreen({
-  stale,
-  refreshing,
-  refresh,
-  children,
-}: {
-  stale: boolean;
-  refreshing: boolean;
-  refresh: () => void;
-  children: ReactNode;
-}) {
-  const t = useTranslations("native.season");
-  return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
-        />
-      }
-    >
-      {stale && (
-        <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{t("stale")}</Body>
-        </View>
-      )}
-      {children}
-    </Screen>
-  );
-}
+import { useGroupElo } from "./use-group-season";
 
 /**
  * «Nivel Elo» (plans/seasons-elo-ux.md §4.10), as on web Stats → General: the
@@ -99,7 +40,8 @@ export function EloRankingScreen({ id }: { id: string }) {
   const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);
   const t = useTranslations("native.elo");
   const elo = useTranslations("elo");
-  if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
+  if (state.status !== "ready")
+    return <GroupNotReady state={state} retry={retry} loading={t("loading")} failed={t("failed")} />;
   const { data } = state;
   const players = new Map(data.players.map((player) => [player.id, player]));
   const table = eloLeaderboard(data.elo.ratings, (playerId) => players.has(playerId));
@@ -117,7 +59,7 @@ export function EloRankingScreen({ id }: { id: string }) {
   );
 
   return (
-    <ReadyScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <View style={styles.section}>
         <Text style={styles.small}>{elo("rankingIntro")}</Text>
         <EloHelp seasonsEnabled={data.seasons.seasonsEnabled} />
@@ -139,7 +81,7 @@ export function EloRankingScreen({ id }: { id: string }) {
           )}
         </View>
       )}
-    </ReadyScreen>
+    </GroupScreen>
   );
 }
 
@@ -208,7 +150,8 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   const t = useTranslations("native");
   const elo = useTranslations("elo");
   const m = useMessage();
-  if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
+  if (state.status !== "ready")
+    return <GroupNotReady state={state} retry={retry} loading={t("elo.loading")} failed={t("elo.failed")} />;
   const { data } = state;
   const player = data.players.find((candidate) => candidate.id === playerId);
   if (!player)
@@ -228,7 +171,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   const highest = highestElo(history);
 
   return (
-    <ReadyScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
       <PlayerAccount group={data.group} player={player} />
       <ShareCardButton
@@ -291,7 +234,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
         )}
       </View>
       <EloHelp seasonsEnabled={seasonsEnabled} />
-    </ReadyScreen>
+    </GroupScreen>
   );
 }
 

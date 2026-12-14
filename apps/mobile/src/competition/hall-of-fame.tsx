@@ -1,4 +1,4 @@
-import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import type { SeasonSnapshot } from "@padelaso/data/queries";
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
@@ -12,7 +12,7 @@ import {
   latestVersions,
   seasonPodium,
 } from "@padelaso/domain/season-recap";
-import { Action, Body, Screen, styles as ui } from "../components/ui";
+import { Body, GroupNotReady, GroupScreen, styles as ui } from "../components/ui";
 import { theme } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -32,25 +32,8 @@ export function HallOfFameScreen({ id }: { id: string }) {
   const common = useTranslations("common");
   const seasonsCopy = useTranslations("seasons");
   const m = useMessage();
-  if (state.status === "loading")
-    return (
-      <Screen>
-        <Body>{t("loading")}</Body>
-      </Screen>
-    );
-  if (state.status === "missing")
-    return (
-      <Screen>
-        <Body>{t("missingGroup")}</Body>
-      </Screen>
-    );
-  if (state.status === "failed")
-    return (
-      <Screen>
-        <Body>{t("historyFailed")}</Body>
-        <Action label={common("retry")} onPress={retry} />
-      </Screen>
-    );
+  if (state.status !== "ready")
+    return <GroupNotReady state={state} retry={retry} loading={t("loading")} failed={t("historyFailed")} />;
   const { data } = state;
   const players = new Map(data.players.map((player) => [player.id, player]));
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
@@ -59,21 +42,7 @@ export function HallOfFameScreen({ id }: { id: string }) {
   const current = data.seasons.seasons.find((season) => season.status === "active");
 
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
-        />
-      }
-    >
-      {state.stale && (
-        <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{t("stale")}</Body>
-        </View>
-      )}
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       {!data.seasons.seasonsEnabled ? (
         <View style={styles.note}>
           <Body>{seasonsCopy("disabledNotice")}</Body>
@@ -91,7 +60,7 @@ export function HallOfFameScreen({ id }: { id: string }) {
           <ChampionsBySeason groupId={data.group.id} seasons={seasons} nameOf={nameOf} />
         </>
       )}
-    </Screen>
+    </GroupScreen>
   );
 }
 
