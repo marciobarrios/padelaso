@@ -971,7 +971,24 @@
       "deleteDescription": "Vuoi davvero eliminare {name}? Verranno cancellati i suoi eventi. Le partite a cui ha partecipato resteranno.",
       "unlinkTitle": "Scollega account",
       "unlinkDescription": "Vuoi davvero scollegare il tuo account da {name}? Potrai ricollegarlo in seguito.",
-      "unlinkConfirm": "Scollega"
+      "unlinkConfirm": "Scollega",
+      "rivalries": {
+        "title": "Rivalità",
+        "dominates": "Chi domini",
+        "dominatesOf": "Chi domina {name}",
+        "nemesis": "La tua bestia nera",
+        "nemesisOf": "La bestia nera di {name}",
+        "noClearRival": "Nessun rivale chiaro",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# vittoria} other {# vittorie}} e {losses, plural, one {# sconfitta} other {# sconfitte}}",
+        "spokenNone": "{rivalry}: nessun rivale chiaro",
+        "empty": "Gioca più partite contro i tuoi rivali per scoprire le tue rivalità.",
+        "emptyOf": "Quando {name} avrà giocato più partite contro i suoi rivali, qui appariranno le sue rivalità.",
+        "rule": "Contano le partite in squadre opposte, a partire da {count} scontri diretti.",
+        "headToHead": "Testa a testa con {name}",
+        "showMatches": "Tocca per vedere le partite tra i due",
+        "failed": "Non siamo riusciti a caricare le rivalità. Controlla la connessione."
+      }
     },
     "card": {
       "label": "Figurina di {name}",

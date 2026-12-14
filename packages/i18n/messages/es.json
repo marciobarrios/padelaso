@@ -971,7 +971,24 @@
       "deleteDescription": "¿Seguro que quieres eliminar a {name}? Se borrarán sus eventos. Los partidos en los que participó se mantendrán.",
       "unlinkTitle": "Desvincular cuenta",
       "unlinkDescription": "¿Seguro que quieres desvincular tu cuenta de {name}? Podrás volver a vincularla después.",
-      "unlinkConfirm": "Desvincular"
+      "unlinkConfirm": "Desvincular",
+      "rivalries": {
+        "title": "Rivalidades",
+        "dominates": "A quién dominas",
+        "dominatesOf": "A quién domina {name}",
+        "nemesis": "Tu bestia negra",
+        "nemesisOf": "La bestia negra de {name}",
+        "noClearRival": "Sin rival claro",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# victoria} other {# victorias}} y {losses, plural, one {# derrota} other {# derrotas}}",
+        "spokenNone": "{rivalry}: sin rival claro",
+        "empty": "Juega más partidos contra tus rivales para descubrir tus rivalidades.",
+        "emptyOf": "Cuando {name} juegue más partidos contra sus rivales, aquí saldrán sus rivalidades.",
+        "rule": "Cuentan los partidos en equipos contrarios, a partir de {count} enfrentamientos.",
+        "headToHead": "Cara a cara con {name}",
+        "showMatches": "Toca para ver los partidos entre los dos",
+        "failed": "No pudimos cargar las rivalidades. Revisa la conexión."
+      }
     },
     "card": {
       "label": "Cromo de {name}",

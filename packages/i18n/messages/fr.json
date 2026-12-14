@@ -971,7 +971,24 @@
       "deleteDescription": "Tu veux vraiment supprimer {name}\u00a0? Ses événements seront effacés. Les matchs auxquels il a participé seront conservés.",
       "unlinkTitle": "Dissocier le compte",
       "unlinkDescription": "Tu veux vraiment dissocier ton compte de {name}\u00a0? Tu pourras l'associer de nouveau plus tard.",
-      "unlinkConfirm": "Dissocier"
+      "unlinkConfirm": "Dissocier",
+      "rivalries": {
+        "title": "Rivalités",
+        "dominates": "Celui que tu domines",
+        "dominatesOf": "Celui que {name} domine",
+        "nemesis": "Ta bête noire",
+        "nemesisOf": "La bête noire de {name}",
+        "noClearRival": "Pas de rival clair",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}\u00a0: {name}, {wins, plural, one {# victoire} other {# victoires}} et {losses, plural, one {# défaite} other {# défaites}}",
+        "spokenNone": "{rivalry}\u00a0: pas de rival clair",
+        "empty": "Joue plus de matchs contre tes rivaux pour découvrir tes rivalités.",
+        "emptyOf": "Quand {name} aura joué plus de matchs contre ses rivaux, ses rivalités apparaîtront ici.",
+        "rule": "Les matchs dans des équipes opposées comptent, à partir de {count} face-à-face.",
+        "headToHead": "Face-à-face avec {name}",
+        "showMatches": "Touche pour voir les matchs entre les deux",
+        "failed": "Impossible de charger les rivalités. Vérifie ta connexion."
+      }
     },
     "card": {
       "label": "Carte joueur de {name}",

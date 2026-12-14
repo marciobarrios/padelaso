@@ -419,6 +419,23 @@ export function getPlayerRivalries(
     );
 }
 
+/**
+ * The matches behind a player's record against a rival (getPlayerRivalries):
+ * finished, with a winner, the two on opposite teams. Newest first.
+ */
+export function getPlayerVersusMatches(playerId: PlayerId, rivalId: PlayerId, matches: readonly Match[]): Match[] {
+  return matches
+    .filter((match) => {
+      const result = getEligibleMatchResult(match);
+      if (result !== "team1" && result !== "team2") return false;
+      return (
+        (match.team1.includes(playerId) && match.team2.includes(rivalId)) ||
+        (match.team2.includes(playerId) && match.team1.includes(rivalId))
+      );
+    })
+    .sort((a, b) => toMicros(b.date) - toMicros(a.date) || compareIds(b.id, a.id));
+}
+
 export interface NamedRivalries {
   /** «A quién dominas»: more wins than losses, the highest win rate. */
   dominates: PlayerRivalry | null;

@@ -149,8 +149,6 @@ export function MatchesScreen({ id }: { id: string }) {
   const t = useTranslations("native");
   const matches = useTranslations("matches");
   const common = useTranslations("common");
-  const format = useFormatter();
-  const summary = useMatchSummary();
   if (state.status === "loading")
     return (
       <Screen>
@@ -184,29 +182,36 @@ export function MatchesScreen({ id }: { id: string }) {
       ) : (
         <View style={styles.list}>
           {data.matches.map((match) => (
-            <Pressable
-              key={match.id}
-              accessibilityRole="button"
-              accessibilityLabel={summary(match, players)}
-              accessibilityHint={t("matches.rowHint")}
-              onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: id } })}
-              style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
-            >
-              <View style={styles.meta}>
-                <Text style={styles.detail}>
-                  {format.dateTime(new Date(match.date), MATCH_DAY)}
-                </Text>
-                {match.courtNumber ? (
-                  <Text style={styles.detail}>{t("match.court", { number: match.courtNumber })}</Text>
-                ) : null}
-              </View>
-              <MatchScoreboard match={match} players={players} spoken={false} />
-              {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
-            </Pressable>
+            <MatchRow key={match.id} groupId={id} match={match} players={players} />
           ))}
         </View>
       )}
     </GroupScreen>
+  );
+}
+
+/** One match in a list: its day, court and scoreboard. Opens its detail. */
+export function MatchRow({ groupId, match, players }: { groupId: string; match: Match; players: Players }) {
+  const t = useTranslations("native");
+  const format = useFormatter();
+  const summary = useMatchSummary();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={summary(match, players)}
+      accessibilityHint={t("matches.rowHint")}
+      onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: groupId } })}
+      style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
+    >
+      <View style={styles.meta}>
+        <Text style={styles.detail}>{format.dateTime(new Date(match.date), MATCH_DAY)}</Text>
+        {match.courtNumber ? (
+          <Text style={styles.detail}>{t("match.court", { number: match.courtNumber })}</Text>
+        ) : null}
+      </View>
+      <MatchScoreboard match={match} players={players} spoken={false} />
+      {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
+    </Pressable>
   );
 }
 
