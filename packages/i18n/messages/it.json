@@ -625,7 +625,8 @@
       "newPlayer": "Nuovo giocatore",
       "editPlayer": "Modifica giocatore",
       "newMatch": "Nuova partita",
-      "editMatch": "Modifica partita"
+      "editMatch": "Modifica partita",
+      "scorer": "Punteggio"
     },
     "sample": {
       "subtitle": "Il campo è vostro.",
@@ -886,7 +887,43 @@
       "remove": "Rimuovi come partita in diretta",
       "replaceTitle": "Cambiare partita in diretta?",
       "replaceDescription": "Ciò che segnerai d'ora in poi andrà a questa partita. Ciò che hai già segnato resta nella precedente.",
-      "replace": "Cambia"
+      "replace": "Cambia",
+      "score": "Segna la partita"
+    },
+    "scorer": {
+      "none": "Non hai ancora scelto una partita in diretta. Sceglila da una partita in corso e torna qui per segnarla.",
+      "loading": "Caricamento del punteggio…",
+      "failed": "Non siamo riusciti a caricare il punteggio. Controlla la connessione.",
+      "missing": "Questa partita non esiste più o il tuo account non ha più accesso.",
+      "signedOut": "La tua sessione è scaduta. Accedi di nuovo per continuare a segnare.",
+      "activeSet": "Set {number} · in corso",
+      "noSets": "La partita non ha ancora set. Inizia il primo per segnare.",
+      "firstSet": "Inizia il primo set",
+      "newSet": "Inizia un nuovo set",
+      "newSetTitle": "Iniziare il set {number}?",
+      "newSetDescription": "Il set {current} resta {team1} – {team2}. Da ora segnerai il nuovo set.",
+      "newSetConfirm": "Inizia",
+      "addPoint": "Aggiungi punto a {team}",
+      "removePoint": "Togli punto a {team}",
+      "unsaved": "{points} non salvato",
+      "correct": "Correggi il set {number}",
+      "games": "Game di {team}",
+      "save": "Salva correzione",
+      "invalid": "I game sono un numero da 0 a {max}.",
+      "saved": "✓ Tutto salvato.",
+      "sending": "⏳ Salvataggio di {count, plural, one {# modifica} other {# modifiche}}…",
+      "retrying": "⚠️ Il server non risponde. Continuiamo a inviare le stesse modifiche: non verranno contate due volte.",
+      "retryNow": "Riprova ora",
+      "dismiss": "Ho capito",
+      "problem": {
+        "stale": "⚠️ Il punteggio è cambiato su un altro dispositivo. Abbiamo scartato le modifiche non salvate: controlla il punteggio e segna di nuovo.",
+        "auth": "⚠️ La tua sessione è scaduta. Accedi di nuovo e tocca «Riprova ora»: invieremo le modifiche in sospeso.",
+        "signedOut": "⚠️ Non sei più nell'account con cui segnavi. Abbiamo scartato le modifiche non salvate.",
+        "forbidden": "⚠️ Non fai più parte del gruppo di questa partita. Abbiamo scartato le modifiche non salvate.",
+        "missing": "⚠️ Questa partita non esiste più. Abbiamo scartato le modifiche non salvate.",
+        "expired": "⚠️ Queste modifiche aspettavano da troppo tempo e le abbiamo scartate. Controlla il punteggio e segna di nuovo.",
+        "rejected": "⚠️ Non siamo riusciti a salvare l'ultima modifica. Controlla il punteggio e riprova."
+      }
     }
   },
   "nav": {

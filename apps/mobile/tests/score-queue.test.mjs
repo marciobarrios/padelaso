@@ -1,0 +1,162 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ScoreQueue, pendingPoints } from "../src/live/score-queue.ts";
+
+const user = "11111111-1111-4111-8111-111111111111";
+const match = "2d0d3d15-49ab-4885-863f-a4affb0edf1f";
+const group = "915f6aab-cfa3-46de-ab40-ff198ec2df67";
+const target = Object.freeze({ userId: user, matchId: match, groupId: group });
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+/**
+ * A server with the native v1 rules the queue relies on: receipts replay by
+ * command ID, and a command must name the current revision and session.
+ */
+function server() {
+  const s = { revision: 4, session: "session-1", sets: [{ id: "set-1", team1Score: 2, team2Score: 1 }], receipts: new Map() };
+  s.snapshot = () => ({
+    version: 1, matchId: match, sessionId: s.session, groupId: group, revision: s.revision,
+    generatedAt: new Date(0).toISOString(), authorizationExpiresAt: null, date: new Date(0).toISOString(),
+    courtNumber: null, roster: [], team1: [], team2: [],
+    sets: s.sets.map((set) => ({ ...set })), activeSetId: s.sets.at(-1)?.id ?? null, events: [],
+  });
+  s.error = (command, code) => ({ ok: false, error: { version: 1, commandId: command.commandId, occurredAt: new Date(0).toISOString(), code, message: code, retryAfterMs: null, canonicalRevision: s.revision } });
+  s.apply = (command) => {
+    const receipt = s.receipts.get(command.commandId);
+    if (receipt) {
+      assert.deepEqual(command, receipt.command, "a retry must be the identical command");
+      return { ok: true, data: { ...receipt.ack, status: "replayed", snapshot: s.snapshot() } };
+    }
+    if (command.sessionId !== s.session) return s.error(command, "STALE_SESSION");
+    if (command.expectedRevision !== s.revision) return s.error(command, "STALE_REVISION");
+    const set = s.sets.find((item) => item.id === command.setId);
+    if (command.kind === "score.delta") set[`team${command.team}Score`] = Math.max(0, set[`team${command.team}Score`] + command.delta);
+    s.revision += 1;
+    const ack = { version: 1, matchId: match, sessionId: s.session, commandId: command.commandId, status: "applied", appliedRevision: s.revision, acknowledgedAt: new Date(0).toISOString(), snapshot: s.snapshot() };
+    s.receipts.set(command.commandId, { command, ack });
+    return { ok: true, data: ack };
+  };
+  return s;
+}
+
+function queue(send, { userId = async () => user } = {}) {
+  let id = 0;
+  let sequence = 0;
+  const sent = [];
+  const q = new ScoreQueue(match, {
+    send: async (command) => {
+      sent.push(command);
+      return send(command);
+    },
+    currentUserId: userId,
+    now: () => 1_000_000,
+    uuid: () => `00000000-0000-4000-8000-${String(++id).padStart(12, "0")}`,
+    // Timers never fire on their own: a send answers first unless it hangs.
+    wait: () => new Promise(() => {}),
+    clientId: "phone",
+    nextSequence: () => ++sequence,
+  });
+  return { q, sent };
+}
+
+const point = (team, delta = 1) => ({ kind: "score.delta", setId: "set-1", team, delta });
+
+test("rapid taps are sent one at a time, in order, each against the revision its predecessor left", async () => {
+  const s = server();
+  const { q, sent } = queue(async (command) => s.apply(command));
+  q.applySnapshot(s.snapshot());
+  q.tap(target, point(1));
+  q.tap(target, point(1));
+  q.tap(target, point(2));
+  assert.deepEqual(pendingPoints(q.getState()), { team1: 2, team2: 1 }, "pending taps are counted apart from the saved score");
+  for (let i = 0; i < 5; i++) await flush();
+  assert.deepEqual(sent.map((c) => [c.expectedRevision, c.sequence, c.team]), [[4, 1, 1], [5, 2, 1], [6, 3, 2]]);
+  assert.equal(new Set(sent.map((c) => c.commandId)).size, 3, "one command ID per tap");
+  assert.deepEqual(q.getState().snapshot.sets, [{ id: "set-1", team1Score: 4, team2Score: 2 }]);
+  assert.equal(q.getState().pending.length, 0);
+});
+
+test("a tap whose answer never came is retried as the identical command and counted once", async () => {
+  const s = server();
+  let dropFirst = true;
+  const { q, sent } = queue(async (command) => {
+    const result = s.apply(command); // committed on the server…
+    if (dropFirst) {
+      dropFirst = false;
+      throw new Error("network lost"); // …but the phone never heard back.
+    }
+    return result;
+  });
+  q.applySnapshot(s.snapshot());
+  q.tap(target, point(1));
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(q.getState().retrying, true);
+  assert.equal(q.getState().pending.length, 1, "an unknown outcome is not shown as saved");
+  q.resume();
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1], sent[0]);
+  assert.equal(s.sets[0].team1Score, 3, "the point counts once");
+  assert.equal(q.getState().pending.length, 0);
+  assert.equal(q.getState().snapshot.sets[0].team1Score, 3);
+});
+
+test("a change made on another device stops the queue instead of rebasing the taps after it", async () => {
+  const s = server();
+  const { q, sent } = queue(async (command) => {
+    const result = s.apply(command);
+    // Another device scores right after this phone's first tap.
+    if (sent.length === 1) {
+      s.sets[0].team2Score += 1;
+      s.revision += 1;
+    }
+    return result;
+  });
+  q.applySnapshot(s.snapshot());
+  q.tap(target, point(1));
+  q.tap(target, point(1));
+  q.tap(target, point(1));
+  for (let i = 0; i < 5; i++) await flush();
+  assert.equal(sent.length, 2, "the third tap is never sent");
+  assert.equal(q.getState().problem, "stale");
+  assert.equal(q.getState().pending.length, 0);
+  assert.deepEqual(s.sets[0], { id: "set-1", team1Score: 3, team2Score: 2 });
+  assert.equal(q.tap(target, point(1)), false, "taps wait until the user has seen the new score");
+});
+
+test("an expired sign-in keeps the taps and sends them unchanged once resumed", async () => {
+  const s = server();
+  let signedIn = false;
+  const { q, sent } = queue(async (command) => (signedIn ? s.apply(command) : s.error(command, "AUTH_EXPIRED")));
+  q.applySnapshot(s.snapshot());
+  q.tap(target, point(2));
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(q.getState().problem, "auth");
+  assert.equal(q.getState().pending.length, 1);
+  signedIn = true;
+  q.resume();
+  for (let i = 0; i < 3; i++) await flush();
+  assert.deepEqual(sent[1], sent[0]);
+  assert.equal(s.sets[0].team2Score, 2);
+});
+
+test("taps made by an account that is no longer signed in are dropped, not sent", async () => {
+  const s = server();
+  const { q, sent } = queue(async (command) => s.apply(command), { userId: async () => "22222222-2222-4222-8222-222222222222" });
+  q.applySnapshot(s.snapshot());
+  q.tap(target, point(1));
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(sent.length, 0);
+  assert.equal(q.getState().problem, "signedOut");
+  assert.equal(q.getState().pending.length, 0);
+});
+
+test("a correction or a new set waits until no tap is pending", async () => {
+  const s = server();
+  const { q } = queue(() => new Promise(() => {}));
+  q.applySnapshot(s.snapshot());
+  q.tap(target, point(1));
+  assert.equal(q.tap(target, { kind: "score.correct", setId: "set-1", score: { team1Score: 6, team2Score: 4 } }), false);
+  assert.equal(q.tap(target, { kind: "set.create", afterSetId: "set-1", setId: "set-2" }), false);
+  assert.equal(q.getState().pending.length, 1);
+});

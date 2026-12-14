@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
+import * as Crypto from "expo-crypto";
+import { executeNativeCommand, fetchNativeSnapshot } from "@padelaso/data/native";
+import { supabase } from "../auth/client";
+import { ScoreQueue, type ScoreQueueState } from "./score-queue";
+
+/*
+ * One queue per user and match for the whole app process, so leaving the
+ * scorer doesn't drop taps still being sent. The client ID is new each launch,
+ * which keeps sequences increasing without storing anything (MAR-570 will).
+ */
+const clientId = Crypto.randomUUID();
+let sequence = 0;
+const queues = new Map<string, ScoreQueue>();
+
+function queueFor(userId: string, matchId: string): ScoreQueue {
+  const key = `${userId}:${matchId}`;
+  let queue = queues.get(key);
+  if (!queue) {
+    queue = new ScoreQueue(matchId, {
+      send: (command) =>
+        supabase
+          ? executeNativeCommand(supabase, command)
+          : Promise.reject(new Error("Supabase is not configured")),
+      currentUserId: async () => {
+        if (!supabase) return null;
+        const { data } = await supabase.auth.getSession();
+        return data.session?.user.id ?? null;
+      },
+      now: Date.now,
+      uuid: Crypto.randomUUID,
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      clientId,
+      nextSequence: () => ++sequence,
+    });
+    queues.set(key, queue);
+  }
+  return queue;
+}
+
+/** How the last read of the match went: "missing" covers deleted and no longer a member. */
+export type ScoreLoad = "loading" | "ready" | "failed" | "missing" | "signedOut";
+
+const EMPTY: ScoreQueueState = { snapshot: null, pending: [], retrying: false, problem: null };
+const noop = () => () => {};
+
+/**
+ * The scorer for a match: the queue's state, and `reload` to read the match's
+ * canonical score again. Reads on open, on coming back to the foreground, and
+ * when the queue stops on a change made elsewhere.
+ */
+export function useScorer(userId: string, matchId: string | null) {
+  const queue = matchId ? queueFor(userId, matchId) : null;
+  const state = useSyncExternalStore(queue?.subscribe ?? noop, queue?.getState ?? (() => EMPTY));
+  const [load, setLoad] = useState<ScoreLoad>("loading");
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") reload();
+    });
+    return () => subscription.remove();
+  }, [reload]);
+
+  // Stopping on a change made elsewhere reads the score again.
+  const stale = state.problem === "stale";
+  useEffect(() => {
+    if (!queue || !supabase) return;
+    let cancelled = false;
+    void fetchNativeSnapshot(supabase, queue.matchId).then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        queue.applySnapshot(result.data);
+        setLoad("ready");
+        return;
+      }
+      const { code } = result.error;
+      const next: ScoreLoad =
+        code === "NOT_FOUND" || code === "FORBIDDEN" ? "missing" : code === "AUTH_EXPIRED" || code === "AUTH_STALE" ? "signedOut" : "failed";
+      // A failed re-read keeps the score already shown.
+      setLoad((last) => (next === "failed" && queue.getState().snapshot ? last : next));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [queue, attempt, stale]);
+
+  return { queue, state, load, reload };
+}

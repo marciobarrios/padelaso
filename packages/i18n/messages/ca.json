@@ -625,7 +625,8 @@
       "newPlayer": "Nou jugador",
       "editPlayer": "Edita el jugador",
       "newMatch": "Nou partit",
-      "editMatch": "Edita el partit"
+      "editMatch": "Edita el partit",
+      "scorer": "Marcador"
     },
     "sample": {
       "subtitle": "La pista és vostra.",
@@ -793,7 +794,7 @@
       "spokenSeasonPoints": "{count, plural, one {# punt de temporada} other {# punts de temporada}}",
       "spokenCalibrating": "{name}, nivell en calibratge",
       "spokenMove": "Nivell Elo de {before} a {after}",
-      "move": "Nivell\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Nivell Elo {before} → {after}"
     },
     "groupForm": {
       "joinFailed": "No t'hem pogut unir al grup. Revisa la connexió i torna-ho a provar.",
@@ -886,7 +887,43 @@
       "remove": "Treure com a partit en directe",
       "replaceTitle": "Vols canviar de partit en directe?",
       "replaceDescription": "El que marquis a partir d'ara anirà a aquest partit. El que ja has marcat es queda a l'anterior.",
-      "replace": "Canviar"
+      "replace": "Canviar",
+      "score": "Marcar el partit"
+    },
+    "scorer": {
+      "none": "Encara no has triat partit en directe. Tria'l en un partit en joc i torna aquí per marcar-lo.",
+      "loading": "Carregant el marcador…",
+      "failed": "No hem pogut carregar el marcador. Revisa la connexió.",
+      "missing": "Aquest partit ja no existeix o el teu compte ja no hi té accés.",
+      "signedOut": "La teva sessió ha caducat. Torna a entrar per continuar marcant.",
+      "activeSet": "Set {number} · en joc",
+      "noSets": "El partit encara no té sets. Comença el primer per marcar.",
+      "firstSet": "Començar el primer set",
+      "newSet": "Començar un set nou",
+      "newSetTitle": "Començar el set {number}?",
+      "newSetDescription": "El set {current} es queda {team1} – {team2}. Des d'ara marcaràs el set nou.",
+      "newSetConfirm": "Començar",
+      "addPoint": "Sumar punt a {team}",
+      "removePoint": "Restar punt a {team}",
+      "unsaved": "{points} sense desar",
+      "correct": "Corregir el set {number}",
+      "games": "Jocs de {team}",
+      "save": "Desar la correcció",
+      "invalid": "Els jocs són un número del 0 al {max}.",
+      "saved": "✓ Tot desat.",
+      "sending": "⏳ Desant {count, plural, one {# canvi} other {# canvis}}…",
+      "retrying": "⚠️ El servidor no respon. Continuem enviant els mateixos canvis: no es comptaran dues vegades.",
+      "retryNow": "Tornar-ho a provar ara",
+      "dismiss": "Entesos",
+      "problem": {
+        "stale": "⚠️ El marcador ha canviat en un altre dispositiu. Hem descartat els canvis que no s'han desat: revisa el marcador i torna a marcar.",
+        "auth": "⚠️ La teva sessió ha caducat. Torna a entrar i prem «Tornar-ho a provar ara»: enviarem els canvis pendents.",
+        "signedOut": "⚠️ Ja no ets al compte amb què marcaves. Hem descartat els canvis que no s'han desat.",
+        "forbidden": "⚠️ Ja no formes part del grup d'aquest partit. Hem descartat els canvis que no s'han desat.",
+        "missing": "⚠️ Aquest partit ja no existeix. Hem descartat els canvis que no s'han desat.",
+        "expired": "⚠️ Aquests canvis feia massa temps que no s'enviaven i els hem descartat. Revisa el marcador i torna a marcar.",
+        "rejected": "⚠️ No hem pogut desar l'últim canvi. Revisa el marcador i torna-ho a provar."
+      }
     }
   },
   "nav": {
