@@ -183,7 +183,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   const highest = highestElo(history);
 
   return (
-    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
+    <GroupScreen stale={state.stale || (matchesLoad.state.status === "ready" && matchesLoad.state.stale)} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
       <PlayerAccount group={data.group} player={player} />
       <ShareCardButton

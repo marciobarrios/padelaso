@@ -77,7 +77,7 @@ export function PlayerRivalries({
           </div>
           <p className="text-xs text-muted-foreground">{t("rule", { count: MIN_MATCHES_FOR_RATE })}</p>
           {openRival && (
-            <div id="rivalry-matches" className="space-y-2">
+            <div className="space-y-2">
               <h4 className="text-sm font-medium">
                 {t("headToHead", { name: playerMap.get(openRival.rivalId)?.name ?? "" })}
               </h4>
@@ -122,7 +122,6 @@ function RivalryCard({
       type="button"
       onClick={onToggle}
       aria-expanded={expanded}
-      aria-controls="rivalry-matches"
       aria-label={t("spoken", { rivalry: label, name: rival.name, wins: rivalry.wins, losses: rivalry.losses })}
       className="text-left rounded-4xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
