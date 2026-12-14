@@ -971,7 +971,24 @@
       "deleteDescription": "Segur que vols eliminar {name}? S'esborraran els seus esdeveniments. Els partits en què va participar es mantindran.",
       "unlinkTitle": "Desvincula el compte",
       "unlinkDescription": "Segur que vols desvincular el teu compte de {name}? Podràs tornar-lo a vincular després.",
-      "unlinkConfirm": "Desvincula"
+      "unlinkConfirm": "Desvincula",
+      "rivalries": {
+        "title": "Rivalitats",
+        "dominates": "A qui domines",
+        "dominatesOf": "A qui domina {name}",
+        "nemesis": "La teva bèstia negra",
+        "nemesisOf": "La bèstia negra de {name}",
+        "noClearRival": "Sense rival clar",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# victòria} other {# victòries}} i {losses, plural, one {# derrota} other {# derrotes}}",
+        "spokenNone": "{rivalry}: sense rival clar",
+        "empty": "Juga més partits contra els teus rivals per descobrir les teves rivalitats.",
+        "emptyOf": "Quan {name} jugui més partits contra els seus rivals, aquí sortiran les seves rivalitats.",
+        "rule": "Compten els partits en equips contraris, a partir de {count} enfrontaments.",
+        "headToHead": "Cara a cara amb {name}",
+        "showMatches": "Toca per veure els partits entre tots dos",
+        "failed": "No hem pogut carregar les rivalitats. Revisa la connexió."
+      }
     },
     "card": {
       "label": "Cromo de {name}",

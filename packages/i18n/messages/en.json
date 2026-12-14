@@ -971,7 +971,24 @@
       "deleteDescription": "Are you sure you want to delete {name}? Their events will be deleted. The matches they played will stay.",
       "unlinkTitle": "Unlink account",
       "unlinkDescription": "Are you sure you want to unlink your account from {name}? You can link it again later.",
-      "unlinkConfirm": "Unlink"
+      "unlinkConfirm": "Unlink",
+      "rivalries": {
+        "title": "Rivalries",
+        "dominates": "Who you own",
+        "dominatesOf": "Who {name} owns",
+        "nemesis": "Your nemesis",
+        "nemesisOf": "{name}'s nemesis",
+        "noClearRival": "No clear rival",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# win} other {# wins}} and {losses, plural, one {# loss} other {# losses}}",
+        "spokenNone": "{rivalry}: no clear rival",
+        "empty": "Play more matches against your rivals to find out your rivalries.",
+        "emptyOf": "Once {name} plays more matches against their rivals, their rivalries will show up here.",
+        "rule": "Matches on opposite teams count, from {count} head-to-heads.",
+        "headToHead": "Head-to-head with {name}",
+        "showMatches": "Tap to see the matches between the two",
+        "failed": "We couldn't load the rivalries. Check your connection."
+      }
     },
     "card": {
       "label": "{name}'s player card",

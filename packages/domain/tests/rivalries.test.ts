@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getPlayerRivalries,
+  getPlayerVersusMatches,
   getPlayerVersusStats,
   namedRivalries,
   pickRivalryMoments,
@@ -54,6 +55,12 @@ describe("a player's rivalries", () => {
 
   it("doesn't depend on the order the matches were read in", () => {
     expect(getPlayerRivalries("ana", [...matches].reverse(), PLAYERS)).toEqual(getPlayerRivalries("ana", matches, PLAYERS));
+  });
+
+  it("lists the head-to-head behind a record, newest first", () => {
+    const listed = getPlayerVersusMatches("ana", "dani", matches);
+    expect(listed.map((m) => m.id)).toEqual(["d3-ana,carla-dani,eva", "d2-ana,bea-carla,dani", "d1-ana,bea-carla,dani"]);
+    expect(listed).toHaveLength(getPlayerRivalries("ana", matches, PLAYERS).find((r) => r.rivalId === "dani")!.matches);
   });
 });
 

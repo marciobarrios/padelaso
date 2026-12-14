@@ -971,7 +971,24 @@
       "deleteDescription": "Willst du {name} wirklich löschen? Die Events dieses Spielers werden gelöscht. Die Matches, an denen er teilgenommen hat, bleiben erhalten.",
       "unlinkTitle": "Verknüpfung aufheben",
       "unlinkDescription": "Willst du die Verknüpfung deines Kontos mit {name} wirklich aufheben? Du kannst sie später wieder herstellen.",
-      "unlinkConfirm": "Aufheben"
+      "unlinkConfirm": "Aufheben",
+      "rivalries": {
+        "title": "Rivalitäten",
+        "dominates": "Wen du dominierst",
+        "dominatesOf": "Wen {name} dominiert",
+        "nemesis": "Dein Angstgegner",
+        "nemesisOf": "Angstgegner von {name}",
+        "noClearRival": "Kein klarer Rivale",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# Sieg} other {# Siege}} und {losses, plural, one {# Niederlage} other {# Niederlagen}}",
+        "spokenNone": "{rivalry}: kein klarer Rivale",
+        "empty": "Spiel mehr Matches gegen deine Rivalen, um deine Rivalitäten zu entdecken.",
+        "emptyOf": "Sobald {name} mehr Matches gegen Rivalen spielt, erscheinen hier die Rivalitäten.",
+        "rule": "Es zählen Matches in gegnerischen Teams, ab {count} direkten Duellen.",
+        "headToHead": "Direktvergleich mit {name}",
+        "showMatches": "Tippe, um die Matches zwischen den beiden zu sehen",
+        "failed": "Die Rivalitäten konnten nicht geladen werden. Prüfe deine Verbindung."
+      }
     },
     "card": {
       "label": "Spielerkarte von {name}",

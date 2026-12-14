@@ -24,8 +24,9 @@ import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { useGroupChange } from "../groups/group-changes";
 import { PlayerAccount } from "../players/players";
+import { PlayerRivalries } from "../players/player-rivalries";
 import { ShareCardButton } from "../cards/share-card";
-import { useGroupElo } from "./use-group-season";
+import { useGroupElo, usePlayerMatches } from "./use-group-season";
 
 /**
  * «Nivel Elo» (plans/seasons-elo-ux.md §4.10), as on web Stats → General: the
@@ -141,7 +142,18 @@ function EloRow({
 
 /** A player's «Nivel Elo» card (§4.11): rating, calibration, trend by period and the highest rating reached. */
 export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string }) {
-  const { state, refreshing, refresh, retry } = useGroupElo(id);
+  const eloLoad = useGroupElo(id);
+  const matchesLoad = usePlayerMatches(id, playerId);
+  const { state } = eloLoad;
+  const refreshing = eloLoad.refreshing || matchesLoad.refreshing;
+  const refresh = () => {
+    eloLoad.refresh();
+    matchesLoad.refresh();
+  };
+  const retry = () => {
+    eloLoad.retry();
+    matchesLoad.retry();
+  };
   // Renamed in its edit form: read again, so back shows the new name.
   useGroupChange(id, refresh);
   const [period, setPeriod] = useState<EloTrendPeriod>("recent");
@@ -171,7 +183,7 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
   const highest = highestElo(history);
 
   return (
-    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
+    <GroupScreen stale={state.stale || (matchesLoad.state.status === "ready" && matchesLoad.state.stale)} refreshing={refreshing} refresh={refresh}>
       <Stack.Screen options={{ title: `${player.emoji} ${player.name}` }} />
       <PlayerAccount group={data.group} player={player} />
       <ShareCardButton
@@ -234,6 +246,15 @@ export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string
         )}
       </View>
       <EloHelp seasonsEnabled={seasonsEnabled} />
+      {/* Shown once the player's matches are read; a failed first read says so, a failed refresh keeps the last ones. */}
+      {matchesLoad.state.status !== "loading" && (
+        <PlayerRivalries
+          groupId={id}
+          player={player}
+          players={data.players}
+          matches={matchesLoad.state.status === "ready" ? matchesLoad.state.data.matches : null}
+        />
+      )}
     </GroupScreen>
   );
 }
