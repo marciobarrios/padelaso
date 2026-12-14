@@ -12,6 +12,7 @@ import { pendingPath } from "./links";
 import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
+import { MatchRivalryLines } from "../matches/match-rivalry-lines";
 import { ShareCardButton } from "../cards/share-card";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
@@ -177,6 +178,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           )}
         </Card>
       )}
+      {match && !scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
       {match && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
       {match && (
         <Action
