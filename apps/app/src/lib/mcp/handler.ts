@@ -7,6 +7,7 @@ import { verifyMcpAccessToken } from "./auth";
 import { getMcpConfig, RESOURCE_METADATA_PATH } from "./config";
 import { auditMcpRequest } from "./audit";
 import { checkMcpRateLimit, rateLimitedResponse } from "./rate-limit";
+import { posthogMcpPrivacy } from "./posthog-privacy";
 import { registerTools } from "./tools";
 
 const INSTRUCTIONS =
@@ -36,7 +37,7 @@ const posthogToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 const posthog = posthogToken
   ? new PostHog(posthogToken, {
       host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-      enableExceptionAutocapture: true,
+      enableExceptionAutocapture: false,
     })
   : null;
 if (!posthog) console.warn("PostHog MCP analytics disabled: NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is not set");
@@ -47,19 +48,7 @@ if (!posthog) console.warn("PostHog MCP analytics disabled: NEXT_PUBLIC_POSTHOG_
  */
 const mcp = createMcpHandler((server) => {
   if (posthog) {
-    instrument(server, posthog, {
-      // Keep the public tool schemas as they are: no injected `context`,
-      // `llm_model` or `conversation_id` arguments.
-      context: false,
-      captureModel: false,
-      enableConversationId: false,
-      // withMcpAuth puts the verified token on extra.http.authInfo (mcp-handler 2.x).
-      identify: async (_request, extra) => {
-        const authInfo = (extra as { http?: { authInfo?: AuthInfo } } | undefined)?.http?.authInfo;
-        const userId = authInfo?.extra?.userId;
-        return typeof userId === "string" ? { distinctId: userId } : null;
-      },
-    });
+    instrument(server, posthog, posthogMcpPrivacy);
   }
   registerTools(server);
 }, {

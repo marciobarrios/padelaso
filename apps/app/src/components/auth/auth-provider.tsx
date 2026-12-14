@@ -34,16 +34,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         supabase.realtime.setAuth(session.access_token);
       }
       setUser(session?.user ?? null);
-      // Identify with the stable Supabase user id; email/name are person properties only.
-      // INITIAL_SESSION covers a page load with an existing session, SIGNED_IN a fresh login.
-      if ((event === "INITIAL_SESSION" || event === "SIGNED_IN") && session?.user) {
-        posthog.identify(session.user.id, {
-          ...(session.user.email ? { email: session.user.email } : {}),
-          ...(session.user.user_metadata?.full_name
-            ? { name: session.user.user_metadata.full_name }
-            : {}),
-        });
-      }
       if (event === "SIGNED_OUT") {
         posthog.reset();
       }
