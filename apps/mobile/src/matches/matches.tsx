@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
-import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Screen, TextLink, styles as ui } from "../components/ui";
+import { Action, Body, GroupScreen, Screen, TextLink, styles as ui } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useTeamName } from "../i18n/team";
@@ -174,21 +174,7 @@ export function MatchesScreen({ id }: { id: string }) {
   const { data } = state;
   const players: Players = new Map(data.players.map((player) => [player.id, player]));
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
-        />
-      }
-    >
-      {state.stale && (
-        <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{t("season.stale")}</Body>
-        </View>
-      )}
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Action
         label={matches("newMatch")}
         onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
@@ -220,7 +206,7 @@ export function MatchesScreen({ id }: { id: string }) {
           ))}
         </View>
       )}
-    </Screen>
+    </GroupScreen>
   );
 }
 
@@ -237,7 +223,6 @@ export function MatchesLink({ groupId }: { groupId: string }) {
 }
 
 const styles = StyleSheet.create({
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { gap: theme.space.sm },
   meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },

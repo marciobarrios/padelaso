@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
@@ -11,10 +11,22 @@ import {
 } from "@padelaso/data/queries";
 import { personalInviteShareText } from "@padelaso/domain/invites";
 import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH, canEditPlayer } from "@padelaso/domain/players";
-import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink, styles as ui } from "../components/ui";
+import {
+  Action,
+  Body,
+  Card,
+  ErrorText,
+  Field,
+  GroupNotReady,
+  GroupScreen,
+  Heading,
+  Screen,
+  TextLink,
+  styles as ui,
+} from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
-import { useGroupRoster, type GroupLoadState, type GroupRosterData } from "../competition/use-group-season";
+import { useGroupRoster } from "../competition/use-group-season";
 import { PlayerEmojiPicker } from "../groups/emoji-picker";
 import { InviteActions, inviteUrl, type InviteLink } from "../groups/invite-actions";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
@@ -30,29 +42,6 @@ function useAccountLine() {
     player.userId === null ? t("unlinked") : player.userId === userId ? t("linkedToYou") : t("linkedToAccount");
 }
 
-function NotReady({ state, retry }: { state: GroupLoadState<GroupRosterData>; retry: () => void }) {
-  const t = useTranslations("native");
-  const common = useTranslations("common");
-  if (state.status === "loading")
-    return (
-      <Screen>
-        <Body>{t("players.loading")}</Body>
-      </Screen>
-    );
-  if (state.status === "missing")
-    return (
-      <Screen>
-        <Body>{t("season.missingGroup")}</Body>
-      </Screen>
-    );
-  return (
-    <Screen>
-      <Body>{t("players.failed")}</Body>
-      <Action label={common("retry")} onPress={retry} />
-    </Screen>
-  );
-}
-
 /**
  * A group's players, as on the web's Jugadores tab (MAR-376): each one's
  * avatar, name and whether an account is linked, and a way to add one.
@@ -63,26 +52,12 @@ export function PlayersScreen({ id }: { id: string }) {
   useGroupChange(id, refresh);
   const t = useTranslations("native");
   const players = useTranslations("players");
-  const season = useTranslations("native.season");
   const accountLine = useAccountLine();
-  if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
+  if (state.status !== "ready")
+    return <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
   const { data } = state;
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
-        />
-      }
-    >
-      {state.stale && (
-        <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{season("stale")}</Body>
-        </View>
-      )}
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Action
         label={t("players.add")}
         onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id } })}
@@ -113,7 +88,7 @@ export function PlayersScreen({ id }: { id: string }) {
           ))}
         </View>
       )}
-    </Screen>
+    </GroupScreen>
   );
 }
 
@@ -123,7 +98,8 @@ export function PlayerFormScreen({ id, playerId }: { id: string; playerId?: stri
   const t = useTranslations("native");
   const copy = useTranslations("players");
   const userId = useAuth().state.session?.user.id;
-  if (state.status !== "ready") return <NotReady state={state} retry={retry} />;
+  if (state.status !== "ready")
+    return <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
   const { players } = state.data;
   if (!playerId) return <PlayerForm groupId={id} />;
   const player = players.find((candidate) => candidate.id === playerId);
@@ -269,7 +245,6 @@ export function PlayersLink({ groupId }: { groupId: string }) {
 }
 
 const styles = StyleSheet.create({
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
   emoji: { fontSize: 28 },
