@@ -237,7 +237,7 @@ importers:
         version: 0.0.82(@types/react@19.2.14)(react@19.2.4)
       '@posthog/mcp':
         specifier: 1.15.0
-        version: 1.15.0(@modelcontextprotocol/sdk@1.29.0(supports-color@8.1.1)(zod@4.6.6))(@modelcontextprotocol/server@2.4.0)(posthog-node@6.9.0(@opentelemetry/api@1.9.1))
+        version: 1.15.0(@modelcontextprotocol/sdk@1.29.0(supports-color@8.1.1)(zod@4.6.6))(@modelcontextprotocol/server@2.4.0)(posthog-node@6.9.0(@opentelemetry/api@1.10.0))
       '@sentry/nextjs':
         specifier: ^10.78.0
         version: 10.78.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.10.0))(next@16.3.5(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@20.19.39)(@types/react@19.2.14)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)(supports-color@8.1.1)(webpack@5.112.2(@swc/core@1.16.22(@swc/helpers@0.5.23))(esbuild@0.25.12)(lightningcss@1.33.0)(postcss@8.5.28)(sharp@0.35.4(@types/node@20.19.39)))
@@ -274,9 +274,6 @@ importers:
       posthog-js:
         specifier: ^1.458.9
         version: 1.458.9(@types/react@19.2.14)(react@19.2.4)
-      posthog-node:
-        specifier: ^6.9.0
-        version: 6.9.0(@opentelemetry/api@1.9.1)
       react:
         specifier: 19.2.4
         version: 19.2.4
@@ -9824,10 +9821,10 @@ snapshots:
     dependencies:
       '@posthog/types': 1.428.2
 
-  '@posthog/mcp@1.15.0(@modelcontextprotocol/sdk@1.29.0(supports-color@8.1.1)(zod@4.6.6))(@modelcontextprotocol/server@2.4.0)(posthog-node@6.9.0(@opentelemetry/api@1.9.1))':
+  '@posthog/mcp@1.15.0(@modelcontextprotocol/sdk@1.29.0(supports-color@8.1.1)(zod@4.6.6))(@modelcontextprotocol/server@2.4.0)(posthog-node@6.9.0(@opentelemetry/api@1.10.0))':
     dependencies:
       '@posthog/core': 1.73.1
-      posthog-node: 6.9.0(@opentelemetry/api@1.9.1)
+      posthog-node: 6.9.0(@opentelemetry/api@1.10.0)
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.29.0(supports-color@8.1.1)(zod@4.6.6)
       '@modelcontextprotocol/server': 2.4.0
@@ -14615,11 +14612,11 @@ snapshots:
     transitivePeerDependencies:
       - preact-render-to-string
 
-  posthog-node@6.9.0(@opentelemetry/api@1.9.1):
+  posthog-node@6.9.0(@opentelemetry/api@1.10.0):
     dependencies:
       '@posthog/core': 1.73.1
     optionalDependencies:
-      '@opentelemetry/api': 1.9.1
+      '@opentelemetry/api': 1.10.0
 
   powershell-utils@0.1.0: {}
 

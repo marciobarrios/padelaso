@@ -48,6 +48,11 @@ if (!posthog) console.warn("PostHog MCP analytics disabled: NEXT_PUBLIC_POSTHOG_
 const mcp = createMcpHandler((server) => {
   if (posthog) {
     instrument(server, posthog, {
+      // Keep the public tool schemas as they are: no injected `context`,
+      // `llm_model` or `conversation_id` arguments.
+      context: false,
+      captureModel: false,
+      enableConversationId: false,
       // withMcpAuth puts the verified token on extra.http.authInfo (mcp-handler 2.x).
       identify: async (_request, extra) => {
         const authInfo = (extra as { http?: { authInfo?: AuthInfo } } | undefined)?.http?.authInfo;
