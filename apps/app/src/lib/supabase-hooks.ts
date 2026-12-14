@@ -8,6 +8,8 @@ import {
   getGroupSeasonStandings,
   getGroupSeasons,
   listGroupMatchEvents,
+  listPlayerMatchEvents,
+  listPlayerMatches,
   listGroupMatchVotes,
   listMatches,
   type SeasonSnapshot,
@@ -324,14 +326,9 @@ export function useAllMatchVotes(
 export function usePlayerMatches(
   playerId: string
 ): { matches: Match[]; loaded: boolean } {
-  const { data, isLoading } = useSWR(keys.playerMatches(playerId), async () => {
-    const { data } = await getSupabase()
-      .from("matches")
-      .select("*")
-      .or(`team1.cs.{${playerId}},team2.cs.{${playerId}}`)
-      .order("created_at", { ascending: false });
-    return data?.map(mapMatch) ?? [];
-  });
+  const { data, isLoading } = useSWR(keys.playerMatches(playerId), () =>
+    listPlayerMatches(getSupabase(), playerId),
+  );
 
   return { matches: data ?? [], loaded: !isLoading };
 }
@@ -339,13 +336,9 @@ export function usePlayerMatches(
 export function usePlayerEvents(
   playerId: string
 ): { events: MatchEvent[]; loaded: boolean } {
-  const { data, isLoading } = useSWR(keys.playerEvents(playerId), async () => {
-    const { data } = await getSupabase()
-      .from("match_events")
-      .select("*")
-      .eq("player_id", playerId);
-    return data?.map(mapMatchEvent) ?? [];
-  });
+  const { data, isLoading } = useSWR(keys.playerEvents(playerId), () =>
+    listPlayerMatchEvents(getSupabase(), playerId),
+  );
 
   return { events: data ?? [], loaded: !isLoading };
 }

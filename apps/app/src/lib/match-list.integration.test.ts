@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { listGroupMatchEvents, listGroupMatchVotes, listMatches } from "@padelaso/data/queries";
+import { listGroupMatchEvents, listGroupMatchVotes, listMatches, listPlayerMatchEvents, listPlayerMatches } from "@padelaso/data/queries";
 import { integrationFixtures, must } from "@/test/integration";
 
 // The local stack caps every response at max_rows = 1000 (supabase/config.toml).
@@ -9,6 +9,7 @@ const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("ma
 
 let member: SupabaseClient;
 let groupId: string;
+let playerId: string;
 
 beforeAll(async () => {
   const user = await createUser("member");
@@ -17,6 +18,7 @@ beforeAll(async () => {
   const [a, b] = must(await admin.from("players")
     .insert([{ name: "Ana", emoji: "A", group_id: groupId }, { name: "Pablo", emoji: "P", group_id: groupId }])
     .select("id")) as { id: string }[];
+  playerId = a.id;
   const matches = must(await admin.from("matches").insert(Array.from({ length: MATCHES }, (_, i) => ({
     team1: [a.id], team2: [b.id], sets: [{ team1Score: 6, team2Score: i % 5 }],
     group_id: groupId, created_by: user.id,
@@ -49,4 +51,12 @@ it("lists every event and vote of a group larger than the API's row cap", async 
   expect(new Set(votes.map((v) => v.id)).size).toBe(MATCHES);
   expect(events).toHaveLength(MATCHES);
   expect(votes).toHaveLength(MATCHES);
+});
+
+it("lists every match and event of a player past the API's row cap (MAR-488)", async () => {
+  const [matches, events] = await Promise.all([listPlayerMatches(member, playerId), listPlayerMatchEvents(member, playerId)]);
+  expect(new Set(matches.map((m) => m.id)).size).toBe(MATCHES);
+  expect(new Set(events.map((e) => e.id)).size).toBe(MATCHES);
+  expect(matches).toHaveLength(MATCHES);
+  expect(events).toHaveLength(MATCHES);
 });

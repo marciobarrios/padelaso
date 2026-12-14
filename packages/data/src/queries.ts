@@ -67,6 +67,20 @@ export function listGroupMatchVotes(client: SupabaseClient, groupId: string) {
     .eq('matches.group_id', groupId).order('created_at').order('id').range(from, to), mapMatchVote, (row) => row.id);
 }
 
+/** Every match a player played, newest recorded first, past the API's max_rows cap (MAR-488). */
+export function listPlayerMatches(client: SupabaseClient, playerId: string) {
+  const id = uuid.parse(playerId);
+  return readAllMatches((from, to) => client.from('matches').select('*', { count: 'exact' })
+    .or(`team1.cs.{${id}},team2.cs.{${id}}`).order('created_at', { ascending: false })
+    .order('id', { ascending: false }).range(from, to));
+}
+
+/** Every match event of a player (oldest first), past the API's max_rows cap (MAR-488). */
+export function listPlayerMatchEvents(client: SupabaseClient, playerId: string) {
+  return readAll((from, to) => client.from('match_events').select('*', { count: 'exact' })
+    .eq('player_id', uuid.parse(playerId)).order('created_at').order('id').range(from, to), mapMatchEvent, (row) => row.id);
+}
+
 /** Legacy RPC: NOT idempotent. Never automatically retry after an unknown outcome. */
 export async function incrementMatchScore(client: SupabaseClient, matchId: string,
   team: 1 | 2, delta: number, newSet = false) {
