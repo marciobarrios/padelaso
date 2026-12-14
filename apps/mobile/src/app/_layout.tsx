@@ -118,6 +118,7 @@ function Navigation() {
           <Stack.Screen name="groups/join" options={{ title: t("titles.joinGroup") }} />
           <Stack.Screen name="join/[code]" options={{ title: t("titles.invite") }} />
           <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
+          <Stack.Screen name="live" options={{ title: t("titles.scorer") }} />
         </Stack.Protected>
         <Stack.Protected guard={state.status !== "ready"}>
           <Stack.Screen

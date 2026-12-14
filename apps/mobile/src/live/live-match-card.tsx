@@ -92,6 +92,7 @@ export function LiveMatchCard({ userId, groups }: { userId: string; groups: read
         <>
           <MatchScoreboard match={shown.match} players={shown.players} />
           {shown.match.finishedAt !== null && <Body muted>{t("live.finished")}</Body>}
+          <Action label={t("live.score")} onPress={() => router.push("/live")} />
           <Action outline label={t("match.open")} onPress={() => router.push(`/matches/${live.matchId}`)} />
         </>
       )}
@@ -113,6 +114,7 @@ export function LiveMatchChoice({ userId, match }: { userId: string; match: Matc
     return (
       <Card>
         <Body>{t("live.chosen")}</Body>
+        {match.finishedAt === null && <Action label={t("live.score")} onPress={() => router.push("/live")} />}
         <Action outline label={t("live.remove")} onPress={() => clearLiveMatch(userId, match.id)} />
       </Card>
     );

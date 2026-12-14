@@ -625,7 +625,8 @@
       "newPlayer": "New player",
       "editPlayer": "Edit player",
       "newMatch": "New match",
-      "editMatch": "Edit match"
+      "editMatch": "Edit match",
+      "scorer": "Scorer"
     },
     "sample": {
       "subtitle": "The court is all yours.",
@@ -886,7 +887,43 @@
       "remove": "Remove as live match",
       "replaceTitle": "Change live match?",
       "replaceDescription": "What you score from now on goes to this match. What you already scored stays with the previous one.",
-      "replace": "Change"
+      "replace": "Change",
+      "score": "Score the match"
+    },
+    "scorer": {
+      "none": "You haven't chosen a live match yet. Choose one from a match in progress and come back here to score it.",
+      "loading": "Loading the score…",
+      "failed": "We couldn't load the score. Check your connection.",
+      "missing": "This match no longer exists or your account no longer has access.",
+      "signedOut": "Your session has expired. Sign in again to keep scoring.",
+      "activeSet": "Set {number} · in progress",
+      "noSets": "The match has no sets yet. Start the first one to score.",
+      "firstSet": "Start the first set",
+      "newSet": "Start a new set",
+      "newSetTitle": "Start set {number}?",
+      "newSetDescription": "Set {current} stays at {team1} – {team2}. From now on you'll score the new set.",
+      "newSetConfirm": "Start",
+      "addPoint": "Add point for {team}",
+      "removePoint": "Remove point for {team}",
+      "unsaved": "{points} not saved",
+      "correct": "Correct set {number}",
+      "games": "{team}'s games",
+      "save": "Save correction",
+      "invalid": "Games are a number from 0 to {max}.",
+      "saved": "✓ All saved.",
+      "sending": "⏳ Saving {count, plural, one {# change} other {# changes}}…",
+      "retrying": "⚠️ The server isn't responding. We keep sending the same changes: they won't count twice.",
+      "retryNow": "Retry now",
+      "dismiss": "Got it",
+      "problem": {
+        "stale": "⚠️ The score changed on another device. We dropped the changes that weren't saved: check the score and score again.",
+        "auth": "⚠️ Your session has expired. Sign in again and tap «Retry now»: we'll send the pending changes.",
+        "signedOut": "⚠️ You're no longer in the account you were scoring with. We dropped the changes that weren't saved.",
+        "forbidden": "⚠️ You're no longer in this match's group. We dropped the changes that weren't saved.",
+        "missing": "⚠️ This match no longer exists. We dropped the changes that weren't saved.",
+        "expired": "⚠️ These changes went unsent for too long, so we dropped them. Check the score and score again.",
+        "rejected": "⚠️ We couldn't save the last change. Check the score and try again."
+      }
     }
   },
   "nav": {
