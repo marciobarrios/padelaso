@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, UserPlus, LogOut } from "lucide-react";
@@ -61,6 +62,7 @@ export function GroupOnboardingContent() {
     try {
       creation.current ??= newGroupCreation();
       const group = await createGroup(name.trim(), emoji, creation.current);
+      posthog.capture("group_created", { group_id: group.id, source: "onboarding" });
       invalidate(keys.groups());
       leaving.current = true;
       setActiveGroup(group);
@@ -78,6 +80,7 @@ export function GroupOnboardingContent() {
     setError(null);
     try {
       const group = await joinGroupByCode(joinCode);
+      posthog.capture("group_joined", { group_id: group.id, source: "onboarding", method: "invite_code" });
       leaving.current = true;
       invalidate(keys.groups());
       setActiveGroup(group);

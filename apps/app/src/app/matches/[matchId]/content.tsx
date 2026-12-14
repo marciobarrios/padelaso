@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useFormatter, useTranslations } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { PageHeader } from "@/components/layout/page-header";
@@ -160,6 +161,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
     setFinishing(true);
     try {
       await finishMatch(matchId);
+      posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "match_detail" });
       invalidate(keys.match(matchId));
       if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
     } finally {
@@ -169,6 +171,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
 
   async function handleDelete() {
     await deleteMatch(matchId);
+    posthog.capture("match_deleted", { match_id: matchId, group_id: activeGroup?.id });
     invalidate(keys.match(matchId));
     if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
     await revalidateGroupData();

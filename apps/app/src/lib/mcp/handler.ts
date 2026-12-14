@@ -1,4 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
+import { after } from "next/server";
+import { PostHog, instrument, withMcpSessionHeader } from "@posthog/mcp";
 import { bearerAuthChallengeResponse, OAuthError, type AuthInfo } from "@modelcontextprotocol/server";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { verifyMcpAccessToken } from "./auth";
@@ -25,11 +27,42 @@ const INSTRUCTIONS =
   "You only see groups the signed-in user belongs to. Only remove_match_event removes data, one event at a time; " +
   "no tool deletes matches, players or groups.";
 
+const posthogToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+
+/**
+ * Server-side PostHog client for MCP analytics, created once at module scope.
+ * A missing token must never stop the server from booting, so it only warns.
+ */
+const posthog = posthogToken
+  ? new PostHog(posthogToken, {
+      host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+      enableExceptionAutocapture: true,
+    })
+  : null;
+if (!posthog) console.warn("PostHog MCP analytics disabled: NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is not set");
+
 /**
  * Stateless: every request builds a fresh server, so there is no session store
  * or affinity. Tools read the verified token from the request context.
  */
-const mcp = createMcpHandler(registerTools, {
+const mcp = createMcpHandler((server) => {
+  if (posthog) {
+    instrument(server, posthog, {
+      // Keep the public tool schemas as they are: no injected `context`,
+      // `llm_model` or `conversation_id` arguments.
+      context: false,
+      captureModel: false,
+      enableConversationId: false,
+      // withMcpAuth puts the verified token on extra.http.authInfo (mcp-handler 2.x).
+      identify: async (_request, extra) => {
+        const authInfo = (extra as { http?: { authInfo?: AuthInfo } } | undefined)?.http?.authInfo;
+        const userId = authInfo?.extra?.userId;
+        return typeof userId === "string" ? { distinctId: userId } : null;
+      },
+    });
+  }
+  registerTools(server);
+}, {
   serverInfo: { name: "padelaso", version: "1.0.0" },
   instructions: INSTRUCTIONS,
   // Serverless functions cannot hold subscription streams open.
@@ -42,7 +75,22 @@ const mcp = createMcpHandler(registerTools, {
  */
 async function rateLimited(request: Request & { auth?: AuthInfo }): Promise<Response> {
   const retryAfter = request.auth ? await checkMcpRateLimit(request.auth) : null;
-  return retryAfter === null ? mcp(request) : rateLimitedResponse(retryAfter);
+  return retryAfter === null ? mcpWithSession(request) : rateLimitedResponse(retryAfter);
+}
+
+/** Adds the session header on `initialize`, so calls on 2025-11-25 share one `$session_id`. */
+const mcpWithSession = withMcpSessionHeader(mcp);
+
+/** Sends queued analytics events once the response is done; serverless functions may freeze after it. */
+function flushAnalytics() {
+  if (!posthog) return;
+  const flush = () => posthog.flush().catch(() => {});
+  try {
+    after(flush);
+  } catch {
+    // Outside a request scope (e.g. tests) there is nothing to defer to.
+    void flush();
+  }
 }
 
 /**
@@ -89,6 +137,7 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
     Sentry.captureException(error, { tags: { operation: "mcp-request" } });
     response = Response.json({ error: "server_error", error_description: "MCP server unavailable" }, { status: 500 });
   }
+  flushAnalytics();
   return withHeaders(response, { ...MCP_CORS_HEADERS, "Cache-Control": "no-store" });
 }
 

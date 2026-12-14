@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
+import posthog from "posthog-js";
 import { getBrowserClient } from "@/lib/supabase";
 import { GroupProvider } from "@/components/group/group-provider";
 import { clearActiveGroupCookie } from "@/lib/active-group-cookie";
@@ -33,6 +34,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         supabase.realtime.setAuth(session.access_token);
       }
       setUser(session?.user ?? null);
+      // Identify with the stable Supabase user id; email/name are person properties only.
+      // INITIAL_SESSION covers a page load with an existing session, SIGNED_IN a fresh login.
+      if ((event === "INITIAL_SESSION" || event === "SIGNED_IN") && session?.user) {
+        posthog.identify(session.user.id, {
+          ...(session.user.email ? { email: session.user.email } : {}),
+          ...(session.user.user_metadata?.full_name
+            ? { name: session.user.user_metadata.full_name }
+            : {}),
+        });
+      }
+      if (event === "SIGNED_OUT") {
+        posthog.reset();
+      }
       if (event === "SIGNED_IN" && session?.user) {
         supabase.from("profiles").upsert(
           {
@@ -57,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function signInWithGoogle(next?: string) {
     const callback = new URL("/auth/callback", window.location.origin);
     if (next) callback.searchParams.set("next", next);
+    posthog.capture("login_started", { provider: "google" });
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
