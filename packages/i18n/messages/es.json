@@ -570,7 +570,7 @@
       "revenge": {
         "them": "¡Venganza! {player} por fin le gana a {rival}, su bestia negra",
         "toPlayer": "¡Venganza! Por fin le ganas a {rival}, tu bestia negra",
-        "toRival": "¡Venganza! {player} por fin te gana: eras su bestia negra"
+        "toRival": "¡Venganza! {player} por fin le gana a su bestia negra: tú"
       },
       "newNemesis": {
         "them": "{rival} es la nueva bestia negra de {player}",

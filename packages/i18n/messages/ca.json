@@ -570,7 +570,7 @@
       "revenge": {
         "them": "Venjança! {player} per fi guanya {rival}, la seva bèstia negra",
         "toPlayer": "Venjança! Per fi guanyes {rival}, la teva bèstia negra",
-        "toRival": "Venjança! {player} per fi et guanya: eres la seva bèstia negra"
+        "toRival": "Venjança! {player} per fi guanya la seva bèstia negra: tu"
       },
       "newNemesis": {
         "them": "{rival} és la nova bèstia negra de {player}",

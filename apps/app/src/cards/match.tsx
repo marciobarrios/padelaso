@@ -144,8 +144,9 @@ export function MatchCardView({
           </div>
         )}
         {!wide && rivalry && (
-          // About both players, never «you»: the image is for the group chat. Wraps rather than cut a name.
-          <div style={{ display: "flex", fontSize: layout.text.body }}>
+          // About both players, never «you»: the image is for the group chat. The story wraps it;
+          // 1:1 has no room for a second line, so it's cut with «…» to keep the highlights.
+          <div style={{ ...(layout.format === "square" ? oneLine : { display: "flex" }), fontSize: layout.text.body }}>
             {`${RIVALRY_MOMENT_EMOJI[rivalry.code]} ${write(rivalryLine(rivalry, null, name))}`}
           </div>
         )}

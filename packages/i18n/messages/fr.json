@@ -570,7 +570,7 @@
       "revenge": {
         "them": "Vengeance\u00a0! {player} bat enfin {rival}, sa bête noire",
         "toPlayer": "Vengeance\u00a0! Tu bats enfin {rival}, ta bête noire",
-        "toRival": "Vengeance\u00a0! {player} te bat enfin\u00a0: tu étais sa bête noire"
+        "toRival": "Vengeance\u00a0! {player} bat enfin sa bête noire\u00a0: toi"
       },
       "newNemesis": {
         "them": "{rival} est la nouvelle bête noire de {player}",

@@ -570,7 +570,7 @@
       "revenge": {
         "them": "Revenge! {player} finally beats {rival}, their nemesis",
         "toPlayer": "Revenge! You finally beat {rival}, your nemesis",
-        "toRival": "Revenge! {player} finally beats you: you were their nemesis"
+        "toRival": "Revenge! {player} finally beats their nemesis: you"
       },
       "newNemesis": {
         "them": "{rival} is {player}'s new nemesis",

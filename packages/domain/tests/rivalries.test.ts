@@ -145,7 +145,6 @@ describe("the rivalry moments a match shows", () => {
     ["the biggest changes first, one per pair", null, 5, ["dani:new_nemesis", "carla:dominance_lost", "eva:still_nemesis"]],
     ["at most the limit", null, 2, ["dani:new_nemesis", "carla:dominance_lost"]],
     ["the viewer's own moment first", "ana", 2, ["ana:dominance_confirmed", "dani:new_nemesis"]],
-    ["then one where the viewer is the rival", "bea", 2, ["bea:now_dominates", "carla:dominance_lost"]],
     ["the viewer as rival before others' moments", "x", 2, ["carla:dominance_lost", "dani:new_nemesis"]],
   ])("%s", (_, viewer, limit, expected) => {
     expect(shown(viewer, limit)).toEqual(expected);

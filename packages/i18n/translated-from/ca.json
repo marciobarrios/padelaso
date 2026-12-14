@@ -425,7 +425,7 @@
   "matches.shareCard.title": "Imagen para compartir",
   "matches.rivalry.revenge.them": "¡Venganza! {player} por fin le gana a {rival}, su bestia negra",
   "matches.rivalry.revenge.toPlayer": "¡Venganza! Por fin le ganas a {rival}, tu bestia negra",
-  "matches.rivalry.revenge.toRival": "¡Venganza! {player} por fin te gana: eras su bestia negra",
+  "matches.rivalry.revenge.toRival": "¡Venganza! {player} por fin le gana a su bestia negra: tú",
   "matches.rivalry.newNemesis.them": "{rival} es la nueva bestia negra de {player}",
   "matches.rivalry.newNemesis.toPlayer": "Nueva bestia negra: {rival}",
   "matches.rivalry.newNemesis.toRival": "Eres la nueva bestia negra de {player}",

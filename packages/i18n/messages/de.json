@@ -570,7 +570,7 @@
       "revenge": {
         "them": "Rache! {player} schlägt endlich den Angstgegner {rival}",
         "toPlayer": "Rache! Du schlägst endlich deinen Angstgegner {rival}",
-        "toRival": "Rache! {player} schlägt endlich dich, den Angstgegner"
+        "toRival": "Rache! {player} schlägt endlich den Angstgegner: dich"
       },
       "newNemesis": {
         "them": "{rival} ist der neue Angstgegner von {player}",

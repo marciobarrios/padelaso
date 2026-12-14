@@ -570,7 +570,7 @@
       "revenge": {
         "them": "Vendetta! {player} batte finalmente {rival}, la sua bestia nera",
         "toPlayer": "Vendetta! Finalmente batti {rival}, la tua bestia nera",
-        "toRival": "Vendetta! {player} finalmente ti batte: eri la sua bestia nera"
+        "toRival": "Vendetta! {player} batte finalmente la sua bestia nera: te"
       },
       "newNemesis": {
         "them": "{rival} è la nuova bestia nera di {player}",

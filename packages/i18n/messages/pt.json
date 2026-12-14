@@ -570,7 +570,7 @@
       "revenge": {
         "them": "Vingança! {player} finalmente vence {rival}, o seu pesadelo",
         "toPlayer": "Vingança! Finalmente vences {rival}, o teu pesadelo",
-        "toRival": "Vingança! {player} finalmente vence-te: eras o seu pesadelo"
+        "toRival": "Vingança! {player} finalmente vence o seu pesadelo: tu"
       },
       "newNemesis": {
         "them": "{rival} é o novo pesadelo de {player}",

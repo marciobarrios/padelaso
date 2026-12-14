@@ -130,6 +130,8 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       invalidate(keys.matchEvents(matchId));
       if (activeGroup?.id) {
         invalidate(keys.allMatchEvents(activeGroup.id));
+        // Another match corrected meanwhile changes the rivalry line and the Elo card.
+        invalidate(keys.matches(activeGroup.id));
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
