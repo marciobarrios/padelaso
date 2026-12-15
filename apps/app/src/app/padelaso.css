@@ -167,6 +167,27 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
     55% { transform: translateY(-11px) rotate(9deg); animation-timing-function: ease-in; }
     87% { transform: translateY(-4px); }
   }
+
+  .login-cover > .brand-ball {
+    /* Each rebound travels a quarter as high in half the time. */
+    --rebound: min(10svh, 84px);
+    animation: login-drop 1100ms cubic-bezier(.33, 0, .67, .33), login-spin 1000ms ease-out;
+  }
+  @keyframes login-drop {
+    from { translate: 0 min(-50svh, -160px); }
+    36%, 72%, 90% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(.33, .67, .67, 1);
+    }
+    54% { translate: 0 calc(-1 * var(--rebound)); }
+    81% { translate: 0 calc(-.25 * var(--rebound)); }
+    95% { translate: 0 calc(-.0625 * var(--rebound)); }
+    to { translate: 0 0; }
+  }
+  @keyframes login-spin {
+    from { rotate: -85deg; }
+    to { rotate: 0deg; }
+  }
 }
 
 .court-cover {

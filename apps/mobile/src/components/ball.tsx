@@ -1,25 +1,34 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Animated } from "react-native";
+import { AccessibilityInfo, Animated, Easing } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Path } from "react-native-svg";
 
-/** The same clipped P seam as public/brand/ball.svg. One bounce on entry. */
-export function Ball({ size = 72 }: { size?: number }) {
-  const [y] = useState(() => new Animated.Value(0));
+/** The same clipped P seam as public/brand/ball.svg. */
+export function Ball({ size = 72, drop = false }: { size?: number; drop?: boolean }) {
+  // Start above the sign-in cover before the motion preference resolves.
+  const [y] = useState(() => new Animated.Value(drop ? -size * 1.4 : 0));
   useEffect(() => {
-    let mounted = true;
-    const stop = () => y.setValue(0);
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      y.setValue(0);
+    };
     const change = AccessibilityInfo.addEventListener("reduceMotionChanged", stop);
     void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (!mounted || reduce) return;
+      if (cancelled) return;
+      if (reduce) return stop();
+      if (drop) {
+        Animated.timing(y, { toValue: 0, duration: 880, easing: Easing.bounce, useNativeDriver: true }).start();
+        return;
+      }
       y.setValue(-22);
       Animated.spring(y, { toValue: 0, damping: 9, stiffness: 220, useNativeDriver: true }).start();
     });
     return () => {
-      mounted = false;
+      cancelled = true;
       change.remove();
       y.stopAnimation();
     };
-  }, [y]);
+  }, [drop, y]);
   return (
     <Animated.View accessible={false} style={{ alignSelf: "center", transform: [{ translateY: y }] }}>
       <Svg width={size} height={size} viewBox="10 10 80 80">

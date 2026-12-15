@@ -20,11 +20,19 @@ import { theme, themedStyles, useColors } from "../theme";
 export const ScreenScroll = createContext<((compact: boolean) => void) | null>(null);
 
 /** Extends the stack header over the intro on screens outside the group tabs. */
-export function CoverHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+export function CoverHeading({
+  title,
+  subtitle,
+  dropBall,
+}: {
+  title: string;
+  subtitle?: string;
+  dropBall?: boolean;
+}) {
   const styles = useStyles();
   return (
-    <View style={styles.cover}>
-      <Ball size={92} />
+    <View style={[styles.cover, dropBall && styles.signInCover]}>
+      <Ball size={92} drop={dropBall} />
       <Text accessibilityRole="header" style={styles.coverTitle}>{title}</Text>
       {subtitle && <Text style={styles.coverCopy}>{subtitle}</Text>}
     </View>
@@ -282,6 +290,8 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     alignSelf: "center",
   },
   cover: { alignItems: "center", padding: 28, gap: 16, marginTop: -22, marginHorizontal: -16, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line },
+  // Keep the first rebound (a quarter of the drop) inside the scroll view.
+  signInCover: { paddingTop: 34 },
   coverTitle: { fontFamily: theme.font.heading, fontSize: 38, letterSpacing: -1, color: "white", textAlign: "center" },
   coverCopy: { fontFamily: theme.font.body, fontSize: 17, color: "white", textAlign: "center" },
   heading: {

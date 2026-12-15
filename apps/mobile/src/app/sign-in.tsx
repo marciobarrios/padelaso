@@ -11,7 +11,7 @@ export default function SignInScreen() {
   const t = useTranslations("native");
   return (
     <Screen>
-      <CoverHeading title={t("auth.title")} />
+      <CoverHeading title={t("auth.title")} dropBall />
       {settings.status !== "configured" ? (
         <>
           <Body>

@@ -30,7 +30,7 @@ function LoginContent() {
   }
 
   return (
-    <div className="court-cover flex-1 flex flex-col items-center justify-center min-h-dvh px-6 gap-8">
+    <div className="court-cover login-cover flex-1 flex flex-col items-center justify-center min-h-dvh px-6 gap-8">
       <Ball size={100} />
       <div className="text-center space-y-2">
         <h1 className="text-5xl font-heading font-extrabold">{t("common.appName")}</h1>
