@@ -290,8 +290,8 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     alignSelf: "center",
   },
   cover: { alignItems: "center", padding: 28, gap: 16, marginTop: -22, marginHorizontal: -16, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line },
-  // Keep the first rebound (a quarter of the drop) inside the scroll view.
-  signInCover: { paddingTop: 34 },
+  // The 92-point sign-in ball rebounds 48 points on its first impact.
+  signInCover: { paddingTop: 50 },
   coverTitle: { fontFamily: theme.font.heading, fontSize: 38, letterSpacing: -1, color: "white", textAlign: "center" },
   coverCopy: { fontFamily: theme.font.body, fontSize: 17, color: "white", textAlign: "center" },
   heading: {

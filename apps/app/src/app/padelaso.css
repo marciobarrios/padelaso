@@ -169,24 +169,40 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
   }
 
   .login-cover > .brand-ball {
-    /* Each rebound travels a quarter as high in half the time. */
-    --rebound: min(10svh, 84px);
-    animation: login-drop 1100ms cubic-bezier(.33, 0, .67, .33), login-spin 1000ms ease-out;
+    /* Leave room for the first rebound above the logo on short screens. */
+    --rebound: clamp(36px, min(17svh, 50svh - 186px), 154px);
+    animation:
+      login-drop 1600ms cubic-bezier(.33, 0, .67, .33),
+      login-impact 1600ms linear,
+      login-spin 1450ms ease-out;
   }
+  /* The ball keeps about 65% of its speed and 42% of its height per bounce.
+     Reverse the quadratic easing at contact to keep gravity constant. */
   @keyframes login-drop {
     from { translate: 0 min(-50svh, -160px); }
-    36%, 72%, 90% {
-      translate: 0 0;
+    25%, 54%, 73%, 86%, 94.5% {
       animation-timing-function: cubic-bezier(.33, .67, .67, 1);
     }
-    54% { translate: 0 calc(-1 * var(--rebound)); }
-    81% { translate: 0 calc(-.25 * var(--rebound)); }
-    95% { translate: 0 calc(-.0625 * var(--rebound)); }
-    to { translate: 0 0; }
+    /* Lower the center as the 100px ball compresses to keep its base planted. */
+    25% { translate: 0 3px; }
+    54% { translate: 0 1.75px; }
+    73% { translate: 0 .75px; }
+    86%, 94.5%, to { translate: 0 0; }
+    39.5% { translate: 0 calc(-1 * var(--rebound)); }
+    63.5% { translate: 0 calc(-.42 * var(--rebound)); }
+    79.5% { translate: 0 calc(-.18 * var(--rebound)); }
+    90.25% { translate: 0 calc(-.075 * var(--rebound)); }
+    97.25% { translate: 0 calc(-.032 * var(--rebound)); }
+  }
+  @keyframes login-impact {
+    23.5%, 27%, 52.75%, 55.5%, 72%, 74% { scale: 1; }
+    25% { scale: 1.06 .94; }
+    54% { scale: 1.035 .965; }
+    73% { scale: 1.015 .985; }
   }
   @keyframes login-spin {
-    from { rotate: -85deg; }
-    to { rotate: 0deg; }
+    from { transform: rotate(-110deg); }
+    to { transform: rotate(0deg); }
   }
 }
 
