@@ -1,16 +1,11 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { GroupSwitcher } from "@/components/group/group-switcher";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("scroll", onChange, { passive: true });
-  return () => window.removeEventListener("scroll", onChange);
-}
 
 export function TabHeader({
   title,
@@ -23,13 +18,33 @@ export function TabHeader({
   action?: ReactNode;
   group?: boolean;
 }) {
-  const compact = useSyncExternalStore(
-    subscribe,
-    () => window.scrollY > 8,
-    () => false,
-  );
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = header.current;
+    if (!node) return;
+
+    // A compact header changes the page height. Read scroll position only
+    // on browser events, never as a snapshot during React's commit.
+    const update = () => {
+      const compact = window.scrollY > 8;
+      if (compact === (node.dataset.compact === "true")) return;
+      // On a nearly fitting page, shrinking could clamp scrollY back to 0.
+      if (compact && document.documentElement.scrollHeight - window.innerHeight <= node.offsetHeight) {
+        return;
+      }
+      node.dataset.compact = String(compact);
+    };
+
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   return (
-    <header className="app-header tab-header" data-compact={compact}>
+    <header ref={header} className="app-header tab-header">
       <div className="header-row">
         <h1>{title ?? <GroupSwitcher home />}</h1>
         {group && title && <GroupSwitcher />}
