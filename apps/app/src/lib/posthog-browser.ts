@@ -21,17 +21,58 @@ const categories: Record<string, readonly string[]> = {
   vote_type: ["mvp", "jugada_del_partido"],
 };
 
+const funnelIdKey = "padelaso:funnel-id";
+const uuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+let funnelId: string | undefined;
+
+function getBrowserFunnelId(): string | undefined {
+  if (funnelId) return funnelId;
+  if (typeof window === "undefined") return undefined;
+
+  try {
+    const saved = window.sessionStorage.getItem(funnelIdKey);
+    if (saved && uuidPattern.test(saved)) return (funnelId = saved);
+  } catch {
+    // When storage is blocked, still measure events within this document.
+  }
+
+  funnelId = window.crypto?.randomUUID?.();
+  if (funnelId) {
+    try {
+      // Persist only our random ID, not PostHog state or any account data.
+      window.sessionStorage.setItem(funnelIdKey, funnelId);
+    } catch {
+      // Memory-only fallback.
+    }
+  }
+  return funnelId;
+}
+
+export function resetBrowserFunnelId(): void {
+  funnelId = undefined;
+  try {
+    window.sessionStorage.removeItem(funnelIdKey);
+  } catch {
+    // Storage may be unavailable.
+  }
+}
+
 export const minimizeBrowserEvent: BeforeSendFn = (event) => {
   if (!event || !Object.hasOwn(dimensions, event.event)) return null;
 
   // Rebuild rather than redact known URL keys. SDK enrichment, nested
   // properties and future event types are not trusted as telemetry fields.
   const allowed = dimensions[event.event as keyof typeof dimensions];
-  const properties: NonNullable<typeof event.properties> = {};
-  for (const key of ["distinct_id", ...allowed]) {
+  const distinctId = getBrowserFunnelId();
+  if (!distinctId) return null;
+  const properties: NonNullable<typeof event.properties> = {
+    distinct_id: distinctId,
+    $process_person_profile: false,
+  };
+  for (const key of allowed) {
     const value = event.properties?.[key];
     if (key.endsWith("_id")) {
-      if (typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)) {
+      if (typeof value === "string" && uuidPattern.test(value)) {
         properties[key] = value;
       }
     } else if (key.endsWith("_count") && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {

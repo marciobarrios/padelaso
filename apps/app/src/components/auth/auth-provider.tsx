@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
 import posthog from "posthog-js";
+import { resetBrowserFunnelId } from "@/lib/posthog-browser";
 import { getBrowserClient } from "@/lib/supabase";
 import { GroupProvider } from "@/components/group/group-provider";
 import { clearActiveGroupCookie } from "@/lib/active-group-cookie";
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setUser(session?.user ?? null);
       if (event === "SIGNED_OUT") {
+        resetBrowserFunnelId();
         posthog.reset();
       }
       if (event === "SIGNED_IN" && session?.user) {
