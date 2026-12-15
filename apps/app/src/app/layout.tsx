@@ -7,7 +7,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { getAccountLocale } from "@/i18n/request-locale";
-import "./globals.css";
+import "./padelaso.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common");
@@ -52,7 +52,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${bricolage.variable} ${mono.variable} h-full antialiased`}
+      className={`${bricolage.className} ${bricolage.variable} ${mono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-dvh flex flex-col pb-[env(safe-area-inset-bottom)]">
