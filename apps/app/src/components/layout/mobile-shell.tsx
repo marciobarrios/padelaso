@@ -38,7 +38,7 @@ export function BottomNav() {
               key={href}
               href={href}
               aria-current={pathname === href ? "page" : undefined}
-              className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-[16px] text-center text-[11px] min-[370px]:text-xs leading-tight font-bold text-muted-foreground hover:bg-muted aria-current:bg-sun aria-current:text-ink"
+              className="flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[16px] text-center text-[11px] min-[370px]:text-xs leading-tight font-bold text-muted-foreground hover:bg-muted aria-[current=page]:bg-sun aria-[current=page]:text-ink"
             >
               <Icon className="size-6" strokeWidth={2.25} />
               <span className="max-w-full tracking-tight break-words">{t(`nav.${label}`)}</span>
