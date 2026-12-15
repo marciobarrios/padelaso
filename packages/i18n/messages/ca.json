@@ -1273,6 +1273,12 @@
     }
   },
   "settings": {
+    "appearance": {
+      "dark": "Fosc",
+      "light": "Clar",
+      "system": "Sistema",
+      "title": "Aparença"
+    },
     "integrations": {
       "connectGuide": "Com connectar un assistent",
       "disconnect": "Desconnecta",

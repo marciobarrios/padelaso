@@ -1,4 +1,4 @@
-import { useColorScheme } from "react-native";
+import { useAppScheme } from "./appearance";
 
 export const theme = {
   space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
@@ -42,13 +42,13 @@ const dark = {
 };
 
 export function useColors() {
-  return useColorScheme() === "dark" ? dark : light;
+  return useAppScheme() === "dark" ? dark : light;
 }
 
-/** Build both sheets once. Switching system appearance preserves navigation and form state. */
+/** Build both sheets once. Switching appearance preserves navigation and form state. */
 export function themedStyles<T>(create: (color: typeof light) => T) {
   const sheets = { light: create(light), dark: create(dark) };
   return function useStyles() {
-    return useColorScheme() === "dark" ? sheets.dark : sheets.light;
+    return useAppScheme() === "dark" ? sheets.dark : sheets.light;
   };
 }

@@ -1273,6 +1273,12 @@
     }
   },
   "settings": {
+    "appearance": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System",
+      "title": "Appearance"
+    },
     "integrations": {
       "connectGuide": "How to connect an assistant",
       "disconnect": "Disconnect",

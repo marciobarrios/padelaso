@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import { AppearanceProvider } from "@/components/appearance";
 import Script from "next/script";
 import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
@@ -33,10 +35,6 @@ const IOS_WEB_APP_SCRIPT = `if (navigator.standalone) document.documentElement.c
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#2f57f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#1f3fd0" },
-  ],
   viewportFit: "cover",
 };
 
@@ -45,15 +43,19 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, messages, account, auth] = await Promise.all([
+  const [locale, messages, account, auth, cookieStore] = await Promise.all([
     getLocale(),
     getMessages(),
     getAccountLocale(),
     getServerAuth(),
+    cookies(),
   ]);
+  const saved = cookieStore.get("padelaso_appearance")?.value;
+  const theme = saved === "light" || saved === "dark" ? saved : "system";
   return (
     <html
       lang={locale}
+      data-theme={theme}
       className={`${bricolage.className} ${bricolage.variable} ${mono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -61,16 +63,18 @@ export default async function RootLayout({
         <Script id="ios-web-app" strategy="beforeInteractive">
           {IOS_WEB_APP_SCRIPT}
         </Script>
-        <IntlClientProvider locale={locale} messages={messages}>
-          <AuthProvider
-            initialUserId={auth.user?.id}
-            initialGroups={auth.user ? auth.groups : undefined}
-            initialActiveGroupId={auth.groups.find((group) => group.id === auth.activeGroupId)?.id ?? auth.groups[0]?.id}
-          >
-            {children}
-          </AuthProvider>
-          {account !== undefined && <LocaleCookieSync account={account} />}
-        </IntlClientProvider>
+        <AppearanceProvider initial={theme}>
+          <IntlClientProvider locale={locale} messages={messages}>
+            <AuthProvider
+              initialUserId={auth.user?.id}
+              initialGroups={auth.user ? auth.groups : undefined}
+              initialActiveGroupId={auth.groups.find((group) => group.id === auth.activeGroupId)?.id ?? auth.groups[0]?.id}
+            >
+              {children}
+            </AuthProvider>
+            {account !== undefined && <LocaleCookieSync account={account} />}
+          </IntlClientProvider>
+        </AppearanceProvider>
         <Analytics />
       </body>
     </html>

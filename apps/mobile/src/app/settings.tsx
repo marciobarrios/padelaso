@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AppearancePicker } from "../components/appearance-picker";
 import { Ball } from "../components/ball";
 import { TabFrame } from "../components/tab-frame";
 import { useLocalSearchParams } from "expo-router";
@@ -22,6 +23,7 @@ export default function SettingsScreen() {
   const { group } = useLocalSearchParams<{group?: string}>();
   const content = (
     <Screen>
+      <AppearancePicker />
       {state.session && (
         <Card>
           <Body>{state.session.user.email ?? t("settings.accountFallback")}</Body>

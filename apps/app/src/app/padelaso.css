@@ -32,6 +32,14 @@ html.home-pull-to-refresh,
   to { visibility: visible; }
 }
 
+/* The same override drives the palette and Tailwind dark: utilities. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system"], [data-theme="system"] *) { @slot; }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -104,10 +112,8 @@ html.home-pull-to-refresh,
   --chart-4: #854bc5;
   --chart-5: #b55b17;
   --print: 4px 4px 0 var(--line);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
+  @variant dark {
     color-scheme: dark;
     --court: #1f3fd0;
     --background: #121433;

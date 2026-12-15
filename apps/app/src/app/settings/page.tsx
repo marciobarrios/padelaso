@@ -17,6 +17,7 @@ import { Ball } from "@/components/layout/ball";
 import { TabHeader } from "@/components/layout/page-header";
 import { resolveLocale } from "@/i18n/locale";
 import { getAccountLocale } from "@/i18n/request-locale";
+import { AppearanceSetting } from "./appearance";
 import { DeleteAccount } from "./delete-account";
 import { Integrations } from "./integrations";
 import { LanguageSetting } from "./language";
@@ -37,6 +38,7 @@ export default async function SettingsPage() {
       <TabHeader title={t("title")} group={false} />
       <div className="max-w-lg mx-auto p-4 space-y-5 [&>section]:rounded-xl [&>section]:border-[3px] [&>section]:border-line [&>section]:bg-card [&>section]:p-4 [&>section]:shadow-print">
         <Wrapped userId={user.id} group={groups.find((group) => group.id === activeGroupId) ?? groups[0]} />
+        <AppearanceSetting />
         {languageChoices.length > 1 && <Language />}
         <Integrations />
         <SignOutButton />

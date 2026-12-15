@@ -8,6 +8,7 @@ import { Platform, View } from "react-native";
 import { Body, useStyles } from "../components/ui";
 import { theme, useColors } from "../theme";
 import { useTranslations } from "use-intl";
+import { AppearanceProvider } from "../appearance";
 import { AuthProvider, useAuth } from "../auth/provider";
 import { reachedGroupDestination } from "../auth/links";
 import { settings } from "../config/settings";
@@ -27,11 +28,13 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <AuthProvider>
-      <LocaleProvider>
-        <Navigation />
-      </LocaleProvider>
-    </AuthProvider>
+    <AppearanceProvider>
+      <AuthProvider>
+        <LocaleProvider>
+          <Navigation />
+        </LocaleProvider>
+      </AuthProvider>
+    </AppearanceProvider>
   );
 }
 
