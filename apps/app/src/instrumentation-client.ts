@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import posthog from "posthog-js";
+import { posthogBrowserPrivacy } from "@/lib/posthog-browser";
 import { scrubEnvelope, sentryOptions } from "@/lib/sentry-options";
 
 const scrubbingTransport: typeof Sentry.makeFetchTransport = (options) => {
@@ -36,10 +37,7 @@ if (posthogToken) {
       ? "https://eu.posthog.com"
       : "https://us.posthog.com",
     defaults: "2026-08-30",
-    capture_exceptions: true,
-    // Same-origin API routes get X-POSTHOG-DISTINCT-ID / X-POSTHOG-SESSION-ID so server-side captures join the browser person.
-    tracing_headers: typeof window !== "undefined" ? [window.location.hostname] : [],
-    debug: process.env.NODE_ENV === "development",
+    ...posthogBrowserPrivacy,
   });
 } else if (process.env.NODE_ENV === "development") {
   console.error(
