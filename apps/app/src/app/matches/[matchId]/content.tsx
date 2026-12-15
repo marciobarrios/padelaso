@@ -290,25 +290,24 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         {match.finishedAt !== null && <MatchShareImage groupId={match.groupId} matchId={match.id} />}
 
         {/* Events */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              <span className="mr-1">📋</span> {t("detail.events")}
-            </h3>
-            <Button
-              variant="ghost"
-              size="sm"
+        <section>
+          <div className="mb-3 flex items-center justify-between gap-2 px-1">
+            <h2 className="text-2xl">{t("detail.events")}</h2>
+            <button
+              type="button"
+              className="uppercase -mr-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold tracking-[.08em] text-primary hover:bg-accent"
+              aria-expanded={addingEvents}
               onClick={() => setAddingEvents(!addingEvents)}
             >
               {addingEvents ? (
                 t("detail.done")
               ) : (
                 <>
-                  <Plus className="size-4 mr-1" />
+                  <Plus className="size-3.5" strokeWidth={3} aria-hidden="true" />
                   {t("detail.add")}
                 </>
               )}
-            </Button>
+            </button>
           </div>
 
           {addingEvents && (
@@ -340,7 +339,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             loaded={eventsLoaded}
             onRemove={handleRemoveEvent}
           />
-        </div>
+        </section>
       </div>
 
       {editMounted && (

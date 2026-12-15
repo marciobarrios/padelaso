@@ -485,7 +485,9 @@
     "card": {
       "createdBy": "{date}. Logged by {name}",
       "court": "Court {number}",
-      "setScore": "Set {number}: {team1}-{team2}"
+      "setScore": "Set {number}: {team1}-{team2}",
+      "teams": "Teams",
+      "winners": "Winners"
     },
     "new": {
       "needPlayers": "You need at least 4 players",
@@ -560,7 +562,8 @@
       "needed": "{count, plural, one {# vote} other {# votes}} needed to pick a winner"
     },
     "events": {
-      "empty": "No events logged"
+      "empty": "No events logged",
+      "remove": "Remove {event}"
     },
     "shareCard": {
       "draw": "Draw",

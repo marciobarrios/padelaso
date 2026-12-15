@@ -485,7 +485,9 @@
     "card": {
       "createdBy": "{date}. Creado por {name}",
       "court": "Pista {number}",
-      "setScore": "Set {number}: {team1}-{team2}"
+      "setScore": "Set {number}: {team1}-{team2}",
+      "teams": "Equipos",
+      "winners": "Ganan"
     },
     "new": {
       "needPlayers": "Necesitas al menos 4 jugadores",
@@ -560,7 +562,8 @@
       "needed": "Se necesitan {count} votos para declarar ganador"
     },
     "events": {
-      "empty": "Sin eventos registrados"
+      "empty": "Sin eventos registrados",
+      "remove": "Quitar {event}"
     },
     "shareCard": {
       "draw": "Empate",

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { isLoaded } from "expo-font";
 import Svg, { Path } from "react-native-svg";
 import { useTranslations } from "use-intl";
@@ -12,6 +13,33 @@ const icons = {
   dark: "M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z",
 };
 
+const modes = ["system", "light", "dark"] as const;
+
+/** Slides the selected pill to the chosen option, or jumps there with reduced motion. */
+function useSlide(index: number, width: number) {
+  const [x] = useState(() => new Animated.Value(0));
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!width) return;
+    const target = index * width;
+    if (!placed.current) {
+      placed.current = true;
+      x.setValue(target);
+      return;
+    }
+    let cancelled = false;
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (cancelled) return;
+      if (reduce) return x.setValue(target);
+      Animated.spring(x, { toValue: target, damping: 22, stiffness: 260, mass: 0.9, useNativeDriver: true }).start();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [index, width, x]);
+  return x;
+}
+
 export function AppearancePicker() {
   const t = useTranslations("settings.appearance");
   const { mode, choose } = useAppearance();
@@ -20,13 +48,16 @@ export function AppearancePicker() {
   const inline = width / fontScale >= 420;
   const styles = useStyles();
   const font = isLoaded(theme.font.bold) ? theme.font.bold : undefined;
+  const [slot, setSlot] = useState(0);
+  const x = useSlide(modes.indexOf(mode), slot);
   return (
     <Card>
       <Text accessibilityRole="header" style={{ fontFamily: font, fontSize: 20, color: colors.text }}>
         {t("title")}
       </Text>
       <View accessibilityRole="radiogroup" accessibilityLabel={t("title")} style={styles.group}>
-        {(["system", "light", "dark"] as const).map((value) => {
+        {slot > 0 && <Animated.View pointerEvents="none" style={[styles.pill, { width: slot, transform: [{ translateX: x }] }]} />}
+        {modes.map((value, index) => {
           const checked = mode === value;
           const color = checked ? colors.ink : colors.muted;
           return (
@@ -36,7 +67,8 @@ export function AppearancePicker() {
               accessibilityState={{ checked }}
               accessibilityLabel={t(value)}
               onPress={() => choose(value)}
-              style={({ pressed }) => [styles.option, inline && styles.inline, checked && styles.checked, pressed && styles.pressed]}
+              onLayout={index === 0 ? (event) => setSlot(event.nativeEvent.layout.width) : undefined}
+              style={({ pressed }) => [styles.option, inline && styles.inline, pressed && styles.pressed]}
             >
               <Svg width={20} height={20} viewBox="0 0 24 24">
                 <Path d={icons[value]} stroke={color} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
@@ -57,9 +89,12 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   },
   option: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: theme.space.xs,
-    minHeight: 48, paddingVertical: theme.space.sm, borderWidth: 2, borderRadius: 12, borderColor: "transparent",
+    minHeight: 48, paddingVertical: theme.space.sm,
+  },
+  pill: {
+    position: "absolute", top: theme.space.xs, bottom: theme.space.xs, left: theme.space.xs,
+    backgroundColor: colors.sun, borderWidth: 2, borderRadius: 12, borderColor: colors.ink,
   },
   inline: { flexDirection: "row", gap: theme.space.sm },
-  checked: { backgroundColor: colors.sun, borderColor: colors.ink },
   pressed: { opacity: 0.75 },
 }));

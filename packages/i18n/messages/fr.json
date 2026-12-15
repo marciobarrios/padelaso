@@ -485,7 +485,9 @@
     "card": {
       "createdBy": "{date}. Créé par {name}",
       "court": "Piste {number}",
-      "setScore": "Set {number}\u00a0: {team1}-{team2}"
+      "setScore": "Set {number}\u00a0: {team1}-{team2}",
+      "teams": "Équipes",
+      "winners": "Gagnants"
     },
     "new": {
       "needPlayers": "Il te faut au moins 4 joueurs",
@@ -560,7 +562,8 @@
       "needed": "Il faut {count} votes pour désigner un gagnant"
     },
     "events": {
-      "empty": "Aucun événement noté"
+      "empty": "Aucun événement noté",
+      "remove": "Retirer {event}"
     },
     "shareCard": {
       "draw": "Match nul",

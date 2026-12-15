@@ -485,7 +485,9 @@
     "card": {
       "createdBy": "{date}. Creat per {name}",
       "court": "Pista {number}",
-      "setScore": "Set {number}: {team1}-{team2}"
+      "setScore": "Set {number}: {team1}-{team2}",
+      "teams": "Equips",
+      "winners": "Guanyen"
     },
     "new": {
       "needPlayers": "Necessites com a mínim 4 jugadors",
@@ -560,7 +562,8 @@
       "needed": "Calen {count} vots per declarar un guanyador"
     },
     "events": {
-      "empty": "Cap esdeveniment registrat"
+      "empty": "Cap esdeveniment registrat",
+      "remove": "Treu {event}"
     },
     "shareCard": {
       "draw": "Empat",

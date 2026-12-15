@@ -40,14 +40,18 @@ export function MatchScoreboard({
   players,
   stale = false,
   spoken = true,
+  detail = false,
 }: {
   match: Match;
   players: Players;
   stale?: boolean;
   /** False inside a list row whose own label already says the score, so TalkBack doesn't stop on it twice. */
   spoken?: boolean;
+  /** The match screen's board: column captions, a rule between teams and bigger games, as Cape. */
+  detail?: boolean;
 }) {
   const styles = useStyles();
+  const matchesT = useTranslations("matches");
   const teamLabel = useTeamLabel();
   const score = useScoreSummary();
   const winner = stale ? null : winnerOf(match);
@@ -62,8 +66,20 @@ export function MatchScoreboard({
         ? { accessible: true, accessibilityLabel: score(match, players) }
         : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
     >
-      {teams.map(({ team, slots }) => (
-        <View key={team} style={styles.team}>
+      {detail && (
+        <View style={styles.captions} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={styles.caption}>{matchesT("card.teams").toUpperCase()}</Text>
+          <View style={styles.games}>
+            {match.sets.map((_, index) => (
+              <Text key={index} style={[styles.caption, styles.captionSet]}>
+                {(match.sets.length > 1 ? String(index + 1) : matchesT("set", { number: index + 1 })).toUpperCase()}
+              </Text>
+            ))}
+          </View>
+        </View>
+      )}
+      {teams.map(({ team, slots }, index) => (
+        <View key={team} style={[styles.team, detail && styles.detailTeam, detail && index > 0 && styles.rule]}>
           {/* Avatars above the names, so five sets still leave the names room on a narrow phone. */}
           <View style={styles.players}>
             <Text style={styles.avatars} maxFontSizeMultiplier={1.5}>
@@ -76,7 +92,11 @@ export function MatchScoreboard({
               const games = team === 1 ? set.team1Score : set.team2Score;
               const other = team === 1 ? set.team2Score : set.team1Score;
               return (
-                <Text key={index} style={[styles.game, games > other && styles.setWon]} maxFontSizeMultiplier={1.5}>
+                <Text
+                  key={index}
+                  style={[styles.game, detail && match.sets.length <= 3 && styles.detailGame, games > other && styles.setWon]}
+                  maxFontSizeMultiplier={1.5}
+                >
                   {games}
                 </Text>
               );
@@ -88,16 +108,23 @@ export function MatchScoreboard({
   );
 }
 
-/** «🏆 Ana y Luis» under the score, as on the web; nothing for a draw. */
+/** «🏆 Ganan Ana y Luis» under the score, as Cape's board; nothing for a draw. */
 export function MatchWinner({ match, players }: { match: Match; players: Players }) {
   const styles = useStyles();
   const ui = useUIStyles();
   const t = useTranslations("native.matches");
+  const matchesT = useTranslations("matches");
   const teamLabel = useTeamLabel();
   const winner = winnerOf(match);
   if (!winner) return null;
-  const slots = getMatchTeamSlots(winner === 1 ? match.team1 : match.team2, players);
-  return <Text style={[ui.body, styles.won]}>{t("winner", { team: teamLabel(slots) })}</Text>;
+  const team = teamLabel(getMatchTeamSlots(winner === 1 ? match.team1 : match.team2, players));
+  return (
+    <View style={styles.winner} accessible accessibilityLabel={t("winner", { team })}>
+      <Text style={ui.body}>🏆</Text>
+      <Text style={styles.chip}>{matchesT("card.winners")}</Text>
+      <Text style={[ui.body, styles.winnerName]}>{team}</Text>
+    </View>
+  );
 }
 
 /** What a screen reader says for a score: the teams, then every set. */
@@ -258,5 +285,23 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   setWon: { backgroundColor: colors.sun, color: colors.ink },
+  captions: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: theme.space.sm,
+    paddingBottom: theme.space.sm, borderBottomWidth: 2, borderColor: colors.border,
+  },
+  caption: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.8 },
+  captionSet: { minWidth: 44, textAlign: "center" },
+  detailTeam: { paddingVertical: theme.space.xs },
+  rule: { borderTopWidth: 2, borderColor: colors.border, paddingTop: theme.space.sm + 4 },
+  detailGame: { minWidth: 44, fontSize: 36, lineHeight: 46, borderRadius: 10 },
+  winner: {
+    flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexWrap: "wrap",
+    paddingTop: theme.space.sm + 4, borderTopWidth: 2, borderColor: colors.border,
+  },
+  chip: {
+    overflow: "hidden", borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2,
+    backgroundColor: "#3ddc97", color: colors.ink, fontFamily: theme.font.mono, fontSize: 12,
+  },
+  winnerName: { flexShrink: 1, fontFamily: theme.font.bold },
   won: { color: colors.accent },
 }));

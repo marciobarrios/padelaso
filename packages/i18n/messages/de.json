@@ -485,7 +485,9 @@
     "card": {
       "createdBy": "{date}. Erstellt von {name}",
       "court": "Court {number}",
-      "setScore": "Satz {number}: {team1}-{team2}"
+      "setScore": "Satz {number}: {team1}-{team2}",
+      "teams": "Teams",
+      "winners": "Sieger"
     },
     "new": {
       "needPlayers": "Du brauchst mindestens 4 Spieler",
@@ -560,7 +562,8 @@
       "needed": "{count} Stimmen nötig, um einen Sieger zu küren"
     },
     "events": {
-      "empty": "Keine Events eingetragen"
+      "empty": "Keine Events eingetragen",
+      "remove": "{event} entfernen"
     },
     "shareCard": {
       "draw": "Unentschieden",

@@ -485,7 +485,9 @@
     "card": {
       "createdBy": "{date}. Criada por {name}",
       "court": "Campo {number}",
-      "setScore": "Set {number}: {team1}-{team2}"
+      "setScore": "Set {number}: {team1}-{team2}",
+      "teams": "Equipas",
+      "winners": "Ganham"
     },
     "new": {
       "needPlayers": "Precisas de pelo menos 4 jogadores",
@@ -560,7 +562,8 @@
       "needed": "São precisos {count} votos para declarar um vencedor"
     },
     "events": {
-      "empty": "Sem eventos registados"
+      "empty": "Sem eventos registados",
+      "remove": "Remover {event}"
     },
     "shareCard": {
       "draw": "Empate",

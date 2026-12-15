@@ -10,16 +10,14 @@ import { ShareCardButton } from "@/components/cards/share-card";
 export function MatchShareImage({ groupId, matchId }: { groupId: string; matchId: string }) {
   const t = useTranslations("matches.shareCard");
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-        <span className="mr-1">📸</span> {t("title")}
-      </h3>
+    <section>
+      <h2 className="mb-3 px-1 text-2xl">{t("title")}</h2>
       <ShareCardButton
         card="match"
         groupId={groupId}
         params={{ match: matchId }}
         link={{ kind: "match", groupId, matchId }}
       />
-    </div>
+    </section>
   );
 }

@@ -33,6 +33,7 @@ export function Scoreboard({
 }: MatchCardProps & { detail?: boolean }) {
   const format = useFormatter();
   const t = useTranslations("matches.card");
+  const matchesT = useTranslations("matches");
   const common = useTranslations("common");
   const creator = match.createdBy && [...playerMap.values()].find((p) => p.userId === match.createdBy);
   const date = format.dateTime(new Date(match.date), matchDay);
@@ -45,7 +46,9 @@ export function Scoreboard({
     <div
       className={cn(
         "flex items-center justify-between gap-2 text-xs",
-        detail ? "pb-3 text-white" : "border-b-2 border-dashed px-3.5 py-2 text-muted-foreground",
+        detail
+          ? "uppercase pb-3 text-[11px] font-semibold tracking-[.08em] text-white/90"
+          : "border-b-2 border-dashed px-3.5 py-2 text-muted-foreground",
       )}
     >
       <span className="min-w-0 break-words">{creator ? t("createdBy", { date, name: creator.name }) : date}</span>
@@ -55,17 +58,41 @@ export function Scoreboard({
   return (
     <>
       {detail && metadata}
-      <Card className="gap-0">
+      <Card className={cn("gap-0", detail && "rounded-[22px] bg-background")}>
         <CardContent className="p-0">
           {!detail && metadata}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 px-3.5 py-3">
+          {detail && (
+            <div
+              aria-hidden="true"
+              className="uppercase flex items-center justify-between gap-2 border-b-2 border-dashed px-4 py-2.5 text-[11px] text-muted-foreground"
+            >
+              <span>{t("teams")}</span>
+              <span className="flex gap-1">
+                {match.sets.map((_, set) => (
+                  <span key={set} className={cn("text-center", match.sets.length > 3 ? "w-6 sm:w-8" : "w-12")}>
+                    {match.sets.length > 1 ? set + 1 : matchesT("set", { number: set + 1 })}
+                  </span>
+                ))}
+                {match.sets.length > 1 && <span className="min-w-7" />}
+              </span>
+            </div>
+          )}
+          <div
+            className={cn(
+              "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2",
+              detail ? "px-4" : "gap-y-3 px-3.5 py-3",
+            )}
+          >
             {teams.map((team, index) => {
               const mine = highlightPlayerId && team.includes(highlightPlayerId);
+              // Detail rows are split by a rule that runs under names and scores alike.
+              const row = detail && cn("self-stretch py-3", index > 0 && "border-t-2");
               return (
                 <div key={index} className="contents">
                   <div
                     className={cn(
                       "flex min-w-0 gap-2",
+                      row,
                       match.sets.length > 3
                         ? "flex-col"
                         : match.sets.length > 1
@@ -91,7 +118,7 @@ export function Scoreboard({
                       {names[index]}
                     </span>
                   </div>
-                  <div className="flex gap-1 font-heading text-2xl tabular-nums">
+                  <div className={cn("flex items-center gap-1 font-heading text-2xl tabular-nums", row)}>
                     {match.sets.map(({ team1Score, team2Score }, set) => {
                       const score = index === 0 ? team1Score : team2Score;
                       const won = score > (index === 0 ? team2Score : team1Score);
@@ -102,7 +129,7 @@ export function Scoreboard({
                           className={cn(
                             "grid min-h-8 w-8 place-items-center rounded-[8px] sm:w-10",
                             won ? "bg-sun text-ink" : "text-muted-foreground",
-                            detail && "text-3xl min-h-10",
+                            detail && "min-h-12 w-12 rounded-[10px] text-[38px] sm:w-12",
                             match.sets.length > 3 && "w-6 text-xl sm:w-8",
                           )}
                         >
@@ -131,9 +158,10 @@ export function Scoreboard({
             ))}
           </div>
           {detail && winner !== null && (
-            <div className="flex items-center gap-2 border-t-2 border-dashed px-4 py-3 font-bold">
-              <Trophy className="size-5 shrink-0" />
-              <span className="rounded-full bg-[#3ddc97] px-3 py-1 text-ink break-words">{names[winner]}</span>
+            <div className="flex items-center gap-2 border-t-2 border-dashed px-4 py-2.5 text-sm font-bold">
+              <Trophy className="size-[18px] shrink-0" aria-hidden="true" />
+              <span className="shrink-0 rounded-full bg-[#3ddc97] font-mono font-semibold px-2.5 py-0.5 text-xs text-ink">{t("winners")}</span>
+              <span className="min-w-0 break-words">{names[winner]}</span>
             </div>
           )}
         </CardContent>

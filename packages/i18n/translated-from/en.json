@@ -1270,5 +1270,8 @@
   "wrapped.banner.openGroup": "Ver el Wrapped del grupo",
   "wrapped.banner.dismiss": "Cerrar para siempre",
   "wrapped.banner.dismissFailed": "No se pudo cerrar. Inténtalo de nuevo.",
-  "wrapped.banner.closed": "Cerrado. Puedes volver a verlo desde Ajustes."
+  "wrapped.banner.closed": "Cerrado. Puedes volver a verlo desde Ajustes.",
+  "matches.card.teams": "Equipos",
+  "matches.card.winners": "Ganan",
+  "matches.events.remove": "Quitar {event}"
 }

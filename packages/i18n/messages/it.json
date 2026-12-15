@@ -485,7 +485,9 @@
     "card": {
       "createdBy": "{date}. Creata da {name}",
       "court": "Campo {number}",
-      "setScore": "Set {number}: {team1}-{team2}"
+      "setScore": "Set {number}: {team1}-{team2}",
+      "teams": "Squadre",
+      "winners": "Vincono"
     },
     "new": {
       "needPlayers": "Servono almeno 4 giocatori",
@@ -560,7 +562,8 @@
       "needed": "Servono {count} voti per decretare il vincitore"
     },
     "events": {
-      "empty": "Nessun evento registrato"
+      "empty": "Nessun evento registrato",
+      "remove": "Rimuovi {event}"
     },
     "shareCard": {
       "draw": "Pareggio",
