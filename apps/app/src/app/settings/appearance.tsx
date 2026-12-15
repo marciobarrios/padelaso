@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAppearance } from "@/components/appearance";
 
@@ -13,13 +13,13 @@ export function AppearanceSetting() {
     <section>
       <fieldset>
         <legend className="mb-3 text-xl font-heading font-bold">{t("title")}</legend>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 rounded-2xl border-2 border-line bg-muted p-1">
           {(["system", "light", "dark"] as const).map((value) => {
             const Icon = options[value];
             return (
               <label
                 key={value}
-                className="relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-border px-1 py-3 text-sm font-bold hover:bg-muted has-checked:border-ink has-checked:bg-sun has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+                className="relative flex min-h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-transparent py-2 text-sm font-bold text-muted-foreground hover:text-foreground has-checked:border-ink has-checked:bg-sun has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring min-[420px]:flex-row min-[420px]:gap-2"
               >
                 <input
                   type="radio"
@@ -28,9 +28,8 @@ export function AppearanceSetting() {
                   checked={theme === value}
                   onChange={() => choose(value)}
                 />
-                <Icon aria-hidden="true" className="size-6" />
+                <Icon aria-hidden="true" className="size-5 shrink-0" />
                 {t(value)}
-                {theme === value && <Check aria-hidden="true" strokeWidth={3} className="absolute right-1 top-1 size-4" />}
               </label>
             );
           })}

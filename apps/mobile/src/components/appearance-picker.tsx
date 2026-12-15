@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { isLoaded } from "expo-font";
 import Svg, { Path } from "react-native-svg";
 import { useTranslations } from "use-intl";
@@ -16,6 +16,8 @@ export function AppearancePicker() {
   const t = useTranslations("settings.appearance");
   const { mode, choose } = useAppearance();
   const colors = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  const inline = width / fontScale >= 420;
   const styles = useStyles();
   const font = isLoaded(theme.font.bold) ? theme.font.bold : undefined;
   return (
@@ -26,7 +28,7 @@ export function AppearancePicker() {
       <View accessibilityRole="radiogroup" accessibilityLabel={t("title")} style={styles.group}>
         {(["system", "light", "dark"] as const).map((value) => {
           const checked = mode === value;
-          const color = checked ? colors.ink : colors.text;
+          const color = checked ? colors.ink : colors.muted;
           return (
             <Pressable
               key={value}
@@ -34,17 +36,12 @@ export function AppearancePicker() {
               accessibilityState={{ checked }}
               accessibilityLabel={t(value)}
               onPress={() => choose(value)}
-              style={({ pressed }) => [styles.option, checked && styles.checked, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.option, inline && styles.inline, checked && styles.checked, pressed && styles.pressed]}
             >
-              <Svg width={24} height={24} viewBox="0 0 24 24">
+              <Svg width={20} height={20} viewBox="0 0 24 24">
                 <Path d={icons[value]} stroke={color} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
               </Svg>
               <Text style={{ fontFamily: font, fontSize: 14, color, textAlign: "center" }}>{t(value)}</Text>
-              {checked && (
-                <Svg width={16} height={16} viewBox="0 0 24 24" style={styles.check}>
-                  <Path d="m5 12 4 4L19 6" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-                </Svg>
-              )}
             </Pressable>
           );
         })}
@@ -54,12 +51,15 @@ export function AppearancePicker() {
 }
 
 const useStyles = themedStyles((colors) => StyleSheet.create({
-  group: { flexDirection: "row", gap: theme.space.sm },
-  option: {
-    flex: 1, alignItems: "center", justifyContent: "center", gap: theme.space.sm,
-    paddingVertical: 12, borderWidth: 2, borderRadius: 12, borderColor: colors.border,
+  group: {
+    flexDirection: "row", padding: theme.space.xs, backgroundColor: colors.background,
+    borderWidth: 2, borderRadius: theme.radius, borderColor: colors.line,
   },
+  option: {
+    flex: 1, alignItems: "center", justifyContent: "center", gap: theme.space.xs,
+    minHeight: 48, paddingVertical: theme.space.sm, borderWidth: 2, borderRadius: 12, borderColor: "transparent",
+  },
+  inline: { flexDirection: "row", gap: theme.space.sm },
   checked: { backgroundColor: colors.sun, borderColor: colors.ink },
-  check: { position: "absolute", right: 4, top: 4 },
   pressed: { opacity: 0.75 },
 }));
