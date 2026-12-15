@@ -180,19 +180,17 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
      Reverse the quadratic easing at contact to keep gravity constant. */
   @keyframes login-drop {
     from { translate: 0 min(-50svh, -160px); }
-    25%, 54%, 73%, 86%, 94.5% {
-      animation-timing-function: cubic-bezier(.33, .67, .67, 1);
-    }
     /* Lower the center as the 100px ball compresses to keep its base planted. */
-    25% { translate: 0 3px; }
-    54% { translate: 0 1.75px; }
-    73% { translate: 0 .75px; }
-    86%, 94.5%, to { translate: 0 0; }
+    25% { translate: 0 3px; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
     39.5% { translate: 0 calc(-1 * var(--rebound)); }
+    54% { translate: 0 1.75px; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
     63.5% { translate: 0 calc(-.42 * var(--rebound)); }
+    73% { translate: 0 .75px; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
     79.5% { translate: 0 calc(-.18 * var(--rebound)); }
+    86%, 94.5% { translate: 0 0; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
     90.25% { translate: 0 calc(-.075 * var(--rebound)); }
     97.25% { translate: 0 calc(-.032 * var(--rebound)); }
+    to { translate: 0 0; }
   }
   @keyframes login-impact {
     23.5%, 27%, 52.75%, 55.5%, 72%, 74% { scale: 1; }
