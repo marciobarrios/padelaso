@@ -11,7 +11,7 @@ import { MatchCard } from "@/components/match/match-card";
 import { useCompetition, useMatches, usePlayers } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
-import { HomePageSkeleton } from "@/components/layout/skeletons";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { HomeSeasonCard } from "@/components/season/home-season-card";
 import { usePullToRefresh } from "./use-pull-to-refresh";
 import { InvitePrompt } from "./invite-prompt";
@@ -48,7 +48,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
   const refreshMessage = status === "idle" ? "" : t(`home.${REFRESH_MESSAGES[status]}`);
 
   if (!matchesLoaded || !playersLoaded) {
-    return <HomePageSkeleton />;
+    return <><TabHeader /><LoadingStatus /></>;
   }
 
   return (

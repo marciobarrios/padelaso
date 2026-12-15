@@ -11,7 +11,7 @@ import { MatchCard } from "@/components/match/match-card";
 import { useMatches, usePlayers } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
-import { MatchesListSkeleton } from "@/components/layout/skeletons";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 
 export function MatchesPageContent() {
   const t = useTranslations("matches");
@@ -35,7 +35,7 @@ export function MatchesPageContent() {
         }
       />
       {!matchesLoaded || !playersLoaded ? (
-        <MatchesListSkeleton />
+        <LoadingStatus />
       ) : (
         <div className="max-w-lg mx-auto px-4 py-4 space-y-3">
           {matches.length === 0 ? (

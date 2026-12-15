@@ -8,6 +8,7 @@ import posthog from "posthog-js";
 import { useFormatter, useTranslations } from "next-intl";
 import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square } from "lucide-react";
 import { MobileShell } from "@/components/layout/mobile-shell";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,6 +53,7 @@ export function ScorekeeperContent({
     return (
       <MobileShell>
         <PageHeader title={t("title")} back />
+        <LoadingStatus />
       </MobileShell>
     );
   }

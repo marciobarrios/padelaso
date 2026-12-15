@@ -19,7 +19,7 @@ import {
 } from "@padelaso/data/queries";
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { invitePath, inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
-import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink } from "../components/ui";
+import { Action, Body, LoadingStatus, Card, ErrorText, Field, Heading, Screen, TextLink } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { webOrigin } from "../config/settings";
@@ -110,7 +110,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
   if (state.status === "loading") {
     return (
       <Screen>
-        <Body>{t("loading")}</Body>
+        <LoadingStatus label={t("loading")} />
       </Screen>
     );
   }

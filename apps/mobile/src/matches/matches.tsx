@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, LoadingStatus, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useTeamName } from "../i18n/team";
@@ -157,7 +157,7 @@ export function MatchesScreen({ id }: { id: string }) {
   if (state.status === "loading")
     return (
       <Screen>
-        <Body>{t("matches.loading")}</Body>
+        <LoadingStatus label={t("matches.loading")} />
       </Screen>
     );
   if (state.status === "missing")

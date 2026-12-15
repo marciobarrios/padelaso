@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 import { router } from "expo-router";
 import { getMatchDetail } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Screen } from "../components/ui";
+import { Action, Body, LoadingStatus, Screen } from "../components/ui";
 import { supabase } from "../auth/client";
 import { backToMatchList } from "../auth/linked-match";
 import { useAuth } from "../auth/provider";
@@ -69,7 +69,7 @@ export function EditMatchScreen({ groupId, matchId }: { groupId: string; matchId
   if (state.status === "loading" || roster.state.status === "loading")
     return (
       <Screen>
-        <Body>{t("match.checking")}</Body>
+        <LoadingStatus label={t("match.checking")} />
       </Screen>
     );
   if (state.status === "missing" || roster.state.status === "missing")

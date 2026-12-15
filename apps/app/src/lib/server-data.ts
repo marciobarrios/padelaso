@@ -4,73 +4,55 @@ import { listGroupMatchEvents, listGroupMatchVotes, listMatches } from "@padelas
 import { createServerSupabaseClient } from "./supabase-server";
 import { mapPlayer } from "./mappers";
 import { getServerAuth } from "./server-auth";
-import type {
-  GroupId,
-  Match,
-  Player,
-  MatchEvent,
-  MatchVote,
-  Group,
-} from "@padelaso/domain/types";
-import type { User } from "@supabase/supabase-js";
+import type { GroupId } from "@padelaso/domain/types";
 
-export interface GroupListData {
-  groupId: GroupId;
-  matches: Match[];
-  players: Player[];
-  events: MatchEvent[];
-  votes: MatchVote[];
-}
+const getClient = cache(createServerSupabaseClient);
 
-export const fetchGroupListData = cache(
-  async (groupId: GroupId): Promise<GroupListData> => {
-    const supabase = await createServerSupabaseClient();
-
-    const [
-      matches,
-      { data: playersData },
-      events,
-      votes,
-    ] = await Promise.all([
-      // Same paged reads as the client hooks; a failed read still renders an empty list.
-      listMatches(supabase, groupId).catch(() => []),
-      supabase
-        .from("players")
-        .select("*")
-        .eq("group_id", groupId)
-        .order("name"),
-      listGroupMatchEvents(supabase, groupId).catch(() => []),
-      listGroupMatchVotes(supabase, groupId).catch(() => []),
-    ]);
-
-    return {
-      groupId,
-      matches,
-      players: playersData?.map(mapPlayer) ?? [],
-      events,
-      votes,
-    };
-  }
-);
-
-export interface GroupContext {
-  user: User;
-  activeGroup: Group;
-  data: GroupListData;
-}
-
-/**
- * Resolves the auth/active-group context for an authenticated page.
- * Redirects to /login (back to `returnTo` after signing in) or
- * /groups/onboarding when the user can't see this page.
- */
-export async function requireGroupContext(returnTo?: string): Promise<GroupContext> {
+/** Resolve membership before loading any group data. */
+async function requireActiveGroup(returnTo?: string) {
   const { user, groups, activeGroupId } = await getServerAuth();
   if (!user) redirect(returnTo ? `/login?redirectTo=${encodeURIComponent(returnTo)}` : "/login");
   if (groups.length === 0) redirect("/groups/onboarding");
 
   const activeGroup =
     groups.find((g) => g.id === activeGroupId) ?? groups[0];
-  const data = await fetchGroupListData(activeGroup.id);
-  return { user, activeGroup, data };
+  return { user, activeGroup };
+}
+
+// Only Stats needs the event and vote histories. In particular, prefetching
+// Players should cost one roster read regardless of the number of matches.
+const fetchPlayers = cache(async (groupId: GroupId) => {
+  const supabase = await getClient();
+  const { data } = await supabase.from("players").select("*").eq("group_id", groupId).order("name");
+  return data?.map(mapPlayer) ?? [];
+});
+
+const fetchMatches = cache(async (groupId: GroupId) => {
+  const supabase = await getClient();
+  return listMatches(supabase, groupId).catch(() => []);
+});
+
+export async function requireRoster(returnTo?: string) {
+  const context = await requireActiveGroup(returnTo);
+  return { ...context, data: { players: await fetchPlayers(context.activeGroup.id) } };
+}
+
+export async function requireMatchList() {
+  const context = await requireActiveGroup();
+  const id = context.activeGroup.id;
+  const [players, matches] = await Promise.all([fetchPlayers(id), fetchMatches(id)]);
+  return { ...context, data: { players, matches } };
+}
+
+export async function requireGroupContext(returnTo?: string) {
+  const context = await requireActiveGroup(returnTo);
+  const id = context.activeGroup.id;
+  const supabase = await getClient();
+  const [players, matches, events, votes] = await Promise.all([
+    fetchPlayers(id),
+    fetchMatches(id),
+    listGroupMatchEvents(supabase, id).catch(() => []),
+    listGroupMatchVotes(supabase, id).catch(() => []),
+  ]);
+  return { ...context, data: { players, matches, events, votes } };
 }

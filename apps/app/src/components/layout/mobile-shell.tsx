@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { PendingLink } from "./detail-link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Home, Users, BarChart3, Plus, Settings, LogOut } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { Button } from "@/components/ui/button";
-import { MobileShellSkeleton } from "./skeletons";
+import { LoadingFallback } from "./loading-fallback";
 
 const NAV_ITEMS = [
   { href: "/", label: "home", icon: Home },
@@ -28,20 +29,24 @@ export function BottomNav() {
             <Link
               key={href}
               href={href}
+              prefetch={pathname !== href}
               aria-label={t("matches.newMatch")}
-              className="-mt-7 grid size-14 sm:size-16 justify-self-center place-items-center -rotate-4 rounded-[20px] border-[3px] border-line bg-court text-white shadow-print active:rotate-0"
+              className="relative -mt-7 grid size-14 sm:size-16 justify-self-center place-items-center -rotate-4 rounded-[20px] border-[3px] border-line bg-court text-white shadow-print active:rotate-0"
             >
               <Plus className="size-8" strokeWidth={3} />
+              <PendingLink />
             </Link>
           ) : (
             <Link
               key={href}
               href={href}
+              prefetch={pathname !== href}
               aria-current={pathname === href ? "page" : undefined}
-              className="flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[16px] text-center text-[11px] min-[370px]:text-xs leading-tight font-bold text-muted-foreground hover:bg-muted aria-[current=page]:bg-sun aria-[current=page]:text-ink"
+              className="relative flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[16px] text-center text-[11px] min-[370px]:text-xs leading-tight font-bold text-muted-foreground hover:bg-muted aria-[current=page]:bg-sun aria-[current=page]:text-ink"
             >
               <Icon className="size-6" strokeWidth={2.25} />
               <span className="max-w-full tracking-tight break-words">{t(`nav.${label}`)}</span>
+              <PendingLink />
             </Link>
           ),
         )}
@@ -65,7 +70,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { groups, loading } = useGroup();
   const pathname = usePathname();
-  if (!user || loading || groups.length === 0) return <MobileShellSkeleton />;
+  if (!user || loading || groups.length === 0) return <LoadingFallback />;
   const isTab = NAV_ITEMS.some(({ href }) => href === pathname);
   return (
     <div className="flex flex-col min-h-dvh">

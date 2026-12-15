@@ -2,7 +2,7 @@ import { Ball } from "../components/ball";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Redirect, router, Stack, useLocalSearchParams, useFocusEffect, useIsFocused, type Href } from "expo-router";
 import { AppState, View } from "react-native";
-import { Action, Body, Card, GroupScreen, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, GroupScreen, Heading, LoadingStatus, Screen } from "../components/ui";
 import { theme } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
@@ -93,6 +93,14 @@ export function AccountHome() {
     }, [groupLink]),
   );
   if (state.pending && !groupLink) return <Redirect href={state.pending as Href} />;
+  if (!settled && !failed && pick !== "1") {
+    return (
+      <Screen>
+        <Stack.Screen options={{ headerShown: false }} />
+        <LoadingStatus label={t("account.loadingGroups")} />
+      </Screen>
+    );
+  }
   if (active && userId && pick !== "1" && !failed) {
     return <Home key={active.id} group={active} groups={groups ?? []} userId={userId} />;
   }
@@ -194,7 +202,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
             {data.matches.slice(0, 10).map((match) => <MatchRow key={match.id} groupId={group.id} match={match} players={players} />)}
             <Action outline label={t("matches.home.viewAll")} onPress={() => router.push(`/groups/${group.id}/matches`)} />
           </>
-        ) : state.status === "loading" ? <Ball /> : (
+        ) : state.status === "loading" ? <LoadingStatus label={t("native.matches.loading")} /> : (
           <>
             <Body>{t(state.status === "missing" ? "native.season.missingGroup" : "native.matches.failed")}</Body>
             <Action outline label={t("common.retry")} onPress={retry} />

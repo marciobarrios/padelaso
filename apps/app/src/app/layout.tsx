@@ -7,6 +7,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { getAccountLocale } from "@/i18n/request-locale";
+import { getServerAuth } from "@/lib/server-auth";
 import "./padelaso.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,10 +45,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, messages, account] = await Promise.all([
+  const [locale, messages, account, auth] = await Promise.all([
     getLocale(),
     getMessages(),
     getAccountLocale(),
+    getServerAuth(),
   ]);
   return (
     <html
@@ -60,7 +62,13 @@ export default async function RootLayout({
           {IOS_WEB_APP_SCRIPT}
         </Script>
         <IntlClientProvider locale={locale} messages={messages}>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider
+            initialUserId={auth.user?.id}
+            initialGroups={auth.user ? auth.groups : undefined}
+            initialActiveGroupId={auth.groups.find((group) => group.id === auth.activeGroupId)?.id ?? auth.groups[0]?.id}
+          >
+            {children}
+          </AuthProvider>
           {account !== undefined && <LocaleCookieSync account={account} />}
         </IntlClientProvider>
         <Analytics />

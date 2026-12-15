@@ -6,7 +6,7 @@ import { CreatePlayerDialog } from "@/components/players/create-player-dialog";
 import { TabHeader } from "@/components/layout/page-header";
 import { usePlayers } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
-import { PlayerListSkeleton } from "@/components/layout/skeletons";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 
 export function PlayersPageContent() {
   const t = useTranslations("players");
@@ -17,7 +17,7 @@ export function PlayersPageContent() {
     <>
       <TabHeader title={t("title")} action={<CreatePlayerDialog />} />
       <div className="max-w-lg mx-auto">
-        {loaded ? <PlayerList players={players} /> : <PlayerListSkeleton />}
+        {loaded ? <PlayerList players={players} /> : <LoadingStatus />}
       </div>
     </>
   );

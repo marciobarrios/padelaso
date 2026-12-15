@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { DetailLink } from "@/components/layout/detail-link";
 import { UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Player } from "@padelaso/domain/types";
@@ -31,7 +31,7 @@ export function PlayerList({ players }: PlayerListProps) {
       {players.map((player) => (
         <div key={player.id} data-mine={!!user && player.userId === user.id}
           className="flex items-center rounded-[16px] border-2 border-line bg-card transition-colors hover:bg-muted data-[mine=true]:bg-sun data-[mine=true]:text-ink data-[mine=true]:shadow-print">
-          <Link
+          <DetailLink
             href={`/players/${player.id}`}
             className="flex items-center gap-3 px-4 py-3 flex-1 min-w-0"
           >
@@ -42,7 +42,7 @@ export function PlayerList({ players }: PlayerListProps) {
                 <UserCheck className="size-4 shrink-0" />{t("profile.linked")}
               </span>
             )}
-          </Link>
+          </DetailLink>
           {/* Players nobody has linked yet: send their owner a personal invite. */}
           {user && !player.userId && (
             <div className="pr-2 shrink-0">

@@ -1,5 +1,4 @@
 import { TabFrame } from "../components/tab-frame";
-import { Ball } from "../components/ball";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useFocusEffect, useNavigation } from "expo-router";
@@ -34,7 +33,7 @@ import {
   seasonStandingRows,
   type SeasonStandingRow,
 } from "@padelaso/domain/seasons";
-import { Action, Body, Card, GroupScreen, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, Card, GroupScreen, Heading, LoadingStatus, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
 import { useGroupChange } from "../groups/group-changes";
@@ -78,9 +77,9 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   const common = useTranslations("common");
   if (state.status === "loading")
     return (
-      <Screen>
-        <><Ball /><Body>{t("season.loading")}</Body></>
-      </Screen>
+      <TabFrame tab="stats" id={id}>
+        <Screen><LoadingStatus label={t("season.loading")} /></Screen>
+      </TabFrame>
     );
   if (state.status === "missing")
     return (

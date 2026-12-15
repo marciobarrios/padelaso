@@ -31,7 +31,7 @@ import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import { useMessage } from "@/i18n/message";
-import { MatchDetailSkeleton } from "@/components/match/match-detail-skeleton";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 
 const EditMatchDialog = dynamic(() =>
   import("@/components/match/edit-match-dialog").then((m) => ({ default: m.EditMatchDialog }))
@@ -173,8 +173,20 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
     router.replace("/");
   }
 
+  if (match && activeGroup && match.groupId !== activeGroup.id) {
+    return <MatchGroupMismatch groupId={match.groupId} />;
+  }
+
+  if (match ? !playersLoaded : !matchLoaded) {
+    return (
+      <MobileShell>
+        <PageHeader title={t("match")} back />
+        <LoadingStatus />
+      </MobileShell>
+    );
+  }
+
   if (!match) {
-    if (!matchLoaded) return <MatchDetailSkeleton />;
     return (
       <MobileShell>
         <PageHeader title={t("match")} back />
@@ -184,12 +196,6 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       </MobileShell>
     );
   }
-
-  if (activeGroup && match.groupId !== activeGroup.id) {
-    return <MatchGroupMismatch groupId={match.groupId} />;
-  }
-
-  if (!playersLoaded) return <MatchDetailSkeleton />;
 
   const playerMap = buildPlayerMap(players);
 

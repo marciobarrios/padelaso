@@ -22,6 +22,16 @@ html.home-pull-to-refresh,
   }
 }
 
+/* Let short requests finish without flashing a loading indicator. */
+.loading-delay {
+  animation: show-loading 0s 200ms backwards;
+}
+
+@keyframes show-loading {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

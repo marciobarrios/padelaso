@@ -150,7 +150,7 @@ export function useGroups(initialData?: Group[]): {
     { fallbackData: initialData }
   );
 
-  return { groups: data ?? [], loaded: !isLoading };
+  return { groups: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
 /**
@@ -188,11 +188,13 @@ export function usePlayers(
   };
   const { data, isLoading, mutate } = useSWR(
     groupId ? keys.players(groupId) : null,
-    fetchPlayers
+    fetchPlayers,
+    // Keep a shared list for details and New Match after leaving the server page.
+    { revalidateIfStale: true, dedupingInterval: 2_000 },
   );
 
   return {
-    players: data ?? [], loaded: !isLoading,
+    players: data ?? [], loaded: data !== undefined || !isLoading,
     refresh: () => groupId ? mutate(fetchPlayers(), { revalidate: false }) : Promise.resolve(),
   };
 }
@@ -205,13 +207,13 @@ export function useMatches(
     groupId ? keys.matches(groupId) : null,
     fetchMatches,
     {
-      dedupingInterval: 0,
+      dedupingInterval: 2_000,
       revalidateOnMount: true,
     }
   );
 
   return {
-    matches: data ?? [], loaded: !isLoading,
+    matches: data ?? [], loaded: data !== undefined || !isLoading,
     refresh: () => groupId ? mutate(fetchMatches(), { revalidate: false }) : Promise.resolve(),
   };
 }
@@ -271,7 +273,7 @@ export function useMatch(id: MatchId, groupId?: GroupId): {
     { fallbackData: listed?.find((m) => m.id === id) },
   );
 
-  return { match: data, loaded: !isLoading };
+  return { match: data, loaded: data !== undefined || !isLoading };
 }
 
 export function useMatchEvents(matchId: MatchId): {
@@ -286,7 +288,7 @@ export function useMatchEvents(matchId: MatchId): {
     return data?.map(mapMatchEvent) ?? [];
   });
 
-  return { events: data ?? [], loaded: !isLoading };
+  return { events: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
 export function useMatchVotes(matchId: MatchId): MatchVote[] {
@@ -307,9 +309,10 @@ export function useAllMatchEvents(
   const { data, isLoading } = useSWR(
     groupId ? keys.allMatchEvents(groupId) : null,
     () => listGroupMatchEvents(getSupabase(), groupId!),
+    { revalidateIfStale: true, dedupingInterval: 2_000 },
   );
 
-  return { events: data ?? [], loaded: !isLoading };
+  return { events: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
 export function useAllMatchVotes(
@@ -318,9 +321,10 @@ export function useAllMatchVotes(
   const { data, isLoading } = useSWR(
     groupId ? keys.allMatchVotes(groupId) : null,
     () => listGroupMatchVotes(getSupabase(), groupId!),
+    { revalidateIfStale: true, dedupingInterval: 2_000 },
   );
 
-  return { votes: data ?? [], loaded: !isLoading };
+  return { votes: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
 export function usePlayerMatches(
@@ -330,7 +334,7 @@ export function usePlayerMatches(
     listPlayerMatches(getSupabase(), playerId),
   );
 
-  return { matches: data ?? [], loaded: !isLoading };
+  return { matches: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
 export function usePlayerEvents(
@@ -340,7 +344,7 @@ export function usePlayerEvents(
     listPlayerMatchEvents(getSupabase(), playerId),
   );
 
-  return { events: data ?? [], loaded: !isLoading };
+  return { events: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
 export interface Competition {

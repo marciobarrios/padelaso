@@ -21,7 +21,7 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { useGroup } from "@/components/group/group-provider";
 import { useCompetition, usePlayers } from "@/lib/db-hooks";
 import { useMessage } from "@/i18n/message";
@@ -52,9 +52,7 @@ export function SeasonHistoryContent() {
     );
   } else if (!competition || !playersLoaded) {
     body = (
-      <div className="space-y-2" aria-busy="true" aria-label={t("loading")}>
-        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
-      </div>
+      <LoadingStatus label={t("loading")} />
     );
   } else if (!competition.seasons.seasonsEnabled) {
     body = <p className="rounded-2xl bg-muted/40 p-4 text-sm">{seasonsCopy("disabledNotice")}</p>;

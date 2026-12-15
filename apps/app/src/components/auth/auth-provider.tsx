@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import type { Group } from "@padelaso/domain/types";
 import { User } from "@supabase/supabase-js";
 import posthog from "posthog-js";
 import { getBrowserClient } from "@/lib/supabase";
@@ -9,7 +9,7 @@ import { GroupProvider } from "@/components/group/group-provider";
 import { clearActiveGroupCookie } from "@/lib/active-group-cookie";
 
 interface AuthContextValue {
-  user: User | null;
+  user: Pick<User, "id" | "user_metadata"> | null;
   loading: boolean;
   signInWithGoogle: (next?: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -17,10 +17,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({
+  children,
+  initialUserId,
+  initialGroups,
+  initialActiveGroupId,
+}: {
+  children: React.ReactNode;
+  initialUserId?: string;
+  initialGroups?: Group[];
+  initialActiveGroupId?: string;
+}) {
   const supabase = getBrowserClient();
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthContextValue["user"]>(
+    initialUserId ? { id: initialUserId, user_metadata: {} } : null,
+  );
   const loading = false;
 
   useEffect(() => {
@@ -32,6 +43,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // anon key on a hydrated load — RLS then silently drops postgres_changes.
       if (session?.access_token) {
         supabase.realtime.setAuth(session.access_token);
+      }
+      // An account change must discard both prefetched routes and SWR data.
+      if (initialUserId && session?.user && session.user.id !== initialUserId) {
+        window.location.reload();
+        return;
       }
       setUser(session?.user ?? null);
       // Identify with the stable Supabase user id; email/name are person properties only.
@@ -61,12 +77,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         );
       }
       if (event === "SIGNED_OUT") {
-        router.replace("/login");
+        window.location.replace("/login");
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [supabase, router]);
+  }, [supabase, initialUserId]);
 
   async function signInWithGoogle(next?: string) {
     const callback = new URL("/auth/callback", window.location.origin);
@@ -87,7 +103,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext value={{ user, loading, signInWithGoogle, signOut }}>
-      <GroupProvider>{children}</GroupProvider>
+      <GroupProvider
+        key={user?.id}
+        initialGroups={user ? initialGroups : undefined}
+        initialActiveGroupId={user ? initialActiveGroupId : undefined}
+      >
+        {children}
+      </GroupProvider>
     </AuthContext>
   );
 }

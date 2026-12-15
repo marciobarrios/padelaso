@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { Ball } from "@/components/layout/ball";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { TabHeader } from "@/components/layout/page-header";
@@ -30,8 +32,8 @@ import {
   computeFunAwards,
 } from "@padelaso/domain/stats";
 import { FUN_AWARD_CONFIGS } from "@padelaso/domain/events";
-import { buildPlayerMap } from "@/lib/utils";
-import type { PlayerId } from "@padelaso/domain/types";
+import { buildPlayerMap, cn } from "@/lib/utils";
+import type { Match, PlayerId } from "@padelaso/domain/types";
 
 import { seasonName } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
@@ -44,7 +46,7 @@ import { AskAssistant } from "@/app/stats/_components/ask-assistant";
 import { SeasonTab } from "@/app/stats/_components/season-tab";
 import { SeasonNotice } from "@/app/stats/_components/season-notice";
 import { useSeasonNotice } from "@/lib/season-notices";
-import { StatsPageSkeleton } from "@/components/layout/skeletons";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
 /** A shared season link (`/stats?grupo=…&temporada=…`, see seasonShareLink). */
@@ -71,8 +73,7 @@ export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null
         onClick={() => {
           setActiveGroupId(linkedGroup.id);
           onSwitch?.();
-          // The page was rendered for the other group (an empty one has no
-          // client data): render it again for this one, still on the link.
+          // Re-fetch this shared link with the new active group cookie.
           router.refresh();
         }}
       >
@@ -88,11 +89,49 @@ export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null
 
 export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const t = useTranslations("stats");
+  const { activeGroup } = useGroup();
+  // A prefetched empty page can outlive the group's first match.
+  const { matches, loaded } = useMatches(activeGroup?.id);
+  const linkElsewhere = link?.groupId != null && link.groupId !== activeGroup?.id;
+  if (loaded && matches.length === 0) {
+    return (
+      <>
+        <TabHeader title={t("title")} />
+        <div className="min-h-[65dvh] flex flex-col items-center justify-center gap-6 px-4">
+          {linkElsewhere && (
+            <div className="w-full max-w-lg">
+              <SeasonLinkNotice groupId={link.groupId} />
+            </div>
+          )}
+          <div className={cn("text-center space-y-2", !linkElsewhere && "-mt-20")}>
+            <Ball size={84} />
+            <p className="text-muted-foreground">
+              {t("empty.title")}
+            </p>
+            {activeGroup?.seasonsEnabled !== false && (
+              <Link
+                href="/matches/new"
+                className="inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print"
+              >
+                {t("empty.recordMatch")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!loaded) return <><TabHeader title={t("title")} /><LoadingStatus /></>;
+  return <StatsResults link={link} matches={matches} />;
+}
+
+function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }) {
+  const t = useTranslations("stats");
   const message = useMessage();
   const tCommon = useTranslations("common");
   const { activeGroup } = useGroup();
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
-  const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
   const { events, loaded: eventsLoaded } = useAllMatchEvents(activeGroup?.id);
   const { votes, loaded: votesLoaded } = useAllMatchVotes(activeGroup?.id);
   const { elo } = useGroupElo(activeGroup?.id);
@@ -139,9 +178,8 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
       : [];
   const seasonEvents = filterEventsToMatches(events, seasonMatches);
   const myPlayerId = user ? (players.find((p) => p.userId === user.id)?.id ?? null) : null;
-  // Count a notice as seen only when season standings are visible: past the
-  // page skeleton (below) and with the season loaded.
-  const pageLoaded = matchesLoaded && playersLoaded && eventsLoaded && votesLoaded;
+  // Count a notice as seen only when season standings are visible.
+  const pageLoaded = playersLoaded && eventsLoaded && votesLoaded;
   const seasonNotice = useSeasonNotice(
     user?.id,
     competition?.seasons,
@@ -196,7 +234,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
     return (
       <>
         <TabHeader title={t("title")} />
-        <StatsPageSkeleton />
+        <LoadingStatus />
       </>
     );
   }

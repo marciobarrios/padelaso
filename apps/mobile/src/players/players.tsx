@@ -58,8 +58,10 @@ export function PlayersScreen({ id }: { id: string }) {
   const players = useTranslations("players");
   const accountLine = useAccountLine();
   const userId = useAuth().state.session?.user.id;
-  if (state.status !== "ready")
-    return <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
+  if (state.status !== "ready") {
+    const status = <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
+    return state.status === "loading" ? <TabFrame tab="players" id={id}>{status}</TabFrame> : status;
+  }
   const { data } = state;
   return (
     <TabFrame tab="players" id={id} name={data.group.name}

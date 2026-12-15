@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { DetailLink } from "@/components/layout/detail-link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
@@ -19,9 +19,9 @@ interface MatchCardProps {
 
 export function MatchCard(props: MatchCardProps) {
   return (
-    <Link href={`/matches/${props.match.id}`} className="block rounded-xl">
+    <DetailLink href={`/matches/${props.match.id}`} className="block rounded-xl">
       <Scoreboard {...props} />
-    </Link>
+    </DetailLink>
   );
 }
 

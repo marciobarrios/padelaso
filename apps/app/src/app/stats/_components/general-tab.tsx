@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
 import { MatchCard } from "@/components/match/match-card";
@@ -172,12 +172,7 @@ export function GeneralTab({
           seasonsEnabled={seasonsEnabled}
         />
       ) : (
-        <div className="space-y-2" aria-busy="true" aria-label={t("loadingElo")}>
-          <Skeleton className="h-5 w-24" />
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-[66px] w-full rounded-2xl" />
-          ))}
-        </div>
+        <div className="min-h-60"><LoadingStatus label={t("loadingElo")} /></div>
       )}
 
       {/* Results of the period OR the selected player's matches */}

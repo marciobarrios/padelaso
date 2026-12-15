@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Ball } from "@/components/layout/ball";
 
 import { useTranslations } from "next-intl";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PageHeader } from "@/components/layout/page-header";
 import { MatchWizard } from "@/components/match/match-wizard";
 import { usePlayers } from "@/lib/db-hooks";
@@ -18,6 +19,7 @@ export default function NewMatchPage() {
   if (!loaded) return (
     <div className="min-h-dvh flex flex-col">
       <PageHeader title={t("newMatch")} back />
+      <LoadingStatus />
     </div>
   );
 

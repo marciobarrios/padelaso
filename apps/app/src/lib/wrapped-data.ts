@@ -6,7 +6,6 @@ import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import type { Group, Player } from "@padelaso/domain/types";
 import type { User } from "@supabase/supabase-js";
 import { loadWrappedInput } from "@/cards/wrapped";
-import type { GroupListData } from "./server-data";
 import { createServerSupabaseClient } from "./supabase-server";
 
 /** The group's timezone, as seasons use it. */
@@ -30,7 +29,7 @@ export interface WrappedStories {
  * read into an empty one. Membership is checked by the caller's group context
  * and by RLS.
  */
-export async function loadWrappedStories(user: User, group: Group, data: GroupListData, now = new Date()): Promise<WrappedStories | null> {
+export async function loadWrappedStories(user: User, group: Group, data: { players: Player[] }, now = new Date()): Promise<WrappedStories | null> {
   const year = latestWrappedYear(now, groupTimeZone(group));
   if (year === null) return null;
   const input = await loadWrappedInput(await createServerSupabaseClient(), group.id, year, now);
@@ -57,7 +56,7 @@ export interface WrappedBannerInfo {
  * January, while the user hasn't closed it, and only when the player's or the
  * group's Wrapped meets its minimum.
  */
-export async function wrappedBannerFor(user: User, group: Group, data: GroupListData, now = new Date()): Promise<WrappedBannerInfo | null> {
+export async function wrappedBannerFor(user: User, group: Group, data: { players: Player[] }, now = new Date()): Promise<WrappedBannerInfo | null> {
   const year = wrappedBannerYear(now, groupTimeZone(group));
   if (year === null) return null;
   try {

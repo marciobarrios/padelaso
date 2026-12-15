@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireGroupContext } from "@/lib/server-data";
+import { requireRoster } from "@/lib/server-data";
 import { loadWrappedStories } from "@/lib/wrapped-data";
 import { WrappedView } from "./_components/wrapped-view";
 
@@ -14,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * The yearly Wrapped of the active group (MAR-496): the signed-in player's
  * story, or the group's with `?historia=grupo`. Only members get here
- * (requireGroupContext), and RLS limits every read to the member's groups.
+ * (requireRoster), and RLS limits every read to the member's groups.
  */
 export default async function WrappedPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { historia } = await searchParams;
-  const { user, activeGroup, data } = await requireGroupContext("/wrapped");
+  const { user, activeGroup, data } = await requireRoster("/wrapped");
   const now = new Date();
   const stories = await loadWrappedStories(user, activeGroup, data, now);
   if (!stories) redirect("/");

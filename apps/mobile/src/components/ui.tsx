@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { Ball } from "./ball";
 import { isLoaded } from "expo-font";
 import {
@@ -65,6 +65,17 @@ export function Screen({
     </SafeAreaView>
   );
 }
+
+/** Never hold back content. Only the loading message waits. */
+export function LoadingStatus({ label }: { label: string }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 200);
+    return () => clearTimeout(timer);
+  }, []);
+  return visible ? <><Ball /><Body muted>{label}</Body></> : null;
+}
+
 /**
  * A group screen before its data is ready: the `loading` line, the
  * not-a-member message, or `failed` with «Reintentar». Null once it's ready.
@@ -86,7 +97,7 @@ export function GroupNotReady({
   return (
     <Screen>
       {state.status === "loading" ? (
-        <><Ball /><Body>{loading}</Body></>
+        <LoadingStatus label={loading} />
       ) : state.status === "missing" ? (
         <Body>{t("missingGroup")}</Body>
       ) : (

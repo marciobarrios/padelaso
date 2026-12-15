@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerTradingCard } from "@/components/players/player-trading-card";
@@ -134,7 +135,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
   if (!player || !matchesLoaded || !eventsLoaded) {
     if (!playersLoaded || !matchesLoaded || !eventsLoaded) return (
       <MobileShell>
-        <PageHeader title={t("player")} back />
+        <PageHeader title={player?.name ?? t("player")} back />
+        <LoadingStatus />
       </MobileShell>
     );
     return (
