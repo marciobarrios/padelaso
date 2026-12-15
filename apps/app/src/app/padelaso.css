@@ -180,6 +180,10 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 .court-cover .group\/button.text-white { border-color: transparent; }
 .court-cover [role="alert"] { color: #14163a; background: #ffd0e6; border-radius: 12px; padding: 12px; }
 
+/* Shrinking the sticky header must not move scrollY back across its own
+   collapse threshold. Otherwise scroll anchoring can cause a render loop. */
+html:has(.tab-header) { overflow-anchor: none; }
+
 .app-header {
   position: sticky;
   top: 0;
