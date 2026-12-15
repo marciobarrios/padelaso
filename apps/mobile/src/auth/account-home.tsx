@@ -126,7 +126,7 @@ export function AccountHome() {
         <>
           <Card>
             <Body muted>{t("account.activeGroup")}</Body>
-            <Heading>{active.name}</Heading>
+            <Heading>{active.emoji} {active.name}</Heading>
             <Body>
               {players.find((player) => player.group_id === active.id)?.name ?? t("account.noPlayer")}
             </Body>
@@ -175,7 +175,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
   const data = state.status === "ready" ? state.data : null;
   const players = new Map(data?.players.map((player) => [player.id, player]));
   return (
-    <TabFrame tab="home" id={group.id} name={group.name}
+    <TabFrame tab="home" id={group.id} name={group.name} emoji={group.emoji}
       summary={data ? t("matches.home.summary", { matches: data.matches.length, players: players.size }) : undefined}>
       <GroupScreen stale={state.status === "ready" && state.stale} refreshing={refreshing} refresh={refresh}>
         <LiveMatchCard userId={userId} groups={groups} />

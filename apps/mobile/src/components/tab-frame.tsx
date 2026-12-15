@@ -22,6 +22,7 @@ export function TabFrame({
   tab,
   id,
   name,
+  emoji,
   summary,
   action,
   children,
@@ -29,6 +30,7 @@ export function TabFrame({
   tab: Tab;
   id: string;
   name?: string;
+  emoji?: string;
   summary?: string;
   action?: { label: string; onPress: () => void };
   children: ReactNode;
@@ -55,6 +57,7 @@ export function TabFrame({
             <Pressable
               onPress={chooseGroup}
               accessibilityRole="button"
+              accessibilityLabel={name}
               style={({ pressed }) => [
                 styles.titleWrap,
                 styles.row,
@@ -62,6 +65,7 @@ export function TabFrame({
                 pressed && styles.pressed,
               ]}
             >
+              <Text style={compact ? styles.compactEmoji : styles.emoji}>{emoji}</Text>
               <Text numberOfLines={1} style={[styles.title, styles.name, compact && styles.compact]}>
                 {name}
               </Text>
@@ -178,6 +182,8 @@ const useStyles = themedStyles((colors) =>
       paddingVertical: 10,
     },
     name: { flexShrink: 1 },
+    emoji: { fontSize: 30 },
+    compactEmoji: { fontSize: 19 },
     center: { justifyContent: "center" },
     chevron: { color: "white", fontSize: 16 },
     pillText: { flexShrink: 1, color: "white", fontFamily: theme.font.bold, fontSize: 15 },

@@ -12,13 +12,13 @@ There are three kinds of header.
 
 | Kind | Screens | Header |
 | --- | --- | --- |
-| Inicio | Inicio | The group is the title: group name and ▾ at title size. Below it, a small line: «48 partidos · 6 jugadores». |
+| Inicio | Inicio | The title shows the group emoji, name and ▾. A small line below shows «48 partidos · 6 jugadores». |
 | Other tabs | Jugadores, Stats | One row: screen title on the left; a compact group pill and the screen's actions on the right. |
 | Detail | Partidos, Partido, Jugador, Campeones, Ajustes del grupo, Marcador, Nuevo partido | One row: back, title (30 px), actions. No group switcher. |
 
 Rules:
 
-- Groups have no avatar. The name identifies the group, and the ▾ shows it can be changed.
+- Show the group's chosen emoji before its name in the group picker and both sizes of the Inicio header. Keep the emoji and ▾ visible when the name truncates. The narrower Jugadores and Stats pills show only the name and ▾.
 - The group switcher appears only on tab screens. A screen you reach from another screen shows back and a title.
 - The match and player counts appear only on Inicio. No other screen shows them at a glance, so they stay there; other headers don't repeat them.
 - Inicio has no «Padelaso» title and no refresh button. Pull to refresh replaces the button (MAR-561).
