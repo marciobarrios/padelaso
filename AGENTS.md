@@ -42,7 +42,7 @@ Reference: [Linear GitHub integration](https://linear.app/docs/github).
 
 ## Saved browser session for Padelaso
 
-- Before declaring an authenticated browser check blocked, read the **Production monitoring** section of [AUTOPILOT.md](AUTOPILOT.md), even outside an autopilot run. It documents the saved `agent-browser` state at `~/.autopilot/auth/padelaso.json` and how to load, re-save and refresh it.
+- Before declaring an authenticated browser check blocked, read the **Production monitoring** section of [AUTOPILOT.md](AUTOPILOT.md), even outside an autopilot run. It documents the saved `agent-browser` state at `~/.autopilot/auth/padelaso.json` (one per machine: Linux or Mac) and how to load, re-save and refresh it.
 - The state is local to this machine; check that it exists. Never print, commit, upload or copy its cookies or tokens into the repository.
 - Its authorization is limited to read-only production checks in the **Test** group. It does not authorize Preview sign-in, settings changes, revoking connections, or other writes. Follow the documented page scope and group checks.
 - Use the saved state sequentially across agents, re-save after every check and retain mode `600`: Supabase rotates refresh tokens. If another agent is using it, wait rather than loading a second copy. If expired, report it and follow the documented owner refresh flow.
