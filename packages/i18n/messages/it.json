@@ -1075,6 +1075,7 @@
     },
     "invite": {
       "whatsapp": "Invita {name} su WhatsApp",
+      "short": "Invita",
       "failed": "Non siamo riusciti a creare l'invito. Riprova."
     },
     "nameRequired": "Scrivi un nome per il giocatore.",
@@ -1087,15 +1088,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Tieni il punteggio dal campo: con il telefono fisso vicino alla rete o dal tuo Apple Watch.",
     "thisMatch": "Questa partita",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Modalità pinned",
+      "title": "Modalità pinned",
       "description": "Fissa il telefono vicino al campo e premi i pulsanti grandi per aggiungere punti. Chi guarda vede le modifiche in diretta.",
       "open": "Apri lo scorer a schermo intero"
     },
     "watch": {
-      "title": "⌚ Comando rapido per Apple Watch",
+      "title": "Comando rapido per Apple Watch",
       "description": "Aggiungi punti e registra eventi dall'orologio, senza Siri né dettatura. Aggiungi il comando rapido già pronto e collega il tuo token una volta sola."
     },
     "loading": "Caricamento…",
@@ -1127,11 +1129,11 @@
       "copyFailed": "Impossibile copiare. Seleziona il testo e copialo a mano.",
       "readyToPaste": "Pronto da incollare in Comandi rapidi.",
       "copyUrl": "Copia URL",
-      "step1": "1 · Copia il tuo token",
+      "step1": "Copia il tuo token",
       "tokenHint": "È la tua chiave personale per collegare il comando rapido. Non condividerla.",
       "tokenLabel": "Token di Padelaso",
       "copyToken": "Copia token",
-      "step2": "2 · Aggiungi il comando rapido sul tuo iPhone",
+      "step2": "Aggiungi il comando rapido sul tuo iPhone",
       "add": "Aggiungi comando rapido",
       "addHint": "Apri il file scaricato e incolla il tuo token quando Comandi rapidi te lo chiede. Il menu, gli URL e gli avvisi di errore sono già configurati.",
       "once": "Devi configurarlo una volta sola. Lo stesso token vale per le prossime partite e il comando rapido è pronto per Apple Watch.",

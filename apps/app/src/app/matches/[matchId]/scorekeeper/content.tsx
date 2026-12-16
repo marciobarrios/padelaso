@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { useFormatter, useTranslations } from "next-intl";
-import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square } from "lucide-react";
+import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square, Pin, Watch } from "lucide-react";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PageHeader } from "@/components/layout/page-header";
@@ -194,28 +194,26 @@ function SetupView({ matchId }: { matchId: string }) {
 
   return (
     <MobileShell>
-      <PageHeader title={t("title")} backHref={`/matches/${matchId}`} />
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <PageHeader title={t("title")} backHref={`/matches/${matchId}`} intro={t("intro")} />
+      <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
         {match && (
           <Card>
-            <CardContent className="p-4 space-y-2">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <CardContent className="p-4">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-court dark:text-primary">
                 {t("thisMatch")}
               </p>
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-medium text-sm truncate">{matchLabel}</span>
-                <span className="text-xs text-muted-foreground shrink-0">
-                  {format.dateTime(new Date(match.date), matchDay)}
-                </span>
-              </div>
+              <p className="mt-1.5 text-[17px] font-extrabold leading-snug">{matchLabel}</p>
+              <p className="font-mono text-[13px] text-muted-foreground">
+                {format.dateTime(new Date(match.date), matchDay)}
+              </p>
             </CardContent>
           </Card>
         )}
 
         <Card>
-          <CardContent className="p-5 space-y-3">
-            <h2 className="font-heading text-lg font-bold">{t("pinned.title")}</h2>
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-4 space-y-3.5">
+            <SectionHeading icon={Pin} tile="bg-sun -rotate-4">{t("pinned.title")}</SectionHeading>
+            <p className="text-[15px] text-muted-foreground">
               {t("pinned.description")}
             </p>
             <Link
@@ -228,15 +226,11 @@ function SetupView({ matchId }: { matchId: string }) {
         </Card>
 
         <Card>
-          <CardContent className="p-5 space-y-4 text-sm">
-            <div className="space-y-1">
-              <h2 className="font-heading text-lg font-bold">
-                {t("watch.title")}
-              </h2>
-              <p className="text-foreground/80">
-                {t("watch.description")}
-              </p>
-            </div>
+          <CardContent className="p-4 space-y-3.5 text-sm">
+            <SectionHeading icon={Watch} tile="bg-[#b9c8ff] rotate-4">{t("watch.title")}</SectionHeading>
+            <p className="text-[15px] text-muted-foreground">
+              {t("watch.description")}
+            </p>
 
             {loading ? (
               <Button disabled className="w-full">
@@ -281,8 +275,8 @@ function SetupView({ matchId }: { matchId: string }) {
                   </Button>
                 )}
 
-                <details className="border-t border-border">
-                  <summary className="min-h-11 cursor-pointer py-3 text-foreground/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <details className="border-t-2 border-border">
+                  <summary className="disclosure">
                     {t("manageToken")}
                   </summary>
                   <div className="space-y-3 pt-1">
@@ -325,14 +319,33 @@ function SetupView({ matchId }: { matchId: string }) {
   );
 }
 
+function SectionHeading({
+  icon: Icon,
+  tile,
+  children,
+}: {
+  icon: typeof Pin;
+  tile: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden="true" className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-ink", tile)}>
+        <Icon className="size-[22px]" strokeWidth={2.4} />
+      </span>
+      <h2 className="font-heading text-2xl font-extrabold leading-none tracking-tight">{children}</h2>
+    </div>
+  );
+}
+
 type TokenStatus = "here" | "elsewhere" | "none";
 
 const TOKEN_BANNER_CLASSES: Record<TokenStatus, string> = {
   here:
-    "flex items-center gap-2 rounded-md bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300",
+    "flex items-center gap-2 rounded-[14px] bg-[#c9f5e2] px-3 py-2.5 text-[13px] font-semibold text-ink dark:bg-[#1d5c56] dark:text-[#c9f5e2]",
   elsewhere:
-    "rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200",
-  none: "rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground",
+    "rounded-[14px] border-[2.5px] border-dashed border-amber-600/70 px-3 py-2.5 text-[13px] text-amber-800 dark:border-amber-300/70 dark:text-amber-200 [&_em]:text-foreground",
+  none: "rounded-[14px] border-[2.5px] border-dashed border-muted-foreground/70 px-3 py-2.5 text-[13px] text-muted-foreground [&_em]:text-foreground",
 };
 
 function TokenStatusBanner({ status }: { status: TokenStatus }) {

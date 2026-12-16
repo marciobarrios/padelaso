@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { Check, ChevronDown, Plus, UserPlus } from "lucide-react";
+import { Check, ChevronDown, Plus, Settings, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Drawer,
@@ -119,7 +119,7 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
           </DrawerTitle>
         </DrawerHeader>
 
-        <div className="px-4 pb-6 space-y-3 overflow-y-auto">
+        <div className="px-1 pb-6 space-y-3 overflow-y-auto">
           {mode === "list" && (
             <>
               {groups.map((group) => (
@@ -131,7 +131,7 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
                       router.refresh();
                     }}
                     className={cn(
-                      "w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all",
+                      "w-full flex items-center gap-3 p-3 rounded-[13px] border-2 transition-all",
                       group.id === activeGroup.id
                         ? "border-primary bg-primary/10"
                         : "border-border hover:bg-muted/50"
@@ -151,7 +151,7 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
               <div className="flex gap-2 pt-2">
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 rounded-[13px]"
                   onClick={() => setMode("create")}
                 >
                   <Plus className="size-4 mr-1" />
@@ -159,7 +159,7 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
                 </Button>
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 rounded-[13px]"
                   onClick={() => setMode("join")}
                 >
                   <UserPlus className="size-4 mr-1" />
@@ -167,16 +167,17 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
                 </Button>
               </div>
 
-              {/* Settings link for active group */}
-              <button
+              <Button
+                variant="outline"
+                className="w-full rounded-[13px]"
                 onClick={() => {
                   resetAndClose();
                   router.push(`/groups/${activeGroup.id}`);
                 }}
-                className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors pt-1"
               >
+                <Settings className="size-4 mr-1" />
                 {t("settings")}
-              </button>
+              </Button>
             </>
           )}
 

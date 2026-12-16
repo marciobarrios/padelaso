@@ -60,11 +60,14 @@ export function PageHeader({
   back,
   backHref,
   action,
+  intro,
 }: {
   title: ReactNode;
   back?: boolean;
   backHref?: string;
   action?: ReactNode;
+  /** One line under the title saying what the screen is for. */
+  intro?: ReactNode;
 }) {
   const router = useRouter();
   const t = useTranslations("common");
@@ -84,6 +87,7 @@ export function PageHeader({
         <h1>{title}</h1>
         {action}
       </div>
+      {intro && <p className="header-intro">{intro}</p>}
     </header>
   );
 }

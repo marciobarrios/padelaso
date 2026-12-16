@@ -69,15 +69,13 @@ export function SignOutButton() {
 export function MobileShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { groups, loading } = useGroup();
-  const pathname = usePathname();
   if (!user || loading || groups.length === 0) return <LoadingFallback />;
   // Every screen keeps the tab bar, so home is one tap away from any match or
-  // player; only court-side scoring takes the whole screen.
-  const withNav = !pathname.endsWith("/scorekeeper");
+  // player. The pinned scorer skips the shell to take the whole screen.
   return (
     <div className="flex flex-col min-h-dvh">
-      <main className={withNav ? "flex-1 pb-28" : "flex-1 pb-8"}>{children}</main>
-      {withNav && <BottomNav />}
+      <main className="flex-1 pb-28">{children}</main>
+      <BottomNav />
     </div>
   );
 }

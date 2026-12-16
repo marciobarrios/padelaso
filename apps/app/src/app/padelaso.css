@@ -158,7 +158,7 @@ html.home-pull-to-refresh,
     border: 3px solid var(--line);
     background: var(--card);
   }
-  [data-slot="drawer-content"] { border-radius: 24px; }
+  [data-slot="drawer-content"] { border-radius: 28px; }
   button:enabled { cursor: pointer; }
   [data-slot="card"] :where([data-slot="card"]) {
     box-shadow: none;
@@ -264,6 +264,13 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 .header-row .group\/button:has(.text-destructive) { background: #be174e; }
 .header-row .group\/button .text-destructive { color: white; }
 .header-row .flex { gap: 8px; }
+/* Disclosure rows (Scorekeeper help, token management): a bold label after a turning triangle. */
+.disclosure { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 14px 2px; font-weight: 700; cursor: pointer; list-style: none; }
+.disclosure::-webkit-details-marker { display: none; }
+.disclosure::before { content: ""; flex: none; border-block: 5px solid transparent; border-inline-start: 8px solid currentColor; transition: rotate 150ms ease-out; }
+details[open] > .disclosure::before { rotate: 90deg; }
+.disclosure:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.header-intro { max-width: 30rem; margin: 8px auto 0; font-size: 14px; line-height: 1.4; color: #e6ecff; text-wrap: pretty; }
 .header-summary { margin-top: 6px; font: 500 12px var(--jetbrains), monospace; color: #e6ecff; }
 .tab-header h1 { font-size: clamp(32px, 9.5vw, 40px); }
 /* Collapsing on scroll: the title stays on the left and shrinks in place. */

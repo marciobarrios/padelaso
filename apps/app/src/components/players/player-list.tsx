@@ -46,7 +46,7 @@ export function PlayerList({ players }: PlayerListProps) {
           {/* Players nobody has linked yet: send their owner a personal invite. */}
           {user && !player.userId && (
             <div className="pr-2 shrink-0">
-              <PlayerInviteButton player={player} icon />
+              <PlayerInviteButton player={player} compact />
             </div>
           )}
         </div>

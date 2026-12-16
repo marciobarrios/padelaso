@@ -1075,6 +1075,7 @@
     },
     "invite": {
       "whatsapp": "Convidar {name} por WhatsApp",
+      "short": "Convidar",
       "failed": "Não conseguimos criar o convite. Tenta novamente."
     },
     "nameRequired": "Escreve um nome para o jogador.",
@@ -1087,15 +1088,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Leva o marcador a partir do campo: com o telemóvel fixo junto à rede ou a partir do teu Apple Watch.",
     "thisMatch": "Esta partida",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Modo pinned",
+      "title": "Modo pinned",
       "description": "Põe o telemóvel fixo perto do campo e carrega nos botões grandes para somar pontos. Quem está a ver acompanha as alterações em direto.",
       "open": "Abrir scorer em ecrã grande"
     },
     "watch": {
-      "title": "⌚ Atalho para Apple Watch",
+      "title": "Atalho para Apple Watch",
       "description": "Soma pontos e regista eventos a partir do relógio, sem Siri nem ditado. Adiciona o atalho já preparado e liga o teu token uma única vez."
     },
     "loading": "A carregar…",
@@ -1127,11 +1129,11 @@
       "copyFailed": "Não foi possível copiar. Seleciona o texto e copia-o manualmente.",
       "readyToPaste": "Pronto para colar em Atalhos.",
       "copyUrl": "Copiar URL",
-      "step1": "1 · Copia o teu token",
+      "step1": "Copia o teu token",
       "tokenHint": "É a tua chave pessoal para ligar o atalho. Não a partilhes.",
       "tokenLabel": "Token do Padelaso",
       "copyToken": "Copiar token",
-      "step2": "2 · Adiciona o atalho no teu iPhone",
+      "step2": "Adiciona o atalho no teu iPhone",
       "add": "Adicionar atalho",
       "addHint": "Abre o ficheiro transferido e cola o teu token quando a app Atalhos o pedir. O menu, os URL e os avisos de erro já estão configurados.",
       "once": "Só tens de o configurar uma vez. O mesmo token serve para as próximas partidas e o atalho está preparado para o Apple Watch.",

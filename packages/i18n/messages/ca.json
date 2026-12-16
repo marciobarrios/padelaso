@@ -1075,6 +1075,7 @@
     },
     "invite": {
       "whatsapp": "Convida {name} per WhatsApp",
+      "short": "Convida",
       "failed": "No hem pogut crear la invitació. Torna-ho a provar."
     },
     "nameRequired": "Escriu un nom per al jugador.",
@@ -1087,15 +1088,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Porta el marcador des de la pista: amb el mòbil fix al costat de la xarxa o des del teu Apple Watch.",
     "thisMatch": "Aquest partit",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Mode pinned",
+      "title": "Mode pinned",
       "description": "Col·loca el mòbil fix a prop de la pista i prem botons grans per sumar punts. Els espectadors veuen els canvis en directe.",
       "open": "Obre l'scorer en pantalla gran"
     },
     "watch": {
-      "title": "⌚ Drecera per a l'Apple Watch",
+      "title": "Drecera per a l'Apple Watch",
       "description": "Suma punts i registra esdeveniments des del rellotge, sense Siri ni dictat. Afegeix la drecera ja preparada i connecta el teu token una sola vegada."
     },
     "loading": "Carregant…",
@@ -1127,11 +1129,11 @@
       "copyFailed": "No s'ha pogut copiar. Selecciona el text i copia'l manualment.",
       "readyToPaste": "A punt per enganxar a Dreceres.",
       "copyUrl": "Copia l'URL",
-      "step1": "1 · Copia el teu token",
+      "step1": "Copia el teu token",
       "tokenHint": "És la teva clau personal per connectar la drecera. No la comparteixis.",
       "tokenLabel": "Token de Padelaso",
       "copyToken": "Copia el token",
-      "step2": "2 · Afegeix la drecera al teu iPhone",
+      "step2": "Afegeix la drecera al teu iPhone",
       "add": "Afegeix la drecera",
       "addHint": "Obre el fitxer baixat i enganxa el teu token quan Dreceres te'l demani. El menú, els URL i els avisos d'error ja estan configurats.",
       "once": "Només l'has de configurar una vegada. El mateix token serveix per als propers partits i la drecera està preparada per a l'Apple Watch.",

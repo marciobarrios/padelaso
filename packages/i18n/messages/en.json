@@ -1075,6 +1075,7 @@
     },
     "invite": {
       "whatsapp": "Invite {name} on WhatsApp",
+      "short": "Invite",
       "failed": "Couldn't create the invite. Try again."
     },
     "nameRequired": "Write a name for the player.",
@@ -1087,15 +1088,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Keep score from the court: with your phone set up by the net or from your Apple Watch.",
     "thisMatch": "This match",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Pinned mode",
+      "title": "Pinned mode",
       "description": "Prop your phone up near the court and tap big buttons to add points. Spectators see the changes live.",
       "open": "Open the big-screen scorer"
     },
     "watch": {
-      "title": "⌚ Apple Watch shortcut",
+      "title": "Apple Watch shortcut",
       "description": "Add points and log events from your watch, without Siri or dictation. Add the ready-made shortcut and connect your token just once."
     },
     "loading": "Loading…",
@@ -1127,11 +1129,11 @@
       "copyFailed": "Couldn't copy it. Select the text and copy it by hand.",
       "readyToPaste": "Ready to paste into Shortcuts.",
       "copyUrl": "Copy URL",
-      "step1": "1 · Copy your token",
+      "step1": "Copy your token",
       "tokenHint": "It's your personal key to connect the shortcut. Don't share it.",
       "tokenLabel": "Padelaso token",
       "copyToken": "Copy token",
-      "step2": "2 · Add the shortcut on your iPhone",
+      "step2": "Add the shortcut on your iPhone",
       "add": "Add shortcut",
       "addHint": "Open the downloaded file and paste your token when Shortcuts asks for it. The menu, the URLs and the error alerts are already set up.",
       "once": "You only have to set it up once. The same token works for your next matches, and the shortcut is ready for Apple Watch.",

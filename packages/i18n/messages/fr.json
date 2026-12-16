@@ -1075,6 +1075,7 @@
     },
     "invite": {
       "whatsapp": "Inviter {name} par WhatsApp",
+      "short": "Inviter",
       "failed": "Impossible de créer l'invitation. Réessaie."
     },
     "nameRequired": "Écris un nom pour le joueur.",
@@ -1087,15 +1088,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Tiens le score depuis le terrain : avec ton téléphone posé près du filet ou depuis ton Apple Watch.",
     "thisMatch": "Ce match",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Mode pinned",
+      "title": "Mode pinned",
       "description": "Pose ton téléphone près de la piste et appuie sur de grands boutons pour ajouter des points. Les spectateurs voient les changements en direct.",
       "open": "Ouvrir le scorer en grand écran"
     },
     "watch": {
-      "title": "⌚ Raccourci pour Apple Watch",
+      "title": "Raccourci pour Apple Watch",
       "description": "Ajoute des points et note des événements depuis ta montre, sans Siri ni dictée. Ajoute le raccourci tout prêt et connecte ton token une seule fois."
     },
     "loading": "Chargement…",
@@ -1127,11 +1129,11 @@
       "copyFailed": "Impossible de copier. Sélectionne le texte et copie-le à la main.",
       "readyToPaste": "Prêt à coller dans Raccourcis.",
       "copyUrl": "Copier l'URL",
-      "step1": "1 · Copie ton token",
+      "step1": "Copie ton token",
       "tokenHint": "C'est ta clé personnelle pour connecter le raccourci. Ne la partage pas.",
       "tokenLabel": "Token Padelaso",
       "copyToken": "Copier le token",
-      "step2": "2 · Ajoute le raccourci sur ton iPhone",
+      "step2": "Ajoute le raccourci sur ton iPhone",
       "add": "Ajouter le raccourci",
       "addHint": "Ouvre le fichier téléchargé et colle ton token quand Raccourcis le demande. Le menu, les URL et les alertes d'erreur sont déjà configurés.",
       "once": "Tu n'as besoin de le configurer qu'une fois. Le même token sert pour les prochains matchs et le raccourci est prêt pour l'Apple Watch.",

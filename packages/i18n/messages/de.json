@@ -1075,6 +1075,7 @@
     },
     "invite": {
       "whatsapp": "{name} per WhatsApp einladen",
+      "short": "Einladen",
       "failed": "Wir konnten die Einladung nicht erstellen. Versuch es noch mal."
     },
     "nameRequired": "Gib einen Namen für den Spieler ein.",
@@ -1087,15 +1088,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Zähl den Spielstand direkt am Platz: mit dem Handy am Netz oder über deine Apple Watch.",
     "thisMatch": "Dieses Match",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Pinned-Modus",
+      "title": "Pinned-Modus",
       "description": "Stell dein Handy fest in die Nähe des Courts und tippe auf große Tasten, um Punkte zu zählen. Zuschauer sehen die Änderungen live.",
       "open": "Scorer im Großbildmodus öffnen"
     },
     "watch": {
-      "title": "⌚ Kurzbefehl für die Apple Watch",
+      "title": "Kurzbefehl für die Apple Watch",
       "description": "Zähle Punkte und trag Events von der Uhr aus ein, ohne Siri oder Diktat. Füg den fertigen Kurzbefehl hinzu und verbinde deinen Token ein einziges Mal."
     },
     "loading": "Lädt…",
@@ -1127,11 +1129,11 @@
       "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn von Hand.",
       "readyToPaste": "Bereit zum Einfügen in Kurzbefehle.",
       "copyUrl": "URL kopieren",
-      "step1": "1 · Kopiere deinen Token",
+      "step1": "Kopiere deinen Token",
       "tokenHint": "Das ist dein persönlicher Schlüssel, um den Kurzbefehl zu verbinden. Teil ihn mit niemandem.",
       "tokenLabel": "Padelaso-Token",
       "copyToken": "Token kopieren",
-      "step2": "2 · Füg den Kurzbefehl auf deinem iPhone hinzu",
+      "step2": "Füg den Kurzbefehl auf deinem iPhone hinzu",
       "add": "Kurzbefehl hinzufügen",
       "addHint": "Öffne die heruntergeladene Datei und füg deinen Token ein, wenn Kurzbefehle danach fragt. Menü, URLs und Fehlermeldungen sind schon eingerichtet.",
       "once": "Du musst ihn nur einmal einrichten. Derselbe Token gilt für die nächsten Matches, und der Kurzbefehl ist bereit für die Apple Watch.",
