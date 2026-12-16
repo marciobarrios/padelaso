@@ -19,7 +19,10 @@ export function tapFeedback() {
 export function errorFeedback() {
   play(() =>
     Platform.OS === "android"
-      ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Reject)
+      ? // Reject arrived in Android 11; before it, the long-press buzz is the one that differs from a tap.
+        Haptics.performAndroidHapticsAsync(
+          Platform.Version >= 30 ? Haptics.AndroidHaptics.Reject : Haptics.AndroidHaptics.Long_Press,
+        )
       : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
   );
 }
