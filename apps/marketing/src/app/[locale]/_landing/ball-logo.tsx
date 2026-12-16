@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useAnimate } from "motion/react-mini";
 
-const letters = "padelaso".split("");
+const letters = "Padelaso".split("");
 
 type Point = { x: number; y: number };
 
@@ -106,7 +106,7 @@ export function BallLogo({ label }: { label: string }) {
     angle.current = roll(contactX);
     await animate(el, { translate: [`${startX}px 0px`, `${contactX}px 0px`] }, rollIn);
 
-    // Strike: the ball squashes against the "p" and the letters go down like pins.
+    // Strike: the ball squashes against the "P" and the letters go down like pins.
     animate(body.current!, { scale: ["1 1", "0.82 1.12", "1.06 0.95", "1 1"] }, { duration: 0.3, ease: "easeOut" });
     letters.forEach((_, index) => {
       const last = index === letters.length - 1;
