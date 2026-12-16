@@ -78,7 +78,7 @@ function StandingRow({
       <RankingRow
         player={player}
         rank={{ shown: standing.rank, spoken: t("rank", { rank: standing.rank, tied: String(shared) }), medal }}
-        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "ring-2 ring-primary")}
+        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
         badges={
           <>
             {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
@@ -241,7 +241,7 @@ export function SeasonTab({
       )}
 
       {mine && (
-        <Card className="ring-2 ring-primary">
+        <Card className="bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70">
           <CardContent className="p-4">
             <p className="text-sm font-medium tabular-nums">
               <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>

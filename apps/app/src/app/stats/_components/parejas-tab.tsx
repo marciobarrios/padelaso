@@ -53,7 +53,7 @@ export function ParejasTab({
                   key={`${pair.player1Id}-${pair.player2Id}`}
                   className={
                     isBestPartner
-                      ? "ring-2 ring-primary"
+                      ? "bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70"
                       : isWorstPartner
                         ? "ring-2 ring-destructive"
                         : ""

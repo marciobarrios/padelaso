@@ -50,7 +50,7 @@ export function EloRanking({
           shown: rank ?? "—",
           spoken: rank === null ? seasons("noRank") : seasons("rank", { rank, tied: "false" }),
         }}
-        className={cn(selected && "ring-2 ring-primary")}
+        className={cn(selected && "bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
         detail={
           <span className="truncate">
             {rating.provisional
