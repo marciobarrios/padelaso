@@ -40,7 +40,7 @@ export function PlayerTradingCard({
   const attributes = [
     { key: "aciertos", emoji: "🎯", tile: "bg-[#c9f5e2]", value: aciertos },
     { key: "fallos", emoji: "🫠", tile: "bg-[#ffd0e6]", value: fallos },
-    { key: "espectaculo", emoji: "✨", tile: "bg-sun", value: espectaculo },
+    { key: "espectaculo", emoji: "✨", tile: "bg-[#e9dcff]", value: espectaculo },
   ] as const;
 
   return (

@@ -189,7 +189,6 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         <PlayerTradingCard player={player} matches={playerMatches} events={playerEvents} />
-        <PlayerCardImageLinks playerId={player.id} />
 
         {player.userId && (
           <div className="flex justify-center">
@@ -252,6 +251,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
             )}
           </>
         )}
+
+        <PlayerCardImageLinks playerId={player.id} />
 
         {/* Win/loss stats */}
         <div className="grid grid-cols-3 gap-2.5">

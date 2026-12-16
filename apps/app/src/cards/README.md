@@ -201,8 +201,12 @@ Rules for Satori: only flexbox, every element with more than one child needs
 
 - A deleted player's name is `t("common.deletedPlayer")`, as on the screens.
 - Names are cut on one line with «…».
-- Geist Regular and Bold live in `src/cards/fonts/` (copied from the `geist`
-  package, OFL). Don't read them through `node_modules/geist`: pnpm links it,
+- The cards draw in the app's fonts: Bricolage Grotesque (Medium, ExtraBold
+  and the condensed Display cut) and JetBrains Mono SemiBold, static TTF cuts
+  of the variable WOFF2 files in `src/fonts/` (Satori can't read WOFF2), made
+  with fontTools' `varLib.instancer`. Geist Regular and Bold draw what
+  Bricolage's Latin subset lacks. They all live in `src/cards/fonts/` (OFL;
+  Geist copied from the `geist` package). Don't read them through `node_modules/geist`: pnpm links it,
   and Vercel's function bundle leaves the link out, so cards there fell back
   to an ASCII-only font and showed «a?n» (MAR-492). A font that can't be read
   makes the route answer 500 and report to Sentry; there's no fallback.

@@ -3,17 +3,26 @@ import { join } from "node:path";
 import { CARD_FORMATS, type CardFormat } from "@padelaso/data/cards";
 import { fontCodePoints } from "./glyphs";
 
-/** The app's dark theme, as in the invite preview (`join/[code]/opengraph-image.tsx`). */
+/** The app's Cape palette: paper, ink lines with hard shadows, the court's blue and the sun's yellow. */
 export const CARD_COLORS = {
-  background: "#11120e",
-  surface: "#1c1e17",
-  border: "#2e3127",
-  primary: "#7ccf00",
-  text: "#f5f5f0",
-  muted: "#a1a39a",
-  /** A rating that went down. */
-  down: "#ff6467",
-  gold: "#f5c542",
+  background: "#fffdf7",
+  surface: "#ffffff",
+  /** Lines and the hard shadows under boxes. */
+  border: "#14163a",
+  /** Highlights on white: a won set's team, the MVP, a rating that went up. */
+  primary: "#2f57f5",
+  text: "#14163a",
+  muted: "#4a4e78",
+  /** A rating that went up or down. */
+  up: "#0a7d4a",
+  down: "#be174e",
+  gold: "#ffe14d",
+  /** Rules inside a box, between rows. */
+  rule: "#d9dbec",
+  /** A lost set's score. */
+  lose: "#7d82a8",
+  mint: "#c9f5e2",
+  rose: "#ffd0e6",
 } as const;
 
 /** The colours `CardFrame` draws with: the dark theme, or a Wrapped slide's. */
@@ -48,27 +57,42 @@ export function cardLayout(format: CardFormat): CardLayout {
   return { format, ...CARD_FORMATS[format], ...LAYOUTS[format] };
 }
 
-/** Geist, as in the app. */
-export const CARD_FONT = "Geist";
+/** Bricolage Grotesque, as in the app; Geist draws what Bricolage's subset lacks. */
+export const CARD_FONT = "Bricolage";
+/** The app's condensed display cut, for names, titles and scores. */
+export const CARD_DISPLAY_FONT = "Bricolage Display";
+/** JetBrains Mono, for the app's small uppercase labels. */
+export const CARD_MONO_FONT = "JetBrains Mono";
+
+type CardFontFile =
+  | "Bricolage-Medium.ttf"
+  | "Bricolage-ExtraBold.ttf"
+  | "Bricolage-Display.ttf"
+  | "JetBrainsMono-SemiBold.ttf"
+  | "Geist-Regular.ttf"
+  | "Geist-Bold.ttf";
 
 /**
- * Geist's TTFs, copied from the `geist` package into the app. Read from the
- * app's own folder: Vercel's function bundle has the package's files but not
- * pnpm's `node_modules/geist` link, so a path through it fails there (MAR-492).
+ * The fonts' TTFs, in the app's own folder: Satori reads TTF, not the app's
+ * variable WOFF2, so the Bricolage and JetBrains Mono files are static cuts
+ * of `src/fonts`. Vercel's function bundle has this folder but not pnpm's
+ * `node_modules/geist` link, so a path through it fails there (MAR-492).
  */
-export const readCardFont = (file: "Geist-Regular.ttf" | "Geist-Bold.ttf") =>
-  readFile(join(process.cwd(), "src/cards/fonts", file));
+export const readCardFont = (file: CardFontFile) => readFile(join(process.cwd(), "src/cards/fonts", file));
 
 async function loadFonts() {
   // No fallback: next/og's own font draws only ASCII, so the cards would show «a?n».
-  const [regular, bold] = await Promise.all([
-    readCardFont("Geist-Regular.ttf"),
-    readCardFont("Geist-Bold.ttf"),
-  ]);
-  const fonts = [
-    { name: CARD_FONT, data: regular, weight: 400 as const, style: "normal" as const },
-    { name: CARD_FONT, data: bold, weight: 700 as const, style: "normal" as const },
-  ];
+  const files = [
+    [CARD_FONT, "Bricolage-Medium.ttf", 500],
+    [CARD_FONT, "Bricolage-ExtraBold.ttf", 800],
+    [CARD_DISPLAY_FONT, "Bricolage-Display.ttf", 800],
+    [CARD_MONO_FONT, "JetBrainsMono-SemiBold.ttf", 600],
+    ["Geist", "Geist-Regular.ttf", 400],
+    ["Geist", "Geist-Bold.ttf", 700],
+  ] as const;
+  const fonts = await Promise.all(
+    files.map(async ([name, file, weight]) => ({ name, data: await readCardFont(file), weight, style: "normal" as const })),
+  );
   const covered = new Set<number>();
   for (const font of fonts) {
     for (const point of fontCodePoints(font.data.buffer.slice(font.data.byteOffset, font.data.byteOffset + font.data.byteLength))) {
