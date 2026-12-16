@@ -49,22 +49,22 @@ export function buildStatsView({
   const pairs = getPairStats(counted);
   const rivalries = getHeadToHeadStats(counted);
 
+  const playerMatches = selectedPlayer
+    ? counted
+        .filter((match) => plays(match, selectedPlayer))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    : [];
+
   return {
     /** The matches counted, for the players' recent form. */
     matches: counted,
-    matchCount: selectedPlayer ? counted.filter((match) => plays(match, selectedPlayer)).length : counted.length,
-    eventCount: selectedPlayer
-      ? countedEvents.filter((event) => event.playerId === selectedPlayer).length
-      : countedEvents.length,
+    matchCount: selectedPlayer ? playerMatches.length : counted.length,
+    eventCount: filteredEvents.length,
     /** «Resultados»: each player's record, most matches first. */
     results,
     playerStats: selectedPlayer ? (results.find((stats) => stats.playerId === selectedPlayer) ?? null) : null,
     /** The selected player's matches, newest played first. */
-    playerMatches: selectedPlayer
-      ? counted
-          .filter((match) => plays(match, selectedPlayer))
-          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      : [],
+    playerMatches,
     mvp: getMvpRankings(countedVotes),
     awards: computeFunAwards(filteredEvents, FUN_AWARD_CONFIGS).filter((award) => award.leaders.length > 0),
     pairs: selectedPlayer

@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import type { GroupPlayer } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
@@ -14,7 +14,6 @@ import { Sheet } from "../components/sheet";
 import { EloLink } from "../competition/elo";
 import { SeasonSelector } from "../competition/season-selector";
 import { useGroupStats } from "../competition/use-group-season";
-import { useGroupChange } from "../groups/group-changes";
 import { useMessage } from "../i18n/message";
 import type { WriteMessage } from "@padelaso/i18n/message";
 import { useTeamName } from "../i18n/team";
@@ -34,8 +33,15 @@ type Players = ReadonlyMap<string, GroupPlayer>;
  */
 export function StatsScreen({ id }: { id: string }) {
   const { state, refreshing, refresh, retry } = useGroupStats(id);
-  // A match recorded or a player renamed elsewhere: read again, so back shows it.
-  useGroupChange(id, refresh);
+  // Back from a match (a vote, a finished match), a player or another screen: read again, so the numbers are current.
+  const shown = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (shown.current) refresh();
+      shown.current = true;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `refresh` is a new function every render; the load it runs is keyed by `id`.
+    }, [id]),
+  );
   const [tab, setTab] = useState<Tab>("general");
   // null: the whole history; otherwise the picked season's id.
   const [seasonChoice, setSeasonChoice] = useState<string | null>(null);
@@ -202,9 +208,10 @@ function PlayerFilter({
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.filter, pressed && ui.pressed]}
       >
-        <Text style={styles.filterText} numberOfLines={1}>
-          {player ? `${player.emoji} ${player.name}` : filter("all")} ▾
+        <Text style={[styles.filterText, styles.shrink]} numberOfLines={2}>
+          {player ? `${player.emoji} ${player.name}` : filter("all")}
         </Text>
+        <Text style={styles.filterText}>▾</Text>
       </Pressable>
       <Sheet visible={open} title={filter("title")} onClose={() => setOpen(false)}>
         {option("all", filter("all"), selected === null, null)}
@@ -741,7 +748,10 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     maxWidth: "100%",
     minHeight: 44,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
+    paddingVertical: theme.space.xs,
     paddingHorizontal: theme.space.md,
     borderRadius: 999,
     backgroundColor: theme.color.surface,
@@ -798,6 +808,7 @@ const styles = StyleSheet.create({
   rankSmall: { minWidth: 20, textAlign: "center", color: theme.color.muted, fontFamily: theme.font.heading, fontSize: 15 },
   emoji: { fontSize: 22 },
   grow: { flex: 1, minWidth: 0 },
+  shrink: { flexShrink: 1 },
   name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
   value: { alignItems: "flex-end", flexShrink: 0 },
   dots: { flexDirection: "row", gap: 3 },
