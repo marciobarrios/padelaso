@@ -1009,8 +1009,6 @@
       "linked": "Compte vinculat",
       "itsMe": "Soc jo",
       "unlink": "Desvincula el compte",
-      "linkedToSomeoneElse": "Aquest jugador ja té un compte vinculat",
-      "alreadyLinked": "Ja estàs vinculat a {name}",
       "matches": "Partits",
       "wins": "Victòries",
       "losses": "Derrotes",

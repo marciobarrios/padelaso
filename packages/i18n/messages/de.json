@@ -1009,8 +1009,6 @@
       "linked": "Konto verknüpft",
       "itsMe": "Das bin ich",
       "unlink": "Verknüpfung aufheben",
-      "linkedToSomeoneElse": "Dieser Spieler ist schon mit einem Konto verknüpft",
-      "alreadyLinked": "Du bist schon mit {name} verknüpft",
       "matches": "Matches",
       "wins": "Siege",
       "losses": "Niederlagen",

@@ -1009,8 +1009,6 @@
       "linked": "Cuenta vinculada",
       "itsMe": "Soy yo",
       "unlink": "Desvincular cuenta",
-      "linkedToSomeoneElse": "Este jugador ya tiene una cuenta vinculada",
-      "alreadyLinked": "Ya estás vinculado a {name}",
       "matches": "Partidos",
       "wins": "Victorias",
       "losses": "Derrotas",

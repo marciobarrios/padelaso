@@ -16,7 +16,7 @@ import { PlayerRivalries } from "@/components/players/player-rivalries";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, UserCheck, Unlink2, Info } from "lucide-react";
+import { Pencil, Trash2, UserCheck, Unlink2 } from "lucide-react";
 import {
   usePlayers,
   usePlayerMatches,
@@ -230,20 +230,6 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
                 <Unlink2 className="size-4 mr-2" />
                 {t("profile.unlink")}
               </Button>
-            )}
-
-            {!canLinkSelf && !isOwnPlayer && player.userId && player.userId !== user.id && (
-              <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1.5">
-                <Info className="size-3.5 shrink-0" />
-                {t("profile.linkedToSomeoneElse")}
-              </p>
-            )}
-
-            {!canLinkSelf && !isOwnPlayer && !player.userId && userAlreadyLinked && linkedPlayer && (
-              <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1.5">
-                <Info className="size-3.5 shrink-0" />
-                {t("profile.alreadyLinked", { name: linkedPlayer.name })}
-              </p>
             )}
 
             {linkError && (

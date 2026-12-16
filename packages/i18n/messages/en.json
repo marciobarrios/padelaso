@@ -1009,8 +1009,6 @@
       "linked": "Account linked",
       "itsMe": "That's me",
       "unlink": "Unlink account",
-      "linkedToSomeoneElse": "This player already has a linked account",
-      "alreadyLinked": "You're already linked to {name}",
       "matches": "Matches",
       "wins": "Wins",
       "losses": "Losses",
