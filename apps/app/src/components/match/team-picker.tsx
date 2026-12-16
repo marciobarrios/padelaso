@@ -41,7 +41,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
       <div className="grid grid-cols-2 gap-4">
         {/* Team 1 */}
         <div className="space-y-2">
-          <h3 className="text-sm font-medium text-center text-blue-500">
+          <h3 className="text-lg font-heading font-bold text-center text-blue-500">
             {t("team1")}
           </h3>
           <div className="space-y-2">
@@ -67,7 +67,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
 
         {/* Team 2 */}
         <div className="space-y-2">
-          <h3 className="text-sm font-medium text-center text-orange-500">
+          <h3 className="text-lg font-heading font-bold text-center text-orange-500">
             {t("team2")}
           </h3>
           <div className="space-y-2">
