@@ -12,14 +12,15 @@ import { pendingPath } from "./links";
 import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
+import { MatchRivalryLines } from "../matches/match-rivalry-lines";
 import { ShareCardButton } from "../cards/share-card";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { readMatch, readMatchDetail } from "../matches/read-match";
 import { LiveMatchChoice } from "../live/live-match-card";
 
-/** Back to the group's match list, read again: the match is gone (MAR-452). */
-function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
+/** Back to the group's match list, read again: the match is gone (MAR-452, MAR-502). */
+export function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
   announceGroupChange(groupId);
   // A link to this match that brought the user here stops opening it.
   const link = pendingPath(`/matches/${matchId}`);
@@ -54,8 +55,15 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   // The group of the match last shown: if a later read finds it gone, it was deleted elsewhere.
   const shownGroup = useRef<string | null>(listGroup && isUuid(listGroup) ? listGroup : null);
   const valid = !!supabase && !!pendingPath(`/matches/${id}`);
+  // Bumped by the first read after any of the group's matches changed on this device: its Elo
+  // card reads the replayed ratings once, after that read (MAR-505).
+  const [ratingsRevision, setRatingsRevision] = useState(0);
+  const groupChanged = useRef(false);
   // Corrected on the edit screen, or found changed by someone else there: read the match again.
-  useGroupChange(match?.groupId ?? "", () => setAttempt((value) => value + 1));
+  useGroupChange(match?.groupId ?? "", () => {
+    groupChanged.current = true;
+    setAttempt((value) => value + 1);
+  });
   // Corrected on another device while the app was in the background: read it again on return.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (next) => {
@@ -76,6 +84,10 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         }
         if (data) shownGroup.current = data.match.groupId;
         setMatch(data?.match ?? null);
+        if (data && groupChanged.current) {
+          groupChanged.current = false;
+          setRatingsRevision((value) => value + 1);
+        }
         if (data) setPlayers(data.players);
         setStatus(data ? "ready" : "missing");
       },
@@ -166,6 +178,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           )}
         </Card>
       )}
+      {match && !scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
       {match && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
       {match && (
         <Action
@@ -191,6 +204,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         <MatchCompetition
           key={match.id}
           match={match}
+          ratingsRevision={ratingsRevision}
           scoreCurrent={!scoreStale}
           onFinished={async (finishedAt) => {
             // The screen stays on «Finalizando…» until the score is read again, so the

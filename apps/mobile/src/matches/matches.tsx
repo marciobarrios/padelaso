@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
-import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Screen, TextLink, styles as ui } from "../components/ui";
+import { Action, Body, GroupScreen, Screen, TextLink, styles as ui } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useTeamName } from "../i18n/team";
@@ -149,8 +149,6 @@ export function MatchesScreen({ id }: { id: string }) {
   const t = useTranslations("native");
   const matches = useTranslations("matches");
   const common = useTranslations("common");
-  const format = useFormatter();
-  const summary = useMatchSummary();
   if (state.status === "loading")
     return (
       <Screen>
@@ -174,21 +172,7 @@ export function MatchesScreen({ id }: { id: string }) {
   const { data } = state;
   const players: Players = new Map(data.players.map((player) => [player.id, player]));
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
-        />
-      }
-    >
-      {state.stale && (
-        <View accessibilityRole="alert" style={styles.note}>
-          <Body muted>{t("season.stale")}</Body>
-        </View>
-      )}
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <Action
         label={matches("newMatch")}
         onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
@@ -198,29 +182,36 @@ export function MatchesScreen({ id }: { id: string }) {
       ) : (
         <View style={styles.list}>
           {data.matches.map((match) => (
-            <Pressable
-              key={match.id}
-              accessibilityRole="button"
-              accessibilityLabel={summary(match, players)}
-              accessibilityHint={t("matches.rowHint")}
-              onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: id } })}
-              style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
-            >
-              <View style={styles.meta}>
-                <Text style={styles.detail}>
-                  {format.dateTime(new Date(match.date), MATCH_DAY)}
-                </Text>
-                {match.courtNumber ? (
-                  <Text style={styles.detail}>{t("match.court", { number: match.courtNumber })}</Text>
-                ) : null}
-              </View>
-              <MatchScoreboard match={match} players={players} spoken={false} />
-              {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
-            </Pressable>
+            <MatchRow key={match.id} groupId={id} match={match} players={players} />
           ))}
         </View>
       )}
-    </Screen>
+    </GroupScreen>
+  );
+}
+
+/** One match in a list: its day, court and scoreboard. Opens its detail. */
+export function MatchRow({ groupId, match, players }: { groupId: string; match: Match; players: Players }) {
+  const t = useTranslations("native");
+  const format = useFormatter();
+  const summary = useMatchSummary();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={summary(match, players)}
+      accessibilityHint={t("matches.rowHint")}
+      onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: groupId } })}
+      style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
+    >
+      <View style={styles.meta}>
+        <Text style={styles.detail}>{format.dateTime(new Date(match.date), MATCH_DAY)}</Text>
+        {match.courtNumber ? (
+          <Text style={styles.detail}>{t("match.court", { number: match.courtNumber })}</Text>
+        ) : null}
+      </View>
+      <MatchScoreboard match={match} players={players} spoken={false} />
+      {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
+    </Pressable>
   );
 }
 
@@ -237,7 +228,6 @@ export function MatchesLink({ groupId }: { groupId: string }) {
 }
 
 const styles = StyleSheet.create({
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { gap: theme.space.sm },
   meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },

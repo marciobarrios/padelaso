@@ -11,6 +11,7 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerTradingCard } from "@/components/players/player-trading-card";
 import { PlayerCardImageLinks } from "@/components/players/player-card-image-links";
 import { PlayerInviteButton } from "@/components/players/player-invite-button";
+import { PlayerRivalries } from "@/components/players/player-rivalries";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -314,6 +315,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
             </CardContent>
           </Card>
         )}
+
+        <PlayerRivalries player={player} matches={playerMatches} players={allPlayers} own={isOwnPlayer} />
 
         {/* Events breakdown */}
         {sortedEvents.length > 0 && (

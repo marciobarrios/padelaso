@@ -6,6 +6,7 @@ import * as Sentry from "@sentry/nextjs";
 import { setMyLocalePreference } from "@padelaso/data/queries";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/locale";
 import { deleteAccount } from "@/lib/delete-account";
+import { logToPostHog } from "@/lib/posthog-logs";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { parseLanguageChoice, type LanguageSaveState } from "./language-choice";
 
@@ -62,10 +63,20 @@ export async function deleteMyAccount(
 
   try {
     const result = await deleteAccount(user.id, confirmedGroupIds);
+    logToPostHog("Account deletion finished", {
+      posthogDistinctId: user.id,
+      operation: "delete-account",
+      result,
+    });
     // Reload settings so the dialog lists the groups that would go now.
     if (result === "groupsChanged") refresh();
     return result;
   } catch (error) {
+    logToPostHog(
+      "Account deletion failed",
+      { posthogDistinctId: user.id, operation: "delete-account" },
+      "error",
+    );
     Sentry.captureException(error, { tags: { operation: "delete-account" } });
     return "failed";
   }

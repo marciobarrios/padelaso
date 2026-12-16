@@ -47,6 +47,7 @@ export default function GlobalError({
   const locale = useSyncExternalStore(subscribe, browserLocale, () => "es" as const);
   useEffect(() => {
     Sentry.captureException(error);
+    // Errors that replace the root layout never reach window.onerror, so report them here too.
   }, [error]);
 
   const t = copy[locale];

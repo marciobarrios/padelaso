@@ -89,6 +89,8 @@ export interface MatchEdit {
   stale?: boolean;
   /** Reads the match again, when a save was refused as stale. */
   onStale: () => void;
+  /** The match was deleted meanwhile, on another device: leaves the form. */
+  onMissing: () => void;
 }
 
 const sameTeam = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
@@ -302,21 +304,26 @@ export function RecordMatchForm({
     setError(null);
     try {
       const result = await updateMatch(supabase, request);
-      if (!mounted.current) return;
       if (result.status === "rejected") {
+        if (!mounted.current) return;
         // Someone changed the match meanwhile: show theirs and let this person decide again.
         if (result.code === "STALE_VERSION") {
           current.onStale();
           return;
         }
         const failure = REFUSALS[result.code] ?? "saveFailed";
+        if (failure === "matchMissing") {
+          current.onMissing();
+          return;
+        }
         if (failure === "playersChanged") onPlayersChanged();
         setError({ failure });
         setBusy(false);
         return;
       }
+      // The match, the list and the season read again, even if this screen was closed meanwhile.
       announceGroupChange(groupId);
-      router.back();
+      if (mounted.current) router.back();
     } catch {
       if (!mounted.current) return;
       setError({ failure: "saveFailed" });
@@ -553,7 +560,7 @@ export function RecordMatchForm({
       {step === "confirm" && (
         <Card>
           <View style={styles.meta}>
-            <Text style={styles.detail}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
+            <Text style={[styles.detail, styles.date]}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
             {courtNumber ? <Text style={styles.detail}>{native("match.court", { number: courtNumber })}</Text> : null}
           </View>
           <MatchScoreboard match={draft} players={byId} />
@@ -666,5 +673,6 @@ const styles = StyleSheet.create({
   scoreInput: { width: 72, textAlign: "center", fontVariant: ["tabular-nums"] },
   meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+  date: { flex: 1 },
   actions: { gap: theme.space.sm },
 });

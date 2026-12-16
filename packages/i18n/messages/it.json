@@ -462,6 +462,9 @@
     "team2": "Squadra 2",
     "set": "Set {number}",
     "addSet": "+ Aggiungi set",
+    "removeGame": "Togli un game alla squadra {team} nel set {set}",
+    "addGame": "Aggiungi un game alla squadra {team} nel set {set}",
+    "removeSet": "Rimuovi set {set}",
     "saveChanges": "Salva modifiche",
     "who": "Chi?",
     "home": {
@@ -562,6 +565,38 @@
       "draw": "Pareggio",
       "seasonPoints": "{points, plural, one {+# punto} other {+# punti}}",
       "title": "Immagine da condividere"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Vendetta! {player} batte finalmente {rival}, la sua bestia nera",
+        "toPlayer": "Vendetta! Finalmente batti {rival}, la tua bestia nera",
+        "toRival": "Vendetta! {player} batte finalmente la sua bestia nera: te"
+      },
+      "newNemesis": {
+        "them": "{rival} è la nuova bestia nera di {player}",
+        "toPlayer": "Nuova bestia nera: {rival}",
+        "toRival": "Sei la nuova bestia nera di {player}"
+      },
+      "nowDominates": {
+        "them": "{player} ormai domina {rival}",
+        "toPlayer": "Ormai domini {rival}",
+        "toRival": "{player} ormai ti domina"
+      },
+      "dominanceLost": {
+        "them": "{rival} non si fa più dominare da {player}",
+        "toPlayer": "{rival} non si fa più dominare da te",
+        "toRival": "Non ti fai più dominare da {player}"
+      },
+      "stillNemesis": {
+        "them": "{rival} resta la bestia nera di {player}",
+        "toPlayer": "{rival} resta la tua bestia nera",
+        "toRival": "Resti la bestia nera di {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} continua a dominare {rival}",
+        "toPlayer": "Continui a dominare {rival}",
+        "toRival": "{player} continua a dominarti"
+      }
     }
   },
   "native": {
@@ -590,7 +625,8 @@
       "newPlayer": "Nuovo giocatore",
       "editPlayer": "Modifica giocatore",
       "newMatch": "Nuova partita",
-      "editMatch": "Modifica partita"
+      "editMatch": "Modifica partita",
+      "scorer": "Punteggio"
     },
     "sample": {
       "subtitle": "Il campo è vostro.",
@@ -851,7 +887,43 @@
       "remove": "Rimuovi come partita in diretta",
       "replaceTitle": "Cambiare partita in diretta?",
       "replaceDescription": "Ciò che segnerai d'ora in poi andrà a questa partita. Ciò che hai già segnato resta nella precedente.",
-      "replace": "Cambia"
+      "replace": "Cambia",
+      "score": "Segna la partita"
+    },
+    "scorer": {
+      "none": "Non hai ancora scelto una partita in diretta. Sceglila da una partita in corso e torna qui per segnarla.",
+      "loading": "Caricamento del punteggio…",
+      "failed": "Non siamo riusciti a caricare il punteggio. Controlla la connessione.",
+      "missing": "Questa partita non esiste più o il tuo account non ha più accesso.",
+      "signedOut": "La tua sessione è scaduta. Accedi di nuovo per continuare a segnare.",
+      "activeSet": "Set {number} · in corso",
+      "noSets": "La partita non ha ancora set. Inizia il primo per segnare.",
+      "firstSet": "Inizia il primo set",
+      "newSet": "Inizia un nuovo set",
+      "newSetTitle": "Iniziare il set {number}?",
+      "newSetDescription": "Il set {current} resta {team1} – {team2}. Da ora segnerai il nuovo set.",
+      "newSetConfirm": "Inizia",
+      "addPoint": "Aggiungi punto a {team}",
+      "removePoint": "Togli punto a {team}",
+      "unsaved": "{points} non salvato",
+      "correct": "Correggi il set {number}",
+      "games": "Game di {team}",
+      "save": "Salva correzione",
+      "invalid": "I game sono un numero da 0 a {max}.",
+      "saved": "✓ Tutto salvato.",
+      "sending": "⏳ Salvataggio di {count, plural, one {# modifica} other {# modifiche}}…",
+      "retrying": "⚠️ Il server non risponde. Continuiamo a inviare le stesse modifiche: non verranno contate due volte.",
+      "retryNow": "Riprova ora",
+      "dismiss": "Ho capito",
+      "problem": {
+        "stale": "⚠️ Il punteggio è cambiato su un altro dispositivo. Abbiamo scartato le modifiche non salvate: controlla il punteggio e segna di nuovo.",
+        "auth": "⚠️ La tua sessione è scaduta. Accedi di nuovo e tocca «Riprova ora»: invieremo le modifiche in sospeso.",
+        "signedOut": "⚠️ Non sei più nell'account con cui segnavi. Abbiamo scartato le modifiche non salvate.",
+        "forbidden": "⚠️ Non fai più parte del gruppo di questa partita. Abbiamo scartato le modifiche non salvate.",
+        "missing": "⚠️ Questa partita non esiste più. Abbiamo scartato le modifiche non salvate.",
+        "expired": "⚠️ Queste modifiche aspettavano da troppo tempo e le abbiamo scartate. Controlla il punteggio e segna di nuovo.",
+        "rejected": "⚠️ Non siamo riusciti a salvare l'ultima modifica. Controlla il punteggio e riprova."
+      }
     }
   },
   "nav": {
@@ -936,7 +1008,24 @@
       "deleteDescription": "Vuoi davvero eliminare {name}? Verranno cancellati i suoi eventi. Le partite a cui ha partecipato resteranno.",
       "unlinkTitle": "Scollega account",
       "unlinkDescription": "Vuoi davvero scollegare il tuo account da {name}? Potrai ricollegarlo in seguito.",
-      "unlinkConfirm": "Scollega"
+      "unlinkConfirm": "Scollega",
+      "rivalries": {
+        "title": "Rivalità",
+        "dominates": "Chi domini",
+        "dominatesOf": "Chi domina {name}",
+        "nemesis": "La tua bestia nera",
+        "nemesisOf": "La bestia nera di {name}",
+        "noClearRival": "Nessun rivale chiaro",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# vittoria} other {# vittorie}} e {losses, plural, one {# sconfitta} other {# sconfitte}}",
+        "spokenNone": "{rivalry}: nessun rivale chiaro",
+        "empty": "Gioca più partite contro i tuoi rivali per scoprire le tue rivalità.",
+        "emptyOf": "Quando {name} avrà giocato più partite contro i suoi rivali, qui appariranno le sue rivalità.",
+        "rule": "Contano le partite in squadre opposte, a partire da {count} scontri diretti.",
+        "headToHead": "Testa a testa con {name}",
+        "showMatches": "Tocca per vedere le partite tra i due",
+        "failed": "Non siamo riusciti a caricare le rivalità. Controlla la connessione."
+      }
     },
     "card": {
       "label": "Figurina di {name}",

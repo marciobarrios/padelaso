@@ -65,6 +65,7 @@ const played: MatchCardData = {
   players,
   ratings: [rating("ana", 1, 12, true), rating("bea", 1, 9), rating("carla", 2, -8), rating("dani", 2, -9)],
   seasonsEnabled: true,
+  rivalry: null,
 };
 
 async function draw(data: MatchCardData, locale: Locale, format: CardFormat = "story"): Promise<string> {
@@ -91,6 +92,11 @@ describe("match card", () => {
     expect(english).toContain("🏆 Ana and Bea");
     expect(english).toContain("🏆 MVP · Bea");
     expect(english).toContain("Bea +3 points");
+  });
+
+  it("tells the rivalry moment about both players, never as «you»: the image is for the group chat", async () => {
+    const revenge = { playerId: "ana", code: "revenge" as const, rivalId: "carla", matches: 4, wins: 1, losses: 3 };
+    expect(await draw({ ...played, rivalry: revenge }, "es", "square")).toContain("🔥 ¡Venganza! Ana por fin le gana a Carla, su bestia negra");
   });
 
   it("leaves out what wasn't recorded: highlights, votes, season points when seasons are off, Elo when unrated", async () => {

@@ -145,6 +145,18 @@ export function useGroupMatches(groupId: string) {
   return useGroupLoad(groupId, loadMatches);
 }
 
+/** A player's matches in the group, for their rivalries (MAR-484). The Elo read beside it decides membership. */
+export function usePlayerMatches(groupId: string, playerId: string) {
+  const loader = useCallback(
+    async (id: string): Promise<{ matches: Match[] } | null> => {
+      if (!supabase || !isUuid(id) || !isUuid(playerId)) return null;
+      return { matches: await listAllGroupMatches(supabase, id, { playerId }) };
+    },
+    [playerId],
+  );
+  return useGroupLoad(groupId, loader);
+}
+
 /** The «Nivel Elo» table and player cards: membership, seasons, players and the rating history. */
 export function useGroupElo(groupId: string) {
   return useGroupLoad(groupId, loadElo);

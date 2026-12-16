@@ -462,6 +462,9 @@
     "team2": "Equipa 2",
     "set": "Set {number}",
     "addSet": "+ Adicionar set",
+    "removeGame": "Retirar um jogo à equipa {team} no set {set}",
+    "addGame": "Adicionar um jogo à equipa {team} no set {set}",
+    "removeSet": "Remover set {set}",
     "saveChanges": "Guardar alterações",
     "who": "Quem?",
     "home": {
@@ -562,6 +565,38 @@
       "draw": "Empate",
       "seasonPoints": "{points, plural, one {+# ponto} other {+# pontos}}",
       "title": "Imagem para partilhar"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Vingança! {player} finalmente vence {rival}, o seu pesadelo",
+        "toPlayer": "Vingança! Finalmente vences {rival}, o teu pesadelo",
+        "toRival": "Vingança! {player} finalmente vence o seu pesadelo: tu"
+      },
+      "newNemesis": {
+        "them": "{rival} é o novo pesadelo de {player}",
+        "toPlayer": "Novo pesadelo: {rival}",
+        "toRival": "És o novo pesadelo de {player}"
+      },
+      "nowDominates": {
+        "them": "{player} já domina {rival}",
+        "toPlayer": "Já dominas {rival}",
+        "toRival": "{player} já te domina"
+      },
+      "dominanceLost": {
+        "them": "{rival} já não se deixa dominar por {player}",
+        "toPlayer": "{rival} já não se deixa dominar por ti",
+        "toRival": "Já não te deixas dominar por {player}"
+      },
+      "stillNemesis": {
+        "them": "{rival} continua a ser o pesadelo de {player}",
+        "toPlayer": "{rival} continua a ser o teu pesadelo",
+        "toRival": "Continuas a ser o pesadelo de {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} continua a dominar {rival}",
+        "toPlayer": "Continuas a dominar {rival}",
+        "toRival": "{player} continua a dominar-te"
+      }
     }
   },
   "native": {
@@ -590,7 +625,8 @@
       "newPlayer": "Novo jogador",
       "editPlayer": "Editar jogador",
       "newMatch": "Nova partida",
-      "editMatch": "Editar partida"
+      "editMatch": "Editar partida",
+      "scorer": "Marcador"
     },
     "sample": {
       "subtitle": "O campo é vosso.",
@@ -851,7 +887,43 @@
       "remove": "Remover como jogo em direto",
       "replaceTitle": "Mudar de jogo em direto?",
       "replaceDescription": "O que marcares a partir de agora vai para este jogo. O que já marcaste fica no anterior.",
-      "replace": "Mudar"
+      "replace": "Mudar",
+      "score": "Marcar a partida"
+    },
+    "scorer": {
+      "none": "Ainda não escolheste uma partida em direto. Escolhe-a numa partida em jogo e volta aqui para a marcar.",
+      "loading": "A carregar o marcador…",
+      "failed": "Não conseguimos carregar o marcador. Verifica a ligação.",
+      "missing": "Esta partida já não existe ou a tua conta já não tem acesso.",
+      "signedOut": "A tua sessão expirou. Volta a entrar para continuar a marcar.",
+      "activeSet": "Set {number} · em jogo",
+      "noSets": "A partida ainda não tem sets. Começa o primeiro para marcar.",
+      "firstSet": "Começar o primeiro set",
+      "newSet": "Começar um set novo",
+      "newSetTitle": "Começar o set {number}?",
+      "newSetDescription": "O set {current} fica {team1} – {team2}. A partir de agora marcas o set novo.",
+      "newSetConfirm": "Começar",
+      "addPoint": "Somar ponto a {team}",
+      "removePoint": "Tirar ponto a {team}",
+      "unsaved": "{points} por guardar",
+      "correct": "Corrigir o set {number}",
+      "games": "Jogos de {team}",
+      "save": "Guardar correção",
+      "invalid": "Os jogos são um número de 0 a {max}.",
+      "saved": "✓ Tudo guardado.",
+      "sending": "⏳ A guardar {count, plural, one {# alteração} other {# alterações}}…",
+      "retrying": "⚠️ O servidor não responde. Continuamos a enviar as mesmas alterações: não contam duas vezes.",
+      "retryNow": "Tentar agora",
+      "dismiss": "Entendido",
+      "problem": {
+        "stale": "⚠️ O marcador mudou noutro dispositivo. Descartámos as alterações que não foram guardadas: revê o marcador e volta a marcar.",
+        "auth": "⚠️ A tua sessão expirou. Volta a entrar e toca em «Tentar agora»: enviamos as alterações pendentes.",
+        "signedOut": "⚠️ Já não estás na conta com que marcavas. Descartámos as alterações que não foram guardadas.",
+        "forbidden": "⚠️ Já não fazes parte do grupo desta partida. Descartámos as alterações que não foram guardadas.",
+        "missing": "⚠️ Esta partida já não existe. Descartámos as alterações que não foram guardadas.",
+        "expired": "⚠️ Estas alterações ficaram demasiado tempo por enviar e descartámo-las. Revê o marcador e volta a marcar.",
+        "rejected": "⚠️ Não conseguimos guardar a última alteração. Revê o marcador e tenta de novo."
+      }
     }
   },
   "nav": {
@@ -936,7 +1008,24 @@
       "deleteDescription": "Tens a certeza de que queres eliminar {name}? Os eventos dele vão ser apagados. As partidas em que participou mantêm-se.",
       "unlinkTitle": "Desassociar conta",
       "unlinkDescription": "Tens a certeza de que queres desassociar a tua conta de {name}? Podes voltar a associá-la depois.",
-      "unlinkConfirm": "Desassociar"
+      "unlinkConfirm": "Desassociar",
+      "rivalries": {
+        "title": "Rivalidades",
+        "dominates": "Quem dominas",
+        "dominatesOf": "Quem {name} domina",
+        "nemesis": "O teu pesadelo",
+        "nemesisOf": "O pesadelo de {name}",
+        "noClearRival": "Sem rival claro",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# vitória} other {# vitórias}} e {losses, plural, one {# derrota} other {# derrotas}}",
+        "spokenNone": "{rivalry}: sem rival claro",
+        "empty": "Joga mais partidas contra os teus rivais para descobrires as tuas rivalidades.",
+        "emptyOf": "Quando {name} jogar mais partidas contra os seus rivais, as suas rivalidades aparecem aqui.",
+        "rule": "Contam as partidas em equipas contrárias, a partir de {count} confrontos.",
+        "headToHead": "Frente a frente com {name}",
+        "showMatches": "Toca para ver as partidas entre os dois",
+        "failed": "Não conseguimos carregar as rivalidades. Verifica a ligação."
+      }
     },
     "card": {
       "label": "Cromo de {name}",

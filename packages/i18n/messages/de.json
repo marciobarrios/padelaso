@@ -462,6 +462,9 @@
     "team2": "Team 2",
     "set": "Satz {number}",
     "addSet": "+ Satz hinzufügen",
+    "removeGame": "Ein Spiel für Team {team} in Satz {set} abziehen",
+    "addGame": "Ein Spiel für Team {team} in Satz {set} hinzufügen",
+    "removeSet": "Satz {set} entfernen",
     "saveChanges": "Änderungen speichern",
     "who": "Wer?",
     "home": {
@@ -562,6 +565,38 @@
       "draw": "Unentschieden",
       "seasonPoints": "{points, plural, one {+# Punkt} other {+# Punkte}}",
       "title": "Bild zum Teilen"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Rache! {player} schlägt endlich den Angstgegner {rival}",
+        "toPlayer": "Rache! Du schlägst endlich deinen Angstgegner {rival}",
+        "toRival": "Rache! {player} schlägt endlich den Angstgegner: dich"
+      },
+      "newNemesis": {
+        "them": "{rival} ist der neue Angstgegner von {player}",
+        "toPlayer": "Neuer Angstgegner: {rival}",
+        "toRival": "Du bist der neue Angstgegner von {player}"
+      },
+      "nowDominates": {
+        "them": "{player} dominiert jetzt {rival}",
+        "toPlayer": "Du dominierst jetzt {rival}",
+        "toRival": "{player} dominiert dich jetzt"
+      },
+      "dominanceLost": {
+        "them": "{rival} lässt sich nicht mehr von {player} dominieren",
+        "toPlayer": "{rival} lässt sich nicht mehr von dir dominieren",
+        "toRival": "Du lässt dich nicht mehr von {player} dominieren"
+      },
+      "stillNemesis": {
+        "them": "{rival} bleibt der Angstgegner von {player}",
+        "toPlayer": "{rival} bleibt dein Angstgegner",
+        "toRival": "Du bleibst der Angstgegner von {player}"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} dominiert {rival} weiterhin",
+        "toPlayer": "Du dominierst {rival} weiterhin",
+        "toRival": "{player} dominiert dich weiterhin"
+      }
     }
   },
   "native": {
@@ -590,7 +625,8 @@
       "newPlayer": "Neuer Spieler",
       "editPlayer": "Spieler bearbeiten",
       "newMatch": "Neues Match",
-      "editMatch": "Match bearbeiten"
+      "editMatch": "Match bearbeiten",
+      "scorer": "Spielstand"
     },
     "sample": {
       "subtitle": "Der Court gehört euch.",
@@ -851,7 +887,43 @@
       "remove": "Als Live-Match entfernen",
       "replaceTitle": "Live-Match wechseln?",
       "replaceDescription": "Was du ab jetzt zählst, geht an dieses Match. Was du schon gezählt hast, bleibt beim vorherigen.",
-      "replace": "Wechseln"
+      "replace": "Wechseln",
+      "score": "Match zählen"
+    },
+    "scorer": {
+      "none": "Du hast noch kein Live-Match gewählt. Wähle es in einem laufenden Match und komm hierher zurück, um es zu zählen.",
+      "loading": "Spielstand wird geladen…",
+      "failed": "Der Spielstand konnte nicht geladen werden. Prüfe deine Verbindung.",
+      "missing": "Dieses Match gibt es nicht mehr oder dein Konto hat keinen Zugriff mehr.",
+      "signedOut": "Deine Sitzung ist abgelaufen. Melde dich wieder an, um weiterzuzählen.",
+      "activeSet": "Satz {number} · läuft",
+      "noSets": "Das Match hat noch keine Sätze. Starte den ersten, um zu zählen.",
+      "firstSet": "Ersten Satz starten",
+      "newSet": "Neuen Satz starten",
+      "newSetTitle": "Satz {number} starten?",
+      "newSetDescription": "Satz {current} bleibt bei {team1} – {team2}. Ab jetzt zählst du den neuen Satz.",
+      "newSetConfirm": "Starten",
+      "addPoint": "Punkt für {team} hinzufügen",
+      "removePoint": "Punkt für {team} abziehen",
+      "unsaved": "{points} nicht gespeichert",
+      "correct": "Satz {number} korrigieren",
+      "games": "Spiele von {team}",
+      "save": "Korrektur speichern",
+      "invalid": "Spiele sind eine Zahl von 0 bis {max}.",
+      "saved": "✓ Alles gespeichert.",
+      "sending": "⏳ {count, plural, one {# Änderung wird} other {# Änderungen werden}} gespeichert…",
+      "retrying": "⚠️ Der Server antwortet nicht. Wir senden weiter dieselben Änderungen: Sie zählen nicht doppelt.",
+      "retryNow": "Jetzt erneut versuchen",
+      "dismiss": "Verstanden",
+      "problem": {
+        "stale": "⚠️ Der Spielstand wurde auf einem anderen Gerät geändert. Nicht gespeicherte Änderungen haben wir verworfen: Prüfe den Spielstand und zähle erneut.",
+        "auth": "⚠️ Deine Sitzung ist abgelaufen. Melde dich wieder an und tippe auf „Jetzt erneut versuchen“: Wir senden die ausstehenden Änderungen.",
+        "signedOut": "⚠️ Du bist nicht mehr im Konto, mit dem du gezählt hast. Nicht gespeicherte Änderungen haben wir verworfen.",
+        "forbidden": "⚠️ Du gehörst nicht mehr zur Gruppe dieses Matches. Nicht gespeicherte Änderungen haben wir verworfen.",
+        "missing": "⚠️ Dieses Match gibt es nicht mehr. Nicht gespeicherte Änderungen haben wir verworfen.",
+        "expired": "⚠️ Diese Änderungen wurden zu lange nicht gesendet, deshalb haben wir sie verworfen. Prüfe den Spielstand und zähle erneut.",
+        "rejected": "⚠️ Die letzte Änderung konnte nicht gespeichert werden. Prüfe den Spielstand und versuche es erneut."
+      }
     }
   },
   "nav": {
@@ -936,7 +1008,24 @@
       "deleteDescription": "Willst du {name} wirklich löschen? Die Events dieses Spielers werden gelöscht. Die Matches, an denen er teilgenommen hat, bleiben erhalten.",
       "unlinkTitle": "Verknüpfung aufheben",
       "unlinkDescription": "Willst du die Verknüpfung deines Kontos mit {name} wirklich aufheben? Du kannst sie später wieder herstellen.",
-      "unlinkConfirm": "Aufheben"
+      "unlinkConfirm": "Aufheben",
+      "rivalries": {
+        "title": "Rivalitäten",
+        "dominates": "Wen du dominierst",
+        "dominatesOf": "Wen {name} dominiert",
+        "nemesis": "Dein Angstgegner",
+        "nemesisOf": "Angstgegner von {name}",
+        "noClearRival": "Kein klarer Rivale",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# Sieg} other {# Siege}} und {losses, plural, one {# Niederlage} other {# Niederlagen}}",
+        "spokenNone": "{rivalry}: kein klarer Rivale",
+        "empty": "Spiel mehr Matches gegen deine Rivalen, um deine Rivalitäten zu entdecken.",
+        "emptyOf": "Sobald {name} mehr Matches gegen Rivalen spielt, erscheinen hier die Rivalitäten.",
+        "rule": "Es zählen Matches in gegnerischen Teams, ab {count} direkten Duellen.",
+        "headToHead": "Direktvergleich mit {name}",
+        "showMatches": "Tippe, um die Matches zwischen den beiden zu sehen",
+        "failed": "Die Rivalitäten konnten nicht geladen werden. Prüfe deine Verbindung."
+      }
     },
     "card": {
       "label": "Spielerkarte von {name}",

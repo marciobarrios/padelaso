@@ -14,7 +14,7 @@ const group = { id: "g", name: "Los del jueves por la tarde en el club de pádel
 async function sample(format: CardFormat, locale: Locale): Promise<ReactElement> {
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
   const element = await sampleCard.render(
-    { client: {} as SupabaseClient, group, layout: cardLayout(format), locale, t, write },
+    { client: {} as SupabaseClient, userId: "u", group, layout: cardLayout(format), locale, t, write },
     {},
   );
   if (!element) throw new Error("no card");

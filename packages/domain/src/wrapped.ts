@@ -35,7 +35,10 @@ import {
   getMvpRankings,
   getPairStats,
   getPartnerStats,
+  getPlayerRivalries,
   getPlayerVersusStats,
+  namedRivalries,
+  type PlayerRivalry,
 } from "./stats";
 import type { Match, MatchEvent, MatchEventType, MatchId, PlayerId, StatsVote } from "./types";
 
@@ -103,7 +106,6 @@ export const hoursOnCourtLabel = (hours: number) => message("wrapped.hoursOnCour
 
 const plays = (match: Match, playerId: PlayerId) => match.team1.includes(playerId) || match.team2.includes(playerId);
 const teamOf = (match: Match, playerId: PlayerId) => (match.team1.includes(playerId) ? match.team1 : match.team2);
-const opponentsOf = (match: Match, playerId: PlayerId) => (match.team1.includes(playerId) ? match.team2 : match.team1);
 
 interface Year {
   year: number;
@@ -122,6 +124,8 @@ interface Year {
   /** Microseconds of each set's date, for "most recent" tie-breaks. */
   playedAt: ReadonlyMap<MatchId, number>;
   nameOf: (id: PlayerId) => string | undefined;
+  /** Current players: deleted ones are never named. */
+  players: WrappedInput["players"];
 }
 
 function yearOf(input: WrappedInput): Year {
@@ -155,6 +159,7 @@ function yearOf(input: WrappedInput): Year {
     votes: input.votes.filter((vote) => setIds.has(vote.matchId) && known(vote.createdAt)),
     playedAt: new Map(sets.map((match) => [match.id, toMicros(match.date)])),
     nameOf: (id) => names.get(id),
+    players: input.players,
   };
 }
 
@@ -333,35 +338,17 @@ export interface PlayerWrapped {
 }
 
 /**
- * Named rivals of one player by the rules of MAR-482: decided sets on
- * opposite teams (getPlayerVersusStats), at least `minSets` of them. Dominated:
- * more wins than losses, highest win rate. Nemesis: more losses than wins,
- * lowest win rate. Most played: most sets against. Deleted players (missing
- * from `nameOf`) are never named.
+ * Named rivals of one player by the rules of MAR-482 (namedRivalries), at
+ * least `minRivalSets` sets against each, plus the most played of them.
+ * Deleted players are never named.
  */
 function rivalsOf(y: Year, playerId: PlayerId, sets: readonly Match[]): PlayerWrappedData["rivals"] | null {
-  const lastAgainst = new Map<PlayerId, MatchId[]>();
-  for (const match of sets) {
-    if (getEligibleMatchResult(match) === "draw") continue;
-    for (const rival of opponentsOf(match, playerId)) {
-      if (y.nameOf(rival) === undefined) continue;
-      lastAgainst.set(rival, [...(lastAgainst.get(rival) ?? []), match.id]);
-    }
-  }
-  const rivals = [...lastAgainst.keys()]
-    .map((rival) => {
-      const versus = getPlayerVersusStats(playerId, rival, sets as Match[]);
-      return { playerId: rival, sets: versus.matches, wins: versus.player1Wins, losses: versus.player2Wins, at: latest(y, lastAgainst.get(rival)!) };
-    })
-    .filter((rival) => rival.sets >= y.rules.minRivalSets);
-  const rate = (r: { wins: number; sets: number }) => r.wins / r.sets;
-  const tieBreak = (a: (typeof rivals)[number], b: (typeof rivals)[number]) => b.sets - a.sets || b.at - a.at || byName(y)(a.playerId, b.playerId);
-  const strip = (rival: (typeof rivals)[number] | undefined): PlayerRival | null =>
-    rival ? { playerId: rival.playerId, sets: rival.sets, wins: rival.wins, losses: rival.losses } : null;
-  const dominated = strip(rivals.filter((r) => r.wins > r.losses).sort((a, b) => rate(b) - rate(a) || tieBreak(a, b))[0]);
-  const nemesis = strip(rivals.filter((r) => r.losses > r.wins).sort((a, b) => rate(a) - rate(b) || tieBreak(a, b))[0]);
-  const mostPlayed = strip([...rivals].sort(tieBreak)[0]);
-  return dominated || nemesis || mostPlayed ? { dominated, nemesis, mostPlayed } : null;
+  const rivals = getPlayerRivalries(playerId, sets, y.players);
+  const { dominates, nemesis } = namedRivalries(playerId, sets, y.players, y.rules.minRivalSets);
+  const mostPlayed = rivals[0] && rivals[0].matches >= y.rules.minRivalSets ? rivals[0] : null;
+  const strip = (rival: PlayerRivalry | null): PlayerRival | null =>
+    rival ? { playerId: rival.rivalId, sets: rival.matches, wins: rival.wins, losses: rival.losses } : null;
+  return dominates || nemesis || mostPlayed ? { dominated: strip(dominates), nemesis: strip(nemesis), mostPlayed: strip(mostPlayed) } : null;
 }
 
 const mistakeFree = (award: FunAwardConfig) => award.events.every((type) => getEventConfig(type).sentiment !== "negative");

@@ -462,6 +462,9 @@
     "team2": "Team 2",
     "set": "Set {number}",
     "addSet": "+ Add set",
+    "removeGame": "Remove a game from team {team} in set {set}",
+    "addGame": "Add a game to team {team} in set {set}",
+    "removeSet": "Remove set {set}",
     "saveChanges": "Save changes",
     "who": "Who?",
     "home": {
@@ -562,6 +565,38 @@
       "draw": "Draw",
       "seasonPoints": "{points, plural, one {+# point} other {+# points}}",
       "title": "Image to share"
+    },
+    "rivalry": {
+      "revenge": {
+        "them": "Revenge! {player} finally beats {rival}, their nemesis",
+        "toPlayer": "Revenge! You finally beat {rival}, your nemesis",
+        "toRival": "Revenge! {player} finally beats their nemesis: you"
+      },
+      "newNemesis": {
+        "them": "{rival} is {player}'s new nemesis",
+        "toPlayer": "New nemesis: {rival}",
+        "toRival": "You're {player}'s new nemesis"
+      },
+      "nowDominates": {
+        "them": "{player} now owns {rival}",
+        "toPlayer": "You now own {rival}",
+        "toRival": "{player} now owns you"
+      },
+      "dominanceLost": {
+        "them": "{rival} won't be owned by {player} anymore",
+        "toPlayer": "{rival} won't be owned by you anymore",
+        "toRival": "{player} doesn't own you anymore"
+      },
+      "stillNemesis": {
+        "them": "{rival} is still {player}'s nemesis",
+        "toPlayer": "{rival} is still your nemesis",
+        "toRival": "You're still {player}'s nemesis"
+      },
+      "dominanceConfirmed": {
+        "them": "{player} still owns {rival}",
+        "toPlayer": "You still own {rival}",
+        "toRival": "{player} still owns you"
+      }
     }
   },
   "native": {
@@ -590,7 +625,8 @@
       "newPlayer": "New player",
       "editPlayer": "Edit player",
       "newMatch": "New match",
-      "editMatch": "Edit match"
+      "editMatch": "Edit match",
+      "scorer": "Scorer"
     },
     "sample": {
       "subtitle": "The court is all yours.",
@@ -851,7 +887,43 @@
       "remove": "Remove as live match",
       "replaceTitle": "Change live match?",
       "replaceDescription": "What you score from now on goes to this match. What you already scored stays with the previous one.",
-      "replace": "Change"
+      "replace": "Change",
+      "score": "Score the match"
+    },
+    "scorer": {
+      "none": "You haven't chosen a live match yet. Choose one from a match in progress and come back here to score it.",
+      "loading": "Loading the score…",
+      "failed": "We couldn't load the score. Check your connection.",
+      "missing": "This match no longer exists or your account no longer has access.",
+      "signedOut": "Your session has expired. Sign in again to keep scoring.",
+      "activeSet": "Set {number} · in progress",
+      "noSets": "The match has no sets yet. Start the first one to score.",
+      "firstSet": "Start the first set",
+      "newSet": "Start a new set",
+      "newSetTitle": "Start set {number}?",
+      "newSetDescription": "Set {current} stays at {team1} – {team2}. From now on you'll score the new set.",
+      "newSetConfirm": "Start",
+      "addPoint": "Add point for {team}",
+      "removePoint": "Remove point for {team}",
+      "unsaved": "{points} not saved",
+      "correct": "Correct set {number}",
+      "games": "{team}'s games",
+      "save": "Save correction",
+      "invalid": "Games are a number from 0 to {max}.",
+      "saved": "✓ All saved.",
+      "sending": "⏳ Saving {count, plural, one {# change} other {# changes}}…",
+      "retrying": "⚠️ The server isn't responding. We keep sending the same changes: they won't count twice.",
+      "retryNow": "Retry now",
+      "dismiss": "Got it",
+      "problem": {
+        "stale": "⚠️ The score changed on another device. We dropped the changes that weren't saved: check the score and score again.",
+        "auth": "⚠️ Your session has expired. Sign in again and tap «Retry now»: we'll send the pending changes.",
+        "signedOut": "⚠️ You're no longer in the account you were scoring with. We dropped the changes that weren't saved.",
+        "forbidden": "⚠️ You're no longer in this match's group. We dropped the changes that weren't saved.",
+        "missing": "⚠️ This match no longer exists. We dropped the changes that weren't saved.",
+        "expired": "⚠️ These changes went unsent for too long, so we dropped them. Check the score and score again.",
+        "rejected": "⚠️ We couldn't save the last change. Check the score and try again."
+      }
     }
   },
   "nav": {
@@ -936,7 +1008,24 @@
       "deleteDescription": "Are you sure you want to delete {name}? Their events will be deleted. The matches they played will stay.",
       "unlinkTitle": "Unlink account",
       "unlinkDescription": "Are you sure you want to unlink your account from {name}? You can link it again later.",
-      "unlinkConfirm": "Unlink"
+      "unlinkConfirm": "Unlink",
+      "rivalries": {
+        "title": "Rivalries",
+        "dominates": "Who you own",
+        "dominatesOf": "Who {name} owns",
+        "nemesis": "Your nemesis",
+        "nemesisOf": "{name}'s nemesis",
+        "noClearRival": "No clear rival",
+        "record": "{wins}–{losses}",
+        "spoken": "{rivalry}: {name}, {wins, plural, one {# win} other {# wins}} and {losses, plural, one {# loss} other {# losses}}",
+        "spokenNone": "{rivalry}: no clear rival",
+        "empty": "Play more matches against your rivals to find out your rivalries.",
+        "emptyOf": "Once {name} plays more matches against their rivals, their rivalries will show up here.",
+        "rule": "Matches on opposite teams count, from {count} head-to-heads.",
+        "headToHead": "Head-to-head with {name}",
+        "showMatches": "Tap to see the matches between the two",
+        "failed": "We couldn't load the rivalries. Check your connection."
+      }
     },
     "card": {
       "label": "{name}'s player card",

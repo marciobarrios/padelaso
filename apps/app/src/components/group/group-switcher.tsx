@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { Check, ChevronDown, Plus, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -61,6 +62,7 @@ export function GroupSwitcher() {
     try {
       creation.current ??= newGroupCreation();
       const group = await createGroup(name.trim(), emoji, creation.current);
+      posthog.capture("group_created", { group_id: group.id, source: "group_switcher" });
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
@@ -79,6 +81,7 @@ export function GroupSwitcher() {
     setError(null);
     try {
       const group = await joinGroupByCode(joinCode);
+      posthog.capture("group_joined", { group_id: group.id, source: "group_switcher", method: "invite_code" });
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
