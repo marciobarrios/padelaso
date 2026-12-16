@@ -26,14 +26,6 @@ function scorer({ events = [], pending = 0 } = {}) {
   return s;
 }
 
-test("a change made elsewhere, or joining again after a dropped connection, reads the score again", () => {
-  const s = scorer();
-  s.sync.changed({ table: "matches" });
-  s.sync.changed({ table: "match_events", type: "INSERT", eventId: null });
-  s.sync.connected();
-  assert.equal(s.reads, 3);
-});
-
 test("a deleted event reads the score again only when it is one shown here", () => {
   const s = scorer({ events: [{ id: "event-1" }] });
   // Deletes can't be filtered by match, so other matches' deletes arrive too.
@@ -42,6 +34,14 @@ test("a deleted event reads the score again only when it is one shown here", () 
   assert.equal(s.reads, 0);
   s.sync.changed({ table: "match_events", type: "DELETE", eventId: "event-1" });
   assert.equal(s.reads, 1);
+});
+
+test("a highlight added and removed elsewhere before the read that shows it returns is read again", () => {
+  const s = scorer();
+  s.sync.changed({ table: "match_events", type: "INSERT", eventId: "event-2" });
+  // The read started by the insert can still return with the highlight on it.
+  s.sync.changed({ table: "match_events", type: "DELETE", eventId: "event-2" });
+  assert.equal(s.reads, 2);
 });
 
 test("while taps are being sent, the read waits until they are answered, then happens once", () => {

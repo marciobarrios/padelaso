@@ -199,9 +199,10 @@ export function useScorer(userId: string, matchId: string | null) {
       .on("postgres_changes", { event: "*", schema: "public", table: "matches", filter: `id=eq.${matchId}` }, () =>
         sync.changed({ table: "matches" }),
       )
-      .on("postgres_changes", { event: "INSERT", ...events }, () =>
-        sync.changed({ table: "match_events", type: "INSERT", eventId: null }),
-      )
+      .on("postgres_changes", { event: "INSERT", ...events }, (payload) => {
+        const id = (payload.new as { id?: unknown }).id;
+        sync.changed({ table: "match_events", type: "INSERT", eventId: typeof id === "string" ? id : null });
+      })
       .on("postgres_changes", { event: "UPDATE", ...events }, () =>
         sync.changed({ table: "match_events", type: "UPDATE", eventId: null }),
       )
