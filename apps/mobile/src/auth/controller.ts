@@ -79,6 +79,9 @@ export class AuthController {
   private webOrigin: string | null;
   /** The id of the saved opening of `state.pending`, if it has one. */
   private pendingId: string | null = null;
+  /** The latest link's save (handleUrl), and the opening it couldn't save. */
+  private saving: Promise<void> = Promise.resolve();
+  private unsaved: string | null = null;
 
   constructor(
     client: SupabaseClient,
@@ -276,11 +279,14 @@ export class AuthController {
       // account screen, which would otherwise open the previous link (MAR-614).
       this.pendingId = id;
       this.update({ pending: link.path });
-      try {
-        await this.storage.setItem(`${this.key}.pending`, `${link.path} ${id}`);
-      } catch {
-        this.update({ message: "storage" });
-      }
+      this.saving = this.storage.setItem(`${this.key}.pending`, `${link.path} ${id}`).then(
+        () => {},
+        () => {
+          this.unsaved = id;
+          this.update({ message: "storage" });
+        },
+      );
+      await this.saving;
       return;
     }
     if (link.kind !== "callback") return;
@@ -536,6 +542,10 @@ export class AuthController {
     // Cleared in memory first, so a failed delete can't open it again.
     this.pendingId = null;
     this.update({ pending: null });
+    // Its save may still be running: delete after it, or the save would bring it back.
+    await this.saving;
+    // Never saved: the store still holds the link before it, with that link's mark. Keep both.
+    if (opening && opening === this.unsaved) return;
     const key = `${this.key}.pending`;
     try {
       await this.storage.removeItem(key);

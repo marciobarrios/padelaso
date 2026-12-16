@@ -587,9 +587,12 @@ test("a new link is pending before it's saved, so the account screen opens it an
   };
   const saving = f.controller.handleUrl(`padelaso-dev:/${group}`);
   assert.equal(f.controller.getSnapshot().pending, group);
+  // Its screen is reached before the save ends: the save mustn't bring it back.
+  const dismissing = f.controller.dismissPending(group);
   release();
-  await saving;
-  assert.equal(f.storage.values.get("auth.pending").split(" ")[0], group);
+  await Promise.all([saving, dismissing]);
+  assert.equal(f.controller.getSnapshot().pending, null);
+  assert.equal(f.storage.values.has("auth.pending"), false);
 });
 
 test("a failed delete still consumes the reached link, now and after a relaunch", async () => {
@@ -622,6 +625,31 @@ test("a failed delete still consumes the reached link, now and after a relaunch"
   const again = fixture(null, storage);
   await again.controller.start(null);
   assert.equal(again.controller.getSnapshot().pending, path);
+});
+
+test("a link the store couldn't save closes without reopening the one before it (MAR-614)", async () => {
+  // The real adapter: its setItem deletes first, so a failed delete fails the save too.
+  const raw = memory();
+  const deleteFails = { on: false };
+  const removeRaw = raw.removeItem;
+  raw.removeItem = async (key) => {
+    if (deleteFails.on && (key === "auth.pending" || key.startsWith("auth.pending.")))
+      throw new Error("keychain");
+    return removeRaw(key);
+  };
+  const storage = createSessionStorage(raw);
+  const f = fixture(null, storage);
+  const first = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  const second = "/matches/12345678-1234-1234-1234-123456789abc";
+  await f.controller.start(`padelaso-dev:/${first}`);
+  deleteFails.on = true;
+  await f.controller.dismissPending(first);
+  await f.controller.handleUrl(`padelaso-dev:/${second}`);
+  assert.equal(f.controller.getSnapshot().pending, second);
+  await f.controller.dismissPending(second);
+  const relaunched = fixture(null, storage);
+  await relaunched.controller.start(null);
+  assert.equal(relaunched.controller.getSnapshot().pending, null);
 });
 
 test("a link saved by an earlier version, without an opening id, still opens", async () => {
