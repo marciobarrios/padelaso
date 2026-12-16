@@ -10,6 +10,7 @@ import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../compon
 import { useTeamName } from "../i18n/team";
 import { theme } from "../theme";
 import { scoringTarget, useLiveMatch, type LiveMatch } from "./live-match";
+import { Highlights } from "./highlights";
 import { MAX_PENDING, pendingPoints, type ScoreIntent } from "./score-queue";
 import { useScorer } from "./scorer";
 
@@ -38,8 +39,9 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const common = useTranslations("common");
   const teamName = useTeamName();
   const { queue, state, load, reload } = useScorer(userId, live.matchId);
-  // The set being corrected and the revision its form opened at: a newer score closes the form.
-  const [correcting, setCorrecting] = useState<{ setId: string; revision: number } | null>(null);
+  // The set being corrected and its score when the form opened: a change to that score closes
+  // the form. Other changes, such as a highlight, leave it open.
+  const [correcting, setCorrecting] = useState<NativeSnapshot["sets"][number] | null>(null);
   const { restored, snapshot, pending, problem, awaitingSnapshot } = state;
 
   if (!snapshot || !queue || !restored || load === "missing" || load === "signedOut")
@@ -76,10 +78,16 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const unsaved = pendingPoints(state);
   // A new set or correction in flight changes what + and − would target: wait for it.
   const full = pending.length >= MAX_PENDING;
+  const stopped = full || problem !== null || awaitingSnapshot;
   const blocked =
-    full || problem !== null || awaitingSnapshot || pending.some((item) => item.intent.kind !== "score.delta");
+    stopped || pending.some((item) => item.intent.kind === "score.correct" || item.intent.kind === "set.create");
   const settled = pending.length === 0 && !blocked;
-  const editing = correcting?.revision === snapshot.revision ? correcting.setId : null;
+  const editing = snapshot.sets.some(
+    (set) =>
+      set.id === correcting?.id && set.team1Score === correcting.team1Score && set.team2Score === correcting.team2Score,
+  )
+    ? correcting?.id
+    : null;
   const tap = (intent: ScoreIntent) => queue.tap(scoringTarget(userId, live), intent);
 
   const startSet = () => {
@@ -168,11 +176,12 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
               outline
               label={t("scorer.correct", { number: index + 1 })}
               disabled={!settled}
-              onPress={() => setCorrecting({ setId: set.id, revision: snapshot.revision })}
+              onPress={() => setCorrecting(set)}
             />
           </Card>
         ),
       )}
+      <Highlights snapshot={snapshot} pending={pending} disabled={stopped} onTap={tap} />
       <Action outline label={t("match.open")} onPress={() => router.push(`/matches/${live.matchId}`)} />
     </Screen>
   );

@@ -13,12 +13,12 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
  * command ID, and a command must name the current revision and session.
  */
 function server() {
-  const s = { revision: 4, session: "session-1", sets: [{ id: "set-1", team1Score: 2, team2Score: 1 }], receipts: new Map() };
+  const s = { revision: 4, session: "session-1", sets: [{ id: "set-1", team1Score: 2, team2Score: 1 }], events: [], receipts: new Map() };
   s.snapshot = () => ({
     version: 1, matchId: match, sessionId: s.session, groupId: group, revision: s.revision,
     generatedAt: new Date(0).toISOString(), authorizationExpiresAt: null, date: new Date(0).toISOString(),
     courtNumber: null, roster: [], team1: [], team2: [],
-    sets: s.sets.map((set) => ({ ...set })), activeSetId: s.sets.at(-1)?.id ?? null, events: [],
+    sets: s.sets.map((set) => ({ ...set })), activeSetId: s.sets.at(-1)?.id ?? null, events: s.events.map((event) => ({ ...event })),
   });
   s.error = (command, code) => ({ ok: false, error: { version: 1, commandId: command.commandId, occurredAt: new Date(0).toISOString(), code, message: code, retryAfterMs: null, canonicalRevision: s.revision } });
   s.apply = (command) => {
@@ -30,6 +30,11 @@ function server() {
     if (command.sessionId !== s.session) return s.error(command, "STALE_SESSION");
     if (command.expectedRevision !== s.revision) return s.error(command, "STALE_REVISION");
     const set = s.sets.find((item) => item.id === command.setId);
+    if (command.kind === "event.create") s.events.push({ id: command.eventId, playerId: command.playerId, type: command.type, sequence: s.events.length + 1, createdAt: new Date(0).toISOString() });
+    if (command.kind === "event.undo") {
+      if (!s.events.some((event) => event.id === command.eventId)) return s.error(command, "NOT_FOUND");
+      s.events = s.events.filter((event) => event.id !== command.eventId);
+    }
     if (command.kind === "score.delta") set[`team${command.team}Score`] = Math.max(0, set[`team${command.team}Score`] + command.delta);
     s.revision += 1;
     const ack = { version: 1, matchId: match, sessionId: s.session, commandId: command.commandId, status: "applied", appliedRevision: s.revision, acknowledgedAt: new Date(0).toISOString(), snapshot: s.snapshot() };
@@ -76,6 +81,9 @@ async function queue(send, { userId = async () => user, owner = user, storage = 
 }
 
 const point = (team, delta = 1) => ({ kind: "score.delta", setId: "set-1", team, delta });
+const highlight = (eventId) => ({ kind: "event.create", eventId, playerId: "player-1", type: "ace" });
+let commands = 0;
+const highlightCommand = (eventId) => ({ ...highlight(eventId), commandId: `seed-${++commands}`, sessionId: "session-1", matchId: match });
 
 test("rapid taps are sent one at a time, in order, each against the revision its predecessor left", async () => {
   const s = server();
@@ -123,6 +131,44 @@ test("a tap whose answer never came is retried as the identical command and coun
   for (let i = 0; i < 3; i++) await flush();
   assert.equal(q.getState().problem, null);
   assert.equal(s.sets[0].team2Score, 3);
+});
+
+test("a highlight whose answer never came is resent unchanged and saved once", async () => {
+  const s = server();
+  let dropFirst = true;
+  const { q, sent } = await queue(async (command) => {
+    const result = s.apply(command);
+    if (dropFirst) {
+      dropFirst = false;
+      throw new Error("network lost");
+    }
+    return result;
+  });
+  q.applySnapshot(s.snapshot());
+  q.tap(target, highlight("event-1"));
+  for (let i = 0; i < 3; i++) await flush();
+  assert.equal(q.getState().pending.length, 1, "an unknown outcome is not shown as saved");
+  q.resume();
+  for (let i = 0; i < 3; i++) await flush();
+  assert.deepEqual(sent[1], sent[0]);
+  assert.deepEqual(s.events.map((event) => event.id), ["event-1"]);
+  assert.deepEqual(q.getState().snapshot.events.map((event) => event.id), ["event-1"]);
+  assert.equal(q.getState().pending.length, 0);
+});
+
+test("undo removes only the saved event picked, once", async () => {
+  const s = server();
+  s.apply({ ...highlightCommand("event-1"), expectedRevision: 4 });
+  s.apply({ ...highlightCommand("event-2"), expectedRevision: 5 });
+  const { q, sent } = await queue(async (command) => s.apply(command));
+  q.applySnapshot(s.snapshot());
+  assert.equal(q.tap(target, { kind: "event.undo", eventId: "event-9" }), false, "an event that isn't saved can't be undone");
+  assert.equal(q.tap(target, { kind: "event.undo", eventId: "event-1" }), true);
+  assert.equal(q.tap(target, { kind: "event.undo", eventId: "event-1" }), false, "a second tap doesn't undo it again");
+  for (let i = 0; i < 3; i++) await flush();
+  assert.deepEqual(sent.map((c) => [c.kind, c.eventId]), [["event.undo", "event-1"]]);
+  assert.deepEqual(s.events.map((event) => event.id), ["event-2"]);
+  assert.equal(q.getState().problem, null);
 });
 
 test("a change made on another device stops the queue instead of rebasing the taps after it", async () => {

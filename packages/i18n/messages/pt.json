@@ -924,6 +924,19 @@
         "missing": "⚠️ Esta partida já não existe. Descartámos as alterações que não foram guardadas.",
         "expired": "⚠️ Estas alterações ficaram demasiado tempo por enviar e descartámo-las. Revê o marcador e volta a marcar.",
         "rejected": "⚠️ Não conseguimos guardar a última alteração. Revê o marcador e tenta de novo."
+      },
+      "highlights": {
+        "title": "Momentos da partida",
+        "pick": "Escolhe o que aconteceu e depois quem.",
+        "who": "Quem? · {event}",
+        "empty": "Ainda não há momentos nesta partida.",
+        "sending": "{player} · ⏳ A guardar…",
+        "removing": "{player} · ⏳ A remover…",
+        "undo": "Anular",
+        "undoLabel": "Anular {event} de {player}",
+        "undoTitle": "Anular este momento?",
+        "undoDescription": "{event} de {player}. Só este é removido.",
+        "undoConfirm": "Anular"
       }
     }
   },

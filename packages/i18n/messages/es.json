@@ -924,6 +924,19 @@
         "missing": "⚠️ Este partido ya no existe. Descartamos los cambios que no se guardaron.",
         "expired": "⚠️ Estos cambios llevaban demasiado tiempo sin enviarse y los descartamos. Revisa el marcador y vuelve a marcar.",
         "rejected": "⚠️ No pudimos guardar el último cambio. Revisa el marcador y vuelve a intentarlo."
+      },
+      "highlights": {
+        "title": "Momentos del partido",
+        "pick": "Elige qué ha pasado y luego quién.",
+        "who": "¿Quién? · {event}",
+        "empty": "Aún no hay momentos en este partido.",
+        "sending": "{player} · ⏳ Guardando…",
+        "removing": "{player} · ⏳ Quitando…",
+        "undo": "Deshacer",
+        "undoLabel": "Deshacer {event} de {player}",
+        "undoTitle": "¿Deshacer este momento?",
+        "undoDescription": "{event} de {player}. Solo se quita este.",
+        "undoConfirm": "Deshacer"
       }
     }
   },
