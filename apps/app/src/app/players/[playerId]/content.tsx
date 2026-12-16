@@ -258,7 +258,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         <div className="grid grid-cols-3 gap-2.5">
           {([
             { value: playerMatches.length, label: t("profile.matches") },
-            { value: stats.wins, label: t("profile.wins"), tint: "bg-[#c9f5e2] text-ink [&_p+p]:text-ink/70" },
+            { value: stats.wins, label: t("profile.wins"), tint: "bg-[#c9f5e2] text-ink [&_p+p]:text-ink/70 dark:bg-[#1d5c56] dark:text-[#c9f5e2] dark:[&_p+p]:text-[#8fdcc0]" },
             { value: stats.losses, label: t("profile.losses") },
           ] as const).map(({ value, label, ...rest }) => (
             <div key={label} className={cn("rounded-[18px] border-[3px] border-line bg-card px-3 py-2.5 shadow-print", "tint" in rest && rest.tint)}>

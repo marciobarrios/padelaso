@@ -20,12 +20,7 @@ export function AppearanceProvider({ initial, children }: { initial: Theme; chil
 
   return (
     <AppearanceContext value={{ theme, choose }}>
-      {theme !== "dark" && (
-        <meta name="theme-color" media={theme === "system" ? "(prefers-color-scheme: light)" : undefined} content="#2f57f5" />
-      )}
-      {theme !== "light" && (
-        <meta name="theme-color" media={theme === "system" ? "(prefers-color-scheme: dark)" : undefined} content="#1f3fd0" />
-      )}
+      <meta name="theme-color" content="#2f57f5" />
       {children}
     </AppearanceContext>
   );

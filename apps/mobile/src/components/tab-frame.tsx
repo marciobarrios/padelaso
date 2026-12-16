@@ -154,6 +154,8 @@ const useStyles = themedStyles((colors) =>
       paddingHorizontal: 16,
       paddingBottom: 14,
       backgroundColor: colors.court,
+      borderBottomWidth: colors.headerRule,
+      borderBottomColor: colors.line,
     },
     action: {
       width: 44,

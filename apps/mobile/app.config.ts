@@ -141,7 +141,7 @@ const config: ExpoConfig = {
     // Padelaso's languages (@padelaso/i18n `locales`), so iOS Settings and Android 13+
     // list them as per-app languages. Android applies a change without restarting.
     ["expo-localization", { supportedLocales: ["es", "en", "ca"], allowDynamicLocaleChangesAndroid: true }],
-    ["expo-splash-screen", { image: "./assets/splash-ball.png", imageWidth: 96, backgroundColor: "#2f57f5", dark: { backgroundColor: "#1f3fd0" } }],
+    ["expo-splash-screen", { image: "./assets/splash-ball.png", imageWidth: 96, backgroundColor: "#2f57f5" }],
     "@bacons/apple-targets",
     "./plugins/with-watch-build-number",
   ],

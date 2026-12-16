@@ -113,26 +113,25 @@ html.home-pull-to-refresh,
   --chart-5: #b55b17;
   --print: 4px 4px 0 var(--line);
 
+  /* Tinta invertido: lighter indigo boxes on a darker page, black outlines and print shadows. */
   @variant dark {
     color-scheme: dark;
-    --court: #1f3fd0;
-    --background: #121433;
+    --background: #262c6c;
     --foreground: #eef0ff;
-    --line: #c3cbff;
-    --card: #1e2250;
-    --primary: #a9bbff;
+    --line: #05061a;
+    --card: #3d45ad;
+    --primary: #b4c2ff;
     --primary-foreground: #14163a;
-    --secondary: #273675;
-    --muted: #2a2f66;
-    --muted-foreground: #a6acd8;
-    --accent: #343c79;
+    --secondary: #343b95;
+    --muted: #4b54c4;
+    --muted-foreground: #c6cbf2;
+    --accent: #4b54c4;
     --destructive: #ff8cb0;
-    --border: #30356b;
+    --border: #555ec8;
     --chart-2: #3ddc97;
     --chart-3: #ff8cb0;
     --chart-4: #c9b6ff;
     --chart-5: #ffbc83;
-    --print: 0 0 transparent;
   }
 }
 
@@ -247,6 +246,7 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
   background: var(--court);
   color: white;
   padding: calc(env(safe-area-inset-top) + 14px) 16px 16px;
+  @variant dark { border-bottom: 3px solid var(--line); }
 }
 .ios-web-app .app-header { padding-top: calc(env(safe-area-inset-top) + 1.5rem); }
 .header-row, .header-summary { max-width: 30rem; margin-inline: auto; }

@@ -23,22 +23,24 @@ const light = {
   sun: "#ffe14d",
   pink: "#ff6fb5",
   shadow: "4px 4px 0 #14163a",
+  /** The 3px rule under the blue header: dark mode only, where it parts the header from the page. */
+  headerRule: 0,
 };
 const dark = {
   ...light,
-  background: "#121433",
-  surface: "#1e2250",
-  border: "#30356b",
-  line: "#c3cbff",
+  background: "#262c6c",
+  surface: "#3d45ad",
+  border: "#555ec8",
+  line: "#05061a",
   text: "#eef0ff",
-  muted: "#a6acd8",
-  accent: "#a9bbff",
+  muted: "#c6cbf2",
+  accent: "#b4c2ff",
   onAccent: "#14163a",
   danger: "#ff8cb0",
-  court: "#1f3fd0",
-  tint: "#273675",
-  podium: "#393451",
-  shadow: "none",
+  tint: "#4b54c4",
+  podium: "#4b54c4",
+  shadow: "4px 4px 0 #05061a",
+  headerRule: 3,
 };
 
 export function useColors() {

@@ -23,7 +23,7 @@ export function PlayerChoices({ groups, onSelect }: { groups: PlayerGroup[]; onS
               key={player.id}
               type="button"
               onClick={() => onSelect(player.id)}
-              className="flex min-h-14 w-full items-center gap-3 rounded-[14px] border-[2.5px] border-line bg-card px-3 py-2 text-left text-[15px] font-bold shadow-[3px_3px_0_var(--line)] transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none dark:shadow-none"
+              className="flex min-h-14 w-full items-center gap-3 rounded-[14px] border-[2.5px] border-line bg-card px-3 py-2 text-left text-[15px] font-bold shadow-[3px_3px_0_var(--line)] transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none"
             >
               <PlayerAvatar emoji={player.emoji} size="sm" />
               <span className="min-w-0 truncate">{player.name}</span>
