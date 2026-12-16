@@ -25,7 +25,7 @@ function useTeamLabel() {
 }
 
 /** Who won on sets, or null for a draw or a match without a score. */
-function winnerOf(match: Match): 1 | 2 | null {
+export function winnerOf(match: Match): 1 | 2 | null {
   const { team1Wins, team2Wins } = getSetWins(match.sets);
   return team1Wins === team2Wins ? null : team1Wins > team2Wins ? 1 : 2;
 }

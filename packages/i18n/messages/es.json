@@ -601,6 +601,15 @@
         "toPlayer": "Sigues dominando a {rival}",
         "toRival": "{player} sigue dominándote"
       }
+    },
+    "addEvent": {
+      "title": "Añadir evento",
+      "what": "¿Qué ha pasado?",
+      "hint": "Toca un jugador y se añade",
+      "change": "Cambiar",
+      "losers": "Pierden",
+      "addFailed": "No se pudo añadir el evento. Inténtalo de nuevo.",
+      "removeFailed": "No se pudo quitar el evento. Inténtalo de nuevo."
     }
   },
   "native": {

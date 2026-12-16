@@ -8,7 +8,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Player, PlayerId, MatchEventType } from "@padelaso/domain/types";
-import { PlayerAvatar } from "@/components/players/player-avatar";
+import { PlayerChoices } from "./player-choices";
 import { getEventConfig } from "@padelaso/domain/events";
 import { useMessage } from "@/i18n/message";
 
@@ -43,22 +43,13 @@ export function PlayerEventPicker({
           <p className="text-sm text-muted-foreground text-center mb-4">
             {t("who")}
           </p>
-          <div className="grid grid-cols-2 gap-3">
-            {players.map((player) => (
-              <button
-                key={player.id}
-                type="button"
-                onClick={() => {
-                  onSelect(player.id);
-                  onClose();
-                }}
-                className="flex items-center gap-3 p-4 rounded-xl border border-border hover:bg-muted/50 transition-colors active:scale-95"
-              >
-                <PlayerAvatar emoji={player.emoji} size="lg" />
-                <span className="font-medium">{player.name}</span>
-              </button>
-            ))}
-          </div>
+          <PlayerChoices
+            groups={[{ players }]}
+            onSelect={(id) => {
+              onSelect(id);
+              onClose();
+            }}
+          />
         </div>
       </DrawerContent>
     </Drawer>

@@ -176,6 +176,11 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* A just-added event drops into the top of the list with a small bounce. */
+  .event-arrive { animation: event-arrive 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  @keyframes event-arrive {
+    from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  }
   .brand-ball { animation: first-serve 820ms both; }
   @keyframes first-serve {
     0% { transform: translateY(-24px) rotate(-35deg); animation-timing-function: ease-in; }

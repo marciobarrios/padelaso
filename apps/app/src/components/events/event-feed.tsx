@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { MatchEvent, Player, MatchEventId, MatchEventType } from "@padelaso/domain/types";
-import { EVENT_CONFIGS, getEventConfig } from "@padelaso/domain/events";
+import { MatchEvent, Player, MatchEventId } from "@padelaso/domain/types";
+import { getEventConfig } from "@padelaso/domain/events";
+import { eventTile } from "./event-tile";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { X } from "lucide-react";
 import { useMessage } from "@/i18n/message";
@@ -13,6 +14,8 @@ interface EventFeedProps {
   playerMap: Map<string, Player>;
   loaded?: boolean;
   onRemove?: (eventId: MatchEventId) => void;
+  /** The events shown before the last add: any other one just arrived and bounces in. */
+  known?: ReadonlySet<string> | null;
 }
 
 export function EventFeed({
@@ -20,6 +23,7 @@ export function EventFeed({
   playerMap,
   loaded = true,
   onRemove,
+  known = null,
 }: EventFeedProps) {
   const t = useTranslations("matches");
   const m = useMessage();
@@ -46,11 +50,15 @@ export function EventFeed({
         return (
           <li
             key={event.id}
-            className={cn("flex items-center gap-3 px-3 py-3", index > 0 && "border-t-[1.5px] border-border")}
+            className={cn(
+              "flex items-center gap-3 px-3 py-3",
+              index > 0 && "border-t-[1.5px] border-border",
+              known && !known.has(event.id) && "event-arrive",
+            )}
           >
             <span
               aria-hidden="true"
-              className={cn("grid size-[42px] shrink-0 place-items-center rounded-xl text-xl", tileColor(event.type))}
+              className={cn("grid size-[42px] shrink-0 place-items-center rounded-xl text-xl", eventTile(event.type))}
             >
               {config.emoji}
             </span>
@@ -82,10 +90,3 @@ export function EventFeed({
   );
 }
 
-const tiles = ["bg-[#c9f5e2]", "bg-sun", "bg-[#ffd0e6]", "bg-[#b9c8ff]"];
-
-/** Cape's tile colours, steady per event type so the same moment always looks the same. */
-function tileColor(type: MatchEventType) {
-  const index = EVENT_CONFIGS.findIndex((config) => config.type === type);
-  return tiles[Math.max(index, 0) % tiles.length];
-}

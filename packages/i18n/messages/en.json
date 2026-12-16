@@ -601,6 +601,15 @@
         "toPlayer": "You still own {rival}",
         "toRival": "{player} still owns you"
       }
+    },
+    "addEvent": {
+      "title": "Add event",
+      "what": "What happened?",
+      "hint": "Tap a player to add it",
+      "change": "Change",
+      "losers": "Losers",
+      "addFailed": "Couldn't add the event. Try again.",
+      "removeFailed": "Couldn't remove the event. Try again."
     }
   },
   "native": {

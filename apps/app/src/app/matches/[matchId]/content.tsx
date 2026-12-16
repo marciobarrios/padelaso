@@ -24,7 +24,7 @@ import { revalidateGroupData } from "@/lib/server-actions";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getBrowserClient } from "@/lib/supabase";
 import { MatchEventType, MatchEventId } from "@padelaso/domain/types";
-import { buildPlayerMap } from "@/lib/utils";
+import { buildPlayerMap, getSetWins } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
 import { MatchShareImage } from "@/components/match/match-share-image";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
@@ -39,11 +39,8 @@ const EditMatchDialog = dynamic(() =>
 const ConfirmDialog = dynamic(() =>
   import("@/components/confirm-dialog").then((m) => ({ default: m.ConfirmDialog }))
 );
-const EventGrid = dynamic(() =>
-  import("@/components/events/event-grid").then((m) => ({ default: m.EventGrid }))
-);
-const PlayerEventPicker = dynamic(() =>
-  import("@/components/events/player-event-picker").then((m) => ({ default: m.PlayerEventPicker }))
+const AddEventSheet = dynamic(() =>
+  import("@/components/events/add-event-sheet").then((m) => ({ default: m.AddEventSheet }))
 );
 
 export function MatchDetailContent({ matchId }: { matchId: string }) {
@@ -68,8 +65,10 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteMounted, setDeleteMounted] = useState(false);
   const [addingEvents, setAddingEvents] = useState(false);
+  const [addMounted, setAddMounted] = useState(false);
+  // The events on screen when the last one was added: the feed bounces in the new one.
+  const [knownEvents, setKnownEvents] = useState<ReadonlySet<string> | null>(null);
   const [finishing, setFinishing] = useState(false);
-  const [pickerEventType, setPickerEventType] = useState<MatchEventType | null>(null);
 
   useEffect(() => {
     const client = getBrowserClient();
@@ -138,12 +137,12 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
     };
   }, [matchId, activeGroup?.id]);
 
-  async function handleAddEvent(playerId: string) {
-    if (!pickerEventType || !user) return;
-    await addMatchEvent(matchId, playerId, pickerEventType, user.id);
+  async function handleAddEvent(type: MatchEventType, playerId: string) {
+    if (!user) return;
+    setKnownEvents(new Set(events.map((event) => event.id)));
+    await addMatchEvent(matchId, playerId, type, user.id);
     invalidate(keys.matchEvents(matchId));
     if (activeGroup?.id) invalidate(keys.allMatchEvents(activeGroup.id));
-    setPickerEventType(null);
   }
 
   async function handleRemoveEvent(eventId: MatchEventId) {
@@ -198,6 +197,19 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   }
 
   const playerMap = buildPlayerMap(players);
+  const eventCounts = new Map<MatchEventType, number>();
+  for (const event of events) eventCounts.set(event.type, (eventCounts.get(event.type) ?? 0) + 1);
+  const { team1Wins, team2Wins } = getSetWins(match.sets);
+  const teamPlayers = (team: readonly string[]) =>
+    team.map((id) => playerMap.get(id)).filter((player): player is NonNullable<typeof player> => !!player);
+  // Winners first under «Ganan» / «Pierden»; a draw or a live match just lists both teams.
+  const eventGroups =
+    team1Wins === team2Wins
+      ? [{ players: teamPlayers(match.team1) }, { players: teamPlayers(match.team2) }]
+      : (team1Wins > team2Wins ? [match.team1, match.team2] : [match.team2, match.team1]).map((team, index) => ({
+          label: index === 0 ? t("card.winners") : t("addEvent.losers"),
+          players: teamPlayers(team),
+        }));
 
   return (
     <MobileShell>
@@ -296,49 +308,33 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             <button
               type="button"
               className="uppercase -mr-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold tracking-[.08em] text-primary hover:bg-accent"
-              aria-expanded={addingEvents}
-              onClick={() => setAddingEvents(!addingEvents)}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setAddMounted(true);
+                setAddingEvents(true);
+              }}
             >
-              {addingEvents ? (
-                t("detail.done")
-              ) : (
-                <>
-                  <Plus className="size-3.5" strokeWidth={3} aria-hidden="true" />
-                  {t("detail.add")}
-                </>
-              )}
+              <Plus className="size-3.5" strokeWidth={3} aria-hidden="true" />
+              {t("detail.add")}
             </button>
           </div>
-
-          {addingEvents && (
-            <div className="mb-4">
-              <EventGrid
-                counts={new Map(
-                  events.reduce((acc, e) => {
-                    acc.set(e.type, (acc.get(e.type) ?? 0) + 1);
-                    return acc;
-                  }, new Map<MatchEventType, number>())
-                )}
-                onSelect={(type) => setPickerEventType(type)}
-              />
-              <PlayerEventPicker
-                open={pickerEventType !== null}
-                onClose={() => setPickerEventType(null)}
-                eventType={pickerEventType}
-                players={[...match.team1, ...match.team2]
-                  .map((id) => playerMap.get(id))
-                  .filter(Boolean) as typeof players}
-                onSelect={handleAddEvent}
-              />
-            </div>
-          )}
 
           <EventFeed
             events={events}
             playerMap={playerMap}
             loaded={eventsLoaded}
             onRemove={handleRemoveEvent}
+            known={knownEvents}
           />
+          {addMounted && (
+            <AddEventSheet
+              open={addingEvents}
+              onOpenChange={setAddingEvents}
+              counts={eventCounts}
+              groups={eventGroups}
+              onAdd={handleAddEvent}
+            />
+          )}
         </section>
       </div>
 

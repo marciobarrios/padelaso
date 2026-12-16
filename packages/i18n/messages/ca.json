@@ -601,6 +601,15 @@
         "toPlayer": "Continues dominant {rival}",
         "toRival": "{player} continua dominant-te"
       }
+    },
+    "addEvent": {
+      "title": "Afegeix un esdeveniment",
+      "what": "Què ha passat?",
+      "hint": "Toca un jugador i s'afegeix",
+      "change": "Canvia",
+      "losers": "Perden",
+      "addFailed": "No s'ha pogut afegir l'esdeveniment. Torna-ho a provar.",
+      "removeFailed": "No s'ha pogut treure l'esdeveniment. Torna-ho a provar."
     }
   },
   "native": {
