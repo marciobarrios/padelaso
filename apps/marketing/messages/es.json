@@ -47,7 +47,7 @@
       "lead": "Guarda los partidos, sigue las estadísticas y revive los momentazos de tu grupo de pádel.",
       "start": "Empezar a jugar",
       "howItWorks": "Ver cómo funciona",
-      "perks": "Gratis · Sin instalar nada · Hecho para el móvil",
+      "perks": "Gratis · Divertido · Hecho para el móvil",
       "cardsLabel": "Cromos de cuatro jugadores de un grupo, con su nivel Elo, su lado de la pista y sus partidos jugados",
       "sides": {
         "backhand": "Revés",
@@ -139,6 +139,8 @@
         "storyKicker": "Resultado",
         "squareWin": "¡Victoria!",
         "wrappedKicker": "Wrapped",
+        "wrappedMatches": "Partidos",
+        "wrappedStreak": "Racha",
         "chatQuestion": "¿Quién va primero en la temporada?",
         "chatAnswer": "Marta, con 27 puntos. Javi está a 3, con un partido menos.",
         "chatFollowUp": "Apunta el de hoy: Marta y Javi 6-4 7-5."

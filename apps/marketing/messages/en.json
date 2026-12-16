@@ -47,7 +47,7 @@
       "lead": "Save your matches, follow the stats and relive the best moments of your padel crew.",
       "start": "Start playing",
       "howItWorks": "See how it works",
-      "perks": "Free · Nothing to install · Made for your phone",
+      "perks": "Free · Fun · Made for your phone",
       "cardsLabel": "Player cards for four players in a group, with their Elo rating, court side and matches played",
       "sides": {
         "backhand": "Backhand",
@@ -139,6 +139,8 @@
         "storyKicker": "Score",
         "squareWin": "Win!",
         "wrappedKicker": "Wrapped",
+        "wrappedMatches": "Matches",
+        "wrappedStreak": "Streak",
         "chatQuestion": "Who's leading the season?",
         "chatAnswer": "Marta, with 27 points. Javi is 3 behind, with a match in hand.",
         "chatFollowUp": "Log today's: Marta and Javi 6-4 7-5."

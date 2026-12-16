@@ -47,7 +47,7 @@
       "lead": "Desa els partits, segueix les estadístiques i reviu els moments èpics del teu grup de pàdel.",
       "start": "Comença a jugar",
       "howItWorks": "Mira com funciona",
-      "perks": "Gratis · Sense instal·lar res · Fet per al mòbil",
+      "perks": "Gratis · Divertit · Fet per al mòbil",
       "cardsLabel": "Cromos de quatre jugadors d'un grup, amb el seu nivell Elo, el seu costat de la pista i els partits jugats",
       "sides": {
         "backhand": "Revés",
@@ -139,6 +139,8 @@
         "storyKicker": "Resultat",
         "squareWin": "Victòria!",
         "wrappedKicker": "Wrapped",
+        "wrappedMatches": "Partits",
+        "wrappedStreak": "Ratxa",
         "chatQuestion": "Qui va primer a la temporada?",
         "chatAnswer": "La Marta, amb 27 punts. En Javi és a 3, amb un partit menys.",
         "chatFollowUp": "Apunta el d'avui: Marta i Javi 6-4 7-5."

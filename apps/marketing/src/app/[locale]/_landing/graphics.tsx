@@ -148,15 +148,38 @@ export function WrappedSlides() {
     <div className="l-tile-art" style={vars({ "--c": "var(--lilac)" })} aria-hidden="true">
       <div className="l-slides">
         {slides.map((slide) => (
-          <div className="l-slide" key={slide.key} style={vars({ "--c": slide.color, "--r": slide.r, "--x": slide.x })}>
+          <div
+            className={`l-slide l-slide-${slide.key === "matches" ? "end" : slide.key}`}
+            key={slide.key}
+            style={vars({ "--c": slide.color, "--r": slide.r, "--x": slide.x })}
+          >
             {slide.key === "year" && (
               <>
-                <span>{t("wrappedKicker")}</span>
+                <div>
+                  <div className="l-slide-progress">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                  <span>{t("wrappedKicker")}</span>
+                </div>
                 <strong>2026</strong>
               </>
             )}
-            {slide.key === "matches" && <strong>48</strong>}
-            {slide.key === "streak" && <strong>6</strong>}
+            {slide.key === "matches" && (
+              <>
+                <span>{t("wrappedMatches")}</span>
+                <strong>48</strong>
+              </>
+            )}
+            {slide.key === "streak" && (
+              <>
+                <span>{t("wrappedStreak")}</span>
+                <strong>6</strong>
+              </>
+            )}
           </div>
         ))}
       </div>

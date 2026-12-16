@@ -47,7 +47,7 @@
       "lead": "Enregistre les matchs, suis les stats et revis les temps forts de ton groupe de padel.",
       "start": "Commencer à jouer",
       "howItWorks": "Voir comment ça marche",
-      "perks": "Gratuit · Rien à installer · Pensé pour le mobile",
+      "perks": "Gratuit · Amusant · Pensé pour le mobile",
       "cardsLabel": "Cartes joueur de quatre joueurs d'un groupe, avec leur niveau Elo, leur côté de la piste et leurs matchs joués",
       "sides": {
         "backhand": "Revers",
@@ -139,6 +139,8 @@
         "storyKicker": "Score",
         "squareWin": "Victoire\u00a0!",
         "wrappedKicker": "Wrapped",
+        "wrappedMatches": "Matchs",
+        "wrappedStreak": "Série",
         "chatQuestion": "Qui est en tête de la saison\u00a0?",
         "chatAnswer": "Marta, avec 27 points. Javi est à 3, avec un match en moins.",
         "chatFollowUp": "Note celui d'aujourd'hui\u00a0: Marta et Javi 6-4 7-5."
