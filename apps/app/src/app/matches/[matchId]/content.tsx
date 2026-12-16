@@ -246,7 +246,21 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       />
       <div className="mx-auto max-w-lg px-4">
         <div className="score-cover pb-6">
-          <Scoreboard match={match} playerMap={playerMap} detail />
+          <Scoreboard
+            match={match}
+            playerMap={playerMap}
+            detail
+            footer={
+              matchesLoaded && (
+                <MatchRivalryLines
+                  match={match}
+                  matches={matches}
+                  players={players}
+                  viewerPlayerId={currentUserPlayerId}
+                />
+              )
+            }
+          />
           {match.finishedAt !== null && <MatchShareImage groupId={match.groupId} matchId={match.id} />}
         </div>
       </div>
@@ -267,15 +281,6 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               </Button>
             </CardContent>
           </Card>
-        )}
-
-        {matchesLoaded && (
-          <MatchRivalryLines
-            match={match}
-            matches={matches}
-            players={players}
-            viewerPlayerId={currentUserPlayerId}
-          />
         )}
 
         {elo && (

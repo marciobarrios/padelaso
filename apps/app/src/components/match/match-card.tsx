@@ -2,6 +2,7 @@
 
 import { DetailLink } from "@/components/layout/detail-link";
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -32,7 +33,8 @@ export function Scoreboard({
   playerMap,
   highlightPlayerId,
   detail = false,
-}: MatchCardProps & { detail?: boolean }) {
+  footer,
+}: MatchCardProps & { detail?: boolean; footer?: ReactNode }) {
   const format = useFormatter();
   const t = useTranslations("matches.card");
   const matchesT = useTranslations("matches");
@@ -174,6 +176,7 @@ export function Scoreboard({
               <span className="min-w-0 break-words">{names[winner]}</span>
             </div>
           )}
+          {footer}
         </CardContent>
       </Card>
     </>

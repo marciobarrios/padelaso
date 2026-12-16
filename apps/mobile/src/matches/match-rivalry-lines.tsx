@@ -66,8 +66,8 @@ export function MatchRivalryLines({
   const name = (id: PlayerId) => players.get(id)?.name ?? common("deletedPlayer");
 
   return (
-    // A quiet note, not a card: the bordered boxes stay for things you act on.
-    <View style={[styles.lines, { backgroundColor: colors.tint }]}>
+    // The score card's last row: these lines are about this result.
+    <View style={[styles.lines, { borderTopColor: colors.border }]}>
         {moments.map((moment) => (
           <View key={`${moment.playerId}-${moment.rivalId}`} style={styles.line}>
             <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emoji}>
@@ -83,7 +83,7 @@ export function MatchRivalryLines({
 }
 
 const styles = StyleSheet.create({
-  lines: { gap: theme.space.sm, borderRadius: 16, paddingHorizontal: theme.space.md, paddingVertical: 12 },
+  lines: { gap: theme.space.xs, borderTopWidth: 2, paddingTop: theme.space.sm },
   line: { flexDirection: "row", gap: theme.space.sm },
   emoji: { fontSize: 16, lineHeight: 22 },
   text: { flex: 1 },

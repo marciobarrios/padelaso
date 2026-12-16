@@ -137,7 +137,7 @@ export function MatchRatingChanges({
             </CardContent>
           </Card>
 
-          <p className="mt-3 flex items-start gap-2.5 rounded-[14px] border-[2.5px] border-dashed border-muted-foreground bg-card px-3 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-3 flex items-start gap-2 px-1 text-[13px] leading-relaxed text-muted-foreground">
             <Info className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
             <span>{m(view.footer)}</span>
           </p>

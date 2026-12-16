@@ -125,7 +125,7 @@ function RivalryCard({
       aria-label={t("spoken", { rivalry: label, name: rival.name, wins: rivalry.wins, losses: rivalry.losses })}
       className="text-left rounded-4xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card className={cn("h-full transition-colors hover:bg-muted/30", expanded && "ring-2 ring-primary dark:ring-primary")}>
+      <Card className={cn("h-full transition-colors hover:bg-muted/30", expanded && "bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}>
         <CardContent className="p-4 flex flex-col gap-2">
           <span className="text-xs text-muted-foreground">{label}</span>
           <div className="flex items-center gap-2 min-w-0">

@@ -36,8 +36,8 @@ export function MatchRivalryLines({
   const name = (id: PlayerId) => players.find((player) => player.id === id)?.name ?? common("deletedPlayer");
 
   return (
-    // A quiet note, not a card: the bordered boxes stay for things you act on.
-    <div className="space-y-2 rounded-2xl bg-muted px-4 py-3">
+    // The score card's last row: these lines are about this result.
+    <div className="space-y-1.5 border-t-2 border-dashed px-4 py-2.5">
         {moments.map((moment) => (
           <p key={`${moment.playerId}-${moment.rivalId}`} className="flex gap-2 text-sm font-medium">
             <span aria-hidden="true">{RIVALRY_MOMENT_EMOJI[moment.code]}</span>

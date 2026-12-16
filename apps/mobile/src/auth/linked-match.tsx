@@ -163,6 +163,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
             <Body>{t("match.noScore")}</Body>
           )}
           {!scoreStale && <MatchWinner match={match} players={players} />}
+          {!scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
           {scoreStale && (
             <>
               <Body muted>{t("match.scoreStale")}</Body>
@@ -194,7 +195,6 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           )}
         </View>
       )}
-      {match && !scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
       {match && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
       {match && (
         <Action

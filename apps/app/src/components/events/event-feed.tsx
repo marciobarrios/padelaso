@@ -62,14 +62,14 @@ export function EventFeed({
             >
               {config.emoji}
             </span>
-            <p className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">
+            <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 text-[15px] font-semibold leading-5">
               {player ? (
                 t.rich("events.by", {
                   event: label,
                   name: player.name,
                   player: (name) => (
-                    <span className="whitespace-nowrap font-bold">
-                      <PlayerAvatar emoji={player.emoji} size="xs" className="mr-1 inline-flex align-[-5px]" />
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap font-bold">
+                      <PlayerAvatar emoji={player.emoji} size="xs" className="size-5 text-[11px]" />
                       {name}
                     </span>
                   ),

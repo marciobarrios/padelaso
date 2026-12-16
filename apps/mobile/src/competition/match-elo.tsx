@@ -165,10 +165,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     textAlign: "center", color: colors.ink, fontFamily: theme.font.mono, fontSize: 13,
   },
   notes: { gap: theme.space.xs, borderTopColor: colors.border, borderTopWidth: 2, paddingTop: theme.space.sm },
-  footer: {
-    flexDirection: "row", gap: theme.space.sm, padding: 12, borderRadius: 14,
-    borderWidth: 2.5, borderStyle: "dashed", borderColor: colors.muted, backgroundColor: colors.surface,
-  },
+  footer: { flexDirection: "row", gap: theme.space.sm, paddingHorizontal: 4 },
   footerText: { flex: 1 },
   body: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
