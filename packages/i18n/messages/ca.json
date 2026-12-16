@@ -564,7 +564,8 @@
     },
     "events": {
       "empty": "Cap esdeveniment registrat",
-      "remove": "Treu {event}"
+      "remove": "Treu {event}",
+      "by": "{event} de <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Empat",

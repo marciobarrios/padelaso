@@ -51,26 +51,33 @@ export function EventFeed({
           <li
             key={event.id}
             className={cn(
-              "flex items-center gap-3 px-3 py-3",
+              "flex items-center gap-3 px-3 py-2.5",
               index > 0 && "border-t-[1.5px] border-border",
               known && !known.has(event.id) && "event-arrive",
             )}
           >
             <span
               aria-hidden="true"
-              className={cn("grid size-[42px] shrink-0 place-items-center rounded-xl text-xl", eventTile(event.type))}
+              className={cn("grid size-9 shrink-0 place-items-center rounded-[10px] text-lg", eventTile(event.type))}
             >
               {config.emoji}
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-bold">{label}</p>
-              {player && (
-                <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-                  <PlayerAvatar emoji={player.emoji} size="xs" />
-                  <span className="truncate">{player.name}</span>
-                </p>
+            <p className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">
+              {player ? (
+                t.rich("events.by", {
+                  event: label,
+                  name: player.name,
+                  player: (name) => (
+                    <span className="whitespace-nowrap font-bold">
+                      <PlayerAvatar emoji={player.emoji} size="xs" className="mr-1 inline-flex align-[-5px]" />
+                      {name}
+                    </span>
+                  ),
+                })
+              ) : (
+                <span className="font-bold">{label}</span>
               )}
-            </div>
+            </p>
             {onRemove && (
               <button
                 type="button"

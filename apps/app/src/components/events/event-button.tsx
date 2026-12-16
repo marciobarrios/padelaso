@@ -17,7 +17,7 @@ export function EventButton({ config, count, onPress }: EventButtonProps) {
     <button
       type="button"
       onClick={onPress}
-      className="relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-[14px] border-[2.5px] border-line bg-card px-1 py-2 text-center text-xs font-bold leading-tight transition-transform hover:-translate-y-px active:scale-95 motion-reduce:transition-none"
+      className="relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-[14px] border-[2.5px] border-line bg-card px-1 py-2 text-center text-xs font-bold leading-tight shadow-[3px_3px_0_var(--line)] transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none dark:shadow-none"
     >
       <span aria-hidden="true" className={cn("grid size-[38px] place-items-center rounded-[11px] text-xl", eventTile(config.type))}>
         {config.emoji}

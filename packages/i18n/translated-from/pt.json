@@ -1274,6 +1274,7 @@
   "matches.card.teams": "Equipos",
   "matches.card.winners": "Ganan",
   "matches.events.remove": "Quitar {event}",
+  "matches.events.by": "{event} de <player>{name}</player>",
   "matches.addEvent.title": "Añadir evento",
   "matches.addEvent.what": "¿Qué ha pasado?",
   "matches.addEvent.hint": "Toca un jugador y se añade",

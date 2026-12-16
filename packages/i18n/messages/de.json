@@ -564,7 +564,8 @@
     },
     "events": {
       "empty": "Keine Events eingetragen",
-      "remove": "{event} entfernen"
+      "remove": "{event} entfernen",
+      "by": "{event} von <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Unentschieden",

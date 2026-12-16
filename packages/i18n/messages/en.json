@@ -564,7 +564,8 @@
     },
     "events": {
       "empty": "No events logged",
-      "remove": "Remove {event}"
+      "remove": "Remove {event}",
+      "by": "{event} by <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Draw",

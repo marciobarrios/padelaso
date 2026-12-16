@@ -245,7 +245,10 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         }
       />
       <div className="mx-auto max-w-lg px-4">
-        <div className="score-cover pb-6"><Scoreboard match={match} playerMap={playerMap} detail /></div>
+        <div className="score-cover pb-6">
+          <Scoreboard match={match} playerMap={playerMap} detail />
+          {match.finishedAt !== null && <MatchShareImage groupId={match.groupId} matchId={match.id} />}
+        </div>
       </div>
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         {/* Live scoring still open: it only counts for the season once finished. */}
@@ -298,8 +301,6 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             />
           ))}
         </div>
-
-        {match.finishedAt !== null && <MatchShareImage groupId={match.groupId} matchId={match.id} />}
 
         {/* Events */}
         <section>

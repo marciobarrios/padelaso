@@ -564,7 +564,8 @@
     },
     "events": {
       "empty": "Sin eventos registrados",
-      "remove": "Quitar {event}"
+      "remove": "Quitar {event}",
+      "by": "{event} de <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Empate",

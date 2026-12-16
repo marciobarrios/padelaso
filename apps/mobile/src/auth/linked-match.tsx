@@ -184,6 +184,14 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
             </>
           )}
           </Card>
+          {match.finishedAt !== null && !scoreStale && (
+            <ShareCardButton
+              card="match"
+              groupId={match.groupId}
+              params={{ match: match.id }}
+              link={{ kind: "match", groupId: match.groupId, matchId: match.id }}
+            />
+          )}
         </View>
       )}
       {match && !scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
@@ -198,14 +206,6 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
               params: { id: match.groupId, matchId: match.id },
             })
           }
-        />
-      )}
-      {match && match.finishedAt !== null && !scoreStale && (
-        <ShareCardButton
-          card="match"
-          groupId={match.groupId}
-          params={{ match: match.id }}
-          link={{ kind: "match", groupId: match.groupId, matchId: match.id }}
         />
       )}
       {match && (

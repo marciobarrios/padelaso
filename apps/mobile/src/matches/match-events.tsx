@@ -93,14 +93,17 @@ export function MatchEvents({ match, players, revision }: { match: Match; player
               <Arrival key={event.id} active={event.id === fresh}>
                 <View style={[styles.row, index > 0 && styles.rule]}>
                   <View style={[styles.tile, { backgroundColor: tileOf(event.type) }]}>
-                    <Text style={styles.tileEmoji}>{config.emoji}</Text>
+                    <Text style={styles.rowEmoji}>{config.emoji}</Text>
                   </View>
-                  <View style={styles.text}>
-                    <Text style={styles.label} numberOfLines={1}>{label}</Text>
-                    {player && (
-                      <Text style={styles.by} numberOfLines={1}>{player.emoji} {player.name}</Text>
-                    )}
-                  </View>
+                  <Text style={[styles.text, styles.sentence]}>
+                    {player
+                      ? t.rich("events.by", {
+                          event: label,
+                          name: player.name,
+                          player: (name) => <Text style={styles.label}>{player.emoji} {name}</Text>,
+                        })
+                      : <Text style={styles.label}>{label}</Text>}
+                  </Text>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t("events.remove", { event: label })}
@@ -290,14 +293,15 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     overflow: "hidden", backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 3, borderRadius: 18,
     boxShadow: colors.shadow,
   },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
   rule: { borderTopWidth: 1.5, borderColor: colors.border },
-  tile: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  tile: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowEmoji: { fontSize: 18 },
   smallTile: { width: 38, height: 38, borderRadius: 11 },
   tileEmoji: { fontSize: 20 },
   text: { flex: 1, minWidth: 0 },
   label: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 15, lineHeight: 20 },
-  by: { color: colors.muted, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  sentence: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 20 },
   removeButton: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.tint },
   removeMark: { color: colors.muted, fontSize: 13 },
   pressed: { opacity: 0.7 },
@@ -309,7 +313,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: {
     width: "31.5%", minHeight: 92, alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 4,
-    borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface,
+    borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, boxShadow: colors.shadow,
   },
   choiceLabel: { color: colors.text, fontFamily: theme.font.bold, fontSize: 12, lineHeight: 14, textAlign: "center" },
   count: {
