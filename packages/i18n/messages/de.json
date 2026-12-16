@@ -483,7 +483,6 @@
       "empty": "Noch keine Matches"
     },
     "card": {
-      "createdBy": "{date}. Erstellt von {name}",
       "court": "Court {number}",
       "setScore": "Satz {number}: {team1}-{team2}",
       "teams": "Teams",

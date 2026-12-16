@@ -33,7 +33,7 @@ import { revalidateGroupData } from "@/lib/server-actions";
 import { getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
 import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
-import { buildPlayerMap } from "@/lib/utils";
+import { buildPlayerMap, cn } from "@/lib/utils";
 import { PlayerEloCard } from "@/components/elo/player-elo-card";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import { useMessage } from "@/i18n/message";
@@ -254,25 +254,17 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         )}
 
         {/* Win/loss stats */}
-        <div className="grid grid-cols-3 gap-3">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-heading font-bold">{playerMatches.length}</p>
-              <p className="text-xs text-muted-foreground">{t("profile.matches")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-heading font-bold text-primary">{stats.wins}</p>
-              <p className="text-xs text-muted-foreground">{t("profile.wins")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-heading font-bold">{stats.losses}</p>
-              <p className="text-xs text-muted-foreground">{t("profile.losses")}</p>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-3 gap-2.5">
+          {([
+            { value: playerMatches.length, label: t("profile.matches") },
+            { value: stats.wins, label: t("profile.wins"), tint: "bg-[#c9f5e2] text-ink [&_p+p]:text-ink/70" },
+            { value: stats.losses, label: t("profile.losses") },
+          ] as const).map(({ value, label, ...rest }) => (
+            <div key={label} className={cn("rounded-2xl border-[2.5px] border-line bg-card px-3 py-2.5 shadow-[3px_3px_0_var(--line)]", "tint" in rest && rest.tint)}>
+              <p className="font-heading text-3xl leading-tight font-extrabold tabular-nums">{value}</p>
+              <p className="text-[12.5px] text-muted-foreground">{label}</p>
+            </div>
+          ))}
         </div>
 
         {elo && activeGroup && player.groupId === activeGroup.id && (
@@ -289,8 +281,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         {playerMatches.length > 0 && (
           <Card>
             <CardContent className="p-4 flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{t("profile.winRate")}</span>
-              <span className="text-lg font-heading font-bold">
+              <span className="font-bold">{t("profile.winRate")}</span>
+              <span className="font-heading text-[34px] leading-none font-extrabold tabular-nums">
                 {Math.round(stats.winRate * 100)}%
               </span>
             </CardContent>
@@ -301,18 +293,16 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         {topPartner && (
           <Card>
             <CardContent className="p-4 flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
-                {t("profile.topPartner")}
-              </span>
+              <span className="font-bold">{t("profile.topPartner")}</span>
               <div className="flex items-center gap-2">
                 <PlayerAvatar
                   emoji={playerMap.get(topPartner.partnerId)?.emoji ?? "❓"}
                   size="sm"
                 />
-                <span className="font-medium">
+                <span className="font-extrabold">
                   {playerMap.get(topPartner.partnerId)?.name ?? "?"}
                 </span>
-                <Badge variant="secondary">{t("profile.timesTogether", { count: topPartner.matches })}</Badge>
+                <span className="rounded-full bg-sun px-2.5 py-0.5 font-mono text-xs font-semibold text-ink">{t("profile.timesTogether", { count: topPartner.matches })}</span>
               </div>
             </CardContent>
           </Card>
@@ -323,9 +313,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         {/* Events breakdown */}
         {sortedEvents.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-              {t("profile.events")}
-            </h3>
+            <h2 className="mb-3 px-1 text-2xl">{t("profile.events")}</h2>
             <div className="grid grid-cols-2 gap-2">
               {sortedEvents.map(([type, count]) => {
                 const config = getEventConfig(type);

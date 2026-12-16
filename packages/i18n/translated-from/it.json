@@ -361,7 +361,6 @@
   "matches.home.createFirst": "¡Crea tu primer partido!",
   "matches.home.viewAll": "Ver todos",
   "matches.list.empty": "No hay partidos todavía",
-  "matches.card.createdBy": "{date}. Creado por {name}",
   "matches.card.court": "Pista {number}",
   "matches.card.setScore": "Set {number}: {team1}-{team2}",
   "matches.new.needPlayers": "Necesitas al menos 4 jugadores",

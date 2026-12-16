@@ -483,7 +483,6 @@
       "empty": "Encara no hi ha partits"
     },
     "card": {
-      "createdBy": "{date}. Creat per {name}",
       "court": "Pista {number}",
       "setScore": "Set {number}: {team1}-{team2}",
       "teams": "Equips",

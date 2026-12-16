@@ -22,6 +22,8 @@ export interface ShareCardProps {
   onOpenChange?: (open: boolean) => void;
   /** Extra classes for the trigger, merged over the outline button. */
   className?: string;
+  /** The yellow main button where sharing is the page's first action. */
+  primary?: boolean;
 }
 
 type Loaded = { status: "loading" } | { status: "failed" } | { status: "ready"; file: File; url: string };
@@ -46,7 +48,7 @@ export function ShareCardButton(props: ShareCardProps) {
   return (
     <Drawer onOpenChange={props.onOpenChange}>
       <DrawerTrigger asChild>
-        <Button variant="outline" className={cn("min-h-11 w-full", props.className)}>
+        <Button variant={props.primary ? "default" : "outline"} className={cn("min-h-11 w-full", props.className)}>
           <ImageIcon className="size-4" aria-hidden="true" />
           {t("button")}
         </Button>

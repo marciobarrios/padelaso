@@ -483,7 +483,6 @@
       "empty": "Ainda não há partidas"
     },
     "card": {
-      "createdBy": "{date}. Criada por {name}",
       "court": "Campo {number}",
       "setScore": "Set {number}: {team1}-{team2}",
       "teams": "Equipas",

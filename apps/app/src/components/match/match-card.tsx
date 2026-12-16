@@ -9,7 +9,6 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { Trophy } from "lucide-react";
 import { cn, getSetWins } from "@/lib/utils";
-import { matchDay } from "@/i18n/config";
 
 const shortMatchDay = { weekday: "short", day: "numeric", month: "short" } as const;
 import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
@@ -40,7 +39,6 @@ export function Scoreboard({
   const matchesT = useTranslations("matches");
   const common = useTranslations("common");
   const creator = match.createdBy && [...playerMap.values()].find((p) => p.userId === match.createdBy);
-  const date = format.dateTime(new Date(match.date), matchDay);
   const { team1Wins, team2Wins } = getSetWins(match.sets);
   const winner = team1Wins === team2Wins ? null : team1Wins > team2Wins ? 0 : 1;
   const teams = [match.team1, match.team2];
@@ -52,7 +50,7 @@ export function Scoreboard({
         "flex items-center justify-between gap-2 text-xs",
         detail
           ? "uppercase pb-3 text-[11px] font-semibold tracking-[.08em] text-white/90"
-          : "border-b-2 border-dashed px-3.5 py-2 text-muted-foreground",
+          : "border-b-2 border-dashed px-3.5 py-[9px] text-muted-foreground",
       )}
     >
       {detail ? (
@@ -62,9 +60,16 @@ export function Scoreboard({
           {creator && <> · {t("creator", { name: creator.name })}</>}
         </span>
       ) : (
-        <span className="min-w-0 break-words">{creator ? t("createdBy", { date, name: creator.name }) : date}</span>
+        <>
+          <span className="shrink-0 font-mono first-letter:uppercase">{format.dateTime(new Date(match.date), shortMatchDay).replace(",", "")}</span>
+          {(creator || match.courtNumber) && (
+            <span className="min-w-0 truncate text-right text-[11.5px]">
+              {[creator && t("creator", { name: creator.name }), match.courtNumber && t("court", { number: match.courtNumber })].filter(Boolean).join(" · ")}
+            </span>
+          )}
+        </>
       )}
-      {match.courtNumber && <span className="shrink-0">{t("court", { number: match.courtNumber })}</span>}
+      {detail && match.courtNumber && <span className="shrink-0">{t("court", { number: match.courtNumber })}</span>}
     </div>
   );
   return (
@@ -85,14 +90,13 @@ export function Scoreboard({
                     {match.sets.length > 1 ? set + 1 : matchesT("set", { number: set + 1 })}
                   </span>
                 ))}
-                {match.sets.length > 1 && <span className="min-w-7" />}
               </span>
             </div>
           )}
           <div
             className={cn(
               "grid grid-cols-[minmax(0,1fr)_auto] items-center",
-              detail ? "px-4" : "gap-x-2 gap-y-3 px-3.5 py-3",
+              detail ? undefined : "gap-x-2 gap-y-3 px-3.5 py-3",
             )}
           >
             {teams.map((team, index) => {
@@ -105,6 +109,7 @@ export function Scoreboard({
                     className={cn(
                       "flex min-w-0 gap-2",
                       row,
+                      detail && "pl-4",
                       match.sets.length > 3
                         ? "flex-col"
                         : match.sets.length > 1
@@ -130,7 +135,7 @@ export function Scoreboard({
                       {names[index]}
                     </span>
                   </div>
-                  <div className={cn("flex items-center gap-1 font-heading text-2xl tabular-nums", row, detail && "pl-2")}>
+                  <div className={cn("flex items-center gap-1 font-heading text-2xl tabular-nums", row, detail && "pr-4 pl-2")}>
                     {match.sets.map(({ team1Score, team2Score }, set) => {
                       const score = index === 0 ? team1Score : team2Score;
                       const won = score > (index === 0 ? team2Score : team1Score);
@@ -149,16 +154,6 @@ export function Scoreboard({
                         </span>
                       );
                     })}
-                    {match.sets.length > 1 && (
-                      <span
-                        className={cn(
-                          "min-w-7 border-l-2 pl-1.5 text-right text-lg self-center",
-                          winner === index ? "text-primary" : "text-muted-foreground",
-                        )}
-                      >
-                        {match.sets.reduce((sum, set) => sum + (index === 0 ? set.team1Score : set.team2Score), 0)}
-                      </span>
-                    )}
                   </div>
                 </div>
               );
