@@ -1340,7 +1340,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Apri il Wrapped",
       "bannerHidden": "Hai chiuso l'avviso del Wrapped nella Home.",
       "showBanner": "Mostra di nuovo l'avviso nella Home",
       "bannerShown": "L'avviso torna a comparire nella Home.",

@@ -1340,7 +1340,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Abrir o Wrapped",
       "bannerHidden": "Fechaste o aviso do Wrapped no Início.",
       "showBanner": "Voltar a mostrar o aviso no Início",
       "bannerShown": "O aviso volta a aparecer no Início.",

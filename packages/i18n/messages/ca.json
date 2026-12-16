@@ -1340,7 +1340,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Obre el Wrapped",
       "bannerHidden": "Vas tancar l'avís del Wrapped a l'Inici.",
       "showBanner": "Torna a mostrar l'avís a l'Inici",
       "bannerShown": "L'avís torna a sortir a l'Inici.",

@@ -247,7 +247,6 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
   background: var(--court);
   color: white;
   padding: calc(env(safe-area-inset-top) + 14px) 16px 16px;
-  border-bottom: 3px solid var(--line);
 }
 .ios-web-app .app-header { padding-top: calc(env(safe-area-inset-top) + 1.5rem); }
 .header-row, .header-summary { max-width: 30rem; margin-inline: auto; }
@@ -267,10 +266,22 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 .header-row .flex { gap: 8px; }
 .header-summary { margin-top: 6px; font: 500 12px var(--jetbrains), monospace; color: #e6ecff; }
 .tab-header h1 { font-size: clamp(32px, 9.5vw, 40px); }
+/* Collapsing on scroll: the title stays on the left and shrinks in place. */
+.tab-header { transition: padding 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tab-header h1 { transition: font-size 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tab-header :is(.group-pill, .header-summary) {
+  interpolate-size: allow-keywords;
+  transition: opacity 180ms ease-out, height 260ms cubic-bezier(0.32, 0.72, 0, 1), margin-top 260ms cubic-bezier(0.32, 0.72, 0, 1), display 260ms allow-discrete;
+}
+.tab-header .header-summary { overflow: hidden; }
 .tab-header[data-compact="true"] { padding-block: calc(env(safe-area-inset-top) + 8px) 8px; }
-.tab-header[data-compact="true"] h1 { text-align: center; font-size: 22px; }
-.tab-header[data-compact="true"] h1 button { justify-content: center; }
-.tab-header[data-compact="true"] :is(.group-pill, .header-summary) { display: none; }
+.tab-header[data-compact="true"] h1 { font-size: 22px; }
+.tab-header[data-compact="true"] :is(.group-pill, .header-summary) { display: none; opacity: 0; }
+.tab-header[data-compact="true"] .header-summary { height: 0; margin-top: 0; }
+@starting-style { .tab-header[data-compact="false"] :is(.group-pill, .header-summary) { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tab-header, .tab-header h1, .tab-header :is(.group-pill, .header-summary) { transition: none; }
+}
 @media (width < 370px) {
   .header-row { gap: 6px; }
   .header-row h1 { font-size: 25px; }
@@ -280,7 +291,6 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 }
 
 /* Bleed the controls to the edges while keeping them aligned with the rankings. */
-.app-header:has(~ div .stats-controls), .app-header:has(~ div .wizard-progress), .app-header:has(~ div .score-cover) { border-bottom: 0; }
 .stats-controls, .wizard-progress, .score-cover {
   background: var(--court);
   box-shadow: 0 0 0 100vmax var(--court);

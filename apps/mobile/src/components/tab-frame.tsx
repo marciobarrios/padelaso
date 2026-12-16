@@ -51,7 +51,7 @@ export function TabFrame({
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={[styles.header, tab === "stats" && styles.joined, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <View style={styles.row}>
           {tab === "home" ? (
             <Pressable
@@ -154,10 +154,7 @@ const useStyles = themedStyles((colors) =>
       paddingHorizontal: 16,
       paddingBottom: 14,
       backgroundColor: colors.court,
-      borderBottomWidth: 3,
-      borderBottomColor: colors.line,
     },
-    joined: { borderBottomWidth: 0 },
     action: {
       width: 44,
       height: 44,

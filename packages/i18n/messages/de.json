@@ -1340,7 +1340,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Wrapped öffnen",
       "bannerHidden": "Du hast den Wrapped-Hinweis auf der Startseite geschlossen.",
       "showBanner": "Hinweis auf der Startseite wieder anzeigen",
       "bannerShown": "Der Hinweis erscheint wieder auf der Startseite.",

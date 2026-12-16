@@ -1048,7 +1048,6 @@
   "settings.deleteAccount.failed": "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
   "settings.deleteAccount.groupsChanged": "Tus grupos han cambiado. Revisa la lista y vuelve a confirmar.",
   "settings.wrapped.title": "Wrapped {year}",
-  "settings.wrapped.open": "Abrir el Wrapped",
   "settings.wrapped.bannerHidden": "Cerraste el aviso del Wrapped en Inicio.",
   "settings.wrapped.showBanner": "Volver a mostrar el aviso en Inicio",
   "settings.wrapped.bannerShown": "El aviso vuelve a salir en Inicio.",

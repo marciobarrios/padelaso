@@ -1340,7 +1340,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Ouvrir le Wrapped",
       "bannerHidden": "Tu as fermé l'avis du Wrapped sur l'Accueil.",
       "showBanner": "Réafficher l'avis sur l'Accueil",
       "bannerShown": "L'avis réapparaît sur l'Accueil.",
