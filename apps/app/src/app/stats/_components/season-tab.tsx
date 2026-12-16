@@ -196,7 +196,7 @@ export function SeasonTab({
       )}
 
       <Card>
-        <CardContent className="space-y-1 p-4">
+        <CardContent className="space-y-1 pt-2 pr-1.5 pb-1 pl-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading text-[22px]">{m(seasonName(season))}</h2>
             <SeasonSteps options={options} selectedId={season.id} onSelect={onSelectSeason} />
