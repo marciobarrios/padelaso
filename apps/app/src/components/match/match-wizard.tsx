@@ -399,28 +399,28 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
             {/* Teams summary */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <h3 className="text-sm font-medium text-blue-500">{t("team1")}</h3>
+                <h3 className="text-lg font-heading font-bold text-blue-500">{t("team1")}</h3>
                 {team1.map((id) => {
                   const p = playerMap.get(id);
                   return (
                     p && (
                       <div key={id} className="flex items-center gap-2">
                         <PlayerAvatar emoji={p.emoji} size="sm" />
-                        <span className="text-sm">{p.name}</span>
+                        <span className="text-base font-semibold">{p.name}</span>
                       </div>
                     )
                   );
                 })}
               </div>
               <div className="space-y-2">
-                <h3 className="text-sm font-medium text-orange-500">{t("team2")}</h3>
+                <h3 className="text-lg font-heading font-bold text-orange-500">{t("team2")}</h3>
                 {team2.map((id) => {
                   const p = playerMap.get(id);
                   return (
                     p && (
                       <div key={id} className="flex items-center gap-2">
                         <PlayerAvatar emoji={p.emoji} size="sm" />
-                        <span className="text-sm">{p.name}</span>
+                        <span className="text-base font-semibold">{p.name}</span>
                       </div>
                     )
                   );
@@ -432,7 +432,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
             <div className="space-y-2">
               {sets.map((set, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-base font-semibold text-muted-foreground">
                     {t("wizard.setLabel", { number: i + 1 })}
                   </span>
                   <span className="text-xl font-heading font-bold tabular-nums">
@@ -447,7 +447,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
             {/* Events summary */}
             {pendingEvents.length > 0 && (
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-2">
+                <h3 className="text-lg font-heading font-bold mb-2">
                   {t("wizard.eventCount", { count: pendingEvents.length })}
                 </h3>
                 <div className="flex flex-wrap gap-1">
@@ -457,7 +457,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                     return (
                       <span
                         key={i}
-                        className="px-2 py-1 rounded-full bg-muted text-xs"
+                        className="px-2.5 py-1 rounded-full bg-muted text-sm font-semibold"
                       >
                         {config.emoji} {player?.name}
                       </span>

@@ -9,7 +9,10 @@ export function PendingLink() {
   const { pending } = useLinkStatus();
   const t = useTranslations("common");
   return pending ? (
-    <span role="status" className="loading-delay absolute inset-x-3 bottom-0 h-1 rounded-full bg-sun">
+    // A tint over the whole tapped item: a bar along its bottom read as a stray border.
+    <span role="status" className="loading-delay pointer-events-none absolute inset-0 rounded-[inherit]">
+      {/* Its own element: loading-delay and the pulse would both set `animation`. */}
+      <span className="absolute inset-0 animate-pulse rounded-[inherit] bg-foreground/[0.07]" />
       <span className="sr-only">{t("loading")}</span>
     </span>
   ) : null;

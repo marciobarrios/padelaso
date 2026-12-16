@@ -21,7 +21,7 @@ interface MatchCardProps {
 
 export function MatchCard(props: MatchCardProps) {
   return (
-    <DetailLink href={`/matches/${props.match.id}`} className="block rounded-xl">
+    <DetailLink href={`/matches/${props.match.id}`} className="block rounded-[18px]">
       <Scoreboard {...props} />
     </DetailLink>
   );

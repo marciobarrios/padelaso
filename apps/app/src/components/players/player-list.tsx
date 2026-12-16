@@ -33,7 +33,7 @@ export function PlayerList({ players }: PlayerListProps) {
           className="flex items-center rounded-[16px] border-2 border-line bg-card transition-colors hover:bg-muted data-[mine=true]:bg-sun data-[mine=true]:text-ink data-[mine=true]:shadow-print">
           <DetailLink
             href={`/players/${player.id}`}
-            className="flex items-center gap-3 px-4 py-3 flex-1 min-w-0"
+            className="flex items-center gap-3 px-4 py-3 flex-1 min-w-0 rounded-[14px]"
           >
             <PlayerAvatar emoji={player.emoji} name={player.name} />
             <span className="font-bold flex-1 break-words">{player.name}</span>
