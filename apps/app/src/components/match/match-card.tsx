@@ -2,7 +2,7 @@
 
 import { DetailLink } from "@/components/layout/detail-link";
 import { useFormatter, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -43,6 +43,10 @@ export function Scoreboard({
   const winner = team1Wins === team2Wins ? null : team1Wins > team2Wins ? 0 : 1;
   const teams = [match.team1, match.team2];
   const names = teams.map((team) => getMatchTeamLabel(getMatchTeamSlots(team, playerMap), common("deletedPlayer")));
+  // With two or three sets, the avatars sit beside the names only when both
+  // names fit on one line there; otherwise they stack above.
+  const sideBySide = match.sets.length === 2 || match.sets.length === 3;
+  const [rowsRef, inline] = useNamesFitBeside(sideBySide, names.join("|"));
 
   const metadata = (
     <div
@@ -94,6 +98,7 @@ export function Scoreboard({
             </div>
           )}
           <div
+            ref={rowsRef}
             className={cn(
               "grid grid-cols-[minmax(0,1fr)_auto] items-center",
               detail ? undefined : "gap-x-2 gap-y-3 px-3.5 py-3",
@@ -106,15 +111,12 @@ export function Scoreboard({
               return (
                 <div key={index} className="contents">
                   <div
+                    data-team-cell
                     className={cn(
                       "flex min-w-0 gap-2",
                       row,
                       detail && "pl-4",
-                      match.sets.length > 3
-                        ? "flex-col"
-                        : match.sets.length > 1
-                          ? "flex-col min-[376px]:flex-row min-[376px]:items-center"
-                          : "items-center",
+                      sideBySide ? (inline ? "items-center" : "flex-col") : match.sets.length > 3 ? "flex-col" : "items-center",
                     )}
                   >
                     <div className="flex -space-x-2">
@@ -176,4 +178,41 @@ export function Scoreboard({
       </Card>
     </>
   );
+}
+
+/**
+ * Whether every team's name fits on one line beside its avatars. The name
+ * column's width comes from the grid, not from its content, so measuring
+ * never flips the answer back and forth.
+ */
+function useNamesFitBeside(enabled: boolean, namesKey: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(false);
+  useLayoutEffect(() => {
+    const grid = ref.current;
+    if (!enabled || !grid || typeof ResizeObserver === "undefined") return;
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return;
+    const check = () => {
+      const cells = grid.querySelectorAll<HTMLElement>("[data-team-cell]");
+      const all = [...cells].every((cell) => {
+        const avatars = cell.firstElementChild as HTMLElement | null;
+        const name = cell.lastElementChild as HTMLElement | null;
+        if (!avatars || !name) return false;
+        const cellStyle = getComputedStyle(cell);
+        const nameStyle = getComputedStyle(name);
+        context.font = `${nameStyle.fontWeight} ${nameStyle.fontSize} ${nameStyle.fontFamily}`;
+        const available = cell.clientWidth - parseFloat(cellStyle.paddingLeft) - parseFloat(cellStyle.paddingRight);
+        const needed = avatars.offsetWidth + parseFloat(cellStyle.columnGap || "0") + context.measureText(name.textContent ?? "").width;
+        return needed <= available - 1;
+      });
+      setFits(cells.length > 0 && all);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(grid);
+    void document.fonts?.ready.then(check);
+    return () => observer.disconnect();
+  }, [enabled, namesKey]);
+  return [ref, enabled && fits] as const;
 }
