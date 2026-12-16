@@ -34,9 +34,6 @@ export function SiteNav({ home = false, current }: { home?: boolean; current?: "
         <a className="l-nav-section" href={`${root}#como-funciona`}>
           {t("nav.howItWorks")}
         </a>
-        <a className="l-nav-section" href={`${root}#estadisticas`}>
-          {t("nav.stats")}
-        </a>
         <Link
           className="l-nav-section"
           href="/assistants"

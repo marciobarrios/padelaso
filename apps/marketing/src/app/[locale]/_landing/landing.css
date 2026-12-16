@@ -434,6 +434,24 @@ body:has(.landing) {
   background: var(--c);
 }
 
+/* The dithered texture, under the face and the rating. */
+.l-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.l-face,
+.l-elo {
+  z-index: 1;
+}
+
+.l-face {
+  position: relative;
+}
+
 /* A light sweep across the photo, like a foil card. */
 .l-photo::after {
   content: "";
