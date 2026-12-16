@@ -143,7 +143,7 @@ describe("player cards in statistics", () => {
     expect(within(screen.getByRole("region", { name: "Resultados" }))
       .getByRole("button", { name: "Ver cromo de Eva" })).toBeTruthy();
     const sections = [
-      { element: screen.getByRole("heading", { name: "🏆 MVP" }), player: "Ana" },
+      { element: screen.getByRole("heading", { name: "MVP" }), player: "Ana" },
       { element: screen.getByRole("heading", { name: "Logros" }), player: "Ana" },
     ];
 
