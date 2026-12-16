@@ -27,13 +27,13 @@ const dip = { translate: ["0px 0px", "0px 6px", "0px -2px", "0px 0px"] };
 const cheer = { translate: ["0px 0px", "0px -9px", "0px 0px"] };
 
 /**
- * The felt-ball "p" and the wordmark. When the page loads the ball rolls in
+ * The felt-ball "p" and the wordmark. When the home page loads the ball rolls in
  * from off the screen and strikes the word like bowling pins. On hover it
  * bounces twice like before a serve and spins; every fourth hover it gets
  * smashed out of the nav and drops back in, and the word flinches. Nothing
  * moves with reduced motion.
  */
-export function BallLogo({ label }: { label: string }) {
+export function BallLogo({ label, href, rollIn = true }: { label: string; href: string; rollIn?: boolean }) {
   const [scope, animate] = useAnimate<HTMLAnchorElement>();
   const ball = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLSpanElement>(null);
@@ -44,7 +44,7 @@ export function BallLogo({ label }: { label: string }) {
   const hovers = useRef(0);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!rollIn || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setTimeout(() => void run(intro), 250);
     return () => window.clearTimeout(timer);
     // `run` and `intro` only read refs.
@@ -166,7 +166,7 @@ export function BallLogo({ label }: { label: string }) {
   }
 
   return (
-    <a className="l-brand" href="#inicio" aria-label={label} ref={scope} onPointerEnter={onPointerEnter}>
+    <a className={`l-brand${rollIn ? "" : " l-brand-still"}`} href={href} aria-label={label} ref={scope} onPointerEnter={onPointerEnter}>
       <span className="l-ball" ref={ball}>
         <span className="l-ball-body" ref={body}>
           {/* The app's felt-ball "p", on a transparent background. */}

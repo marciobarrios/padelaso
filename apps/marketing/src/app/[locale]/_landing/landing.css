@@ -181,7 +181,7 @@ body:has(.landing) {
 
 /* Out of sight until it rolls in; shown anyway if the script never runs. */
 @media (prefers-reduced-motion: no-preference) {
-  .l-ball:not([data-live]) {
+  .l-brand:not(.l-brand-still) .l-ball:not([data-live]) {
     animation: l-ball-failsafe 0s 2s both;
   }
 }
@@ -1561,5 +1561,581 @@ body:has(.landing) {
     .l-faq-item[open]::details-content {
       block-size: auto;
     }
+  }
+}
+
+/* Reading pages (assistant guides, privacy, terms) ------------------------ */
+
+.l-doc-hero {
+  border-bottom: 4px solid var(--navy);
+}
+
+.l-doc-hero .l-wrap {
+  position: relative;
+}
+
+/* A big felt ball floats beside the title on wide screens. */
+.l-doc-ball {
+  position: absolute;
+  top: clamp(110px, 16svh, 170px);
+  right: 0;
+  width: clamp(220px, 24vw, 330px);
+  height: auto;
+  rotate: -14deg;
+  filter: drop-shadow(14px 18px 0 rgb(20 22 58 / 35%));
+  pointer-events: none;
+}
+
+@media (max-width: 1080px) {
+  .l-doc-ball {
+    display: none;
+  }
+}
+
+/* The title keeps clear of the ball. */
+@media (min-width: 1081px) {
+  .l-doc-head {
+    padding-right: calc(clamp(220px, 24vw, 330px) + 32px);
+  }
+}
+
+.l-doc-head {
+  position: relative;
+  max-width: 920px;
+  padding: clamp(20px, 5svh, 56px) 0 clamp(56px, 10svh, 104px);
+}
+
+.l-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 18px;
+  color: var(--haze);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.l-back:hover {
+  color: #fff;
+}
+
+.l-doc-title {
+  margin: 16px 0 0;
+  color: #fff;
+  font-size: clamp(46px, 7.2vw, 100px);
+}
+
+.l-doc-lead {
+  max-width: 680px;
+  margin: 26px 0 0;
+  color: var(--haze);
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.5;
+}
+
+.l-doc-updated {
+  display: inline-block;
+  margin: 26px 0 0;
+  padding: 6px 14px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 999px;
+  color: var(--haze);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.l-doc-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 740px);
+  gap: 72px;
+  align-items: start;
+  padding: 88px 0 128px;
+}
+
+@media (max-width: 960px) {
+  .l-doc-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 56px 0 96px;
+  }
+
+  .l-contents {
+    display: none;
+  }
+}
+
+/* The contents rail. */
+.l-contents {
+  position: sticky;
+  top: 32px;
+}
+
+.l-contents ol {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: entry;
+}
+
+.l-contents li {
+  counter-increment: entry;
+}
+
+.l-contents a {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0 7px 14px;
+  border-left: 3px solid var(--rule);
+  color: var(--navy-soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  transition:
+    color 150ms,
+    border-color 150ms;
+}
+
+.l-contents a::before {
+  content: counter(entry, decimal-leading-zero);
+  flex: none;
+  padding-top: 0.15em;
+  color: var(--cobalt);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.l-contents a:hover {
+  color: var(--navy);
+}
+
+.l-contents a[aria-current] {
+  border-color: var(--cobalt);
+  color: var(--navy);
+}
+
+/* The text. Each section opens with a rule and its number. */
+.l-prose {
+  counter-reset: section;
+  color: var(--navy-soft);
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.l-prose > * + * {
+  margin-top: 64px;
+}
+
+.l-prose section > * + * {
+  margin-top: 18px;
+}
+
+.l-prose > section {
+  counter-increment: section;
+  padding-top: 28px;
+  border-top: 3px solid var(--navy);
+}
+
+.l-prose h2,
+.l-prose h3 {
+  margin: 0;
+  color: var(--navy);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  scroll-margin-top: 28px;
+}
+
+.l-prose h2 {
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.02;
+}
+
+.l-prose > section > h2::before {
+  content: counter(section, decimal-leading-zero);
+  display: block;
+  margin-bottom: 14px;
+  color: var(--cobalt);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.l-prose h3 {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.l-prose section section {
+  margin-top: 40px;
+}
+
+.l-prose :where(p, ul, ol) {
+  margin: 0;
+}
+
+.l-prose strong {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.l-prose a {
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--cobalt);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  transition: color 150ms;
+}
+
+.l-prose a:hover {
+  color: var(--cobalt);
+}
+
+.l-prose code {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.88em;
+}
+
+/* Bullets are little felt balls. */
+.l-prose ul {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.l-prose ul > li {
+  position: relative;
+  padding-left: 30px;
+}
+
+.l-prose ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: 4px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+/* Numbered steps, in the landing's sticker circles. */
+.l-prose ol {
+  display: grid;
+  gap: 22px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.l-prose ol > li {
+  position: relative;
+  min-height: 40px;
+  padding: 6px 0 0 58px;
+  counter-increment: step;
+}
+
+.l-prose ol > li > * + * {
+  margin-top: 14px;
+}
+
+.l-prose ol > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 3px 3px 0 var(--navy);
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l-note {
+  color: var(--navy-soft);
+  font-size: 15px;
+}
+
+/* "Before you start", on the guides. */
+.l-callout {
+  padding: 26px 28px;
+  border: 3px solid var(--navy);
+  border-radius: 22px;
+  background: var(--sprout);
+  box-shadow: 6px 6px 0 var(--navy);
+}
+
+.l-callout h2 {
+  margin-bottom: 14px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+/* Things to ask, as chat bubbles. */
+.l-prose .l-prompts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.l-prose .l-prompts li {
+  max-width: 92%;
+  padding: 10px 16px;
+  border: 3px solid var(--navy);
+  border-radius: 20px 20px 20px 6px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--navy);
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.l-prose .l-prompts li::before {
+  content: none;
+}
+
+/* The assistants, as cards. */
+.l-prose .l-clients {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 700px) {
+  .l-prose .l-clients {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.l-prose .l-clients li {
+  position: relative;
+  padding: 20px 20px 22px;
+  border: 3px solid var(--navy);
+  border-radius: 22px;
+  background: var(--c);
+  box-shadow: 5px 5px 0 var(--navy);
+  color: var(--navy);
+  font-size: 15px;
+  line-height: 1.45;
+  transition:
+    translate 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.l-prose .l-clients li::before {
+  content: none;
+}
+
+.l-prose .l-clients li:hover {
+  translate: 2px 2px;
+  box-shadow: 3px 3px 0 var(--navy);
+}
+
+.l-prose .l-clients a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+/* The whole card follows the link. */
+.l-prose .l-clients a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.l-prose .l-clients a:hover {
+  color: var(--navy);
+}
+
+.l-prose .l-clients a svg {
+  flex: none;
+  transition: translate 200ms var(--ease-out);
+}
+
+.l-prose .l-clients li:hover a svg {
+  translate: 4px 0;
+}
+
+.l-prose .l-clients p {
+  margin: 0;
+}
+
+/* The connector URL and its copy button. */
+.l-copyurl-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 16px;
+  border: 3px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--navy);
+}
+
+.l-copyurl-box code {
+  flex: 1;
+  min-width: 0;
+  color: var(--navy);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.l-copyurl-box button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 3px solid var(--navy);
+  border-radius: 11px;
+  background: var(--sun);
+  color: var(--navy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: translate 160ms var(--ease-out);
+}
+
+.l-copyurl-box button:active {
+  translate: 0 2px;
+}
+
+.l-copyurl .l-note {
+  min-height: 1.4em;
+  margin-top: 6px;
+}
+
+@media (max-width: 520px) {
+  .l-copyurl-box {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+
+  .l-copyurl-box code {
+    padding: 2px 4px;
+  }
+}
+
+/* The closing, smaller under a reading page. */
+.l-cta-compact {
+  padding-top: 88px;
+}
+
+.l-cta-compact h2 {
+  font-size: clamp(44px, 6vw, 80px);
+}
+
+.l-cta-compact .l-foot {
+  margin-top: 80px;
+}
+
+/* 404 ---------------------------------------------------------------------- */
+
+.l-lost {
+  min-height: 100svh;
+}
+
+.l-lost-body {
+  position: relative;
+  padding: clamp(40px, 12svh, 120px) 0 96px;
+  text-align: center;
+}
+
+.l-lost-code {
+  margin-bottom: 28px;
+  color: var(--navy);
+  font-size: clamp(96px, 22vw, 240px);
+  line-height: 1;
+}
+
+.l-lost-code .l-stamp {
+  padding-inline: 0.22em;
+}
+
+.l-lost-title {
+  margin-bottom: 40px;
+  color: #fff;
+  font-size: clamp(36px, 5vw, 64px);
+}
+
+.l-btn-back:hover svg {
+  translate: -4px 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .l-lost-code .l-stamp {
+    animation-delay: 150ms;
+  }
+
+  .l-doc-ball {
+    animation:
+      l-ball-drop 900ms var(--ease-spring) 200ms both,
+      l-doc-float 4s ease-in-out 1100ms infinite alternate;
+  }
+
+  .l-lost-title {
+    --d: 450ms;
+  }
+
+  .l-lost .l-ctas {
+    --d: 550ms;
+  }
+
+  /* Scroll-driven arrivals for the reading pages' blocks. */
+  @supports (animation-timeline: view()) {
+    .l-prose > *,
+    .l-prose ol > li::before {
+      animation: l-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+
+    .l-prose ol > li::before {
+      animation-name: l-pop;
+      animation-timing-function: var(--ease-spring);
+      animation-range: entry 10% entry 60%;
+    }
+  }
+}
+
+@keyframes l-ball-drop {
+  from {
+    opacity: 0;
+    translate: 0 -60px;
+    rotate: -60deg;
+  }
+}
+
+@keyframes l-doc-float {
+  to {
+    translate: 0 -14px;
   }
 }

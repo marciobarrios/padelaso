@@ -1,26 +1,17 @@
-import type { CSSProperties, ReactNode } from "react";
-import type { Viewport } from "next";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import type { CSSProperties } from "react";
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { locales, type Locale } from "@padelaso/i18n";
 import { LanguageSuggestion } from "@/components/language-suggestion";
-import { LanguageSwitch } from "@/components/language-switch";
-import { richTags } from "@/components/rich-text";
 import { Link } from "@/i18n/navigation";
 import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
-import { BallLogo } from "./_landing/ball-logo";
 import { Faq, faqStructuredData } from "./_landing/faq";
 import { bricolage, jetbrainsMono } from "./_landing/fonts";
 import { AssistantChat, Badges, MatchList, Podium, ShareCards, WatchScore, WrappedSlides } from "./_landing/graphics";
 import { PlayerCards } from "./_landing/player-cards";
+import { AppLink, appUrl, Closing, SiteNav } from "./_landing/site";
 import "./_landing/landing.css";
-
-const appUrl = "https://app.padelaso.com";
-
-export const viewport: Viewport = {
-  themeColor: "#2f57f5",
-};
 
 const tickerKeys = [
   "matches",
@@ -55,41 +46,6 @@ const extras = [
 /** Delay for the header's entrance, in the order things appear. */
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
-function AppLink({ children, variant = "solid" }: { children: ReactNode; variant?: "solid" | "ghost" }) {
-  return (
-    <a className={`l-btn l-btn-${variant}`} href={appUrl}>
-      {children}
-      <ArrowUpRight aria-hidden="true" size={20} strokeWidth={2.75} />
-    </a>
-  );
-}
-
-function Nav() {
-  const t = useTranslations("home");
-  return (
-    <nav className="l-nav" aria-label={t("navLabel")}>
-      <BallLogo label={t("brandLabel")} />
-      <div className="l-links">
-        <a className="l-nav-section" href="#como-funciona">
-          {t("nav.howItWorks")}
-        </a>
-        <a className="l-nav-section" href="#estadisticas">
-          {t("nav.stats")}
-        </a>
-        <Link className="l-nav-section" href="/assistants">
-          {t("nav.assistants")}
-        </Link>
-        <a className="l-nav-section" href="#preguntas">
-          {t("nav.faq")}
-        </a>
-        <a className="l-open" href={appUrl}>
-          {t("openApp")}
-        </a>
-      </div>
-    </nav>
-  );
-}
-
 /** The title's first line, one word at a time. */
 function RisingWords({ text, startMs }: { text: string; startMs: number }) {
   return text.split(" ").map((word, index, words) => (
@@ -110,7 +66,7 @@ function Hero() {
   return (
     <header className="l-hero" id="inicio">
       <div className="l-wrap">
-        <Nav />
+        <SiteNav home />
         <div className="l-hero-body">
           <p className="l-kicker l-in" style={delay(60)}>
             {t("eyebrow")}
@@ -252,32 +208,6 @@ function More() {
             </article>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-
-function Closing() {
-  const t = useTranslations("home");
-  return (
-    <section className="l-cta" aria-labelledby="cta-title">
-      <div className="l-wrap">
-        <p className="l-kicker l-reveal">{t("cta.eyebrow")}</p>
-        <h2 className="l-display l-reveal" id="cta-title">
-          {t("cta.titleLine1")}
-          <br />
-          {t("cta.titleLine2")}
-        </h2>
-        <div className="l-ctas l-reveal">
-          <AppLink>{t("cta.button")}</AppLink>
-        </div>
-        <footer className="l-foot">
-          <p>{t.rich("footer", { privacy: richTags.privacy, terms: richTags.terms })}</p>
-          <div className="l-foot-end">
-            <LanguageSwitch />
-            <p>© {new Date().getFullYear()} Padelaso</p>
-          </div>
-        </footer>
       </div>
     </section>
   );

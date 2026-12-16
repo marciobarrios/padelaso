@@ -1,6 +1,7 @@
 {
   "common": {
-    "backHome": "← Retour à Padelaso",
+    "backHome": "Retour à Padelaso",
+    "onThisPage": "Sur cette page",
     "aiAssistants": "Assistants IA",
     "notFound": "Cette page n'existe pas.",
     "language": {
