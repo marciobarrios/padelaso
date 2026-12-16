@@ -18,6 +18,12 @@ const NAV_ITEMS = [
   { href: "/settings", label: "settings", icon: Settings },
 ] as const;
 
+/** A tab stays marked on its own pages: a player's profile under Jugadores, a match under Inicio. */
+function isCurrent(href: string, pathname: string) {
+  if (href === "/") return pathname === "/" || (pathname.startsWith("/matches/") && pathname !== "/matches/new");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function BottomNav() {
   const t = useTranslations();
   const pathname = usePathname();
@@ -41,7 +47,7 @@ export function BottomNav() {
               key={href}
               href={href}
               prefetch={pathname !== href}
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={isCurrent(href, pathname) ? "page" : undefined}
               className="relative flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[16px] text-center text-[11px] min-[370px]:text-xs leading-tight font-bold text-muted-foreground hover:bg-muted aria-[current=page]:bg-sun aria-[current=page]:text-ink"
             >
               <Icon className="size-6" strokeWidth={2.25} />

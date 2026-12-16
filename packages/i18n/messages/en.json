@@ -506,7 +506,7 @@
       "versus": "vs",
       "startLive": "Start a live match",
       "startLiveHint": "Jump straight to the big-screen scorer and add points while you play.",
-      "setUpWatch": "⌚ Set up Apple Watch and Siri",
+      "setUpWatch": "Set up Apple Watch and Siri",
       "setUpWatchHint": "Creates the match and takes you to the scorekeeper, where you can create the token and copy the URL for your shortcut.",
       "eventsOptional": "Optional: log the match's highlights",
       "eventsRecorded": "{count, plural, one {# event logged} other {# events logged}}",

@@ -506,7 +506,7 @@
       "versus": "vs",
       "startLive": "Live-Match starten",
       "startLiveHint": "Spring direkt zum Scorer im Großbildmodus und trag die Punkte ein, während ihr spielt.",
-      "setUpWatch": "⌚ Apple Watch und Siri einrichten",
+      "setUpWatch": "Apple Watch und Siri einrichten",
       "setUpWatchHint": "Erstellt das Match und bringt dich zum Scorekeeper, wo du den Token erzeugen und die URL für deinen Kurzbefehl kopieren kannst.",
       "eventsOptional": "Optional: Highlights des Matches eintragen",
       "eventsRecorded": "{count, plural, one {# Event eingetragen} other {# Events eingetragen}}",

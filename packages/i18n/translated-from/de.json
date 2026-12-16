@@ -378,7 +378,7 @@
   "matches.wizard.versus": "vs",
   "matches.wizard.startLive": "Empezar partido en vivo",
   "matches.wizard.startLiveHint": "Salta directo al scorer en pantalla grande y mete los puntos mientras jugáis.",
-  "matches.wizard.setUpWatch": "⌚ Configurar Apple Watch y Siri",
+  "matches.wizard.setUpWatch": "Configurar Apple Watch y Siri",
   "matches.wizard.setUpWatchHint": "Crea el partido y te lleva al scorekeeper donde podrás generar el token y copiar la URL para tu Shortcut.",
   "matches.wizard.eventsOptional": "Opcional: registra momentos del partido",
   "matches.wizard.eventsRecorded": "{count, plural, one {# evento registrado} other {# eventos registrados}}",

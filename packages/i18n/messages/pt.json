@@ -506,7 +506,7 @@
       "versus": "vs",
       "startLive": "Começar partida em direto",
       "startLiveHint": "Salta direto para o scorer em ecrã grande e marca os pontos enquanto jogam.",
-      "setUpWatch": "⌚ Configurar Apple Watch e Siri",
+      "setUpWatch": "Configurar Apple Watch e Siri",
       "setUpWatchHint": "Cria a partida e leva-te ao scorekeeper, onde podes gerar o token e copiar o URL para o teu atalho.",
       "eventsOptional": "Opcional: regista momentos da partida",
       "eventsRecorded": "{count, plural, =1 {# evento registado} other {# eventos registados}}",

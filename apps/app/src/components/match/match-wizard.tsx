@@ -18,7 +18,7 @@ import { createMatch, repointScoreToken } from "@/lib/supabase-mutations";
 import { useAuth } from "@/components/auth/auth-provider";
 import { invalidate, keys } from "@/lib/supabase-hooks";
 import { cn } from "@/lib/utils";
-import { Check, ChevronLeft, ChevronRight, Radio } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Radio, Watch } from "lucide-react";
 import { Scoreboard } from "@/components/match/match-card";
 import { EventFeed } from "@/components/events/event-feed";
 import { getEventConfig } from "@padelaso/domain/events";
@@ -316,13 +316,14 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {/* Step 2: Score */}
         {step === 2 && (
           <div className="space-y-4">
-            <div className="flex justify-center gap-8 text-sm font-medium mb-4">
+            <div className="flex justify-center gap-8 text-lg font-heading font-bold mb-4">
               <span className="text-blue-500">{t("team1")}</span>
               <span className="text-muted-foreground">{t("wizard.versus")}</span>
               <span className="text-orange-500">{t("team2")}</span>
             </div>
             <ScoreInput sets={sets} onChange={setSets} />
-            <div className="pt-2 space-y-2">
+            {/* Apart from the score: these start live scoring instead of saving it. */}
+            <div className="mt-6 space-y-2 border-t-2 border-dashed border-border pt-6">
               <Button
                 variant="outline"
                 className="w-full"
@@ -336,11 +337,12 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                 {t("wizard.startLiveHint")}
               </p>
               <Button
-                variant="ghost"
-                className="w-full"
+                variant="outline"
+                className="mt-3 w-full"
                 onClick={() => startLiveMatch("watch")}
                 disabled={!canStartLive}
               >
+                <Watch className="size-4 mr-2" />
                 {t("wizard.setUpWatch")}
               </Button>
               <p className="text-xs text-muted-foreground text-center">
