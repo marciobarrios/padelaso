@@ -260,7 +260,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
             { value: stats.wins, label: t("profile.wins"), tint: "bg-[#c9f5e2] text-ink [&_p+p]:text-ink/70" },
             { value: stats.losses, label: t("profile.losses") },
           ] as const).map(({ value, label, ...rest }) => (
-            <div key={label} className={cn("rounded-2xl border-[2.5px] border-line bg-card px-3 py-2.5 shadow-[3px_3px_0_var(--line)]", "tint" in rest && rest.tint)}>
+            <div key={label} className={cn("rounded-[18px] border-[3px] border-line bg-card px-3 py-2.5 shadow-print", "tint" in rest && rest.tint)}>
               <p className="font-heading text-3xl leading-tight font-extrabold tabular-nums">{value}</p>
               <p className="text-[12.5px] text-muted-foreground">{label}</p>
             </div>

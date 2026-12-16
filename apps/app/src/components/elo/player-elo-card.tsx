@@ -49,7 +49,7 @@ export function PlayerEloCard({
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="-mt-2 -mr-2 flex items-center justify-between gap-2">
           <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-muted-foreground">
             {t("title")}
           </h2>

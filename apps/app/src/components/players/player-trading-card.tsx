@@ -80,7 +80,7 @@ export function PlayerTradingCard({
             {attributes.map(({ key, Icon, tile, value }) => (
               <div key={key} className="flex items-center justify-between gap-2.5 px-3 py-[9px]">
                 <dt className="flex items-center gap-2.5 font-bold">
-                  <span aria-hidden="true" className={`grid size-[30px] shrink-0 place-items-center rounded-[9px] border-[1.5px] border-ink text-ink ${tile}`}>
+                  <span aria-hidden="true" className={`grid size-[30px] shrink-0 place-items-center rounded-[9px] text-ink ${tile}`}>
                     <Icon className="size-4" strokeWidth={2.6} />
                   </span>
                   {t(key)}
