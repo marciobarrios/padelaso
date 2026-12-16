@@ -1,6 +1,7 @@
 {
   "common": {
-    "backHome": "← Torna a Padelaso",
+    "backHome": "Torna a Padelaso",
+    "onThisPage": "En aquesta pàgina",
     "aiAssistants": "Assistents d'IA",
     "notFound": "Aquesta pàgina no existeix.",
     "language": {
@@ -13,12 +14,6 @@
       "text": "Sembla que el teu navegador està en català.",
       "action": "Mostra Padelaso en català",
       "dismiss": "Tanca l'avís"
-    },
-    "theme": {
-      "label": "Tema de color",
-      "system": "Fes servir el tema del sistema",
-      "light": "Fes servir el tema clar",
-      "dark": "Fes servir el tema fosc"
     },
     "copyUrl": {
       "copy": "Copia l'URL",
@@ -40,17 +35,25 @@
     "navLabel": "Navegació principal",
     "brandLabel": "Padelaso, inici",
     "openApp": "Obre l'app",
+    "nav": {
+      "howItWorks": "Com funciona",
+      "assistants": "Assistents d'IA",
+      "faq": "Preguntes"
+    },
     "hero": {
       "eyebrow": "L'app per al teu grup de pàdel",
       "titleLine1": "El tercer set",
-      "titleLine2": "comença aquí.",
+      "titleLine2": "comença aquí",
       "lead": "Desa els partits, segueix les estadístiques i reviu els moments èpics del teu grup de pàdel.",
       "start": "Comença a jugar",
       "howItWorks": "Mira com funciona",
-      "perks": "Gratis · Sense fulls de càlcul · Fet per al mòbil",
-      "stickerShot": "Puntàs!",
-      "stickerStreak": "🔥 4 seguides",
-      "dashboardLabel": "Pantalla principal de Padelaso amb els últims partits del grup"
+      "perks": "Gratis · Divertit · Fet per al mòbil",
+      "cardsLabel": "Cromos de quatre jugadors d'un grup, amb el seu nivell Elo, el seu costat de la pista i els partits jugats",
+      "sides": {
+        "backhand": "Revés",
+        "forehand": "Drive"
+      },
+      "matches": "{count, plural, one {# partit} other {# partits}}"
     },
     "ticker": {
       "matches": "PARTITS",
@@ -62,80 +65,144 @@
       "standings": "CLASSIFICACIÓ",
       "streaks": "RATXES"
     },
+    "steps": {
+      "eyebrow": "Com funciona",
+      "title": "Tres passos i a la pista.",
+      "create": {
+        "title": "Crea el teu grup",
+        "copy": "Convida la teva gent amb un enllaç. Cadascú tria el seu jugador i llestos: els resultats ja no es perden entre els missatges del grup."
+      },
+      "log": {
+        "title": "Apunta el partit",
+        "copy": "El resultat en acabar des del mòbil, o punt a punt i amb moments èpics des de l'Apple Watch."
+      },
+      "share": {
+        "title": "Presumeix al xat",
+        "copy": "Estadístiques, classificació i una imatge a punt per enviar al grup de WhatsApp."
+      }
+    },
     "features": {
-      "eyebrow": "EL JOC CONTINUA",
-      "titleLine1": "Tot el que passa",
-      "titleLine2": "fora de la pista.",
+      "label": "Funcions",
       "group": {
         "eyebrow": "El teu grup, les teves regles",
-        "title": "Tots els partits en un mateix lloc",
+        "title": "Tots els partits en un mateix lloc.",
         "copy": "Creeu el vostre grup, afegiu jugadors i deixeu de buscar resultats perduts al xat."
       },
       "moments": {
         "eyebrow": "Molt més que el marcador",
-        "title": "Que no es perdi cap moment èpic",
+        "title": "Que no es perdi cap moment èpic.",
         "copy": "Afegeix punts i esdeveniments en temps real des de l'Apple Watch: aces, caigudes èpiques, remuntades i cops impossibles."
       },
       "stats": {
         "eyebrow": "Pique sa",
-        "title": "Estadístiques amb memòria",
+        "title": "Estadístiques amb memòria.",
         "copy": "Ratxes, parelles, rivals i assoliments, alguns força divertits, que apareixen en combinar diversos esdeveniments."
+      },
+      "art": {
+        "groupName": "Els dijous",
+        "groupMatches": "{count, plural, one {# partit} other {# partits}}",
+        "watchSet": "Set 3 · Pista 2",
+        "watchSetWon": "Set!",
+        "watchButton": "+ Puntàs",
+        "badges": {
+          "streak": "Ratxa de 4",
+          "pair": "Parella invencible",
+          "comeback": "Remuntada de l'any",
+          "lob": "Rei del globus",
+          "wall": "Mur",
+          "mvp": "MVP"
+        }
       }
     },
-    "showcase": {
-      "eyebrow": "LES DADES PARLEN",
-      "titleLine1": "La memòria del grup,",
-      "titleLine2": "partit a partit.",
-      "copy": "Padelaso converteix cada resultat en històries que donen per a setmanes: la parella invencible, la remuntada de l'any o aquella ratxa que ningú vol esmentar.",
-      "ranking": "Classificació ajustada per experiència",
-      "history": "Historial de parelles i rivals",
-      "moments": "Assoliments i moments èpics del grup",
-      "statsLabel": "Estadístiques de jugadors i classificació dins de Padelaso"
+    "more": {
+      "eyebrow": "I encara hi ha més",
+      "title": "Per als qui s'ho prenen (gairebé) seriosament.",
+      "seasons": {
+        "title": "Temporades i nivell Elo",
+        "copy": "Cada trimestre arrenca una temporada amb el seu podi, els seus trofeus i el seu saló de la fama. I un nivell Elo que diu qui juga millor, no només qui juga més."
+      },
+      "cards": {
+        "title": "Cromos per al xat",
+        "copy": "Comparteix el teu cromo, el resultat del partit o el podi de la temporada com a imatge, en format història o quadrat."
+      },
+      "wrapped": {
+        "title": "El teu any de pàdel",
+        "copy": "Cada desembre, un Wrapped per a tu i un altre per al grup: partits, ratxes, parelles i moments èpics de l'any, diapositiva a diapositiva."
+      },
+      "assistants": {
+        "title": "Pregunta-ho a la teva IA",
+        "copy": "Connecta ChatGPT, Claude o Grok Bot i demana-li les teves estadístiques, la classificació o que apunti el partit d'avui.",
+        "link": "Com connectar-lo"
+      },
+      "art": {
+        "points": "{points} pts",
+        "storyKicker": "Resultat",
+        "squareWin": "Victòria!",
+        "wrappedKicker": "Wrapped",
+        "wrappedMatches": "Partits",
+        "wrappedStreak": "Ratxa",
+        "chatQuestion": "Qui va primer a la temporada?",
+        "chatAnswer": "La Marta, amb 27 punts. En Javi és a 3, amb un partit menys.",
+        "chatFollowUp": "Apunta el d'avui: Marta i Javi 6-4 7-5."
+      }
+    },
+    "faq": {
+      "title": "Preguntes <mark>freqüents</mark>",
+      "lead": "El que és Padelaso, i el que no, abans que ho preguntis al grup.",
+      "items": {
+        "what": {
+          "q": "Què és Padelaso?",
+          "a": "Una app per a grups d'amics que juguen a pàdel. Apunteu els partits i Padelaso en desa l'historial i el converteix en estadístiques, classificacions, assoliments i algun pique sa."
+        },
+        "price": {
+          "q": "Quant costa?",
+          "a": "Res: ara mateix Padelaso és gratis. Si algun dia afegim funcions de pagament, t'ho direm abans i mai no et cobrarem res que no hagis acceptat."
+        },
+        "booking": {
+          "q": "Serveix per reservar pista o buscar partit?",
+          "a": "No. Padelaso no reserva pistes ni et busca rivals: és per al que passa amb el teu grup de sempre, durant el partit i després. Per reservar, continua fent servir l'app del teu club."
+        },
+        "official": {
+          "q": "És un rànquing oficial?",
+          "a": "No. El nivell Elo i les temporades només compten els partits del teu grup. Serveixen per saber qui mana entre vosaltres, no per a tornejos ni federacions."
+        },
+        "install": {
+          "q": "He d'instal·lar res?",
+          "a": "No. Padelaso funciona al navegador del mòbil o de l'ordinador: entra a <app>app.padelaso.com</app> i crea el teu grup."
+        },
+        "accounts": {
+          "q": "Tots els del grup necessiten compte?",
+          "a": "No. Pots afegir jugadors sense compte i apuntar-ne els partits. Quan algú entra amb l'enllaç d'invitació, tria el seu jugador i es queda amb tot el seu historial."
+        },
+        "watch": {
+          "q": "Necessito un Apple Watch?",
+          "a": "No. Pots apuntar el resultat des del mòbil en acabar. El rellotge és per a qui vulgui portar el marcador i els moments èpics en directe, punt a punt."
+        },
+        "groups": {
+          "q": "Puc ser a diversos grups?",
+          "a": "Sí: el dels dijous, el de la feina i el de l'estiu. Cada grup té els seus partits, la seva classificació i els seus piques."
+        },
+        "privacy": {
+          "q": "Qui veu els nostres partits?",
+          "a": "Només els membres del teu grup. Els grups són privats i s'hi entra per invitació. Els detalls són a la <privacy>política de privacitat</privacy>."
+        },
+        "assistants": {
+          "q": "Funciona amb ChatGPT o Claude?",
+          "a": "Sí. Connecta el teu compte a ChatGPT, Claude o Grok Bot i demana-li les teves estadístiques, la classificació o que apunti el partit d'avui. <assistants>Així es connecta</assistants>."
+        },
+        "delete": {
+          "q": "Puc esborrar el meu compte?",
+          "a": "Sí, quan vulguis, des dels ajustos de l'app. Esborrem el teu compte, el teu perfil i les teves preferències; els partits que vas jugar es queden a l'historial del grup perquè les seves estadístiques continuïn quadrant."
+        }
+      }
     },
     "cta": {
       "eyebrow": "A JUGAR",
       "titleLine1": "El teu proper partit",
       "titleLine2": "es mereix un postpartit.",
-      "copy": "Crea el grup, apunta el resultat i deixa que Padelaso recordi la resta.",
       "button": "Entra a Padelaso"
     },
     "footer": "Fet per a grups que es prenen el pàdel en la justa mesura. <privacy>Privacitat</privacy> · <terms>Condicions</terms>"
-  },
-  "previews": {
-    "group": "Els del dijous",
-    "groupSummary": "24 partits · 8 jugadors",
-    "addMatch": "+ Afegeix un partit",
-    "recentMatches": "Últims partits",
-    "seeAll": "Mostra'ls tots",
-    "versus": "vs",
-    "yesterday": "Ahir",
-    "august12": "12 d'ag.",
-    "august7": "7 d'ag.",
-    "comeback": "🔄 Remuntada èpica",
-    "vibora": "🐍 Víbora letal",
-    "fall": "🤸 Caiguda èpica",
-    "rankingDetail": "{matches} partits · ratxa {streak}",
-    "nav": {
-      "home": "Inici",
-      "matches": "Partits",
-      "new": "Afegeix",
-      "players": "Jugadors",
-      "stats": "Stats"
-    },
-    "statsTitle": "Estadístiques",
-    "statsSubtitle": "La classificació no menteix (gairebé mai).",
-    "overall": "General",
-    "pairs": "Parelles",
-    "events": "Esdeveniments",
-    "hotStreak": "Jugador en ratxa",
-    "streakWins": "🔥 4 victòries",
-    "groupRanking": "Rànquing del grup",
-    "minMatches": "mín. 10 partits",
-    "wins": "victòries",
-    "mostAccurate": "🎯 Més precís",
-    "mostAccurateValue": "Pau · 9 aces",
-    "showman": "🤸 Showman",
-    "showmanValue": "Javi · 7 caigudes"
   },
   "assistants": {
     "metaTitle": "Padelaso al teu assistent d'IA · Padelaso",
