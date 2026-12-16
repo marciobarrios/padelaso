@@ -556,6 +556,7 @@
       "progress": "{count}/4 {count, plural, =1 {voto} other {votos}}",
       "votes": "{count, plural, =1 {# voto} other {# votos}}",
       "change": "Mudar voto",
+      "cast": "Votar",
       "needed": "São precisos {count} votos para declarar um vencedor"
     },
     "events": {

@@ -418,6 +418,7 @@
   "matches.voting.progress": "{count}/4 {count, plural, one {voto} other {votos}}",
   "matches.voting.votes": "{count, plural, one {# voto} other {# votos}}",
   "matches.voting.change": "Cambiar voto",
+  "matches.voting.cast": "Votar",
   "matches.voting.needed": "Se necesitan {count} votos para declarar ganador",
   "matches.events.empty": "Sin eventos registrados",
   "matches.shareCard.draw": "Empate",

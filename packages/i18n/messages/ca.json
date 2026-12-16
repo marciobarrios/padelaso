@@ -556,6 +556,7 @@
       "progress": "{count}/4 {count, plural, one {vot} other {vots}}",
       "votes": "{count, plural, one {# vot} other {# vots}}",
       "change": "Canvia el vot",
+      "cast": "Vota",
       "needed": "Calen {count} vots per declarar un guanyador"
     },
     "events": {

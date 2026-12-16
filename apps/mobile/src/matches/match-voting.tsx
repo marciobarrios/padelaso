@@ -2,17 +2,16 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 import { castMatchVote, listMatchVotes, removeMatchVote, type PlayerSummary } from "@padelaso/data/queries";
-import { MIN_VOTES_FOR_WINNER, VOTE_CONFIGS, voteWinners, type VoteConfig } from "@padelaso/domain/events";
-import type { Match, MatchVote, PlayerId } from "@padelaso/domain/types";
+import { MIN_VOTES_FOR_WINNER, VOTE_CONFIGS, voteWinners } from "@padelaso/domain/events";
+import type { Match, MatchVote, PlayerId, VoteType } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { Action, Body, Card, ErrorText, styles as ui } from "../components/ui";
-import { useMessage } from "../i18n/message";
 import { useMounted } from "../groups/use-mounted";
 import { theme } from "../theme";
 
-/** The categories the web's match page shows: only the MVP for now. */
-const CONFIGS = VOTE_CONFIGS.filter((config) => config.type !== "jugada_del_partido");
+/** The only category the web's match page shows. */
+const MVP = VOTE_CONFIGS.find((config) => config.type === "mvp")!;
 
 /**
  * Match detail: vote the match's MVP, as on the web's match page (MAR-612).
@@ -53,6 +52,18 @@ export function MatchVoting({
   }, [match.id, revision, reads]);
 
   const reread = () => setReads((value) => value + 1);
+  // A saved vote shows at once, so the next tap acts on it; the read that follows confirms the tally.
+  const saved = (voterPlayerId: PlayerId, voteType: VoteType, votedForPlayerId: PlayerId | null) => {
+    setVotes((current) => {
+      if (current?.matchId !== match.id) return current;
+      const others = current.list.filter((vote) => !(vote.voterPlayerId === voterPlayerId && vote.voteType === voteType));
+      const mine = votedForPlayerId
+        ? [{ id: "", matchId: match.id, voterPlayerId, votedForPlayerId, voteType, createdAt: "" }]
+        : [];
+      return { matchId: match.id, list: [...others, ...mine] };
+    });
+    reread();
+  };
   const list = votes?.matchId === match.id ? votes.list : null;
   if (!list)
     return failed ? (
@@ -69,38 +80,34 @@ export function MatchVoting({
   });
   const viewerPlayerId = userId ? (matchPlayers.find((player) => player.userId === userId)?.id ?? null) : null;
 
-  return CONFIGS.map((config) => (
-    <VoteCategory
-      key={config.type}
+  return (
+    <MvpVote
       matchId={match.id}
-      config={config}
-      votes={list.filter((vote) => vote.voteType === config.type)}
+      votes={list.filter((vote) => vote.voteType === MVP.type)}
       players={matchPlayers}
       viewerPlayerId={viewerPlayerId}
-      onSaved={reread}
+      onSaved={saved}
     />
-  ));
+  );
 }
 
-function VoteCategory({
+function MvpVote({
   matchId,
-  config,
   votes,
   players,
   viewerPlayerId,
   onSaved,
 }: {
   matchId: string;
-  config: VoteConfig;
-  /** This category's votes only. */
+  /** The MVP votes only. */
   votes: MatchVote[];
   players: PlayerSummary[];
   viewerPlayerId: PlayerId | null;
-  onSaved: () => void;
+  onSaved: (voterPlayerId: PlayerId, voteType: VoteType, votedForPlayerId: PlayerId | null) => void;
 }) {
+  const config = MVP;
   const voting = useTranslations("matches.voting");
   const t = useTranslations("native.match");
-  const m = useMessage();
   const mounted = useMounted();
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -114,8 +121,7 @@ function VoteCategory({
   const myVote = viewerPlayerId ? votes.find((vote) => vote.voterPlayerId === viewerPlayerId) : undefined;
   const picking = viewerPlayerId !== null && (!decided || changing);
 
-  const title =
-    config.type === "mvp" ? (decided && winners.length > 0 ? voting("mvp") : voting("pickMvp")) : m(config.label);
+  const title = decided && winners.length > 0 ? voting("mvp") : voting("pickMvp");
   const winnerNames = winners.flatMap((id) => players.find((player) => player.id === id)?.name ?? []).join(", ");
 
   const vote = async (playerId: PlayerId) => {
@@ -124,7 +130,8 @@ function VoteCategory({
     setSaveFailed(false);
     try {
       // Tapping your own choice again takes the vote back, as on the web.
-      if (myVote?.votedForPlayerId === playerId)
+      const retract = myVote?.votedForPlayerId === playerId;
+      if (retract)
         await removeMatchVote(supabase, { matchId, voterPlayerId: viewerPlayerId, voteType: config.type });
       else
         await castMatchVote(supabase, {
@@ -134,7 +141,7 @@ function VoteCategory({
           voteType: config.type,
         });
       if (mounted.current) setChanging(false);
-      onSaved();
+      onSaved(viewerPlayerId, config.type, retract ? null : playerId);
     } catch {
       if (mounted.current) setSaveFailed(true);
     } finally {
@@ -198,8 +205,14 @@ function VoteCategory({
         })}
       </View>
       {picking && total > 0 && !decided && <Body muted>{voting("needed", { count: MIN_VOTES_FOR_WINNER })}</Body>}
-      {viewerPlayerId !== null && decided && !changing && myVote && (
-        <Action outline label={voting("change")} disabled={saving} onPress={() => setChanging(true)} />
+      {/* Once decided, a player of the match can still vote, or change their vote. */}
+      {viewerPlayerId !== null && decided && !changing && (
+        <Action
+          outline
+          label={myVote ? voting("change") : voting("cast")}
+          disabled={saving}
+          onPress={() => setChanging(true)}
+        />
       )}
       {saveFailed && <ErrorText>{t("voteFailed")}</ErrorText>}
     </Card>

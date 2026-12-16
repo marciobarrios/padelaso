@@ -207,8 +207,8 @@ export function MatchVoting({
               </div>
             )}
 
-            {/* Voting still possible: show "change vote" hint */}
-            {canVote && hasEnoughVotes && !isChangingVote && myVote && (
+            {/* Once decided, a player of the match can still vote, or change their vote */}
+            {canVote && hasEnoughVotes && !isChangingVote && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -216,7 +216,7 @@ export function MatchVoting({
                 onClick={() => setIsChangingVote(true)}
                 disabled={loading}
               >
-                {t("change")}
+                {myVote ? t("change") : t("cast")}
               </Button>
             )}
 
