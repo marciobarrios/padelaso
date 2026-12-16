@@ -571,6 +571,27 @@ test("dismissing a reached link keeps a newer one", async () => {
   assert.equal(f.storage.values.get("auth.pending").split(" ")[0], first);
 });
 
+test("a new link is pending before it's saved, so the account screen opens it and not the last one (MAR-614)", async () => {
+  // The router reaches the account screen right after the link arrives. If it
+  // still saw the match link opened before, it went back to that match and
+  // the group link was lost.
+  const f = fixture(session());
+  const match = "/matches/12345678-1234-1234-1234-123456789abc";
+  const group = "/groups/12345678-1234-1234-1234-123456789abc/elo";
+  await f.controller.start(`padelaso-dev:/${match}`);
+  let release;
+  const setItem = f.storage.setItem;
+  f.storage.setItem = async (key, value) => {
+    if (key === "auth.pending") await new Promise((resolve) => (release = resolve));
+    return setItem(key, value);
+  };
+  const saving = f.controller.handleUrl(`padelaso-dev:/${group}`);
+  assert.equal(f.controller.getSnapshot().pending, group);
+  release();
+  await saving;
+  assert.equal(f.storage.values.get("auth.pending").split(" ")[0], group);
+});
+
 test("a failed delete still consumes the reached link, now and after a relaunch", async () => {
   // The real adapter: its setItem deletes before writing, so overwriting the link fails too.
   const raw = memory();

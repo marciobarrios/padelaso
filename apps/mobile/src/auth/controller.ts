@@ -271,11 +271,13 @@ export class AuthController {
   async handleUrl(raw: string) {
     const link = parseIncomingLink(raw, this.scheme, this.webOrigin);
     if (link.kind === "destination") {
+      const id = openingId();
+      // Pending before it's saved: the router is already on its way to the
+      // account screen, which would otherwise open the previous link (MAR-614).
+      this.pendingId = id;
+      this.update({ pending: link.path });
       try {
-        const id = openingId();
         await this.storage.setItem(`${this.key}.pending`, `${link.path} ${id}`);
-        this.pendingId = id;
-        this.update({ pending: link.path });
       } catch {
         this.update({ message: "storage" });
       }
