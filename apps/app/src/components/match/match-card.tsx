@@ -79,8 +79,8 @@ export function Scoreboard({
           )}
           <div
             className={cn(
-              "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2",
-              detail ? "px-4" : "gap-y-3 px-3.5 py-3",
+              "grid grid-cols-[minmax(0,1fr)_auto] items-center",
+              detail ? "px-4" : "gap-x-2 gap-y-3 px-3.5 py-3",
             )}
           >
             {teams.map((team, index) => {
@@ -118,7 +118,7 @@ export function Scoreboard({
                       {names[index]}
                     </span>
                   </div>
-                  <div className={cn("flex items-center gap-1 font-heading text-2xl tabular-nums", row)}>
+                  <div className={cn("flex items-center gap-1 font-heading text-2xl tabular-nums", row, detail && "pl-2")}>
                     {match.sets.map(({ team1Score, team2Score }, set) => {
                       const score = index === 0 ? team1Score : team2Score;
                       const won = score > (index === 0 ? team2Score : team1Score);
