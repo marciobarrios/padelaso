@@ -25,7 +25,7 @@ export function ParejasTab({
     <div className="space-y-6">
       {/* Pair rankings */}
       <div>
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+        <h2 className="mb-3 px-1 text-2xl">
           {t("ranking")}
         </h2>
         {filteredPairStats.length === 0 ? (
@@ -104,7 +104,7 @@ export function ParejasTab({
       {/* Rivalries */}
       {filteredH2H.length > 0 && (
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+          <h2 className="mb-3 px-1 text-2xl">
             {t("rivalries")}
           </h2>
           <div className="space-y-2">

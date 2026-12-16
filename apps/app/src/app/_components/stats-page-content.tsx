@@ -49,6 +49,8 @@ import { useSeasonNotice } from "@/lib/season-notices";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
+const viewLabel = { ranking: "tabs.ranking", parejas: "tabs.pairs", eventos: "tabs.events" } as const;
+
 /** A shared season link (`/stats?grupo=…&temporada=…`, see seasonShareLink). */
 export interface SeasonLink {
   groupId: string | null;
@@ -228,6 +230,7 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     : [];
 
+  const selectedPlayerName = selectedPlayer ? playerMap.get(selectedPlayer)?.name : undefined;
   const period = inSeason && selectedSeason ? message(seasonName(selectedSeason)) : t("period.all");
 
   if (!pageLoaded || (showSeason && !competition && !competitionError)) {
@@ -256,22 +259,41 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
       <TabHeader title={t("title")} />
       <div className="mx-auto max-w-lg px-4 pb-6">
         <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="gap-5">
-          <div className="stats-controls space-y-4 pb-6 pt-1">
-            <div className="flex flex-wrap gap-3">
-              {seasonsEnabled && (
-                <PeriodSelector
-                  options={seasonOptions}
-                  selectedId={inSeason ? selectedSeason?.id : undefined}
-                  onSelect={setSeasonId}
-                />
-              )}
-              <PlayerFilter players={players} selectedPlayer={selectedPlayer} onSelect={setSelectedPlayer} />
-            </div>
-            <TabsList className="w-full">
-              <TabsTrigger value="ranking">{t("tabs.ranking")}</TabsTrigger>
-              <TabsTrigger value="parejas">{t("tabs.pairs")}</TabsTrigger>
-              <TabsTrigger value="eventos">{t("tabs.events")}</TabsTrigger>
+          <div className="stats-controls pb-6 pt-1">
+            <TabsList variant="line" className="mb-5 w-full min-h-0! justify-start gap-6 overflow-visible border-b-2 border-white/30 p-0">
+              {(["ranking", "parejas", "eventos"] as const).map((value) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-auto! flex-none rounded-none px-0 pt-0 pb-2.5 text-base text-white/80 hover:not-data-active:text-white data-active:text-white after:bg-sun group-data-horizontal/tabs:after:-bottom-0.5 group-data-horizontal/tabs:after:h-1"
+                >
+                  {t(viewLabel[value])}
+                </TabsTrigger>
+              ))}
             </TabsList>
+            {/* One sentence holds the three choices; each yellow word opens its picker. */}
+            <p className="font-heading text-[34px] leading-[1.3] text-white min-[400px]:text-[38px]">
+              {t.rich(!seasonsEnabled ? "sentence.noPeriod" : inSeason ? "sentence.season" : "sentence.allTime", {
+                view: t(viewLabel[tab as keyof typeof viewLabel] ?? "tabs.ranking"),
+                player: selectedPlayerName ?? t("sentence.everyone"),
+                period: inSeason && selectedSeason ? message(seasonName(selectedSeason)) : "",
+                who: (chunks) => (
+                  <PlayerFilter players={players} selectedPlayer={selectedPlayer} onSelect={setSelectedPlayer}>
+                    {chunks}
+                  </PlayerFilter>
+                ),
+                when: (chunks) => (
+                  <PeriodSelector
+                    options={seasonOptions}
+                    selectedId={inSeason ? selectedSeason?.id : undefined}
+                    onSelect={setSeasonId}
+                  >
+                    {chunks}
+                  </PeriodSelector>
+                ),
+              })}
+            </p>
+            <p className="mt-2.5 mb-4 font-mono text-[11.5px] uppercase tracking-[.04em] text-white/85">{t("sentence.hint")}</p>
 
             <div className="grid grid-cols-2 gap-3">
               <Card>

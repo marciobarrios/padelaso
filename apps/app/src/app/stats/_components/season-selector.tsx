@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { seasonPickerSteps, type GroupSeason, type SeasonOption } from "@padelaso/domain/season-lifecycle";
@@ -30,6 +31,10 @@ export function SeasonStatusChip({ season }: { season: GroupSeason }) {
     </span>
   );
 }
+
+/** A yellow word of the Stats sentence («Ranking de [todos] en [T4 2026]») that opens its picker. */
+export const sentenceToken =
+  "mx-0.5 inline-flex items-center gap-0.5 rounded-[10px] border-[2.5px] border-ink bg-sun py-0 pr-1.5 pl-2.5 align-baseline leading-[1.15] text-ink shadow-[3px_3px_0_var(--color-ink)] -rotate-[1.5deg] transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none";
 
 /** Step through selectable quarters without reopening the period drawer. */
 export function SeasonSteps({
@@ -75,10 +80,13 @@ export function PeriodSelector({
   options,
   selectedId,
   onSelect,
+  children,
 }: {
   options: SeasonOption[];
   selectedId?: string;
   onSelect: (id: string) => void;
+  /** The words of the sentence it stands for; otherwise the pill. */
+  children?: ReactNode;
 }) {
   const t = useTranslations();
   const m = useMessage();
@@ -86,6 +94,12 @@ export function PeriodSelector({
   return (
     <Drawer>
       <DrawerTrigger asChild>
+        {children ? (
+          <button type="button" className={sentenceToken}>
+            {children}
+            <ChevronDown className="size-[0.45em] shrink-0" strokeWidth={3.2} aria-hidden="true" />
+          </button>
+        ) : (
         <button
           type="button"
           className="flex min-h-11 max-w-full flex-auto items-center justify-center gap-2 rounded-full border-[3px] border-ink bg-sun px-3 text-sm font-extrabold text-ink shadow-print"
@@ -94,6 +108,7 @@ export function PeriodSelector({
           <span className="truncate">{selected ? m(seasonName(selected)) : t("stats.period.all")}</span>
           <ChevronDown className="size-4 shrink-0" />
         </button>
+        )}
       </DrawerTrigger>
       <DrawerContent aria-describedby={undefined}>
         <DrawerHeader>

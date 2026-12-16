@@ -138,9 +138,9 @@ export function SeasonAwardsSection({
   const groups = awardGroups(awards, nameOf, locale).filter((group) => group.award !== "champion" && group.award !== "podium");
   const titleId = `season-awards-${season.id}`;
   return (
-    <section aria-labelledby={titleId} className="space-y-2">
+    <section aria-labelledby={titleId} className="space-y-3 pt-6">
       <div className="flex items-center gap-2">
-        <h3 id={titleId} className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+        <h3 id={titleId} className="px-1 text-2xl">
           {final ? awardsCopy("title.final") : awardsCopy("title.live")}
         </h3>
         {!final && (

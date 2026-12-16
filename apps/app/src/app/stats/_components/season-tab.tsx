@@ -78,7 +78,7 @@ function StandingRow({
       <RankingRow
         player={player}
         rank={{ shown: standing.rank, spoken: t("rank", { rank: standing.rank, tied: String(shared) }), medal }}
-        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
+        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "border-[3px] shadow-print [&_[data-slot=dialog-trigger]]:hover:bg-ink/5 bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
         badges={
           <>
             {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
@@ -258,10 +258,10 @@ export function SeasonTab({
       {standings.length === 0 ? (
         <EmptySeason players={[...playerMap.values()]} />
       ) : (
-        <section aria-labelledby="season-standings-title">
+        <section aria-labelledby="season-standings-title" className="pt-6">
           <h3
             id="season-standings-title"
-            className="mb-3 text-sm font-medium uppercase tracking-wider text-muted-foreground"
+            className="mb-3 px-1 text-2xl"
           >
             {m(standingsHeading(season.status, Boolean(final)))}
           </h3>

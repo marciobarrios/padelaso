@@ -124,7 +124,7 @@ export function GeneralTab({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Personal stats when filtered */}
       {selectedPlayer && selectedPlayerStats && selectedPlayerObj && (
         <Card>
@@ -178,7 +178,7 @@ export function GeneralTab({
       {/* Results of the period OR the selected player's matches */}
       {selectedPlayer ? (
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+          <h2 className="mb-3 px-1 text-2xl">
             {t("matches")}
           </h2>
           <div className="space-y-2">
@@ -196,11 +196,11 @@ export function GeneralTab({
         <section aria-labelledby="results-title">
           <h2
             id="results-title"
-            className="mb-1 text-sm font-medium uppercase tracking-wider text-muted-foreground"
+            className="mb-1 px-1 text-2xl"
           >
             {t("results")}
           </h2>
-          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mb-3 px-1 text-[13px] leading-relaxed text-muted-foreground">
             {t("resultsIntro", { period })}
           </p>
           {allStats.length > 0 ? (

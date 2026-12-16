@@ -1379,6 +1379,13 @@
     }
   },
   "stats": {
+    "sentence": {
+      "season": "{view} for <who>{player}</who> in <when>{period}</when>",
+      "allTime": "{view} for <who>{player}</who> <when>of all time</when>",
+      "noPeriod": "{view} for <who>{player}</who>",
+      "everyone": "everyone",
+      "hint": "Tap the yellow to change it"
+    },
     "askAssistant": {
       "analyzeWith": "Analyze with {assistant}",
       "copied": "Copied",

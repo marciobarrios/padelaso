@@ -12,17 +12,22 @@ import {
 } from "@/components/ui/drawer";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import type { Player, PlayerId } from "@padelaso/domain/types";
+import type { ReactNode } from "react";
+import { sentenceToken } from "./season-selector";
 
 interface PlayerFilterProps {
   players: Player[];
   selectedPlayer: PlayerId | null;
   onSelect: (playerId: PlayerId | null) => void;
+  /** The words of the sentence it stands for; otherwise the pill. */
+  children?: ReactNode;
 }
 
 export function PlayerFilter({
   players,
   selectedPlayer,
   onSelect,
+  children,
 }: PlayerFilterProps) {
   const t = useTranslations("stats.playerFilter");
   const selectedPlayerObj = selectedPlayer
@@ -32,6 +37,12 @@ export function PlayerFilter({
   return (
     <Drawer>
       <DrawerTrigger asChild>
+        {children ? (
+          <button type="button" className={sentenceToken}>
+            {children}
+            <ChevronDown className="size-[0.45em] shrink-0" strokeWidth={3.2} aria-hidden="true" />
+          </button>
+        ) : (
         <button className="flex min-h-11 flex-auto items-center justify-center gap-2 rounded-full border-[3px] border-line bg-card px-3 text-sm font-extrabold text-foreground shadow-print hover:bg-muted">
           {selectedPlayerObj ? (
             <>
@@ -52,6 +63,7 @@ export function PlayerFilter({
           )}
           <ChevronDown className="size-4" />
         </button>
+        )}
       </DrawerTrigger>
       <DrawerContent aria-describedby={undefined}>
         <DrawerHeader>
