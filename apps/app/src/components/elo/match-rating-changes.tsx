@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { getMatchRatingSummary, matchRatingTitle, matchRatingView } from "@padelaso/domain/elo-display";
@@ -9,6 +9,7 @@ import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match, Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
+import { DetailLink } from "@/components/layout/detail-link";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { EloChange } from "./elo-change";
 import { EloHelp } from "./elo-help";
@@ -83,19 +84,19 @@ export function MatchRatingChanges({
                     return (
                       <tr key={change.playerId} className={index > 0 ? "border-t-2 border-border" : undefined}>
                         <th scope="row" className="w-full max-w-0 py-2 pl-3 text-left font-bold">
-                          <span className="flex min-w-0 items-center gap-2">
+                          <PlayerCell id={player ? change.playerId : null}>
                             {player ? (
                               <PlayerAvatar emoji={player.emoji} size="sm" />
                             ) : (
                               <DeletedPlayerAvatar size="sm" />
                             )}
                             <span className="min-w-0">
-                              <span className="block truncate">{name(change.playerId)}</span>
+                              <span className="block truncate group-hover/player:underline">{name(change.playerId)}</span>
                               {change.provisional && (
                                 <span className="block text-xs font-medium text-muted-foreground">{t("calibrating")}</span>
                               )}
                             </span>
-                          </span>
+                          </PlayerCell>
                         </th>
                         {seasonsEnabled && (
                           <td className="py-2 pl-2 text-right text-[15px] font-extrabold tabular-nums">+{change.points}</td>
@@ -144,5 +145,16 @@ export function MatchRatingChanges({
         </>
       )}
     </section>
+  );
+}
+
+/** A player's name in the table opens their profile; a deleted player stays plain. */
+function PlayerCell({ id, children }: { id: PlayerId | null; children: ReactNode }) {
+  const className = "flex min-w-0 items-center gap-2";
+  if (!id) return <span className={className}>{children}</span>;
+  return (
+    <DetailLink href={`/players/${id}`} className={`group/player rounded-lg ${className}`}>
+      {children}
+    </DetailLink>
   );
 }

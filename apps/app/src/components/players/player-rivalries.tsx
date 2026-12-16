@@ -47,13 +47,10 @@ export function PlayerRivalries({
   const openRival = open ? named[open] : null;
 
   return (
-    <section aria-labelledby="rivalries-title" className="space-y-3">
-      <h3
-        id="rivalries-title"
-        className="text-sm font-medium text-muted-foreground uppercase tracking-wider"
-      >
+    <section aria-labelledby="rivalries-title" className="space-y-3 pt-4">
+      <h2 id="rivalries-title" className="px-1 text-2xl">
         {t("title")}
-      </h3>
+      </h2>
       {!qualified ? (
         <Card>
           <CardContent className="p-4 text-sm text-muted-foreground">
@@ -112,7 +109,7 @@ function RivalryCard({
     return (
       <Card>
         <CardContent className="p-4 h-full flex flex-col gap-2">
-          <span className="text-xs text-muted-foreground">{label}</span>
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{label}</span>
           <span className="text-sm text-muted-foreground mt-auto">{t("noClearRival")}</span>
         </CardContent>
       </Card>
@@ -127,7 +124,7 @@ function RivalryCard({
     >
       <Card className={cn("h-full transition-colors hover:bg-muted/30", expanded && "bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}>
         <CardContent className="p-4 flex flex-col gap-2">
-          <span className="text-xs text-muted-foreground">{label}</span>
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{label}</span>
           <div className="flex items-center gap-2 min-w-0">
             <PlayerAvatar emoji={rival.emoji} size="sm" />
             <span className="font-medium truncate">{rival.name}</span>

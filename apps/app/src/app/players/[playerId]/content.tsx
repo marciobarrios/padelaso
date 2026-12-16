@@ -312,7 +312,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
 
         {/* Events breakdown */}
         {sortedEvents.length > 0 && (
-          <div>
+          <div className="pt-4">
             <h2 className="mb-3 px-1 text-2xl">{t("profile.events")}</h2>
             <div className="grid grid-cols-2 gap-2">
               {sortedEvents.map(([type, count]) => {

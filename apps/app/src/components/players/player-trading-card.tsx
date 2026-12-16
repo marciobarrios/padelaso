@@ -103,11 +103,11 @@ export function PlayerTradingCard({
             </div>
           </dl>
 
-          <div>
+          <div className="pt-2">
             <p className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{t("signature")}</p>
             {signature ? (
-              <div className="flex items-center gap-2.5 rounded-xl bg-[#fff6c2] px-3 py-2.5 text-ink dark:bg-sun/15 dark:text-foreground">
-                <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-[9px] border-[1.5px] border-ink bg-[#ffd0e6] text-base">{signature.event.emoji}</span>
+              <div className="flex items-center gap-2.5 rounded-[14px] bg-[#fff6c2] py-2 pr-3 pl-2 text-ink dark:bg-sun/15 dark:text-foreground">
+                <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-[6px] bg-[#ffd0e6] text-base">{signature.event.emoji}</span>
                 <p className="min-w-0 flex-1 break-words text-base font-bold">{m(signature.event.label)}</p>
                 <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-ink tabular-nums">×{signature.count}</span>
               </div>
