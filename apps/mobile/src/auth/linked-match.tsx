@@ -127,7 +127,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   };
   const colors = useColors();
   const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
-  const date = match && format.dateTime(new Date(match.date), { dateStyle: "medium", timeStyle: "short" });
+  const date = match && format.dateTime(new Date(match.date), { weekday: "short", day: "numeric", month: "short" });
   return (
     <Screen>
       {valid && status === "loading" && (
@@ -152,7 +152,9 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
       {match && (
         <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line }}>
           <Text style={{ color: "white", fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }}>
-            {creator && date ? matchesT("card.createdBy", { date, name: creator.name }) : date}
+            {/* Cape's kicker: the short day in yellow, then who logged it and the court. */}
+            <Text style={{ color: colors.sun }}>{date}</Text>
+            {creator ? ` · ${matchesT("card.creator", { name: creator.name })}` : ""}
             {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
           </Text>
           <Card>

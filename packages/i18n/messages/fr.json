@@ -487,7 +487,8 @@
       "court": "Piste {number}",
       "setScore": "Set {number}\u00a0: {team1}-{team2}",
       "teams": "Équipes",
-      "winners": "Gagnants"
+      "winners": "Gagnants",
+      "creator": "Créé par {name}"
     },
     "new": {
       "needPlayers": "Il te faut au moins 4 joueurs",

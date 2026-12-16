@@ -9,6 +9,8 @@ import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar"
 import { Trophy } from "lucide-react";
 import { cn, getSetWins } from "@/lib/utils";
 import { matchDay } from "@/i18n/config";
+
+const shortMatchDay = { weekday: "short", day: "numeric", month: "short" } as const;
 import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 
 interface MatchCardProps {
@@ -51,7 +53,15 @@ export function Scoreboard({
           : "border-b-2 border-dashed px-3.5 py-2 text-muted-foreground",
       )}
     >
-      <span className="min-w-0 break-words">{creator ? t("createdBy", { date, name: creator.name }) : date}</span>
+      {detail ? (
+        // Cape's kicker: the short day in yellow, then who logged it.
+        <span className="min-w-0 break-words">
+          <b className="font-semibold text-sun">{format.dateTime(new Date(match.date), shortMatchDay)}</b>
+          {creator && <> · {t("creator", { name: creator.name })}</>}
+        </span>
+      ) : (
+        <span className="min-w-0 break-words">{creator ? t("createdBy", { date, name: creator.name }) : date}</span>
+      )}
       {match.courtNumber && <span className="shrink-0">{t("court", { number: match.courtNumber })}</span>}
     </div>
   );

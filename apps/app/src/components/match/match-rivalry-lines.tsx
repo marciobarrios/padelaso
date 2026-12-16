@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_EMOJI } from "@padelaso/domain/stats";
 import type { Match, Player, PlayerId } from "@padelaso/domain/types";
-import { Card, CardContent } from "@/components/ui/card";
 import { useMessage } from "@/i18n/message";
 
 /** At most this many lines, so the match detail doesn't fill up. */
@@ -37,15 +36,14 @@ export function MatchRivalryLines({
   const name = (id: PlayerId) => players.find((player) => player.id === id)?.name ?? common("deletedPlayer");
 
   return (
-    <Card>
-      <CardContent className="space-y-2 p-4">
+    // A quiet note, not a card: the bordered boxes stay for things you act on.
+    <div className="space-y-2 rounded-2xl bg-muted px-4 py-3">
         {moments.map((moment) => (
           <p key={`${moment.playerId}-${moment.rivalId}`} className="flex gap-2 text-sm font-medium">
             <span aria-hidden="true">{RIVALRY_MOMENT_EMOJI[moment.code]}</span>
             <span>{m(rivalryLine(moment, viewerPlayerId, name))}</span>
           </p>
         ))}
-      </CardContent>
-    </Card>
+    </div>
   );
 }

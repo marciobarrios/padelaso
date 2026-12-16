@@ -487,7 +487,8 @@
       "court": "Pista {number}",
       "setScore": "Set {number}: {team1}-{team2}",
       "teams": "Equips",
-      "winners": "Guanyen"
+      "winners": "Guanyen",
+      "creator": "Creat per {name}"
     },
     "new": {
       "needPlayers": "Necessites com a mínim 4 jugadors",

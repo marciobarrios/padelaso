@@ -1280,5 +1280,6 @@
   "matches.addEvent.change": "Cambiar",
   "matches.addEvent.losers": "Pierden",
   "matches.addEvent.addFailed": "No se pudo añadir el evento. Inténtalo de nuevo.",
-  "matches.addEvent.removeFailed": "No se pudo quitar el evento. Inténtalo de nuevo."
+  "matches.addEvent.removeFailed": "No se pudo quitar el evento. Inténtalo de nuevo.",
+  "matches.card.creator": "Creado por {name}"
 }

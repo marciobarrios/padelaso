@@ -487,7 +487,8 @@
       "court": "Court {number}",
       "setScore": "Satz {number}: {team1}-{team2}",
       "teams": "Teams",
-      "winners": "Sieger"
+      "winners": "Sieger",
+      "creator": "Erstellt von {name}"
     },
     "new": {
       "needPlayers": "Du brauchst mindestens 4 Spieler",

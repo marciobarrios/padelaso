@@ -487,7 +487,8 @@
       "court": "Campo {number}",
       "setScore": "Set {number}: {team1}-{team2}",
       "teams": "Squadre",
-      "winners": "Vincono"
+      "winners": "Vincono",
+      "creator": "Creata da {name}"
     },
     "new": {
       "needPlayers": "Servono almeno 4 giocatori",
