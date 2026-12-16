@@ -12,6 +12,12 @@ import { theme } from "../theme";
 import type { EventType, PendingTap, ScoreIntent } from "./score-queue";
 
 type Player = NativeSnapshot["roster"][number];
+
+/*
+ * What a deleted player's row becomes (20261201100000_keep_results_on_player_deletion.sql).
+ * The snapshot has no deleted flag, and the server refuses new events for them.
+ */
+const isDeleted = (player: Player) => player.name === "Jugador eliminado" && player.emoji === "👤";
 type Row = { id: string; type: MatchEventType; playerId: string; state: "saved" | "sending" | "removing" };
 
 /**
@@ -36,8 +42,14 @@ export function Highlights({
   const [choosing, setChoosing] = useState<EventType | null>(null);
 
   const roster = new Map(snapshot.roster.map((player) => [player.id, player]));
-  const players = [...snapshot.team1, ...snapshot.team2].flatMap((id) => roster.get(id) ?? []);
-  const nameOf = (id: string) => roster.get(id)?.name ?? common("deletedPlayer");
+  const players = [...snapshot.team1, ...snapshot.team2].flatMap((id) => {
+    const player = roster.get(id);
+    return player && !isDeleted(player) ? [player] : [];
+  });
+  const nameOf = (id: string) => {
+    const player = roster.get(id);
+    return player && !isDeleted(player) ? player.name : common("deletedPlayer");
+  };
   const describe = (type: MatchEventType) => {
     const config = getEventConfig(type);
     return `${config.emoji} ${m(config.label)}`;
