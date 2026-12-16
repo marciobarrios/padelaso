@@ -259,6 +259,7 @@ function GeneralTab({
   period: string;
 }) {
   const t = useTranslations("stats.general");
+  const hint = useTranslations("native.players");
   const m = useMessage();
   const player = selectedPlayer ? players.get(selectedPlayer) : undefined;
   return (
@@ -267,7 +268,8 @@ function GeneralTab({
         <View style={[ui.card, styles.personal]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityHint={t("personalStats")}
+            accessibilityLabel={`${player.name}. ${t("personalStats")}`}
+            accessibilityHint={hint("rowHint")}
             onPress={() => openPlayer(groupId, player.id)}
             style={({ pressed }) => [styles.rowStart, pressed && ui.pressed]}
           >
@@ -293,9 +295,13 @@ function GeneralTab({
       {selectedPlayer ? (
         <View style={styles.section}>
           <SectionTitle>{t("matches")}</SectionTitle>
-          {view.playerMatches.map((match) => (
-            <MatchRow key={match.id} groupId={groupId} match={match} players={players} />
-          ))}
+          {view.playerMatches.length === 0 ? (
+            <Body muted>{t("noResults")}</Body>
+          ) : (
+            view.playerMatches.map((match) => (
+              <MatchRow key={match.id} groupId={groupId} match={match} players={players} />
+            ))
+          )}
         </View>
       ) : (
         <View style={styles.section}>
@@ -620,6 +626,7 @@ function EventsTab({
   selectedPlayer: string | null;
 }) {
   const t = useTranslations("stats.events");
+  const hint = useTranslations("native.players");
   const m = useMessage();
   const format = useFormatter();
   const [expanded, setExpanded] = useState<MatchEventType | null>(null);
@@ -694,7 +701,7 @@ function EventsTab({
                     <Pressable
                       key={entry.playerId}
                       accessibilityRole="button"
-                      accessibilityHint={t("leaderboard", { event: label })}
+                      accessibilityHint={hint("rowHint")}
                       onPress={() => openPlayer(groupId, player.id)}
                       style={({ pressed }) => [styles.entry, pressed && ui.pressed]}
                     >
