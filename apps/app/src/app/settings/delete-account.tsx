@@ -34,11 +34,10 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
   }, [deleted, signOut, groupsDeleted.length]);
 
   return (
-    <section aria-labelledby="delete-account-title" className="space-y-4">
-      <div className="space-y-2">
-        <h2 id="delete-account-title" className="text-xl font-bold font-heading">{t("title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      </div>
+    <section aria-labelledby="delete-account-title" className="space-y-3">
+      <h2 id="delete-account-title" className="text-xl font-bold font-heading">{t("title")}</h2>
+      <div data-box className="space-y-4">
+      <p className="text-sm text-muted-foreground">{t("intro")}</p>
       <Button variant="destructive" className="min-h-11" onClick={() => dialog.current?.showModal()}>{t("open")}</Button>
       <dialog
         ref={dialog}
@@ -69,6 +68,7 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
           <Button type="submit" variant="destructive" className="min-h-11" disabled={pending || deleted}>{pending || deleted ? t("deleting") : t("confirm")}</Button>
         </form>
       </dialog>
+      </div>
     </section>
   );
 }

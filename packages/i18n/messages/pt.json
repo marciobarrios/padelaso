@@ -1069,10 +1069,6 @@
     },
     "card": {
       "label": "Cromo de {name}",
-      "open": "Ver cromo de {name}",
-      "openAt": "{place}, Ver cromo de {name}",
-      "description": "Atributos e séries de {name}. {period}.",
-      "fullProfile": "Ver perfil completo",
       "sport": "PADEL",
       "matches": "{count, plural, =1 {# partida} other {# partidas}}",
       "debut": "Por estrear",
@@ -1239,7 +1235,6 @@
       "title": "Resumo da {season}"
     },
     "tiebreak": "desempate",
-    "tiebreakHelp": "Porque decide o desempate",
     "viewMatch": "Ver partida",
     "viewSeason": "Ver {season}",
     "you": "Tu",

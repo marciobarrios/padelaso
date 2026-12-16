@@ -18,7 +18,7 @@ import {
 } from "@/lib/db-hooks";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
-import { buildSeasonOptions, currentSeasonStandings, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
+import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import { useGroup } from "@/components/group/group-provider";
 import {
@@ -47,7 +47,6 @@ import { SeasonTab } from "@/app/stats/_components/season-tab";
 import { SeasonNotice } from "@/app/stats/_components/season-notice";
 import { useSeasonNotice } from "@/lib/season-notices";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
-import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 
 const viewLabel = { ranking: "tabs.ranking", parejas: "tabs.pairs", eventos: "tabs.events" } as const;
 
@@ -187,9 +186,8 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
     competition?.seasons,
     pageLoaded && tab === "ranking" && inSeason && Boolean(selectedSeason),
   );
-  const currentSeason = competition && currentSeasonStandings(competition.seasons, competition.standings);
 
-  // Every tab and player card uses the same period. Elo always uses group history.
+  // Every tab uses the same period. Elo always uses group history.
   const countedMatches = inSeason ? seasonMatches : matches;
   const countedEvents = inSeason ? seasonEvents : events;
   const matchIds = inSeason ? new Set(countedMatches.map((match) => match.id)) : null;
@@ -243,19 +241,7 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
   }
 
   return (
-    <PlayerCardDialog
-      key={activeGroup?.id}
-      players={players}
-      matches={countedMatches}
-      events={countedEvents}
-      period={period}
-      season={
-        currentSeason && {
-          standings: currentSeason.standings,
-          nameOf: (id) => playerMap.get(id)?.name ?? tCommon("deletedPlayer"),
-        }
-      }
-    >
+    <>
       <TabHeader title={t("title")} />
       <div className="mx-auto max-w-lg px-4 pb-6">
         <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="gap-5">
@@ -400,6 +386,6 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
 
         <div className="mt-10"><AskAssistant /></div>
       </div>
-    </PlayerCardDialog>
+    </>
   );
 }

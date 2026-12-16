@@ -53,11 +53,12 @@ export function HowItWorksSheet({
           </button>
         )}
       </DrawerTrigger>
-      <DrawerContent>
+      {/* Only the text scrolls: jumping to a section must not scroll the sheet itself and leave a gap below. */}
+      <DrawerContent className="overflow-hidden">
         <DrawerHeader>
           <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
-        <div className="space-y-6 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
           <section id="how-it-works-points" aria-labelledby="how-it-works-points-title" className="space-y-2">
             <h3 id="how-it-works-points-title" className="font-heading font-semibold">{t("points")}</h3>
             <p>{elo("pointsExplainer")}</p>

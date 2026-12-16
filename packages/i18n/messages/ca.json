@@ -1069,10 +1069,6 @@
     },
     "card": {
       "label": "Cromo de {name}",
-      "open": "Mostra el cromo de {name}",
-      "openAt": "{place}, Mostra el cromo de {name}",
-      "description": "Atributs i ratxes de {name}. {period}.",
-      "fullProfile": "Mostra el perfil complet",
       "sport": "PÀDEL",
       "matches": "{count, plural, one {# partit} other {# partits}}",
       "debut": "Per debutar",
@@ -1239,7 +1235,6 @@
       "title": "Resum de la {season}"
     },
     "tiebreak": "desempat",
-    "tiebreakHelp": "Per què decideix el desempat",
     "viewMatch": "Mostra el partit",
     "viewSeason": "Mostra la {season}",
     "you": "Tu",

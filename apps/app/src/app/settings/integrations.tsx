@@ -48,9 +48,10 @@ export function Integrations() {
   }
 
   return (
-    <section aria-labelledby="integrations-title" className="space-y-4">
+    <section aria-labelledby="integrations-title" className="space-y-3">
+      <h2 id="integrations-title" className="text-xl font-bold font-heading">{t("title")}</h2>
+      <div data-box className="space-y-4">
       <div className="space-y-2">
-        <h2 id="integrations-title" className="text-xl font-bold font-heading">{t("title")}</h2>
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
         <p className="text-sm text-muted-foreground">{t("revocationNote")}</p>
         <p className="text-sm"><a href={ASSISTANTS_HELP_URL} className="underline underline-offset-4">{t("whatToAsk")}</a></p>
@@ -76,6 +77,7 @@ export function Integrations() {
           <Button variant="destructive" className="min-h-11" disabled={pending} onClick={() => void revoke()}>{pending ? t("disconnecting") : t("disconnect")}</Button>
         </div>
       </dialog>
+      </div>
     </section>
   );
 }

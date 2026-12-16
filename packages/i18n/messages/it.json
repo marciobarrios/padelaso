@@ -1069,10 +1069,6 @@
     },
     "card": {
       "label": "Figurina di {name}",
-      "open": "Vedi la figurina di {name}",
-      "openAt": "{place}, Vedi la figurina di {name}",
-      "description": "Attributi e serie di {name}. {period}.",
-      "fullProfile": "Vedi profilo completo",
       "sport": "PADEL",
       "matches": "{count, plural, one {# partita} other {# partite}}",
       "debut": "Debutto in arrivo",
@@ -1239,7 +1235,6 @@
       "title": "Riepilogo {season}"
     },
     "tiebreak": "spareggio",
-    "tiebreakHelp": "Perché decide lo spareggio",
     "viewMatch": "Vedi partita",
     "viewSeason": "Vedi {season}",
     "you": "Tu",

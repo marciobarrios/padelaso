@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
-import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
+import { PlayerLink } from "@/components/players/player-link";
 import { getEventConfig } from "@padelaso/domain/events";
 import { useMessage } from "@/i18n/message";
 import type {
@@ -117,13 +117,13 @@ export function EventosTab({
                   )}
                 </button>
                 {topPlayer && (
-                  <PlayerCardTrigger player={topPlayer} className="max-w-1/2 gap-1.5">
+                  <PlayerLink player={topPlayer} className="max-w-1/2 gap-1.5">
                     <PlayerAvatar emoji={topPlayer.emoji} size="sm" />
-                    <span className="text-sm font-medium truncate">
+                    <span className="text-sm font-medium truncate underline-offset-2 group-hover/player:underline">
                       {topPlayer.name}
                     </span>
                     <CountRate entry={top} />
-                  </PlayerCardTrigger>
+                  </PlayerLink>
                 )}
               </div>
 
@@ -146,9 +146,9 @@ export function EventosTab({
                           count: record.count,
                           date: format.dateTime(new Date(record.date), { day: "numeric", month: "short" }),
                           player: (chunks) => (
-                            <PlayerCardTrigger player={recordPlayer} className="inline-flex min-h-0 font-medium text-foreground underline underline-offset-2">
+                            <PlayerLink player={recordPlayer} className="inline-flex min-h-0 font-medium text-foreground underline underline-offset-2">
                               {chunks}
-                            </PlayerCardTrigger>
+                            </PlayerLink>
                           ),
                         })}
                       </span>
@@ -166,10 +166,10 @@ export function EventosTab({
                           <span className="text-sm font-heading font-bold w-5 text-center text-muted-foreground">
                             {idx + 1}
                           </span>
-                          <PlayerCardTrigger player={p} className="flex-1 gap-3">
+                          <PlayerLink player={p} className="flex-1 gap-3">
                             <PlayerAvatar emoji={p.emoji} size="sm" className="size-6 text-sm" />
-                            <span className="truncate text-sm">{p.name}</span>
-                          </PlayerCardTrigger>
+                            <span className="truncate text-sm underline-offset-2 group-hover/player:underline">{p.name}</span>
+                          </PlayerLink>
                           <CountRate entry={entry} />
                         </div>
                       );

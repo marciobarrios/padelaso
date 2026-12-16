@@ -1069,10 +1069,6 @@
     },
     "card": {
       "label": "Spielerkarte von {name}",
-      "open": "Spielerkarte von {name} ansehen",
-      "openAt": "{place}, Spielerkarte von {name} ansehen",
-      "description": "Attribute und Serien von {name}. {period}.",
-      "fullProfile": "Ganzes Profil ansehen",
       "sport": "PADEL",
       "matches": "{count, plural, one {# Match} other {# Matches}}",
       "debut": "Debüt steht aus",
@@ -1239,7 +1235,6 @@
       "title": "Rückblick Saison {season}"
     },
     "tiebreak": "Tiebreak",
-    "tiebreakHelp": "Warum der Tiebreak entscheidet",
     "viewMatch": "Match ansehen",
     "viewSeason": "{season} ansehen",
     "you": "Du",

@@ -6,7 +6,6 @@ import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
 import type { GroupSeason, SeasonStatus } from "@padelaso/domain/season-lifecycle";
 import { standingsTable, type SeasonMatch, type SeasonStanding } from "@padelaso/domain/seasons";
 import type { Player } from "@padelaso/domain/types";
-import { PlayerCardDialog } from "@/components/players/player-card-dialog";
 import { SeasonTab } from "./season-tab";
 
 const TZ = "Europe/Madrid";
@@ -74,7 +73,7 @@ function renderTab({
 }) {
   const key = `2026-Q${selected.quarter}`;
   return renderWithIntl(
-    <PlayerCardDialog players={players} matches={[]} events={[]} period="Todo el historial">
+    <>
       <SeasonTab
         groupId="g-1"
         options={options.map((s) => ({ season: s, selectable: true }))}
@@ -89,7 +88,7 @@ function renderTab({
         myPlayerId="pablo"
         highlightedPlayerId={null}
       />
-    </PlayerCardDialog>,
+    </>,
   );
 }
 

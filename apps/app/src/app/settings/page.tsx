@@ -36,7 +36,8 @@ export default async function SettingsPage() {
   return (
     <main className="min-h-dvh pb-28">
       <TabHeader title={t("title")} group={false} />
-      <div className="max-w-lg mx-auto p-4 space-y-5 [&>section]:rounded-xl [&>section]:border-[3px] [&>section]:border-line [&>section]:bg-card [&>section]:p-4 [&>section]:shadow-print">
+      {/* Each section's title sits above its box (data-box); the appearance toggle needs no box. */}
+      <div className="max-w-lg mx-auto p-4 space-y-8 [&>section>h2]:px-1 [&_[data-box]]:rounded-[18px] [&_[data-box]]:border-[3px] [&_[data-box]]:border-line [&_[data-box]]:bg-card [&_[data-box]]:p-4 [&_[data-box]]:shadow-print">
         <Wrapped userId={user.id} group={groups.find((group) => group.id === activeGroupId) ?? groups[0]} />
         <AppearanceSetting />
         {languageChoices.length > 1 && <Language />}

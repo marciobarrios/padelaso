@@ -78,25 +78,17 @@ function StandingRow({
       <RankingRow
         player={player}
         rank={{ shown: standing.rank, spoken: t("rank", { rank: standing.rank, tied: String(shared) }), medal }}
-        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "border-[3px] shadow-print [&_[data-slot=dialog-trigger]]:hover:bg-ink/5 bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
+        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "border-[3px] shadow-print bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
         badges={
           <>
             {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
             <Movement delta={movement} />
+            {/* Part of the row; the ⓘ by «Puntos» explains the tie-break. */}
+            {tiebreak && <span className="rounded-full border border-current/30 px-1.5 text-[10px] font-semibold uppercase text-muted-foreground">{t("tiebreak")}</span>}
           </>
         }
         detail={<span>{m(standingRecordLine(standing, rating?.rating))}</span>}
         figure={<Points points={standing.points} />}
-        footer={
-          tiebreak && (
-            // Outside the row's button: tapping it explains the tie-break.
-            <div className="-mt-2 flex justify-end px-3 pb-1">
-              <HowItWorksSheet section="points" label={t("tiebreakHelp")}>
-                {t("tiebreak")}
-              </HowItWorksSheet>
-            </div>
-          )
-        }
       />
     </li>
   );

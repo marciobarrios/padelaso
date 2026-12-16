@@ -25,7 +25,7 @@ export function SeasonNotice({ notice, onDismiss }: { notice: Notice; onDismiss:
         type="button"
         onClick={onDismiss}
         aria-label={t("dismiss")}
-        className="-m-1 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        className="-my-2.5 -mr-2.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
       >
         <X aria-hidden="true" className="size-4" />
       </button>

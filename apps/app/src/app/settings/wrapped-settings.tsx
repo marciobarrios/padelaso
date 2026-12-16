@@ -29,10 +29,11 @@ export function WrappedSettings({ year, bannerDismissed, bannerSeason, naming }:
   const [namingState, saveNaming, namingPending] = useActionState(saveWrappedNaming, "idle");
 
   return (
-    <section aria-labelledby="wrapped-settings-title" className="space-y-4">
+    <section aria-labelledby="wrapped-settings-title" className="space-y-3">
       <h2 id="wrapped-settings-title" className="text-xl font-bold font-heading">
         {t("title", { year })}
       </h2>
+      <div data-box className="space-y-4">
       <div className="flex flex-col gap-2">
         {naming && (
           <Link href={wrappedHref("player")} className={cn(buttonVariants(), "min-h-11 w-full")}>
@@ -79,6 +80,7 @@ export function WrappedSettings({ year, bannerDismissed, bannerSeason, naming }:
           {namingState === "failed" && <p role="alert" className="text-sm">{t("saveFailed")}</p>}
         </form>
       )}
+      </div>
     </section>
   );
 }

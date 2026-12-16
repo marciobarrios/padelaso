@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PlayerAvatar } from "@/components/players/player-avatar";
-import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
+import { PlayerLink } from "@/components/players/player-link";
 import { MatchCard } from "@/components/match/match-card";
 import { getEventConfig } from "@padelaso/domain/events";
 import {
@@ -129,15 +129,15 @@ export function GeneralTab({
       {selectedPlayer && selectedPlayerStats && selectedPlayerObj && (
         <Card>
           <CardContent className="p-4">
-            <PlayerCardTrigger player={selectedPlayerObj} className="mb-3 w-full gap-3">
+            <PlayerLink player={selectedPlayerObj} className="mb-3 w-full gap-3">
               <PlayerAvatar emoji={selectedPlayerObj.emoji} size="md" />
               <div>
-                <p className="font-medium">{selectedPlayerObj.name}</p>
+                <p className="font-medium underline-offset-2 group-hover/player:underline">{selectedPlayerObj.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {t("personalStats")}
                 </p>
               </div>
-            </PlayerCardTrigger>
+            </PlayerLink>
             <div className="grid grid-cols-3 gap-3 text-center">
               <div>
                 <p className="text-2xl font-heading font-bold">
@@ -233,10 +233,10 @@ export function GeneralTab({
                     <span className="text-lg font-heading font-bold w-6 text-center text-muted-foreground">
                       {i + 1}
                     </span>
-                    <PlayerCardTrigger player={p} className="flex-1 gap-3">
+                    <PlayerLink player={p} className="flex-1 gap-3">
                       <PlayerAvatar emoji={p.emoji} size="sm" />
-                      <span className="truncate text-sm font-medium">{p.name}</span>
-                    </PlayerCardTrigger>
+                      <span className="truncate text-sm font-medium underline-offset-2 group-hover/player:underline">{p.name}</span>
+                    </PlayerLink>
                     <Badge variant="secondary">
                       {t("votes", { count: mvp.count })}
                     </Badge>
@@ -280,16 +280,16 @@ export function GeneralTab({
                             className="flex items-center justify-between"
                           >
                             {!selectedPlayer ? (
-                              <PlayerCardTrigger player={player} className="gap-1.5">
+                              <PlayerLink player={player} className="gap-1.5">
                                 <PlayerAvatar
                                   emoji={player.emoji}
                                   size="sm"
                                   className="size-5 text-xs"
                                 />
-                                <span className="text-xs truncate">
+                                <span className="text-xs truncate underline-offset-2 group-hover/player:underline">
                                   {player.name}
                                 </span>
-                              </PlayerCardTrigger>
+                              </PlayerLink>
                             ) : (
                               <span />
                             )}
