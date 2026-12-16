@@ -9,6 +9,8 @@ import {
   getMemberGroupSettings,
   isUuid,
   listAllGroupMatches,
+  listGroupMatchEvents,
+  listGroupMatchVotes,
   listGroupPlayers,
   listMatches,
   type GroupPlayer,
@@ -19,13 +21,15 @@ import { supabase } from "../auth/client";
 import {
   readGroupElo,
   readGroupSeason,
+  readGroupStats,
   settleGroupLoad,
   type GroupEloData,
   type GroupLoadState,
   type GroupSeasonData,
+  type GroupStatsData,
 } from "./group-load";
 
-export type { GroupEloData, GroupLoadState, GroupSeasonData };
+export type { GroupEloData, GroupLoadState, GroupSeasonData, GroupStatsData };
 
 /** The Hall of Fame's reads: closed seasons' snapshots and the players' names, nothing live. */
 export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapshots" | "players">;
@@ -155,6 +159,26 @@ export function usePlayerMatches(groupId: string, playerId: string) {
     [playerId],
   );
   return useGroupLoad(groupId, loader);
+}
+
+async function loadStats(groupId: string): Promise<GroupStatsData | null> {
+  if (!supabase || !isUuid(groupId)) return null;
+  const client = supabase;
+  return readGroupStats({
+    member: () => getMemberGroup(client, groupId),
+    seasons: () => getGroupSeasons(client, groupId),
+    standings: () => getGroupSeasonStandings(client, groupId),
+    players: () => listGroupPlayers(client, groupId),
+    // The web's reads, so both count the same matches, events and votes.
+    matches: () => listMatches(client, groupId),
+    events: () => listGroupMatchEvents(client, groupId),
+    votes: () => listGroupMatchVotes(client, groupId),
+  });
+}
+
+/** The Stats screen (MAR-613): every match, event and vote of the group, its players and its seasons. */
+export function useGroupStats(groupId: string) {
+  return useGroupLoad(groupId, loadStats);
 }
 
 /** The «Nivel Elo» table and player cards: membership, seasons, players and the rating history. */

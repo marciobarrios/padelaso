@@ -800,6 +800,16 @@
       "spokenMove": "Nivell Elo de {before} a {after}",
       "move": "Nivell\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
     },
+    "stats": {
+      "loading": "Carregant les estadístiques…",
+      "failed": "No hem pogut carregar les estadístiques. Revisa la connexió.",
+      "open": "Estadístiques",
+      "openHint": "General, parelles i esdeveniments, per jugador i temporada",
+      "view": "Quines estadístiques veure",
+      "period": "Període de les estadístiques",
+      "filter": "Jugador: {name}",
+      "filterHint": "Tria de qui vols veure les estadístiques"
+    },
     "groupForm": {
       "joinFailed": "No t'hem pogut unir al grup. Revisa la connexió i torna-ho a provar.",
       "createFailed": "No s'ha pogut crear el grup. Revisa la connexió i torna-ho a provar.",
