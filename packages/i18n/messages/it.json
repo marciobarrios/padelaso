@@ -913,6 +913,7 @@
       "saved": "✓ Tutto salvato.",
       "sending": "⏳ Salvataggio di {count, plural, one {# modifica} other {# modifiche}}…",
       "retrying": "⚠️ Il server non risponde. Continuiamo a inviare le stesse modifiche: non verranno contate due volte.",
+      "full": "⚠️ Ci sono {count} modifiche non salvate. Aspetta che vengano salvate per continuare a segnare.",
       "retryNow": "Riprova ora",
       "dismiss": "Ho capito",
       "problem": {

@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from "../auth/provider";
 import { reachedGroupDestination } from "../auth/links";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
+import { useStoredScoreQueues } from "../live/scorer";
 
 export { RootRouteError as ErrorBoundary } from "../components/route-error";
 
@@ -36,6 +37,7 @@ export default function RootLayout() {
 
 function Navigation() {
   const { controller, state } = useAuth();
+  useStoredScoreQueues(state.session?.user.id, state.status);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");

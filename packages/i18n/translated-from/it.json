@@ -713,6 +713,7 @@
   "native.scorer.saved": "✓ Todo guardado.",
   "native.scorer.sending": "⏳ Guardando {count, plural, one {# cambio} other {# cambios}}…",
   "native.scorer.retrying": "⚠️ El servidor no responde. Seguimos enviando los mismos cambios: no se contarán dos veces.",
+  "native.scorer.full": "⚠️ Hay {count} cambios sin guardar. Espera a que se guarden para seguir marcando.",
   "native.scorer.retryNow": "Reintentar ahora",
   "native.scorer.dismiss": "Entendido",
   "native.scorer.problem.stale": "⚠️ El marcador ha cambiado en otro dispositivo. Descartamos los cambios que no se guardaron: revisa el marcador y vuelve a marcar.",

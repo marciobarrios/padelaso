@@ -913,6 +913,7 @@
       "saved": "✓ Todo guardado.",
       "sending": "⏳ Guardando {count, plural, one {# cambio} other {# cambios}}…",
       "retrying": "⚠️ El servidor no responde. Seguimos enviando los mismos cambios: no se contarán dos veces.",
+      "full": "⚠️ Hay {count} cambios sin guardar. Espera a que se guarden para seguir marcando.",
       "retryNow": "Reintentar ahora",
       "dismiss": "Entendido",
       "problem": {

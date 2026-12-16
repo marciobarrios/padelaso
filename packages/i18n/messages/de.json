@@ -913,6 +913,7 @@
       "saved": "✓ Alles gespeichert.",
       "sending": "⏳ {count, plural, one {# Änderung wird} other {# Änderungen werden}} gespeichert…",
       "retrying": "⚠️ Der Server antwortet nicht. Wir senden weiter dieselben Änderungen: Sie zählen nicht doppelt.",
+      "full": "⚠️ Es gibt {count} ungespeicherte Änderungen. Warte, bis sie gespeichert sind, um weiterzuzählen.",
       "retryNow": "Jetzt erneut versuchen",
       "dismiss": "Verstanden",
       "problem": {
