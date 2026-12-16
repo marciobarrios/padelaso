@@ -380,10 +380,13 @@ body:has(.landing) {
   height: calc(var(--u) * 350);
   rotate: var(--r);
   transform-origin: 50% 100%;
+  /* Stay on top while a card settles back after hover. */
+  transition: z-index 0s 350ms;
 }
 
 .l-slot:hover {
   z-index: 3;
+  transition-delay: 0s;
 }
 
 /* Phones: a tighter fan, measured with its tilted corners, so no card hangs
@@ -427,7 +430,9 @@ body:has(.landing) {
 .l-slot:hover .l-card {
   translate: 0 calc(var(--u) * -26);
   rotate: calc(var(--r) * -0.6);
-  box-shadow: calc(var(--u) * 14) calc(var(--u) * 16) 0 var(--navy);
+  /* The same light as every other shadow on the page: a little further out
+     as the card lifts, but still down and to the right. */
+  box-shadow: calc(var(--u) * 10) calc(var(--u) * 10) 0 var(--navy);
 }
 
 .l-photo {
