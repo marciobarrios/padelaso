@@ -91,11 +91,11 @@ export function MatchVoting({
     <Card className="gap-0">
       <button
         type="button"
-        className="flex min-h-16 w-full items-center gap-3 px-3 py-2.5 text-left"
+        className="flex min-h-16 w-full items-center gap-3 p-2 pr-3 text-left"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        <span aria-hidden="true" className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-sun text-xl">
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-[7px] bg-sun text-2xl">
           {config.emoji}
         </span>
         <h3 className="min-w-0 flex-1 text-base font-extrabold [font-stretch:100%] tracking-normal">
