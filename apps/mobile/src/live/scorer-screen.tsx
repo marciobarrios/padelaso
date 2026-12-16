@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
@@ -10,6 +10,7 @@ import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../compon
 import { useTeamName } from "../i18n/team";
 import { theme } from "../theme";
 import { scoringTarget, useLiveMatch, type LiveMatch } from "./live-match";
+import { errorFeedback, tapFeedback } from "./haptics";
 import { Highlights } from "./highlights";
 import { MAX_PENDING, pendingPoints, type ScoreIntent } from "./score-queue";
 import { useScorer } from "./scorer";
@@ -43,6 +44,10 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   // the form. Other changes, such as a highlight, leave it open.
   const [correcting, setCorrecting] = useState<NativeSnapshot["sets"][number] | null>(null);
   const { restored, snapshot, pending, problem, awaitingSnapshot } = state;
+  // Felt as well as shown, so a problem is noticed without looking (MAR-573).
+  useEffect(() => {
+    if (problem) errorFeedback();
+  }, [problem]);
 
   if (!snapshot || !queue || !restored || load === "missing" || load === "signedOut")
     return (
@@ -89,6 +94,9 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
     ? correcting?.id
     : null;
   const tap = (intent: ScoreIntent) => queue.tap(scoringTarget(userId, live), intent);
+  const point = (team: 1 | 2, delta: 1 | -1) => {
+    if (active && tap({ kind: "score.delta", setId: active.id, team, delta })) tapFeedback();
+  };
 
   const startSet = () => {
     const create = () => tap({ kind: "set.create", afterSetId: active?.id ?? null, setId: Crypto.randomUUID() });
@@ -136,7 +144,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
                     label="−"
                     accessibilityLabel={t("scorer.removePoint", { team: name })}
                     disabled={blocked}
-                    onPress={() => tap({ kind: "score.delta", setId: active.id, team: side, delta: -1 })}
+                    onPress={() => point(side, -1)}
                   />
                   <Text style={styles.games} maxFontSizeMultiplier={1.5} accessibilityLabel={`${name}: ${games}`}>
                     {games}
@@ -145,7 +153,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
                     label="+"
                     accessibilityLabel={t("scorer.addPoint", { team: name })}
                     disabled={blocked}
-                    onPress={() => tap({ kind: "score.delta", setId: active.id, team: side, delta: 1 })}
+                    onPress={() => point(side, 1)}
                   />
                 </View>
               </View>
