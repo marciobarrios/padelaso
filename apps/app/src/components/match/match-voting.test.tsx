@@ -118,6 +118,31 @@ describe("match voting", () => {
     });
   });
 
+  it("lets the fourth player cast a first vote after three votes are in", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <MatchVoting
+        match={match}
+        votes={[
+          vote("vote-1", "ana", "bruno"),
+          vote("vote-2", "carla", "bruno"),
+          vote("vote-3", "diego", "carla"),
+        ]}
+        players={players}
+        currentUserPlayerId="bruno"
+        config={config}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /mvp.*bruno/i }));
+    await user.click(screen.getByRole("button", { name: /^votar$/i }));
+    await user.click(screen.getByRole("button", { name: /diego/i }));
+
+    await waitFor(() => {
+      expect(castMatchVote).toHaveBeenCalledWith("match", "bruno", "diego", "mvp");
+    });
+  });
+
   it("retracts a participant's vote when they select the same player", async () => {
     const user = userEvent.setup();
     renderWithIntl(

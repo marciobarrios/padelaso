@@ -4,11 +4,9 @@ import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
 import { CopyUrl } from "../copy-url";
 import {
   ExamplesSection,
-  GuideIntro,
   GuideOutro,
-  GuideTopBar,
+  GuidePage,
   guideMetadata,
-  heading,
   mcpUrl,
   PermissionSection,
 } from "../guide-parts";
@@ -28,54 +26,49 @@ export default async function ClaudeGuidePage({ params }: LocaleParams) {
   const { strong, settings } = richTags;
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10 text-ink sm:px-8 sm:py-16">
-      <GuideTopBar />
-      <article className="mt-8 space-y-10 text-base leading-relaxed">
-        <GuideIntro
-          client={client}
-          updated={t("updated")}
-          requirements={[
-            t.rich("requirements.where", {
-              requirements: externalLink(
-                "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
-              ),
-            }),
-            t("requirements.noSecret"),
-          ]}
-        />
+    <GuidePage
+      client={client}
+      updated={t("updated")}
+      requirements={[
+        t.rich("requirements.where", {
+          requirements: externalLink(
+            "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
+          ),
+        }),
+        t("requirements.noSecret"),
+      ]}
+    >
+      <section aria-labelledby="pasos">
+        <h2 id="pasos">{guides("howToConnect")}</h2>
+        <p>{t("buttonsNote")}</p>
+        <ol className="l-steps-list">
+          <li>{t.rich("steps.open", { strong })}</li>
+          <li>
+            <p>{t.rich("steps.url", { strong })}</p>
+            <CopyUrl url={mcpUrl} />
+          </li>
+          <li>{t.rich("steps.signIn", { strong })}</li>
+          <li>{t.rich("steps.oauth", { strong })}</li>
+          <li>{t.rich("steps.connect", { strong })}</li>
+          <li>{t.rich("steps.use", { strong })}</li>
+        </ol>
+        <p>{t("after")}</p>
+        <p>{t.rich("organizations", { strong })}</p>
+      </section>
 
-        <section aria-labelledby="pasos" className="space-y-5">
-          <h2 id="pasos" className={heading}>{guides("howToConnect")}</h2>
-          <p>{t("buttonsNote")}</p>
-          <ol className="list-decimal space-y-5 pl-6 marker:font-[850]">
-            <li>{t.rich("steps.open", { strong })}</li>
-            <li className="space-y-3">
-              <p>{t.rich("steps.url", { strong })}</p>
-              <CopyUrl url={mcpUrl} />
-            </li>
-            <li>{t.rich("steps.signIn", { strong })}</li>
-            <li>{t.rich("steps.oauth", { strong })}</li>
-            <li>{t.rich("steps.connect", { strong })}</li>
-            <li>{t.rich("steps.use", { strong })}</li>
-          </ol>
-          <p>{t("after")}</p>
-          <p>{t.rich("organizations", { strong })}</p>
-        </section>
+      <PermissionSection client={client} />
 
-        <PermissionSection client={client} />
+      <ExamplesSection />
 
-        <ExamplesSection />
-
-        <GuideOutro
-          disconnect={t.rich("disconnect", { strong, settings })}
-          trouble={[
-            t.rich("trouble.noOption", { strong }),
-            t.rich("trouble.clientId", { strong }),
-            t.rich("trouble.staleTools", { strong }),
-            t.rich("trouble.noAnswer", { strong }),
-          ]}
-        />
-      </article>
-    </main>
+      <GuideOutro
+        disconnect={t.rich("disconnect", { strong, settings })}
+        trouble={[
+          t.rich("trouble.noOption", { strong }),
+          t.rich("trouble.clientId", { strong }),
+          t.rich("trouble.staleTools", { strong }),
+          t.rich("trouble.noAnswer", { strong }),
+        ]}
+      />
+    </GuidePage>
   );
 }

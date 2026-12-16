@@ -26,22 +26,39 @@ die() { echo "autopilot-prod-session: $*" >&2; exit "${2:-1}"; }
 holder_pid() { [ -f "$HOLDER" ] && cut -d' ' -f1 "$HOLDER" || true; }
 holder_token() { [ -f "$HOLDER" ] && cut -d' ' -f2 "$HOLDER" || true; }
 
-# The lock is held by a background `flock ... sleep` so it outlives this shell:
-# agents drive the browser with separate commands between start and finish.
+# The lock is a flock(2) held by a detached Perl process, so it outlives this
+# shell (agents drive the browser with separate commands between start and
+# finish) and works the same on Linux and macOS, which has no flock(1) or
+# setsid(1). Killing that process, or the hold running out, releases it.
 cmd_start() {
   local label="${1:-unnamed run}"
-  [ -f "$STATE" ] || die "no saved state at $STATE; ask the owner to refresh the session"
+  [ -f "$STATE" ] || die "no saved state at $STATE; ask the owner to sign in on this machine"
+  command -v jq >/dev/null || die "jq is required"
   local token
   token="$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
   label="${label//[^A-Za-z0-9#._-]/_}"
 
-  setsid nohup flock -w "$WAIT_SECONDS" -E 75 "$LOCK" \
-    sh -c 'printf "%s %s %s %s\n" "$$" "$1" "$(date -u +%FT%TZ)" "$2" > "$3.tmp" && mv "$3.tmp" "$3" && exec sleep "$4"' \
-    _ "$token" "$label" "$HOLDER" "$HOLD_SECONDS" >/dev/null 2>&1 &
-  local flock_pid=$!
+  perl -MFcntl=:flock -MPOSIX=setsid -e '
+    my ($lock, $holder, $token, $label, $wait, $hold) = @ARGV;
+    defined(my $pid = fork) or die "fork: $!";
+    exit 0 if $pid;
+    setsid();
+    open STDIN, "<", "/dev/null"; open STDOUT, ">", "/dev/null"; open STDERR, ">", "/dev/null";
+    open(my $fh, ">>", $lock) or exit 1;
+    my $deadline = time + $wait;
+    until (flock($fh, LOCK_EX | LOCK_NB)) { exit 75 if time >= $deadline; sleep 1 }
+    my @t = gmtime;
+    my $now = sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $t[5] + 1900, $t[4] + 1, @t[3, 2, 1, 0]);
+    open(my $h, ">", "$holder.tmp") or exit 1;
+    print $h "$$ $token $now $label\n";
+    close $h;
+    rename("$holder.tmp", $holder) or exit 1;
+    sleep $hold;
+  ' "$LOCK" "$HOLDER" "$token" "$label" "$WAIT_SECONDS" "$HOLD_SECONDS"
 
+  local deadline=$((SECONDS + WAIT_SECONDS + 5))
   while [ "$(holder_token)" != "$token" ]; do
-    if ! kill -0 "$flock_pid" 2>/dev/null; then
+    if [ "$SECONDS" -ge "$deadline" ]; then
       die "skipped: another run held the session lock for ${WAIT_SECONDS}s ($(cat "$HOLDER" 2>/dev/null || echo 'holder unknown'))" 75
     fi
     sleep 1
@@ -71,7 +88,7 @@ cmd_finish() {
     die "the lock expired or belongs to another run; state NOT saved. Another run may have renewed the session meanwhile: report it."
   fi
 
-  tmp="$(umask 077; mktemp "$AUTH_DIR/.padelaso.XXXXXX.json")"
+  tmp="$(umask 077; mktemp "$AUTH_DIR/.padelaso.XXXXXX")"
   trap 'rm -f "$tmp" "$tmp.filtered"' EXIT
   agent-browser --session "$SESSION" state save "$tmp" >/dev/null
 

@@ -1,7 +1,6 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import posthog from "posthog-js";
 import { useEffect, useSyncExternalStore } from "react";
 import { matchLocale, type Locale } from "@padelaso/i18n";
 import { readLocaleCookie } from "@/i18n/locale";
@@ -49,7 +48,6 @@ export default function GlobalError({
   useEffect(() => {
     Sentry.captureException(error);
     // Errors that replace the root layout never reach window.onerror, so report them here too.
-    posthog.captureException(error);
   }, [error]);
 
   const t = copy[locale];

@@ -559,6 +559,7 @@
       "progress": "{count}/4 {count, plural, one {vote} other {votes}}",
       "votes": "{count, plural, one {# vote} other {# votes}}",
       "change": "Changer de vote",
+      "cast": "Voter",
       "needed": "Il faut {count} votes pour désigner un gagnant"
     },
     "events": {
@@ -668,7 +669,10 @@
       "eloAfterScore": "Tu verras la variation Elo une fois le score mis à jour.",
       "edit": "Modifier le match",
       "deleting": "Suppression…",
-      "deleteFailed": "Impossible de supprimer le match. Vérifie ta connexion et réessaie."
+      "deleteFailed": "Impossible de supprimer le match. Vérifie ta connexion et réessaie.",
+      "votesFailed": "Impossible de charger les votes.",
+      "voteFailed": "Impossible d'enregistrer ton vote. Vérifie ta connexion et réessaie.",
+      "voteRetractHint": "Touche à nouveau pour retirer ton vote."
     },
     "matches": {
       "open": "Matchs",
@@ -810,6 +814,16 @@
       "spokenMove": "Niveau Elo de {before} à {after}",
       "move": "Niveau Elo {before} → {after}"
     },
+    "stats": {
+      "loading": "Chargement des statistiques…",
+      "failed": "Impossible de charger les statistiques. Vérifie ta connexion.",
+      "open": "Statistiques",
+      "openHint": "Général, paires et événements, par joueur et par saison",
+      "view": "Quelles statistiques voir",
+      "period": "Période des statistiques",
+      "filter": "Joueur\u00a0: {name}",
+      "filterHint": "Choisis de qui voir les statistiques"
+    },
     "groupForm": {
       "joinFailed": "Impossible de t'ajouter au groupe. Vérifie ta connexion et réessaie.",
       "createFailed": "Impossible de créer le groupe. Vérifie ta connexion et réessaie.",
@@ -927,6 +941,7 @@
       "saved": "✓ Tout est enregistré.",
       "sending": "⏳ Enregistrement de {count, plural, one {# modification} other {# modifications}}…",
       "retrying": "⚠️ Le serveur ne répond pas. On continue d'envoyer les mêmes modifications\u00a0: elles ne compteront pas deux fois.",
+      "full": "⚠️ Il y a {count} modifications non enregistrées. Attends qu'elles soient enregistrées pour continuer à marquer.",
       "retryNow": "Réessayer maintenant",
       "dismiss": "Compris",
       "problem": {
@@ -937,6 +952,19 @@
         "missing": "⚠️ Ce match n'existe plus. On a abandonné les modifications non enregistrées.",
         "expired": "⚠️ Ces modifications attendaient depuis trop longtemps, on les a abandonnées. Vérifie le score et marque à nouveau.",
         "rejected": "⚠️ Impossible d'enregistrer la dernière modification. Vérifie le score et réessaie."
+      },
+      "highlights": {
+        "title": "Temps forts du match",
+        "pick": "Choisis ce qui s'est passé, puis qui.",
+        "who": "Qui\u00a0? · {event}",
+        "empty": "Pas encore de temps fort dans ce match.",
+        "sending": "{player} · ⏳ Enregistrement…",
+        "removing": "{player} · ⏳ Suppression…",
+        "undo": "Annuler",
+        "undoLabel": "Annuler {event} de {player}",
+        "undoTitle": "Annuler ce temps fort\u00a0?",
+        "undoDescription": "{event} de {player}. Seul celui-ci est retiré.",
+        "undoConfirm": "Annuler"
       }
     }
   },

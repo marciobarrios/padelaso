@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getTranslations } from "next-intl/server";
 import { hasLocale } from "next-intl";
@@ -26,6 +28,16 @@ export default async function OpenGraphImage({ params }: { params: Promise<Param
   const locale = await resolveLocale(params);
   const t = await getTranslations({ locale, namespace: "site" });
 
+  // A 400px crop of the app's felt ball (apps/mobile/assets/adaptive-icon-foreground.png).
+  const ball = await readFile(join(process.cwd(), "assets/share-ball.png"), "base64");
+  // Static cuts of the landing's Bricolage Grotesque: the image renderer reads
+  // neither WOFF2 nor variable fonts.
+  const [extraBold, medium] = await Promise.all([
+    readFile(join(process.cwd(), "assets/bricolage-800.ttf")),
+    readFile(join(process.cwd(), "assets/bricolage-500.ttf")),
+  ]);
+  const navy = "#14163a";
+
   return new ImageResponse(
     <div
       style={{
@@ -35,32 +47,47 @@ export default async function OpenGraphImage({ params }: { params: Promise<Param
         alignItems: "center",
         justifyContent: "space-between",
         padding: "72px 78px",
-        background: "#f6efde",
-        color: "#14291f",
-        fontFamily: "sans-serif",
+        background: "#2f57f5",
+        color: "#fff",
+        fontFamily: "Bricolage",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 34, fontWeight: 800 }}>
-          <span style={{ color: "#ff6b35", fontSize: 44 }}>●</span> Padelaso
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 38, fontWeight: 800 }}>
+          <img src={`data:image/png;base64,${ball}`} width={56} height={56} alt="" />
+          Padelaso
         </div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            fontSize: 78,
-            lineHeight: 0.92,
-            letterSpacing: -5,
-            fontWeight: 900,
-          }}
-        >
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10, fontSize: 92, lineHeight: 1, letterSpacing: -3.5, fontWeight: 800 }}>
           <span>{t("shareTitleLine1")}</span>
-          <span>{t("shareTitleLine2")}</span>
+          <span
+            style={{
+              padding: "0 22px 8px",
+              borderRadius: 999,
+              background: "#ffe14d",
+              color: navy,
+              transform: "rotate(-3deg)",
+              boxShadow: `6px 6px 0 ${navy}`,
+            }}
+          >
+            {t("shareTitleLine2")}
+          </span>
         </div>
-        <div style={{ fontSize: 26, color: "#3f5148" }}>{t("shareTagline")}</div>
+        <div style={{ fontSize: 30, fontWeight: 500, color: "#e6ecff" }}>{t("shareTagline")}</div>
       </div>
-      <div style={{ width: 290, height: 290, borderRadius: 999, background: "#d7ff54", border: "4px solid #14291f", boxShadow: "20px 20px 0 #95e3c1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 120 }}>🎾</div>
+      <img
+        src={`data:image/png;base64,${ball}`}
+        width={300}
+        height={300}
+        alt=""
+        style={{ transform: "rotate(-12deg)" }}
+      />
     </div>,
-    size,
+    {
+      ...size,
+      fonts: [
+        { name: "Bricolage", data: extraBold, weight: 800, style: "normal" },
+        { name: "Bricolage", data: medium, weight: 500, style: "normal" },
+      ],
+    },
   );
 }

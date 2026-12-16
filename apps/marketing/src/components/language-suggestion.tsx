@@ -75,7 +75,7 @@ export function LanguageSuggestion({
     <aside
       lang={target}
       aria-label={text}
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-sm border-2 border-button-border bg-card py-2 pr-2 pl-4 text-sm text-ink shadow-[5px_5px_0_var(--color-orange)]"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-[14px] border-3 border-button-border bg-card py-2 pr-2 pl-4 text-sm text-ink shadow-[5px_5px_0_var(--navy)]"
     >
       <p className="m-0 flex-1">
         {text}{" "}

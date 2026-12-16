@@ -559,6 +559,7 @@
       "progress": "{count}/4 {count, plural, one {vot} other {vots}}",
       "votes": "{count, plural, one {# vot} other {# vots}}",
       "change": "Canvia el vot",
+      "cast": "Vota",
       "needed": "Calen {count} vots per declarar un guanyador"
     },
     "events": {
@@ -668,7 +669,10 @@
       "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat.",
       "edit": "Edita el partit",
       "deleting": "Eliminant…",
-      "deleteFailed": "No hem pogut eliminar el partit. Revisa la connexió i torna-ho a provar."
+      "deleteFailed": "No hem pogut eliminar el partit. Revisa la connexió i torna-ho a provar.",
+      "votesFailed": "No hem pogut carregar els vots.",
+      "voteFailed": "No hem pogut desar el teu vot. Revisa la connexió i torna-ho a provar.",
+      "voteRetractHint": "Toca un altre cop per treure el teu vot."
     },
     "matches": {
       "open": "Partits",
@@ -810,6 +814,16 @@
       "spokenMove": "Nivell Elo de {before} a {after}",
       "move": "Nivell Elo {before} → {after}"
     },
+    "stats": {
+      "loading": "Carregant les estadístiques…",
+      "failed": "No hem pogut carregar les estadístiques. Revisa la connexió.",
+      "open": "Estadístiques",
+      "openHint": "General, parelles i esdeveniments, per jugador i temporada",
+      "view": "Quines estadístiques veure",
+      "period": "Període de les estadístiques",
+      "filter": "Jugador: {name}",
+      "filterHint": "Tria de qui vols veure les estadístiques"
+    },
     "groupForm": {
       "joinFailed": "No t'hem pogut unir al grup. Revisa la connexió i torna-ho a provar.",
       "createFailed": "No s'ha pogut crear el grup. Revisa la connexió i torna-ho a provar.",
@@ -927,6 +941,7 @@
       "saved": "✓ Tot desat.",
       "sending": "⏳ Desant {count, plural, one {# canvi} other {# canvis}}…",
       "retrying": "⚠️ El servidor no respon. Continuem enviant els mateixos canvis: no es comptaran dues vegades.",
+      "full": "⚠️ Hi ha {count} canvis sense desar. Espera que es desin per continuar marcant.",
       "retryNow": "Tornar-ho a provar ara",
       "dismiss": "Entesos",
       "problem": {
@@ -937,6 +952,19 @@
         "missing": "⚠️ Aquest partit ja no existeix. Hem descartat els canvis que no s'han desat.",
         "expired": "⚠️ Aquests canvis feia massa temps que no s'enviaven i els hem descartat. Revisa el marcador i torna a marcar.",
         "rejected": "⚠️ No hem pogut desar l'últim canvi. Revisa el marcador i torna-ho a provar."
+      },
+      "highlights": {
+        "title": "Moments del partit",
+        "pick": "Tria què ha passat i després qui.",
+        "who": "Qui? · {event}",
+        "empty": "Encara no hi ha moments en aquest partit.",
+        "sending": "{player} · ⏳ Desant…",
+        "removing": "{player} · ⏳ Traient…",
+        "undo": "Desfer",
+        "undoLabel": "Desfer {event} de {player}",
+        "undoTitle": "Vols desfer aquest moment?",
+        "undoDescription": "{event} de {player}. Només es treu aquest.",
+        "undoConfirm": "Desfer"
       }
     }
   },

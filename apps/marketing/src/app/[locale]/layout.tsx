@@ -1,26 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
-import { GeistSans } from "geist/font/sans";
-import { GeistPixelSquare } from "geist/font/pixel";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { alternatesFor, type LocaleParams, localizedPath, ogLocales, resolveLocale, siteUrl } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
-
-const themeScript = `
-  (function () {
-    var preference;
-    try {
-      preference = window.localStorage.getItem("padelaso-theme");
-    } catch (error) {}
-    var theme = preference === "light" || preference === "dark"
-      ? preference
-      : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    document.documentElement.dataset.theme = theme;
-  })();
-`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -56,7 +40,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f6efde",
+  themeColor: "#2f57f5",
 };
 
 export default async function LocaleLayout({ children, params }: LocaleParams & { children: React.ReactNode }) {
@@ -66,15 +50,8 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
   const { common } = await getMessages();
 
   return (
-    <html
-      lang={locale}
-      className={`${GeistSans.variable} ${GeistPixelSquare.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang={locale}>
       <body>
-        <Script id="theme-preference" strategy="beforeInteractive">
-          {themeScript}
-        </Script>
         <NextIntlClientProvider messages={{ common }}>{children}</NextIntlClientProvider>
         <Analytics />
       </body>

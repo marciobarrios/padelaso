@@ -1,0 +1,2236 @@
+/*
+ * The home page ("Cromos" design in Cape, page Marketing). Its palette is the
+ * brand's, the same in light and dark: the page sets the site's theme
+ * variables back to light so shared parts (language switch, suggestion) match.
+ */
+
+.landing {
+  color-scheme: light;
+  --cobalt: #2f57f5;
+  --cobalt-deep: #1f3fd0;
+  --haze: #e6ecff;
+  --navy: #14163a;
+  --navy-soft: #4a4e78;
+  --cream: #fffdf7;
+  --sun: #ffe14d;
+  --sun-text: #ffeb7a;
+  --sky: #7fd8ff;
+  --coral: #ff9a75;
+  --butter: #ffd84d;
+  --lilac: #c9b6ff;
+  --lime: #b6ee4c;
+  --forest: #0e2a18;
+  --forest-soft: #3a5242;
+  --sprout: #e6f7d2;
+  --rule: #d9dbec;
+
+  /* The site's theme, held light on this page. */
+  --surface-page: var(--cream);
+  --surface-card: #fff;
+  --text-primary: var(--navy);
+  --text-secondary: var(--navy-soft);
+  --border-button: var(--navy);
+  --border-subtle: rgb(20 22 58 / 22%);
+  --accent-orange: var(--navy);
+  --focus-ring: var(--navy);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  background: var(--cream);
+  color: var(--navy);
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+html:has(.landing),
+body:has(.landing) {
+  background: var(--cream, #fffdf7);
+}
+
+.landing :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.l-wrap {
+  width: min(1180px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+.l-kicker {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cobalt);
+}
+
+.l-display {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+  text-wrap: balance;
+  margin: 0;
+}
+
+.l-h2 {
+  font-size: clamp(44px, 5.6vw, 72px);
+}
+
+/* Buttons ------------------------------------------------------------------ */
+
+.l-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 30px;
+  border: 3px solid var(--navy);
+  border-radius: 14px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--navy);
+  text-decoration: none;
+  box-shadow: 5px 5px 0 var(--navy);
+  transition:
+    translate 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.l-btn:hover {
+  translate: 2px 2px;
+  box-shadow: 3px 3px 0 var(--navy);
+}
+
+.l-btn:active {
+  translate: 5px 5px;
+  box-shadow: 0 0 0 var(--navy);
+}
+
+.l-btn-solid {
+  background: var(--sun);
+}
+
+.l-btn-ghost {
+  background: #fff;
+}
+
+.l-btn svg {
+  transition: translate 200ms var(--ease-out);
+}
+
+.l-btn:hover svg {
+  translate: 3px -3px;
+}
+
+/* An arrow moves the way it points. */
+.l-btn:hover svg.lucide-arrow-right {
+  translate: 4px 0;
+}
+
+/* Nav ---------------------------------------------------------------------- */
+
+.l-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 26px 0;
+}
+
+.l-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  font-stretch: 85%;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.l-ball {
+  position: relative;
+  z-index: 2;
+  display: block;
+  margin: -4px 0 -4px -4px;
+}
+
+/* Squashes from where it touches the ground. */
+.l-ball-body {
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+.l-ball img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  -webkit-user-drag: none;
+}
+
+.l-wordmark span {
+  display: inline-block;
+  transform-origin: 30% 100%;
+}
+
+/* Out of sight until it rolls in; shown anyway if the script never runs. */
+@media (prefers-reduced-motion: no-preference) {
+  .l-brand:not(.l-brand-still) .l-ball:not([data-live]) {
+    animation: l-ball-failsafe 0s 2s both;
+  }
+}
+
+@keyframes l-ball-failsafe {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.l-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.l-links a {
+  color: var(--haze);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 2px;
+  padding-block: 4px;
+  transition:
+    color 150ms,
+    background-size 250ms var(--ease-out);
+}
+
+.l-links a:hover {
+  color: #fff;
+  background-size: 100% 2px;
+}
+
+.l-links .l-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: 3px solid var(--navy);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--navy);
+  font-weight: 800;
+  box-shadow: 4px 4px 0 var(--navy);
+  transition:
+    translate 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.l-links .l-open:hover {
+  color: var(--navy);
+  translate: 2px 2px;
+  box-shadow: 2px 2px 0 var(--navy);
+}
+
+@media (max-width: 900px) {
+  .l-links .l-nav-section {
+    display: none;
+  }
+}
+
+/* Hero --------------------------------------------------------------------- */
+
+.l-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--cobalt);
+  color: #fff;
+}
+
+/* A soft court pattern behind the title. */
+.l-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / 12%), transparent 55%),
+    linear-gradient(rgb(255 255 255 / 6%) 2px, transparent 2px) 50% 0 / 100% 120px,
+    linear-gradient(90deg, rgb(255 255 255 / 6%) 2px, transparent 2px) 50% 0 / 120px 100%;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%);
+  pointer-events: none;
+}
+
+.l-hero-body {
+  position: relative;
+  /* The hero's spacing and title also follow the screen's height, so on wide
+     but short screens (tablets in landscape, laptops) the whole header fits
+     and the cards peek in below it. */
+  padding-top: clamp(16px, 7svh - 22px, 50px);
+  text-align: center;
+}
+
+.l-hero .l-kicker {
+  color: var(--sun-text);
+  margin-top: 6px;
+}
+
+.l-h1 {
+  margin: clamp(14px, 3svh, 26px) 0 clamp(24px, 6svh - 10px, 44px);
+  color: #fff;
+  font-size: clamp(44px, min(12.4vw, 30svh - 120px), 150px);
+}
+
+.l-line {
+  display: block;
+}
+
+/* Each word rises out of its own mask. */
+.l-word {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.04em;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+  vertical-align: top;
+}
+
+.l-word > span {
+  display: inline-block;
+}
+
+.l-stamp {
+  display: inline-block;
+  margin-top: 0.04em;
+  padding: 0 0.18em 0.06em;
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--navy);
+  rotate: -3deg;
+  box-shadow: 0.055em 0.055em 0 var(--navy);
+}
+
+.l-lead {
+  max-width: 640px;
+  margin: 0 auto clamp(22px, 5svh - 8px, 36px);
+  color: var(--haze);
+  font-size: clamp(19px, 1.7vw, 23px);
+  line-height: 1.5;
+}
+
+.l-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+
+.l-perks {
+  margin: 22px 0 0;
+  color: var(--haze);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 560px) {
+  /* One line on a phone: the type shrinks with the screen instead of wrapping. */
+  .l-perks {
+    font-size: clamp(10px, 3.1vw, 13px);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  .l-ctas .l-btn {
+    width: min(100%, 340px);
+    min-height: 56px;
+    font-size: 18px;
+  }
+}
+
+/* Player cards ------------------------------------------------------------- */
+
+.l-fan {
+  container-type: inline-size;
+  margin-top: clamp(36px, 8svh - 8px, 64px);
+}
+
+.l-fan-stage {
+  /* One design pixel of the 1180px layout. */
+  --u: calc(100cqw / 1180);
+  position: relative;
+  height: calc(var(--u) * 430);
+}
+
+.l-slot {
+  --x: var(--x-wide);
+  --y: var(--y-wide);
+  --r: var(--r-wide);
+  position: absolute;
+  left: calc(50% + var(--u) * var(--x));
+  bottom: calc(var(--u) * var(--y));
+  width: calc(var(--u) * 250);
+  height: calc(var(--u) * 350);
+  rotate: var(--r);
+  transform-origin: 50% 100%;
+  /* Stay on top while a card settles back after hover. */
+  transition: z-index 0s 350ms;
+}
+
+.l-slot:hover {
+  z-index: 3;
+  transition-delay: 0s;
+}
+
+/* Phones: a tighter fan, measured with its tilted corners, so no card hangs
+   off the hero's clipped edges. */
+@container (max-width: 760px) {
+  .l-fan-stage {
+    --u: calc(100cqw / 880);
+    height: calc(var(--u) * 420);
+  }
+
+  .l-slot {
+    --x: var(--x-small);
+    --y: var(--y-small);
+    --r: var(--r-small);
+  }
+}
+
+.l-float {
+  width: 100%;
+  height: 100%;
+}
+
+.l-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 14);
+  border: calc(var(--u) * 4) solid var(--navy);
+  border-radius: calc(var(--u) * 26);
+  background: #fff;
+  color: var(--navy);
+  text-align: left;
+  box-shadow: calc(var(--u) * 8) calc(var(--u) * 8) 0 var(--navy);
+  transition:
+    translate 350ms var(--ease-spring),
+    rotate 350ms var(--ease-spring),
+    box-shadow 350ms var(--ease-out);
+}
+
+.l-slot:hover .l-card {
+  translate: 0 calc(var(--u) * -26);
+  rotate: calc(var(--r) * -0.6);
+  /* The same light as every other shadow on the page: a little further out
+     as the card lifts, but still down and to the right. */
+  box-shadow: calc(var(--u) * 10) calc(var(--u) * 10) 0 var(--navy);
+}
+
+.l-photo {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: calc(var(--u) * 3) solid var(--navy);
+  border-radius: calc(var(--u) * 16);
+  background: var(--c);
+}
+
+/* The dithered texture, under the face and the rating. */
+.l-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.l-face,
+.l-elo {
+  z-index: 1;
+}
+
+.l-face {
+  position: relative;
+}
+
+/* A light sweep across the photo, like a foil card. */
+.l-photo::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 55%) 50%, transparent 60%);
+  translate: -70% 0;
+  transition: translate 700ms var(--ease-out);
+}
+
+.l-slot:hover .l-photo::after {
+  translate: 70% 0;
+}
+
+.l-face {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 110);
+  height: calc(var(--u) * 110);
+  border: calc(var(--u) * 3) solid var(--navy);
+  border-radius: 50%;
+  background: #fff;
+  font-size: calc(var(--u) * 44);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.l-elo {
+  position: absolute;
+  top: calc(var(--u) * 10);
+  left: calc(var(--u) * 10);
+  padding: calc(var(--u) * 2) calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 12);
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: calc(var(--u) * 13);
+  font-weight: 600;
+}
+
+.l-cname {
+  margin: calc(var(--u) * 12) calc(var(--u) * 4) 0;
+  font-size: calc(var(--u) * 28);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.l-cmeta {
+  display: flex;
+  justify-content: space-between;
+  margin: calc(var(--u) * 6) calc(var(--u) * 4) calc(var(--u) * 2);
+  color: var(--navy-soft);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: calc(var(--u) * 12);
+}
+
+/* Ticker ------------------------------------------------------------------- */
+
+.l-ticker {
+  position: relative;
+  z-index: 3;
+  overflow: hidden;
+  padding: 26px 0;
+  background: var(--navy);
+  color: #fff;
+  font-size: clamp(30px, 3.4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.l-ticker-track {
+  display: flex;
+  width: max-content;
+}
+
+.l-ticker-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.l-ticker-group span {
+  margin: 0 20px;
+}
+
+.l-ticker-group b {
+  margin: 0 0 0 36px;
+  vertical-align: 0.12em;
+  color: var(--sun);
+  font-size: 0.6em;
+}
+
+/* Sections ----------------------------------------------------------------- */
+
+.l-section {
+  padding: 120px 0;
+}
+
+@media (max-width: 700px) {
+  .l-section {
+    padding: 84px 0;
+  }
+}
+
+.l-section-head {
+  max-width: 760px;
+  margin-bottom: 64px;
+}
+
+.l-section-head .l-display {
+  margin-top: 14px;
+}
+
+.l-section-head.l-centered {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.l-copy {
+  max-width: 480px;
+  margin: 0;
+  color: var(--navy-soft);
+  font-size: clamp(18px, 1.5vw, 21px);
+}
+
+/* Steps -------------------------------------------------------------------- */
+
+.l-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.l-step {
+  position: relative;
+  padding: 30px;
+  border: 4px solid var(--navy);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 8px 8px 0 var(--navy);
+}
+
+.l-step-number {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 40px;
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+  background: var(--c);
+  font-size: 30px;
+  font-weight: 800;
+  box-shadow: 4px 4px 0 var(--navy);
+}
+
+.l-step h3 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.l-step p {
+  margin: 0;
+  color: var(--navy-soft);
+}
+
+@media (max-width: 900px) {
+  .l-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Feature rows ------------------------------------------------------------- */
+
+.l-feat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 80px;
+  margin-bottom: 110px;
+  scroll-margin-top: 40px;
+}
+
+.l-feat:last-child {
+  margin-bottom: 0;
+}
+
+.l-feat h2 {
+  margin: 14px 0 20px;
+}
+
+@media (max-width: 900px) {
+  .l-feat {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    margin-bottom: 84px;
+  }
+
+  .l-feat .l-panel {
+    order: 2;
+  }
+}
+
+.l-panel {
+  --navy: var(--forest);
+  --navy-soft: var(--forest-soft);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 420px;
+  overflow: hidden;
+  border: 4px solid var(--forest);
+  border-radius: 32px;
+  background: var(--c);
+  color: var(--forest);
+  box-shadow: 8px 8px 0 var(--forest);
+  view-timeline: --panel block;
+}
+
+@media (max-width: 560px) {
+  .l-panel {
+    height: 360px;
+  }
+}
+
+/* Phone with the group's matches. */
+.l-phone {
+  align-self: start;
+  width: 250px;
+  height: 470px;
+  margin-top: 70px;
+  padding: 18px 16px;
+  border: 4px solid var(--forest);
+  border-radius: 40px;
+  background: #fff;
+}
+
+.l-phone .l-kicker {
+  margin-bottom: 12px;
+  color: var(--forest);
+  font-size: 11px;
+}
+
+.l-mrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 3px solid var(--forest);
+  border-radius: 18px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.l-mrow:first-of-type {
+  background: var(--sprout);
+}
+
+.l-mrow b {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+/* Watch scoring live. */
+.l-watch {
+  width: 200px;
+  height: 240px;
+  padding: 16px;
+  border: 4px solid var(--forest);
+  border-radius: 56px;
+  background: var(--forest);
+  color: #fff;
+  text-align: center;
+  box-shadow: inset 0 0 0 8px #24402e;
+}
+
+.l-watch .l-kicker {
+  color: #bfe6c4;
+  font-size: 10px;
+}
+
+.l-swap {
+  display: grid;
+}
+
+.l-swap > span {
+  grid-area: 1 / 1;
+}
+
+.l-swap > span + span {
+  visibility: hidden;
+}
+
+.l-score {
+  margin-top: 18px;
+  color: var(--lime);
+  font-size: 76px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  overflow: clip;
+}
+
+.l-points {
+  margin-top: 6px;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 13px;
+  overflow: clip;
+}
+
+.l-wbtn {
+  position: relative;
+  margin-top: 14px;
+  padding: 8px;
+  border-radius: 99px;
+  background: var(--coral);
+  color: var(--forest);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.l-plus-one {
+  position: absolute;
+  top: -6px;
+  right: -14px;
+  padding: 2px 8px;
+  border: 2px solid var(--forest);
+  border-radius: 99px;
+  background: var(--sun);
+  color: var(--forest);
+  font-size: 13px;
+  opacity: 0;
+}
+
+/* Achievement badges. */
+.l-badges {
+  display: grid;
+  grid-template-columns: repeat(3, 150px);
+  gap: 18px;
+}
+
+.l-badge {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  padding: 18px;
+  border: 4px solid var(--forest);
+  border-radius: 50%;
+  background: var(--c);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+  rotate: var(--r, 0deg);
+  box-shadow: 4px 4px 0 var(--forest);
+}
+
+@media (max-width: 560px) {
+  .l-badges {
+    grid-template-columns: repeat(3, 96px);
+    gap: 10px;
+  }
+
+  .l-badge {
+    width: 96px;
+    height: 96px;
+    padding: 10px;
+    font-size: 13px;
+    border-width: 3px;
+  }
+}
+
+/* More (bento) ------------------------------------------------------------- */
+
+.l-more {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+.l-more .l-kicker {
+  color: var(--sun-text);
+}
+
+.l-more .l-section-head .l-display {
+  color: #fff;
+}
+
+.l-bento {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
+}
+
+.l-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 4px solid var(--navy);
+  border-radius: 32px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 8px 8px 0 var(--navy);
+  view-timeline: --tile block;
+}
+
+.l-tile-text {
+  padding: 34px 34px 0;
+}
+
+.l-tile h3 {
+  margin: 0 0 10px;
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+.l-tile p {
+  margin: 0;
+  color: var(--navy-soft);
+}
+
+.l-tile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--cobalt);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.l-tile-art {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  flex: 1 0 280px;
+  margin: 28px 28px 0;
+  overflow: hidden;
+  border: 3px solid var(--navy);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--c);
+}
+
+@media (max-width: 900px) {
+  .l-bento {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .l-tile-text {
+    padding: 26px 24px 0;
+  }
+
+  .l-tile-art {
+    margin: 22px 18px 0;
+    flex-basis: 240px;
+  }
+}
+
+/* Season podium. The winner's face keeps clear of the tile's top edge; on a
+   phone the bars are shorter so it still fits. */
+.l-tile-art:has(.l-podium) {
+  padding-top: 24px;
+}
+
+@media (max-width: 560px) {
+  .l-podium {
+    --k: 0.8;
+  }
+}
+
+.l-podium {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  /* Keep the faces and bars off the tile's sides on narrow screens. */
+  width: min(100% - 40px, 340px);
+}
+
+.l-step-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.l-step-col .l-face {
+  --u: 1px;
+  width: 58px;
+  height: 58px;
+  border-width: 3px;
+  font-size: 22px;
+  background: var(--c);
+}
+
+.l-step-col small {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.l-bar {
+  display: grid;
+  place-items: start center;
+  width: 100%;
+  height: calc(var(--h) * var(--k, 1));
+  padding-top: 10px;
+  border: 3px solid var(--navy);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: #fff;
+  font-size: 34px;
+  font-weight: 800;
+  transform-origin: 50% 100%;
+}
+
+/* Share card (story format). */
+.l-story {
+  width: 170px;
+  height: 250px;
+  margin-bottom: -30px;
+  padding: 14px;
+  border: 3px solid var(--navy);
+  border-radius: 20px;
+  background: var(--navy);
+  color: #fff;
+  rotate: -6deg;
+  box-shadow: 6px 6px 0 rgb(20 22 58 / 35%);
+}
+
+.l-story .l-kicker {
+  color: var(--sun-text);
+  font-size: 10px;
+}
+
+.l-story-score {
+  margin: 14px 0 6px;
+  color: var(--sun);
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.l-story-team {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.l-story-mvp {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--lime);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.l-story-square {
+  position: absolute;
+  right: 18%;
+  bottom: 36px;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border: 3px solid var(--navy);
+  border-radius: 18px;
+  background: var(--sun);
+  rotate: 8deg;
+  box-shadow: 5px 5px 0 var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.l-story-square .l-face {
+  --u: 1px;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-width: 3px;
+  font-size: 20px;
+  background: var(--coral);
+}
+
+/* On a phone the pair sits side by side, centred as one picture: the result
+   moves left and the square overlaps its right edge. After the base rules so
+   it wins over them. */
+@media (max-width: 560px) {
+  .l-story {
+    width: 160px;
+    margin-right: 84px;
+  }
+
+  .l-story-square {
+    right: 26px;
+  }
+}
+
+/* Wrapped slides. */
+.l-slides {
+  position: relative;
+  width: 150px;
+  height: 200px;
+  /* Hang off the bottom edge, like the share card's phone. */
+  margin-bottom: -24px;
+}
+
+.l-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* The bottom 24px hang off the tile. */
+  padding: 16px 16px 40px;
+  border: 3px solid var(--navy);
+  border-radius: 20px;
+  background: var(--c);
+  color: var(--navy);
+  rotate: var(--r);
+  translate: var(--x) 0;
+  box-shadow: 5px 5px 0 var(--navy);
+}
+
+.l-slide strong {
+  font-size: 50px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+.l-slide span {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* The side slides peek out from behind the middle one: their text is
+   smaller and keeps to the outer edge, and the middle slide is a little
+   narrower to leave them room. */
+.l-slide:not(.l-slide-year) {
+  padding-inline: 12px;
+}
+
+.l-slide:not(.l-slide-year) span {
+  font-size: 12px;
+}
+
+.l-slide:not(.l-slide-year) strong {
+  font-size: 38px;
+}
+
+.l-slide-end {
+  align-items: end;
+  text-align: right;
+}
+
+.l-slide-year {
+  inset: 0 8px;
+  padding-inline: 14px;
+}
+
+.l-slide-year strong {
+  font-size: 46px;
+}
+
+/* Story progress, as on the real Wrapped: two slides seen, three to go. */
+.l-slide-progress {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.l-slide-progress i {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: rgb(20 22 58 / 22%);
+}
+
+.l-slide-progress i:nth-child(-n + 2) {
+  background: var(--navy);
+}
+
+/* Assistant chat. */
+.l-tile-art:has(.l-chat) {
+  place-items: center;
+}
+
+.l-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100% - 36px, 340px);
+}
+
+.l-bubble {
+  max-width: 88%;
+  padding: 10px 14px;
+  border: 3px solid var(--navy);
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.l-bubble-me {
+  align-self: end;
+  border-bottom-right-radius: 6px;
+  background: var(--navy);
+  color: #fff;
+}
+
+.l-bubble-ai {
+  align-self: start;
+  border-bottom-left-radius: 6px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--navy);
+}
+
+/* FAQ ---------------------------------------------------------------------- */
+
+.l-faq-title {
+  font-size: clamp(52px, 8vw, 112px);
+}
+
+.l-faq-title mark {
+  display: inline-block;
+  padding: 0 0.16em 0.06em;
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--navy);
+  rotate: 2deg;
+  box-shadow: 0.05em 0.05em 0 var(--navy);
+}
+
+.l-faq-lead {
+  margin: 26px auto 0;
+  max-width: 560px;
+  color: var(--navy-soft);
+  font-size: clamp(18px, 1.5vw, 21px);
+}
+
+.l-faq-list {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.l-faq-item {
+  border-top: 3px solid var(--navy);
+}
+
+.l-faq-item:last-child {
+  border-bottom: 3px solid var(--navy);
+}
+
+.l-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px 4px;
+  cursor: pointer;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  list-style: none;
+  transition: color 150ms;
+}
+
+.l-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.l-faq-item summary:hover {
+  color: var(--cobalt);
+}
+
+.l-faq-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 3px 3px 0 var(--navy);
+  transition:
+    rotate 300ms var(--ease-spring),
+    background-color 200ms;
+}
+
+.l-faq-item summary:hover .l-faq-icon {
+  background: var(--haze);
+}
+
+.l-faq-item[open] .l-faq-icon {
+  rotate: 135deg;
+  background: var(--sun);
+}
+
+.l-faq-answer {
+  max-width: 720px;
+  padding: 0 4px 30px;
+  color: var(--navy-soft);
+  font-size: 19px;
+}
+
+.l-faq-answer p {
+  margin: 0;
+}
+
+.l-faq-answer a {
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* CTA + footer ------------------------------------------------------------- */
+
+.l-cta {
+  padding: 120px 0 48px;
+  border-top: 4px solid var(--navy);
+  background: var(--sky);
+  color: var(--navy);
+  text-align: center;
+  overflow: hidden;
+}
+
+.l-cta .l-kicker {
+  color: var(--navy);
+}
+
+.l-cta h2 {
+  margin: 16px 0 40px;
+  font-size: clamp(52px, 8.4vw, 120px);
+}
+
+.l-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  margin-top: 110px;
+  padding-top: 24px;
+  border-top: 3px solid var(--navy);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.l-foot p {
+  margin: 0;
+}
+
+.l-foot a {
+  color: var(--navy);
+}
+
+.l-foot-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+@media (max-width: 700px) {
+  .l-foot {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .l-foot-end {
+    flex-direction: column;
+  }
+}
+
+/* Motion ------------------------------------------------------------------- */
+
+@keyframes l-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes l-rise {
+  from {
+    translate: 0 105%;
+  }
+}
+
+@keyframes l-stamp {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    rotate: -16deg;
+    box-shadow: 0 0 0 var(--navy);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes l-deal {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--u) * 360);
+    rotate: calc(var(--r) * -1.5);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes l-bob {
+  to {
+    translate: 0 calc(var(--u) * -12);
+  }
+}
+
+@keyframes l-ticker {
+  to {
+    translate: -50% 0;
+  }
+}
+
+@keyframes l-swap-out {
+  0%,
+  42% {
+    translate: 0 0;
+  }
+  50%,
+  92% {
+    translate: 0 -110%;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes l-swap-in {
+  0%,
+  42% {
+    translate: 0 110%;
+  }
+  50%,
+  92% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 110%;
+  }
+}
+
+@keyframes l-press {
+  0%,
+  38%,
+  50%,
+  100% {
+    scale: 1;
+  }
+  44% {
+    scale: 0.92;
+  }
+}
+
+@keyframes l-plus-one {
+  0%,
+  42% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  50% {
+    opacity: 1;
+    translate: 0 -8px;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 -14px;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    translate: 0 -20px;
+  }
+}
+
+@keyframes l-pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes l-slide-in {
+  from {
+    opacity: 0;
+    translate: 60px 0;
+  }
+}
+
+@keyframes l-grow {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes l-fan-out {
+  from {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+}
+
+@keyframes l-tilt-in {
+  from {
+    opacity: 0;
+    rotate: 12deg;
+    translate: 0 120px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+
+  /* The header, in order: kicker, title words, the stamp, then the rest. */
+  .l-in {
+    animation: l-fade-up 700ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .l-word > span {
+    animation: l-rise 800ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .l-stamp {
+    animation: l-stamp 750ms var(--ease-spring) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .l-slot {
+    animation: l-deal 1100ms var(--ease-spring) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .l-float {
+    animation: l-bob var(--bob, 3.4s) ease-in-out infinite alternate;
+    animation-delay: calc(var(--d, 0ms) + 1100ms);
+  }
+
+  .l-ticker-track {
+    animation: l-ticker 38s linear infinite;
+  }
+
+  .l-ticker:hover .l-ticker-track {
+    animation-play-state: paused;
+  }
+
+  .l-score > span:first-child,
+  .l-points > span:first-child {
+    animation: l-swap-out 5s var(--ease-out) infinite;
+  }
+
+  .l-swap > span + span {
+    visibility: visible;
+    animation: l-swap-in 5s var(--ease-out) infinite;
+  }
+
+  .l-wbtn {
+    animation: l-press 5s var(--ease-out) infinite;
+  }
+
+  .l-plus-one {
+    animation: l-plus-one 5s var(--ease-out) infinite;
+  }
+
+  /* Everything below the fold plays as it scrolls into view. */
+  @supports (animation-timeline: view()) {
+    .l-reveal {
+      animation: l-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    .l-step-number {
+      animation: l-pop var(--ease-spring) both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+
+    .l-mrow {
+      animation: l-slide-in var(--ease-out) both;
+      animation-timeline: --panel;
+      animation-range: entry calc(30% + var(--i) * 12%) cover calc(42% + var(--i) * 6%);
+    }
+
+    .l-watch {
+      animation: l-pop var(--ease-spring) both;
+      animation-timeline: --panel;
+      animation-range: entry 30% cover 45%;
+    }
+
+    .l-badge {
+      animation: l-pop var(--ease-spring) both;
+      animation-timeline: --panel;
+      animation-range: entry calc(25% + var(--i) * 10%) cover calc(35% + var(--i) * 5%);
+    }
+
+    .l-bar {
+      animation: l-grow var(--ease-out) both;
+      animation-timeline: --tile;
+      animation-range: entry calc(40% + var(--i) * 12%) cover calc(50% + var(--i) * 5%);
+    }
+
+    .l-story,
+    .l-story-square {
+      animation: l-tilt-in var(--ease-out) both;
+      animation-timeline: --tile;
+      animation-range: entry 40% cover 50%;
+    }
+
+    .l-story-square {
+      animation-range: entry 60% cover 55%;
+    }
+
+    .l-slide {
+      animation: l-fan-out var(--ease-out) both;
+      animation-timeline: --tile;
+      animation-range: entry 50% cover 55%;
+    }
+
+    .l-chat > * {
+      animation: l-fade-up var(--ease-out) both;
+      animation-timeline: --tile;
+      animation-range: entry calc(40% + var(--i) * 15%) cover calc(48% + var(--i) * 6%);
+    }
+  }
+}
+
+/* Answers slide open where the browser can animate to `auto`. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .landing {
+      interpolate-size: allow-keywords;
+    }
+
+    .l-faq-item::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 380ms var(--ease-out),
+        content-visibility 380ms allow-discrete;
+    }
+
+    .l-faq-item[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+
+/* Reading pages (assistant guides, privacy, terms) ------------------------ */
+
+.l-doc-hero {
+  border-bottom: 4px solid var(--navy);
+}
+
+.l-doc-hero .l-wrap {
+  position: relative;
+}
+
+/* A big felt ball floats beside the title on wide screens. */
+.l-doc-ball {
+  position: absolute;
+  top: clamp(110px, 16svh, 170px);
+  right: 0;
+  width: clamp(220px, 24vw, 330px);
+  height: auto;
+  rotate: -14deg;
+  filter: drop-shadow(14px 18px 0 rgb(20 22 58 / 35%));
+  pointer-events: none;
+}
+
+@media (max-width: 1080px) {
+  .l-doc-ball {
+    display: none;
+  }
+}
+
+/* The title keeps clear of the ball. */
+@media (min-width: 1081px) {
+  .l-doc-head {
+    padding-right: calc(clamp(220px, 24vw, 330px) + 32px);
+  }
+}
+
+.l-doc-head {
+  position: relative;
+  max-width: 920px;
+  padding: clamp(20px, 5svh, 56px) 0 clamp(56px, 10svh, 104px);
+}
+
+.l-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 18px;
+  color: var(--haze);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.l-back:hover {
+  color: #fff;
+}
+
+.l-doc-title {
+  margin: 16px 0 0;
+  color: #fff;
+  font-size: clamp(46px, 7.2vw, 100px);
+}
+
+.l-doc-lead {
+  max-width: 680px;
+  margin: 26px 0 0;
+  color: var(--haze);
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.5;
+}
+
+.l-doc-updated {
+  display: inline-block;
+  margin: 26px 0 0;
+  padding: 6px 14px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 999px;
+  color: var(--haze);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.l-doc-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 740px);
+  gap: 72px;
+  align-items: start;
+  padding: 88px 0 128px;
+}
+
+@media (max-width: 960px) {
+  .l-doc-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 56px 0 96px;
+  }
+
+  .l-contents {
+    display: none;
+  }
+}
+
+/* The contents rail. */
+.l-contents {
+  position: sticky;
+  top: 32px;
+}
+
+.l-contents ol {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: entry;
+}
+
+.l-contents li {
+  counter-increment: entry;
+}
+
+.l-contents a {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0 7px 14px;
+  border-left: 3px solid var(--rule);
+  color: var(--navy-soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  transition:
+    color 150ms,
+    border-color 150ms;
+}
+
+.l-contents a::before {
+  content: counter(entry, decimal-leading-zero);
+  flex: none;
+  padding-top: 0.15em;
+  color: var(--cobalt);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.l-contents a:hover {
+  color: var(--navy);
+}
+
+.l-contents a[aria-current] {
+  border-color: var(--cobalt);
+  color: var(--navy);
+}
+
+/* The text. Each section opens with a rule and its number. */
+.l-prose {
+  counter-reset: section;
+  color: var(--navy-soft);
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.l-prose > * + * {
+  margin-top: 64px;
+}
+
+.l-prose section > * + * {
+  margin-top: 18px;
+}
+
+.l-prose > section {
+  counter-increment: section;
+  padding-top: 28px;
+  border-top: 3px solid var(--navy);
+}
+
+.l-prose h2,
+.l-prose h3 {
+  margin: 0;
+  color: var(--navy);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  scroll-margin-top: 28px;
+}
+
+.l-prose h2 {
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.02;
+}
+
+.l-prose > section > h2::before {
+  content: counter(section, decimal-leading-zero);
+  display: block;
+  margin-bottom: 14px;
+  color: var(--cobalt);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.l-prose h3 {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.l-prose section section {
+  margin-top: 40px;
+}
+
+.l-prose :where(p, ul, ol) {
+  margin: 0;
+}
+
+.l-prose strong {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.l-prose a {
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--cobalt);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  transition: color 150ms;
+}
+
+.l-prose a:hover {
+  color: var(--cobalt);
+}
+
+.l-prose code {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.88em;
+}
+
+/* Bullets are little felt balls. */
+.l-prose ul {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.l-prose ul > li {
+  position: relative;
+  padding-left: 30px;
+}
+
+.l-prose ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: 4px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+/* Numbered steps, in the landing's sticker circles. */
+.l-prose ol {
+  display: grid;
+  gap: 22px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.l-prose ol > li {
+  position: relative;
+  min-height: 40px;
+  padding: 6px 0 0 58px;
+  counter-increment: step;
+}
+
+.l-prose ol > li > * + * {
+  margin-top: 14px;
+}
+
+.l-prose ol > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 3px 3px 0 var(--navy);
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l-note {
+  color: var(--navy-soft);
+  font-size: 15px;
+}
+
+/* "Before you start", on the guides. */
+.l-callout {
+  padding: 26px 28px;
+  border: 3px solid var(--navy);
+  border-radius: 22px;
+  background: var(--sprout);
+  box-shadow: 6px 6px 0 var(--navy);
+}
+
+.l-callout h2 {
+  margin-bottom: 14px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+/* Things to ask, as chat bubbles. */
+.l-prose .l-prompts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.l-prose .l-prompts li {
+  max-width: 92%;
+  padding: 10px 16px;
+  border: 3px solid var(--navy);
+  border-radius: 20px 20px 20px 6px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--navy);
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.l-prose .l-prompts li::before {
+  content: none;
+}
+
+/* The assistants, as cards. */
+.l-prose .l-clients {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 700px) {
+  .l-prose .l-clients {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.l-prose .l-clients li {
+  position: relative;
+  padding: 20px 20px 22px;
+  border: 3px solid var(--navy);
+  border-radius: 22px;
+  background: var(--c);
+  box-shadow: 5px 5px 0 var(--navy);
+  color: var(--navy);
+  font-size: 15px;
+  line-height: 1.45;
+  transition:
+    translate 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.l-prose .l-clients li::before {
+  content: none;
+}
+
+.l-prose .l-clients li:hover {
+  translate: 2px 2px;
+  box-shadow: 3px 3px 0 var(--navy);
+}
+
+.l-prose .l-clients a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+/* The whole card follows the link. */
+.l-prose .l-clients a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.l-prose .l-clients a:hover {
+  color: var(--navy);
+}
+
+.l-prose .l-clients a svg {
+  flex: none;
+  transition: translate 200ms var(--ease-out);
+}
+
+.l-prose .l-clients li:hover a svg {
+  translate: 4px 0;
+}
+
+.l-prose .l-clients p {
+  margin: 0;
+}
+
+/* The connector URL and its copy button. */
+.l-copyurl-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 16px;
+  border: 3px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--navy);
+}
+
+.l-copyurl-box code {
+  flex: 1;
+  min-width: 0;
+  color: var(--navy);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.l-copyurl-box button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 3px solid var(--navy);
+  border-radius: 11px;
+  background: var(--sun);
+  color: var(--navy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: translate 160ms var(--ease-out);
+}
+
+.l-copyurl-box button:active {
+  translate: 0 2px;
+}
+
+.l-copyurl .l-note {
+  min-height: 1.4em;
+  margin-top: 6px;
+}
+
+@media (max-width: 520px) {
+  .l-copyurl-box {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+
+  .l-copyurl-box code {
+    padding: 2px 4px;
+  }
+}
+
+/* The closing, smaller under a reading page. */
+.l-cta-compact {
+  padding-top: 88px;
+}
+
+.l-cta-compact h2 {
+  font-size: clamp(44px, 6vw, 80px);
+}
+
+.l-cta-compact .l-foot {
+  margin-top: 80px;
+}
+
+/* 404 ---------------------------------------------------------------------- */
+
+.l-lost {
+  min-height: 100svh;
+}
+
+.l-lost-body {
+  position: relative;
+  padding: clamp(40px, 12svh, 120px) 0 96px;
+  text-align: center;
+}
+
+.l-lost-code {
+  margin-bottom: 28px;
+  color: var(--navy);
+  font-size: clamp(96px, 22vw, 240px);
+  line-height: 1;
+}
+
+.l-lost-code .l-stamp {
+  padding-inline: 0.22em;
+}
+
+.l-lost-title {
+  margin-bottom: 40px;
+  color: #fff;
+  font-size: clamp(36px, 5vw, 64px);
+}
+
+.l-btn-back:hover svg {
+  translate: -4px 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .l-lost-code .l-stamp {
+    animation-delay: 150ms;
+  }
+
+  .l-doc-ball {
+    animation:
+      l-ball-drop 900ms var(--ease-spring) 200ms both,
+      l-doc-float 4s ease-in-out 1100ms infinite alternate;
+  }
+
+  .l-lost-title {
+    --d: 450ms;
+  }
+
+  .l-lost .l-ctas {
+    --d: 550ms;
+  }
+
+  /* Scroll-driven arrivals for the reading pages' blocks. */
+  @supports (animation-timeline: view()) {
+    .l-prose > *,
+    .l-prose ol > li::before {
+      animation: l-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+
+    .l-prose ol > li::before {
+      animation-name: l-pop;
+      animation-timing-function: var(--ease-spring);
+      animation-range: entry 10% entry 60%;
+    }
+  }
+}
+
+@keyframes l-ball-drop {
+  from {
+    opacity: 0;
+    translate: 0 -60px;
+    rotate: -60deg;
+  }
+}
+
+@keyframes l-doc-float {
+  to {
+    translate: 0 -14px;
+  }
+}

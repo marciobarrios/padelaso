@@ -559,6 +559,7 @@
       "progress": "{count}/4 {count, plural, one {vote} other {votes}}",
       "votes": "{count, plural, one {# vote} other {# votes}}",
       "change": "Change vote",
+      "cast": "Vote",
       "needed": "{count, plural, one {# vote} other {# votes}} needed to pick a winner"
     },
     "events": {
@@ -668,7 +669,10 @@
       "eloAfterScore": "You'll see the Elo change once we update the score.",
       "edit": "Edit match",
       "deleting": "Deleting…",
-      "deleteFailed": "We couldn't delete the match. Check your connection and try again."
+      "deleteFailed": "We couldn't delete the match. Check your connection and try again.",
+      "votesFailed": "We couldn't load the votes.",
+      "voteFailed": "We couldn't save your vote. Check your connection and try again.",
+      "voteRetractHint": "Tap again to take back your vote."
     },
     "matches": {
       "open": "Matches",
@@ -810,6 +814,16 @@
       "spokenMove": "Elo rating from {before} to {after}",
       "move": "Elo {before} → {after}"
     },
+    "stats": {
+      "loading": "Loading the stats…",
+      "failed": "Couldn't load the stats. Check your connection.",
+      "open": "Stats",
+      "openHint": "Overall, pairs and events, by player and season",
+      "view": "Which stats to see",
+      "period": "Stats period",
+      "filter": "Player: {name}",
+      "filterHint": "Choose whose stats to see"
+    },
     "groupForm": {
       "joinFailed": "We couldn't add you to the group. Check your connection and try again.",
       "createFailed": "Couldn't create the group. Check your connection and try again.",
@@ -927,6 +941,7 @@
       "saved": "✓ All saved.",
       "sending": "⏳ Saving {count, plural, one {# change} other {# changes}}…",
       "retrying": "⚠️ The server isn't responding. We keep sending the same changes: they won't count twice.",
+      "full": "⚠️ There are {count} unsaved changes. Wait for them to save to keep scoring.",
       "retryNow": "Retry now",
       "dismiss": "Got it",
       "problem": {
@@ -937,6 +952,19 @@
         "missing": "⚠️ This match no longer exists. We dropped the changes that weren't saved.",
         "expired": "⚠️ These changes went unsent for too long, so we dropped them. Check the score and score again.",
         "rejected": "⚠️ We couldn't save the last change. Check the score and try again."
+      },
+      "highlights": {
+        "title": "Match highlights",
+        "pick": "Pick what happened, then who.",
+        "who": "Who? · {event}",
+        "empty": "No highlights in this match yet.",
+        "sending": "{player} · ⏳ Saving…",
+        "removing": "{player} · ⏳ Removing…",
+        "undo": "Undo",
+        "undoLabel": "Undo {event} by {player}",
+        "undoTitle": "Undo this highlight?",
+        "undoDescription": "{event} by {player}. Only this one is removed.",
+        "undoConfirm": "Undo"
       }
     }
   },

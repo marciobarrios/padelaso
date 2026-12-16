@@ -40,28 +40,45 @@ export function AccountHome() {
     const client = supabase;
     const abort = new AbortController();
     reading.current = abort;
-    void Promise.all([
-      client.from("groups").select("id,name,emoji").order("created_at").abortSignal(abort.signal),
-      client
-        .from("players")
-        .select("id,name,group_id")
-        .eq("user_id", userId)
-        .abortSignal(abort.signal),
-    ])
-      .then(([groupResult, playerResult]) => {
-        if (abort.signal.aborted) return;
-        if (groupResult.error || playerResult.error) {
+    const read = (retries: number): Promise<void> =>
+      Promise.all([
+        client.from("groups").select("id,name,emoji").order("created_at").abortSignal(abort.signal),
+        client
+          .from("players")
+          .select("id,name,group_id")
+          .eq("user_id", userId)
+          .abortSignal(abort.signal),
+      ])
+        .then(([groupResult, playerResult]) => {
+          if (abort.signal.aborted) return;
+          if (groupResult.error || playerResult.error) throw groupResult.error ?? playerResult.error;
+          setFailed(false);
+          setGroups(groupResult.data);
+          setPlayers(playerResult.data);
+          setFresh(true);
+        })
+        .catch((error: unknown) => {
+          if (abort.signal.aborted) return;
+          // The cause of MAR-405 is still unconfirmed: this line, in the
+          // device log (Console.app or Xcode), is what a real-phone check reads.
+          console.warn("[account-home] groups read failed", {
+            appState: AppState.currentState,
+            retriesLeft: retries,
+            // Copied out: an Error's own fields don't survive the log's serializer.
+            error:
+              error && typeof error === "object"
+                ? { ...error, name: (error as Error).name, message: (error as Error).message }
+                : error,
+          });
+          // Signing in on iOS can put a system sheet («Save Password?») over the
+          // app while this reads (MAR-405). A read that fails while the app is
+          // away runs again when it's back, and one failure there is tried again
+          // before the error shows.
+          if (AppState.currentState !== "active") return;
+          if (retries > 0) return read(retries - 1);
           setFailed(true);
-          return;
-        }
-        setFailed(false);
-        setGroups(groupResult.data);
-        setPlayers(playerResult.data);
-        setFresh(true);
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) setFailed(true);
-      });
+        });
+    void read(1);
     return () => {
       abort.abort();
       setFresh(false);

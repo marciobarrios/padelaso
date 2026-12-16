@@ -9,7 +9,7 @@ import { Ball } from "../components/ball";
 import { Action, Body, Card, Heading } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
-import { FilterSheet } from "./season-selector";
+import { Sheet } from "../components/sheet";
 import type { GroupStatsData } from "./use-group-season";
 
 const tabs = ["ranking", "pairs", "events"] as const;
@@ -85,12 +85,12 @@ export function StatsPanel({
             <Text style={styles.filterText}>▾</Text>
           </Pressable>
         </View>
-        <FilterSheet title={t("playerFilter.title")} open={open} close={() => setOpen(false)}>
+        <Sheet title={t("playerFilter.title")} visible={open} onClose={() => setOpen(false)}>
           <Action label={t("playerFilter.all")} outline={!!player} onPress={() => choose(null)} />
           {data.players.map((p) => (
             <Action key={p.id} label={name(p.id)} outline={player?.id !== p.id} onPress={() => choose(p.id)} />
           ))}
-        </FilterSheet>
+        </Sheet>
         <View accessibilityRole="tablist" style={styles.tabs}>
           {tabs.map((key) => (
             <Pressable

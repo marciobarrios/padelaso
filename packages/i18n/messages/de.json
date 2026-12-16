@@ -559,6 +559,7 @@
       "progress": "{count}/4 {count, plural, one {Stimme} other {Stimmen}}",
       "votes": "{count, plural, one {# Stimme} other {# Stimmen}}",
       "change": "Stimme ändern",
+      "cast": "Abstimmen",
       "needed": "{count} Stimmen nötig, um einen Sieger zu küren"
     },
     "events": {
@@ -668,7 +669,10 @@
       "eloAfterScore": "Die Elo-Veränderung siehst du, sobald wir das Ergebnis aktualisiert haben.",
       "edit": "Match bearbeiten",
       "deleting": "Wird gelöscht…",
-      "deleteFailed": "Wir konnten das Match nicht löschen. Prüf die Verbindung und versuch es noch mal."
+      "deleteFailed": "Wir konnten das Match nicht löschen. Prüf die Verbindung und versuch es noch mal.",
+      "votesFailed": "Wir konnten die Stimmen nicht laden.",
+      "voteFailed": "Wir konnten deine Stimme nicht speichern. Prüf die Verbindung und versuch es noch mal.",
+      "voteRetractHint": "Tipp noch mal, um deine Stimme zurückzunehmen."
     },
     "matches": {
       "open": "Matches",
@@ -810,6 +814,16 @@
       "spokenMove": "Elo-Zahl von {before} auf {after}",
       "move": "Elo-Zahl {before} → {after}"
     },
+    "stats": {
+      "loading": "Statistiken werden geladen…",
+      "failed": "Die Statistiken konnten nicht geladen werden. Prüf die Verbindung.",
+      "open": "Statistiken",
+      "openHint": "Allgemein, Duos und Events, nach Spieler und Saison",
+      "view": "Welche Statistiken",
+      "period": "Zeitraum der Statistiken",
+      "filter": "Spieler: {name}",
+      "filterHint": "Wähl, wessen Statistiken du sehen willst"
+    },
     "groupForm": {
       "joinFailed": "Wir konnten dich nicht zur Gruppe hinzufügen. Prüf die Verbindung und versuch es noch mal.",
       "createFailed": "Die Gruppe konnte nicht erstellt werden. Prüf die Verbindung und versuch es noch mal.",
@@ -927,6 +941,7 @@
       "saved": "✓ Alles gespeichert.",
       "sending": "⏳ {count, plural, one {# Änderung wird} other {# Änderungen werden}} gespeichert…",
       "retrying": "⚠️ Der Server antwortet nicht. Wir senden weiter dieselben Änderungen: Sie zählen nicht doppelt.",
+      "full": "⚠️ Es gibt {count} ungespeicherte Änderungen. Warte, bis sie gespeichert sind, um weiterzuzählen.",
       "retryNow": "Jetzt erneut versuchen",
       "dismiss": "Verstanden",
       "problem": {
@@ -937,6 +952,19 @@
         "missing": "⚠️ Dieses Match gibt es nicht mehr. Nicht gespeicherte Änderungen haben wir verworfen.",
         "expired": "⚠️ Diese Änderungen wurden zu lange nicht gesendet, deshalb haben wir sie verworfen. Prüfe den Spielstand und zähle erneut.",
         "rejected": "⚠️ Die letzte Änderung konnte nicht gespeichert werden. Prüfe den Spielstand und versuche es erneut."
+      },
+      "highlights": {
+        "title": "Highlights des Matches",
+        "pick": "Wähle, was passiert ist, dann wer.",
+        "who": "Wer? · {event}",
+        "empty": "Noch keine Highlights in diesem Match.",
+        "sending": "{player} · ⏳ Wird gespeichert…",
+        "removing": "{player} · ⏳ Wird entfernt…",
+        "undo": "Rückgängig",
+        "undoLabel": "{event} von {player} rückgängig machen",
+        "undoTitle": "Dieses Highlight rückgängig machen?",
+        "undoDescription": "{event} von {player}. Nur dieses wird entfernt.",
+        "undoConfirm": "Rückgängig"
       }
     }
   },

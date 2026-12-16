@@ -559,6 +559,7 @@
       "progress": "{count}/4 {count, plural, =1 {voto} other {votos}}",
       "votes": "{count, plural, =1 {# voto} other {# votos}}",
       "change": "Mudar voto",
+      "cast": "Votar",
       "needed": "São precisos {count} votos para declarar um vencedor"
     },
     "events": {
@@ -668,7 +669,10 @@
       "eloAfterScore": "Vais ver a variação de Elo quando atualizarmos o resultado.",
       "edit": "Editar partida",
       "deleting": "A eliminar…",
-      "deleteFailed": "Não conseguimos eliminar a partida. Verifica a ligação e tenta novamente."
+      "deleteFailed": "Não conseguimos eliminar a partida. Verifica a ligação e tenta novamente.",
+      "votesFailed": "Não conseguimos carregar os votos.",
+      "voteFailed": "Não conseguimos guardar o teu voto. Verifica a ligação e tenta novamente.",
+      "voteRetractHint": "Toca outra vez para retirar o teu voto."
     },
     "matches": {
       "open": "Partidas",
@@ -810,6 +814,16 @@
       "spokenMove": "Nível Elo de {before} para {after}",
       "move": "Nível Elo {before} → {after}"
     },
+    "stats": {
+      "loading": "A carregar as estatísticas…",
+      "failed": "Não conseguimos carregar as estatísticas. Verifica a ligação.",
+      "open": "Estatísticas",
+      "openHint": "Geral, duplas e eventos, por jogador e temporada",
+      "view": "Que estatísticas ver",
+      "period": "Período das estatísticas",
+      "filter": "Jogador: {name}",
+      "filterHint": "Escolhe de quem ver as estatísticas"
+    },
     "groupForm": {
       "joinFailed": "Não conseguimos juntar-te ao grupo. Verifica a ligação e tenta novamente.",
       "createFailed": "Não foi possível criar o grupo. Verifica a ligação e tenta novamente.",
@@ -927,6 +941,7 @@
       "saved": "✓ Tudo guardado.",
       "sending": "⏳ A guardar {count, plural, one {# alteração} other {# alterações}}…",
       "retrying": "⚠️ O servidor não responde. Continuamos a enviar as mesmas alterações: não contam duas vezes.",
+      "full": "⚠️ Há {count} alterações por guardar. Espera que sejam guardadas para continuar a marcar.",
       "retryNow": "Tentar agora",
       "dismiss": "Entendido",
       "problem": {
@@ -937,6 +952,19 @@
         "missing": "⚠️ Esta partida já não existe. Descartámos as alterações que não foram guardadas.",
         "expired": "⚠️ Estas alterações ficaram demasiado tempo por enviar e descartámo-las. Revê o marcador e volta a marcar.",
         "rejected": "⚠️ Não conseguimos guardar a última alteração. Revê o marcador e tenta de novo."
+      },
+      "highlights": {
+        "title": "Momentos da partida",
+        "pick": "Escolhe o que aconteceu e depois quem.",
+        "who": "Quem? · {event}",
+        "empty": "Ainda não há momentos nesta partida.",
+        "sending": "{player} · ⏳ A guardar…",
+        "removing": "{player} · ⏳ A remover…",
+        "undo": "Anular",
+        "undoLabel": "Anular {event} de {player}",
+        "undoTitle": "Anular este momento?",
+        "undoDescription": "{event} de {player}. Só este é removido.",
+        "undoConfirm": "Anular"
       }
     }
   },

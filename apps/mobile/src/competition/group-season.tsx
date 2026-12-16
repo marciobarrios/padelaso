@@ -43,6 +43,7 @@ import { PlayersLink } from "../players/players";
 import { theme, themedStyles } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
+import { StatsLink } from "../stats/stats-screen";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 import { ShareSeasonImageButton } from "./season-card";
@@ -95,6 +96,8 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         <Action label={common("retry")} onPress={retry} />
         {/* The Elo screen loads on its own and checks membership itself. */}
         <EloLink groupId={id} />
+        {/* Stats loads on its own and checks membership itself. */}
+        <StatsLink groupId={id} />
         <MatchesLink groupId={id} />
         <PlayersLink groupId={id} />
         <GroupSettingsLink groupId={id} />
@@ -112,6 +115,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         onRefresh={refresh}
       />
       <EloLink groupId={group.id} />
+      <StatsLink groupId={group.id} />
       <MatchesLink groupId={group.id} />
       <PlayersLink groupId={group.id} />
       <GroupSettingsLink groupId={group.id} />

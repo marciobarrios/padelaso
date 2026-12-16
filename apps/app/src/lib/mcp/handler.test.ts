@@ -5,6 +5,21 @@ import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/[[..
 import { OPTIONS, POST } from "@/app/api/mcp/route";
 
 const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }));
+const { captureAnalytics } = vi.hoisted(() => {
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "synthetic-project-token");
+  return { captureAnalytics: vi.fn() };
+});
+vi.mock("@posthog/mcp", async (importOriginal) => {
+  const sdk = await importOriginal<typeof import("@posthog/mcp")>();
+  // Keep the installed SDK instrumentation and intercept only its outbound client.
+  return {
+    ...sdk,
+    PostHog: class extends sdk.PostHog {
+      override capture: InstanceType<typeof sdk.PostHog>["capture"] = captureAnalytics;
+      override async flush() {}
+    },
+  };
+});
 vi.mock("@sentry/nextjs", () => ({ captureException, withScope: (fn: (scope: unknown) => void) =>
   fn({ clear() {}, addEventProcessor() {} }) }));
 
@@ -510,6 +525,43 @@ describe("MCP protocol and tools", () => {
     const headers = new Headers(init?.headers);
     expect(headers.get("authorization")).toBe(`Bearer ${token}`);
     expect(headers.get("apikey")).toBe("anon-key");
+  });
+
+  it("sends only MCP tool name, duration and outcome from the actual route", async () => {
+    captureAnalytics.mockClear();
+    const result = await callTool("list_players", { group_id: GROUP_ID, name: "LUCIA" });
+    expect(result.structuredContent.players[0].name).toBe("Lucía");
+    await vi.waitFor(() => {
+      expect(captureAnalytics).toHaveBeenCalledTimes(1);
+      expect(captureAnalytics.mock.calls[0]?.[0]).toMatchObject({
+        distinctId: "padelaso-mcp",
+        event: "$mcp_tool_call",
+      });
+      const { properties } = captureAnalytics.mock.calls[0]![0];
+      expect(properties).toEqual({
+        $mcp_tool_name: "list_players",
+        $mcp_duration_ms: expect.any(Number),
+        $mcp_is_error: false,
+      });
+    });
+  });
+
+  it("reports MCP failures without the error text or a separate exception event", async () => {
+    captureAnalytics.mockClear();
+    const result = await callTool("list_matches", { group_id: "synthetic-private-input" });
+    expect(result.isError).toBe(true);
+    await vi.waitFor(() => {
+      expect(captureAnalytics).toHaveBeenCalledTimes(1);
+      expect(captureAnalytics.mock.calls[0]?.[0]).toMatchObject({
+        distinctId: "padelaso-mcp",
+        event: "$mcp_tool_call",
+      });
+      expect(captureAnalytics.mock.calls[0]![0].properties).toEqual({
+        $mcp_tool_name: "list_matches",
+        $mcp_duration_ms: expect.any(Number),
+        $mcp_is_error: true,
+      });
+    });
   });
 
   it("finds players ignoring case and accents and marks the caller", async () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
@@ -10,7 +10,9 @@ import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../compon
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles } from "../theme";
 import { scoringTarget, useLiveMatch, type LiveMatch } from "./live-match";
-import { pendingPoints, type ScoreIntent } from "./score-queue";
+import { errorFeedback, tapFeedback } from "./haptics";
+import { Highlights } from "./highlights";
+import { MAX_PENDING, pendingPoints, type ScoreIntent } from "./score-queue";
 import { useScorer } from "./scorer";
 
 /** The phone scorer for the user's live match (MAR-569). */
@@ -39,11 +41,16 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const common = useTranslations("common");
   const teamName = useTeamName();
   const { queue, state, load, reload } = useScorer(userId, live.matchId);
-  // The set being corrected and the revision its form opened at: a newer score closes the form.
-  const [correcting, setCorrecting] = useState<{ setId: string; revision: number } | null>(null);
-  const { snapshot, pending, problem, awaitingSnapshot } = state;
+  // The set being corrected and its score when the form opened: a change to that score closes
+  // the form. Other changes, such as a highlight, leave it open.
+  const [correcting, setCorrecting] = useState<NativeSnapshot["sets"][number] | null>(null);
+  const { restored, snapshot, pending, problem, awaitingSnapshot } = state;
+  // Felt as well as shown, so a problem is noticed without looking (MAR-573).
+  useEffect(() => {
+    if (problem) errorFeedback();
+  }, [problem]);
 
-  if (!snapshot || !queue || load === "missing" || load === "signedOut")
+  if (!snapshot || !queue || !restored || load === "missing" || load === "signedOut")
     return (
       <Screen>
         {load === "failed" ? (
@@ -52,7 +59,11 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
             <Action label={common("retry")} onPress={reload} />
           </>
         ) : load === "missing" ? (
-          <Body>{t("scorer.missing")}</Body>
+          <>
+            {/* Taps dropped earlier (removed from the group, say) are explained first. */}
+            {state.problem && queue && <Status state={state} onResume={() => queue.resume()} />}
+            <Body>{t("scorer.missing")}</Body>
+          </>
         ) : load === "signedOut" ? (
           <Body>{t("scorer.signedOut")}</Body>
         ) : (
@@ -72,10 +83,21 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const active = activeIndex >= 0 ? snapshot.sets[activeIndex] : null;
   const unsaved = pendingPoints(state);
   // A new set or correction in flight changes what + and − would target: wait for it.
-  const blocked = problem !== null || awaitingSnapshot || pending.some((item) => item.intent.kind !== "score.delta");
+  const full = pending.length >= MAX_PENDING;
+  const stopped = full || problem !== null || awaitingSnapshot;
+  const blocked =
+    stopped || pending.some((item) => item.intent.kind === "score.correct" || item.intent.kind === "set.create");
   const settled = pending.length === 0 && !blocked;
-  const editing = correcting?.revision === snapshot.revision ? correcting.setId : null;
+  const editing = snapshot.sets.some(
+    (set) =>
+      set.id === correcting?.id && set.team1Score === correcting.team1Score && set.team2Score === correcting.team2Score,
+  )
+    ? correcting?.id
+    : null;
   const tap = (intent: ScoreIntent) => queue.tap(scoringTarget(userId, live), intent);
+  const point = (team: 1 | 2, delta: 1 | -1) => {
+    if (active && tap({ kind: "score.delta", setId: active.id, team, delta })) tapFeedback();
+  };
 
   const startSet = () => {
     const create = () => tap({ kind: "set.create", afterSetId: active?.id ?? null, setId: Crypto.randomUUID() });
@@ -94,6 +116,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
     <Screen refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}>
       <Heading>{t("titles.scorer")}</Heading>
       <Status state={state} onResume={() => queue.resume()} />
+      {full && !problem && <ErrorText>{t("scorer.full", { count: MAX_PENDING })}</ErrorText>}
       {load === "failed" && (
         <Card>
           <ErrorText>{t("scorer.failed")}</ErrorText>
@@ -122,7 +145,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
                     label="−"
                     accessibilityLabel={t("scorer.removePoint", { team: name })}
                     disabled={blocked}
-                    onPress={() => tap({ kind: "score.delta", setId: active.id, team: side, delta: -1 })}
+                    onPress={() => point(side, -1)}
                   />
                   <Text style={styles.games} maxFontSizeMultiplier={1.5} accessibilityLabel={`${name}: ${games}`}>
                     {games}
@@ -131,7 +154,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
                     label="+"
                     accessibilityLabel={t("scorer.addPoint", { team: name })}
                     disabled={blocked}
-                    onPress={() => tap({ kind: "score.delta", setId: active.id, team: side, delta: 1 })}
+                    onPress={() => point(side, 1)}
                   />
                 </View>
               </View>
@@ -162,11 +185,12 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
               outline
               label={t("scorer.correct", { number: index + 1 })}
               disabled={!settled}
-              onPress={() => setCorrecting({ setId: set.id, revision: snapshot.revision })}
+              onPress={() => setCorrecting(set)}
             />
           </Card>
         ),
       )}
+      <Highlights snapshot={snapshot} pending={pending} disabled={stopped} onTap={tap} />
       <Action outline label={t("match.open")} onPress={() => router.push(`/matches/${live.matchId}`)} />
     </Screen>
   );

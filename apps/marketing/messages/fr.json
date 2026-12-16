@@ -1,6 +1,7 @@
 {
   "common": {
-    "backHome": "← Retour à Padelaso",
+    "backHome": "Retour à Padelaso",
+    "onThisPage": "Sur cette page",
     "aiAssistants": "Assistants IA",
     "notFound": "Cette page n'existe pas.",
     "language": {
@@ -13,12 +14,6 @@
       "text": "On dirait que ton navigateur est en français.",
       "action": "Voir Padelaso en français",
       "dismiss": "Fermer l'avis"
-    },
-    "theme": {
-      "label": "Thème de couleur",
-      "system": "Utiliser le thème du système",
-      "light": "Utiliser le thème clair",
-      "dark": "Utiliser le thème sombre"
     },
     "copyUrl": {
       "copy": "Copier l'URL",
@@ -40,17 +35,25 @@
     "navLabel": "Navigation principale",
     "brandLabel": "Padelaso, accueil",
     "openApp": "Ouvrir l'app",
+    "nav": {
+      "howItWorks": "Comment ça marche",
+      "assistants": "Assistants IA",
+      "faq": "Questions"
+    },
     "hero": {
       "eyebrow": "L'app de ton groupe de padel",
       "titleLine1": "Le troisième set",
-      "titleLine2": "commence ici.",
+      "titleLine2": "commence ici",
       "lead": "Enregistre les matchs, suis les stats et revis les temps forts de ton groupe de padel.",
       "start": "Commencer à jouer",
       "howItWorks": "Voir comment ça marche",
-      "perks": "Gratuit · Sans tableur · Pensé pour le mobile",
-      "stickerShot": "Quel point\u00a0!",
-      "stickerStreak": "🔥 4 d'affilée",
-      "dashboardLabel": "Écran principal de Padelaso avec les derniers matchs du groupe"
+      "perks": "Gratuit · Amusant · Pensé pour le mobile",
+      "cardsLabel": "Cartes joueur de quatre joueurs d'un groupe, avec leur niveau Elo, leur côté de la piste et leurs matchs joués",
+      "sides": {
+        "backhand": "Revers",
+        "forehand": "Coup droit"
+      },
+      "matches": "{count, plural, one {# match} other {# matchs}}"
     },
     "ticker": {
       "matches": "MATCHS",
@@ -62,80 +65,144 @@
       "standings": "CLASSEMENT",
       "streaks": "SÉRIES"
     },
+    "steps": {
+      "eyebrow": "Comment ça marche",
+      "title": "Trois étapes et sur la piste.",
+      "create": {
+        "title": "Crée ton groupe",
+        "copy": "Invite ta bande avec un lien. Chacun choisit son joueur et c'est parti\u00a0: fini les scores perdus dans la conversation du groupe."
+      },
+      "log": {
+        "title": "Note le match",
+        "copy": "Le score depuis ton mobile à la fin, ou point par point avec les temps forts depuis l'Apple Watch."
+      },
+      "share": {
+        "title": "Frime dans le chat",
+        "copy": "Stats, classement et une image prête à envoyer dans le groupe WhatsApp."
+      }
+    },
     "features": {
-      "eyebrow": "LE JEU CONTINUE",
-      "titleLine1": "Tout ce qui se passe",
-      "titleLine2": "en dehors de la piste.",
+      "label": "Fonctionnalités",
       "group": {
         "eyebrow": "Ton groupe, tes règles",
-        "title": "Tous les matchs au même endroit",
+        "title": "Tous les matchs au même endroit.",
         "copy": "Créez votre groupe, ajoutez des joueurs et arrêtez de chercher des scores perdus dans le chat."
       },
       "moments": {
         "eyebrow": "Bien plus que le score",
-        "title": "Ne rate plus aucun temps fort",
+        "title": "Ne rate plus aucun temps fort.",
         "copy": "Ajoute des points et des événements en temps réel depuis l'Apple Watch\u00a0: aces, chutes épiques, remontadas et coups impossibles."
       },
       "stats": {
         "eyebrow": "Rivalité saine",
-        "title": "Des stats qui ont de la mémoire",
+        "title": "Des stats qui ont de la mémoire.",
         "copy": "Séries, paires, adversaires et succès, certains plutôt marrants, qui apparaissent en combinant plusieurs événements."
+      },
+      "art": {
+        "groupName": "Les jeudis",
+        "groupMatches": "{count, plural, one {# match} other {# matchs}}",
+        "watchSet": "Set 3 · Piste 2",
+        "watchSetWon": "Set\u00a0!",
+        "watchButton": "+ Point de folie",
+        "badges": {
+          "streak": "Série de 4",
+          "pair": "Paire invaincue",
+          "comeback": "Remontada de l'année",
+          "lob": "Roi du lob",
+          "wall": "Le mur",
+          "mvp": "MVP"
+        }
       }
     },
-    "showcase": {
-      "eyebrow": "LES CHIFFRES PARLENT",
-      "titleLine1": "La mémoire du groupe,",
-      "titleLine2": "match après match.",
-      "copy": "Padelaso transforme chaque résultat en histoires qui alimentent les discussions pendant des semaines\u00a0: la paire invincible, la remontada de l'année ou cette série dont personne ne veut parler.",
-      "ranking": "Classement ajusté selon l'expérience",
-      "history": "Historique des paires et des adversaires",
-      "moments": "Succès et temps forts du groupe",
-      "statsLabel": "Stats des joueurs et classement dans Padelaso"
+    "more": {
+      "eyebrow": "Et ce n'est pas tout",
+      "title": "Pour ceux qui le prennent (presque) au sérieux.",
+      "seasons": {
+        "title": "Saisons et niveau Elo",
+        "copy": "Chaque trimestre lance une saison avec son podium, ses trophées et son Hall of Fame. Et un niveau Elo qui dit qui joue le mieux, pas seulement qui joue le plus."
+      },
+      "cards": {
+        "title": "Des cartes pour le chat",
+        "copy": "Partage ta carte joueur, le score du match ou le podium de la saison en image, au format story ou carré."
+      },
+      "wrapped": {
+        "title": "Ton année de padel",
+        "copy": "Chaque décembre, un Wrapped pour toi et un pour le groupe\u00a0: matchs, séries, paires et temps forts de l'année, diapo par diapo."
+      },
+      "assistants": {
+        "title": "Demande à ton IA",
+        "copy": "Connecte ChatGPT, Claude ou Grok Bot et demande-lui tes stats, le classement ou de noter le match du jour.",
+        "link": "Comment le connecter"
+      },
+      "art": {
+        "points": "{points} pts",
+        "storyKicker": "Score",
+        "squareWin": "Victoire\u00a0!",
+        "wrappedKicker": "Wrapped",
+        "wrappedMatches": "Matchs",
+        "wrappedStreak": "Série",
+        "chatQuestion": "Qui est en tête de la saison\u00a0?",
+        "chatAnswer": "Marta, avec 27 points. Javi est à 3, avec un match en moins.",
+        "chatFollowUp": "Note celui d'aujourd'hui\u00a0: Marta et Javi 6-4 7-5."
+      }
+    },
+    "faq": {
+      "title": "Questions <mark>fréquentes</mark>",
+      "lead": "Ce que Padelaso est, et ce qu'il n'est pas, avant que tu poses la question au groupe.",
+      "items": {
+        "what": {
+          "q": "C'est quoi, Padelaso\u00a0?",
+          "a": "Une app pour les groupes d'amis qui jouent au padel. Vous notez vos matchs, et Padelaso garde l'historique et le transforme en stats, classements, succès et un peu de chambrage."
+        },
+        "price": {
+          "q": "Combien ça coûte\u00a0?",
+          "a": "Rien\u00a0: pour l'instant, Padelaso est gratuit. Si un jour on ajoute des fonctions payantes, on te prévient avant et on ne te facturera jamais rien que tu n'aies pas accepté."
+        },
+        "booking": {
+          "q": "Est-ce que ça sert à réserver une piste ou trouver un match\u00a0?",
+          "a": "Non. Padelaso ne réserve pas de pistes et ne te trouve pas d'adversaires\u00a0: c'est pour ce qui se passe avec ton groupe habituel, pendant le match et après. Pour réserver, continue d'utiliser l'app de ton club."
+        },
+        "official": {
+          "q": "C'est un classement officiel\u00a0?",
+          "a": "Non. Le niveau Elo et les saisons ne comptent que les matchs de ton groupe. Ils servent à savoir qui domine entre vous, pas pour les tournois ni les fédérations."
+        },
+        "install": {
+          "q": "Je dois installer quelque chose\u00a0?",
+          "a": "Non. Padelaso fonctionne dans le navigateur de ton mobile ou de ton ordinateur\u00a0: va sur <app>app.padelaso.com</app> et crée ton groupe."
+        },
+        "accounts": {
+          "q": "Tout le monde dans le groupe a besoin d'un compte\u00a0?",
+          "a": "Non. Tu peux ajouter des joueurs sans compte et noter leurs matchs. Quand quelqu'un rejoint le groupe avec le lien d'invitation, il choisit son joueur et garde tout son historique."
+        },
+        "watch": {
+          "q": "J'ai besoin d'une Apple Watch\u00a0?",
+          "a": "Non. Tu peux noter le score depuis ton mobile à la fin. La montre, c'est pour ceux qui veulent suivre le score et les temps forts en direct, point par point."
+        },
+        "groups": {
+          "q": "Je peux être dans plusieurs groupes\u00a0?",
+          "a": "Oui\u00a0: celui du jeudi, celui du boulot et celui de l'été. Chaque groupe a ses matchs, son classement et ses rivalités."
+        },
+        "privacy": {
+          "q": "Qui voit nos matchs\u00a0?",
+          "a": "Seulement les membres de ton groupe. Les groupes sont privés et on y entre sur invitation. Tous les détails sont dans la <privacy>politique de confidentialité</privacy>."
+        },
+        "assistants": {
+          "q": "Ça marche avec ChatGPT ou Claude\u00a0?",
+          "a": "Oui. Connecte ton compte à ChatGPT, Claude ou Grok Bot et demande-lui tes stats, le classement ou de noter le match du jour. <assistants>Voici comment le connecter</assistants>."
+        },
+        "delete": {
+          "q": "Je peux supprimer mon compte\u00a0?",
+          "a": "Oui, quand tu veux, depuis les réglages de l'app. On supprime ton compte, ton profil et tes préférences\u00a0; les matchs que tu as joués restent dans l'historique du groupe pour que les stats des autres restent justes."
+        }
+      }
     },
     "cta": {
       "eyebrow": "À VOUS DE JOUER",
       "titleLine1": "Ton prochain match",
       "titleLine2": "mérite sa troisième mi-temps.",
-      "copy": "Crée le groupe, note le score et laisse Padelaso se souvenir du reste.",
       "button": "Entrer dans Padelaso"
     },
     "footer": "Pensé pour les groupes qui prennent le padel juste ce qu'il faut au sérieux. <privacy>Confidentialité</privacy> · <terms>Conditions</terms>"
-  },
-  "previews": {
-    "group": "La bande du jeudi",
-    "groupSummary": "24 matchs · 8 joueurs",
-    "addMatch": "+ Ajouter un match",
-    "recentMatches": "Derniers matchs",
-    "seeAll": "Tout voir",
-    "versus": "vs",
-    "yesterday": "Hier",
-    "august12": "12 août",
-    "august7": "7 août",
-    "comeback": "🔄 Remontada épique",
-    "vibora": "🐍 Víbora fatale",
-    "fall": "🤸 Chute épique",
-    "rankingDetail": "{matches} matchs · série de {streak}",
-    "nav": {
-      "home": "Accueil",
-      "matches": "Matchs",
-      "new": "Ajouter",
-      "players": "Joueurs",
-      "stats": "Stats"
-    },
-    "statsTitle": "Stats",
-    "statsSubtitle": "Le classement ne ment pas (presque jamais).",
-    "overall": "Général",
-    "pairs": "Paires",
-    "events": "Événements",
-    "hotStreak": "Joueur en feu",
-    "streakWins": "🔥 4 victoires",
-    "groupRanking": "Classement du groupe",
-    "minMatches": "min. 10 matchs",
-    "wins": "victoires",
-    "mostAccurate": "🎯 Le plus précis",
-    "mostAccurateValue": "Pau · 9 aces",
-    "showman": "🤸 Showman",
-    "showmanValue": "Javi · 7 chutes"
   },
   "assistants": {
     "metaTitle": "Padelaso dans ton assistant IA · Padelaso",

@@ -12,9 +12,10 @@
   },
   "dependencies": {
     "@padelaso/i18n": "workspace:*",
+    "@paper-design/shaders-react": "0.0.82",
     "@vercel/analytics": "^2.0.1",
-    "geist": "^1.7.0",
     "lucide-react": "^1.7.0",
+    "motion": "^15.0.2",
     "next": "16.3.5",
     "next-intl": "4.15.1",
     "react": "19.2.4",

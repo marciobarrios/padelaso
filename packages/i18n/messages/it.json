@@ -559,6 +559,7 @@
       "progress": "{count}/4 {count, plural, one {voto} other {voti}}",
       "votes": "{count, plural, one {# voto} other {# voti}}",
       "change": "Cambia voto",
+      "cast": "Vota",
       "needed": "Servono {count} voti per decretare il vincitore"
     },
     "events": {
@@ -668,7 +669,10 @@
       "eloAfterScore": "Vedrai la variazione Elo quando aggiorneremo il risultato.",
       "edit": "Modifica partita",
       "deleting": "Eliminazione…",
-      "deleteFailed": "Non siamo riusciti a eliminare la partita. Controlla la connessione e riprova."
+      "deleteFailed": "Non siamo riusciti a eliminare la partita. Controlla la connessione e riprova.",
+      "votesFailed": "Non siamo riusciti a caricare i voti.",
+      "voteFailed": "Non siamo riusciti a salvare il tuo voto. Controlla la connessione e riprova.",
+      "voteRetractHint": "Tocca di nuovo per ritirare il tuo voto."
     },
     "matches": {
       "open": "Partite",
@@ -810,6 +814,16 @@
       "spokenMove": "Rating Elo da {before} a {after}",
       "move": "Rating Elo {before} → {after}"
     },
+    "stats": {
+      "loading": "Caricamento delle statistiche…",
+      "failed": "Non siamo riusciti a caricare le statistiche. Controlla la connessione.",
+      "open": "Statistiche",
+      "openHint": "Generale, coppie ed eventi, per giocatore e stagione",
+      "view": "Quali statistiche vedere",
+      "period": "Periodo delle statistiche",
+      "filter": "Giocatore: {name}",
+      "filterHint": "Scegli di chi vedere le statistiche"
+    },
     "groupForm": {
       "joinFailed": "Non siamo riusciti a farti entrare nel gruppo. Controlla la connessione e riprova.",
       "createFailed": "Impossibile creare il gruppo. Controlla la connessione e riprova.",
@@ -927,6 +941,7 @@
       "saved": "✓ Tutto salvato.",
       "sending": "⏳ Salvataggio di {count, plural, one {# modifica} other {# modifiche}}…",
       "retrying": "⚠️ Il server non risponde. Continuiamo a inviare le stesse modifiche: non verranno contate due volte.",
+      "full": "⚠️ Ci sono {count} modifiche non salvate. Aspetta che vengano salvate per continuare a segnare.",
       "retryNow": "Riprova ora",
       "dismiss": "Ho capito",
       "problem": {
@@ -937,6 +952,19 @@
         "missing": "⚠️ Questa partita non esiste più. Abbiamo scartato le modifiche non salvate.",
         "expired": "⚠️ Queste modifiche aspettavano da troppo tempo e le abbiamo scartate. Controlla il punteggio e segna di nuovo.",
         "rejected": "⚠️ Non siamo riusciti a salvare l'ultima modifica. Controlla il punteggio e riprova."
+      },
+      "highlights": {
+        "title": "Momenti della partita",
+        "pick": "Scegli cosa è successo, poi chi.",
+        "who": "Chi? · {event}",
+        "empty": "Ancora nessun momento in questa partita.",
+        "sending": "{player} · ⏳ Salvataggio…",
+        "removing": "{player} · ⏳ Rimozione…",
+        "undo": "Annulla",
+        "undoLabel": "Annulla {event} di {player}",
+        "undoTitle": "Annullare questo momento?",
+        "undoDescription": "{event} di {player}. Viene rimosso solo questo.",
+        "undoConfirm": "Annulla"
       }
     }
   },
