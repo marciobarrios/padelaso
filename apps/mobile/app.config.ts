@@ -107,6 +107,9 @@ const config: ExpoConfig = {
       backgroundColor: "#121410",
     },
     permissions: [],
+    // expo-haptics asks for it, but the app only uses view haptics, which need no permission
+    // and follow the phone's Touch feedback setting (src/live/haptics.ts).
+    blockedPermissions: ["android.permission.VIBRATE"],
     // The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath),
     // the links shared with image cards, /compartido/… (shareLinkPath), and
     // group invites, /join/CODE (invitePath). Only those paths, so other web
