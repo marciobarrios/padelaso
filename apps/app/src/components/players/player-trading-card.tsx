@@ -1,5 +1,4 @@
 import { useTranslations } from "next-intl";
-import { Sparkle, Target, X } from "lucide-react";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent, Player } from "@padelaso/domain/types";
 import type { SeasonStanding } from "@padelaso/domain/seasons";
@@ -39,9 +38,9 @@ export function PlayerTradingCard({
     ? t("noStreak")
     : t(streak > 0 ? "wins" : "losses", { count: Math.abs(streak) });
   const attributes = [
-    { key: "aciertos", Icon: Target, tile: "bg-[#c9f5e2]", value: aciertos },
-    { key: "fallos", Icon: X, tile: "bg-[#ffd0e6]", value: fallos },
-    { key: "espectaculo", Icon: Sparkle, tile: "bg-sun", value: espectaculo },
+    { key: "aciertos", emoji: "🎯", tile: "bg-[#c9f5e2]", value: aciertos },
+    { key: "fallos", emoji: "🫠", tile: "bg-[#ffd0e6]", value: fallos },
+    { key: "espectaculo", emoji: "✨", tile: "bg-sun", value: espectaculo },
   ] as const;
 
   return (
@@ -77,11 +76,11 @@ export function PlayerTradingCard({
           </div>
 
           <dl className="divide-y-2 overflow-hidden rounded-[14px] border-[1.5px] border-line">
-            {attributes.map(({ key, Icon, tile, value }) => (
+            {attributes.map(({ key, emoji, tile, value }) => (
               <div key={key} className="flex items-center justify-between gap-2.5 px-3 py-[9px]">
                 <dt className="flex items-center gap-2.5 font-bold">
-                  <span aria-hidden="true" className={`grid size-[30px] shrink-0 place-items-center rounded-[9px] text-ink ${tile}`}>
-                    <Icon className="size-4" strokeWidth={2.6} />
+                  <span aria-hidden="true" className={`grid size-[30px] shrink-0 place-items-center rounded-[9px] text-base ${tile}`}>
+                    {emoji}
                   </span>
                   {t(key)}
                 </dt>

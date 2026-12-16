@@ -318,7 +318,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
               {sortedEvents.map(([type, count]) => {
                 const config = getEventConfig(type);
                 return (
-                  <Card key={type}>
+                  <Card key={type} className="border-2 shadow-none!">
                     <CardContent className="p-3 flex items-center gap-2">
                       <span className="text-xl">{config.emoji}</span>
                       <div className="flex-1 min-w-0">
