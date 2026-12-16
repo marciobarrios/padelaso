@@ -1,18 +1,15 @@
 import { useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { seasonName, seasonPickerLabel, seasonStatusLabel } from "@padelaso/domain/season-copy";
 import {
   seasonPickerSteps,
   type GroupSeason,
   type SeasonOption,
 } from "@padelaso/domain/season-lifecycle";
-import { Heading } from "../components/ui";
+import { Sheet } from "../components/sheet";
 import { theme } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
-
-const ios = Platform.OS === "ios";
 
 export function SeasonStatusChip({ season }: { season: GroupSeason }) {
   const t = useTranslations("seasons.picker");
@@ -43,7 +40,6 @@ export function SeasonSelector({
   onSelect: (seasonId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const common = useTranslations("common");
   const t = useTranslations("seasons.picker");
   const m = useMessage();
   const { selected, older, newer } = seasonPickerSteps(options, selectedId);
@@ -68,76 +64,38 @@ export function SeasonSelector({
       </Pressable>
       <Arrow label={t("newer")} glyph="›" target={newer} onSelect={onSelect} />
 
-      {/* iOS presents a native page sheet; Android ignores presentationStyle, so it gets a bottom sheet over a dimmed backdrop. */}
-      <Modal
-        visible={open}
-        animationType="slide"
-        {...(ios ? { presentationStyle: "pageSheet" } : { transparent: true, statusBarTranslucent: true, navigationBarTranslucent: true })}
-        onRequestClose={() => setOpen(false)}
-      >
-        <SafeAreaProvider>
-          <View style={ios ? styles.fill : styles.backdrop}>
-            {!ios && (
-              <Pressable
-                style={StyleSheet.absoluteFill}
-                onPress={() => setOpen(false)}
-                accessible={false}
-                importantForAccessibility="no"
-              />
-            )}
-            <SafeAreaView
-              style={[styles.sheet, !ios && styles.bottomSheet]}
-              edges={ios ? ["top", "bottom", "left", "right"] : ["bottom", "left", "right"]}
+      <Sheet visible={open} title={t("history")} onClose={() => setOpen(false)}>
+        {options.map(({ season, selectable }) =>
+          selectable ? (
+            <Pressable
+              key={season.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: season.id === selectedId }}
+              onPress={() => choose(season.id)}
+              style={({ pressed }) => [
+                styles.option,
+                season.id === selectedId && styles.optionSelected,
+                pressed && styles.pressed,
+              ]}
             >
-              <View style={styles.sheetHeader}>
-                <View style={styles.sheetTitle}>
-                  <Heading>{t("history")}</Heading>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setOpen(false)}
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.close, pressed && styles.pressed]}
-                >
-                  <Text style={styles.closeText}>{common("close")}</Text>
-                </Pressable>
-              </View>
-              <ScrollView contentContainerStyle={styles.list}>
-                {options.map(({ season, selectable }) =>
-                  selectable ? (
-                    <Pressable
-                      key={season.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: season.id === selectedId }}
-                      onPress={() => choose(season.id)}
-                      style={({ pressed }) => [
-                        styles.option,
-                        season.id === selectedId && styles.optionSelected,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text style={[styles.optionText, season.id === selectedId && styles.selectedText]}>
-                        {m(seasonName(season))}
-                      </Text>
-                      <SeasonStatusChip season={season} />
-                    </Pressable>
-                  ) : (
-                    <View
-                      key={season.id}
-                      accessible
-                      accessibilityLabel={`${m(seasonName(season))}. ${t("noMatches")}`}
-                      style={styles.option}
-                    >
-                      <Text style={[styles.optionText, styles.muted]}>{m(seasonName(season))}</Text>
-                      <Text style={[styles.small, styles.muted]}>{t("noMatches")}</Text>
-                    </View>
-                  ),
-                )}
-              </ScrollView>
-            </SafeAreaView>
-          </View>
-        </SafeAreaProvider>
-      </Modal>
+              <Text style={[styles.optionText, season.id === selectedId && styles.selectedText]}>
+                {m(seasonName(season))}
+              </Text>
+              <SeasonStatusChip season={season} />
+            </Pressable>
+          ) : (
+            <View
+              key={season.id}
+              accessible
+              accessibilityLabel={`${m(seasonName(season))}. ${t("noMatches")}`}
+              style={styles.option}
+            >
+              <Text style={[styles.optionText, styles.muted]}>{m(seasonName(season))}</Text>
+              <Text style={[styles.small, styles.muted]}>{t("noMatches")}</Text>
+            </View>
+          ),
+        )}
+      </Sheet>
     </View>
   );
 }
@@ -198,30 +156,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   pressed: { opacity: 0.75 },
-  fill: { flex: 1 },
-  sheet: { flex: 1, backgroundColor: theme.color.background },
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0, 0, 0, 0.6)" },
-  bottomSheet: {
-    flex: 0,
-    maxHeight: "85%",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderColor: theme.color.border,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: theme.space.sm,
-    padding: theme.space.lg,
-    paddingBottom: theme.space.md,
-  },
-  sheetTitle: { flex: 1, minWidth: 0 },
-  close: { minHeight: 44, justifyContent: "center", paddingHorizontal: theme.space.sm },
-  closeText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 17, fontWeight: "600" },
-  list: { paddingHorizontal: theme.space.md, paddingBottom: theme.space.lg, gap: theme.space.xs },
   option: {
     minHeight: 52,
     flexDirection: "row",

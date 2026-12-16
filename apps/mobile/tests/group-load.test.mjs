@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readGroupElo, readGroupSeason, settleGroupLoad } from "../src/competition/group-load.ts";
+import { readGroupElo, readGroupSeason, readGroupStats, settleGroupLoad } from "../src/competition/group-load.ts";
 
 const group = { id: "g", name: "Martes", emoji: "🎾" };
 const rating = (playerId, value) => ({ playerId, rating: value, matches: 12, provisional: false, lastMatchId: "m2" });
@@ -259,3 +259,28 @@ for (const read of ["standings", "awards", "elo"]) {
     );
   });
 }
+
+test("the Stats screen shows a non-member «missing», not «failed», though its other reads fail first (MAR-613)", async () => {
+  const unhandled = [];
+  const onUnhandled = (reason) => unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  const denied = async () => {
+    throw new Error("permission denied");
+  };
+  try {
+    const result = await readGroupStats({
+      member: () => new Promise((resolve) => setImmediate(() => resolve(null))),
+      seasons: denied,
+      standings: denied,
+      players: denied,
+      matches: denied,
+      events: denied,
+      votes: denied,
+    });
+    assert.equal(result, null);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(unhandled, []);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+});

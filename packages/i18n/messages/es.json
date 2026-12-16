@@ -800,6 +800,16 @@
       "spokenMove": "Nivel Elo de {before} a {after}",
       "move": "Nivel Elo {before} → {after}"
     },
+    "stats": {
+      "loading": "Cargando las estadísticas…",
+      "failed": "No pudimos cargar las estadísticas. Revisa la conexión.",
+      "open": "Estadísticas",
+      "openHint": "General, parejas y eventos, por jugador y temporada",
+      "view": "Qué estadísticas ver",
+      "period": "Periodo de las estadísticas",
+      "filter": "Jugador: {name}",
+      "filterHint": "Elige de quién ver las estadísticas"
+    },
     "groupForm": {
       "joinFailed": "No pudimos unirte al grupo. Revisa la conexión e inténtalo de nuevo.",
       "createFailed": "No se pudo crear el grupo. Revisa la conexión e inténtalo de nuevo.",

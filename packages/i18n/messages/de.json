@@ -800,6 +800,16 @@
       "spokenMove": "Elo-Zahl von {before} auf {after}",
       "move": "Elo-Zahl {before} → {after}"
     },
+    "stats": {
+      "loading": "Statistiken werden geladen…",
+      "failed": "Die Statistiken konnten nicht geladen werden. Prüf die Verbindung.",
+      "open": "Statistiken",
+      "openHint": "Allgemein, Duos und Events, nach Spieler und Saison",
+      "view": "Welche Statistiken",
+      "period": "Zeitraum der Statistiken",
+      "filter": "Spieler: {name}",
+      "filterHint": "Wähl, wessen Statistiken du sehen willst"
+    },
     "groupForm": {
       "joinFailed": "Wir konnten dich nicht zur Gruppe hinzufügen. Prüf die Verbindung und versuch es noch mal.",
       "createFailed": "Die Gruppe konnte nicht erstellt werden. Prüf die Verbindung und versuch es noch mal.",

@@ -4,7 +4,7 @@ import type { GroupPlayer, GroupSummary, PlayerSummary, SeasonSnapshot, StoredSe
 import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
-import type { Match } from "@padelaso/domain/types";
+import type { Match, MatchEvent, MatchVote } from "@padelaso/domain/types";
 
 export type GroupLoadState<T> =
   | { status: "loading" }
@@ -99,4 +99,43 @@ export async function readGroupSeason(reads: {
     return { group, seasons, tables: [], snapshots: [], awards: [], players: [], ratings: [], matches: [] };
   const [[tables, awards, players, elo, matches], snapshots] = await Promise.all([tableReads, snapshotsRead]);
   return { group, seasons, tables, snapshots, awards, players, ratings: elo.ratings, matches };
+}
+
+export interface GroupStatsData {
+  group: GroupSummary;
+  seasons: GroupSeasons;
+  /** Which quarters had matches, for the season picker (as `buildSeasonOptions` reads them). */
+  tables: SeasonStandingsTable[];
+  players: GroupPlayer[];
+  matches: Match[];
+  events: MatchEvent[];
+  votes: MatchVote[];
+}
+
+/**
+ * The Stats screen's reads, started together: what the web's Stats page reads
+ * for its General, Parejas and Eventos tabs, plus the seasons for the period
+ * picker. Membership decides first: a non-member's other reads fail too, and
+ * that must show «missing», not «failed».
+ */
+export async function readGroupStats(reads: {
+  member: () => Promise<GroupSummary | null>;
+  seasons: () => Promise<GroupSeasons>;
+  standings: () => Promise<SeasonStandingsTable[]>;
+  players: () => Promise<GroupPlayer[]>;
+  matches: () => Promise<Match[]>;
+  events: () => Promise<MatchEvent[]>;
+  votes: () => Promise<MatchVote[]>;
+}): Promise<GroupStatsData | null> {
+  const seasonsRead = reads.seasons();
+  // Disabled seasons offer no season to pick: their standings don't matter.
+  const tablesRead = seasonsRead.then((seasons) => (seasons.seasonsEnabled ? reads.standings() : []));
+  const rest = Promise.all([reads.players(), reads.matches(), reads.events(), reads.votes()]);
+  seasonsRead.catch(() => {});
+  tablesRead.catch(() => {});
+  rest.catch(() => {});
+  const group = await reads.member();
+  if (!group) return null;
+  const [seasons, tables, [players, matches, events, votes]] = await Promise.all([seasonsRead, tablesRead, rest]);
+  return { group, seasons, tables, players, matches, events, votes };
 }

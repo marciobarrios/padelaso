@@ -41,6 +41,7 @@ function Navigation() {
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");
+  const stats = useTranslations("stats");
   // A group link is done once its screen shows, so the account screen stops opening it.
   const pathname = usePathname();
   const { temporada } = useGlobalSearchParams<{ temporada?: string }>();
@@ -102,6 +103,7 @@ function Navigation() {
           />
           <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: t("titles.champions") }} />
           <Stack.Screen name="groups/[id]/elo" options={{ title: t("titles.elo") }} />
+          <Stack.Screen name="groups/[id]/stats" options={{ title: stats("title") }} />
           <Stack.Screen name="groups/[id]/invite" options={{ title: groups("invite.title") }} />
           <Stack.Screen name="groups/[id]/settings" options={{ title: groups("settings") }} />
           {/* One list per group: a deleted match's dismissTo returns only to its own group's list (MAR-452). */}

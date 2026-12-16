@@ -800,6 +800,16 @@
       "spokenMove": "Rating Elo da {before} a {after}",
       "move": "Rating Elo {before} → {after}"
     },
+    "stats": {
+      "loading": "Caricamento delle statistiche…",
+      "failed": "Non siamo riusciti a caricare le statistiche. Controlla la connessione.",
+      "open": "Statistiche",
+      "openHint": "Generale, coppie ed eventi, per giocatore e stagione",
+      "view": "Quali statistiche vedere",
+      "period": "Periodo delle statistiche",
+      "filter": "Giocatore: {name}",
+      "filterHint": "Scegli di chi vedere le statistiche"
+    },
     "groupForm": {
       "joinFailed": "Non siamo riusciti a farti entrare nel gruppo. Controlla la connessione e riprova.",
       "createFailed": "Impossibile creare il gruppo. Controlla la connessione e riprova.",
