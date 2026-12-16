@@ -215,8 +215,8 @@ export function GeneralTab({
       {/* MVP Rankings */}
       {mvpRankings.length > 0 && (
         <details className="group/mvp rounded-[18px] border-[3px] border-line bg-card shadow-print">
-          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] p-2 pr-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-[7px] text-2xl bg-sun">🏆</span>
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] text-xl bg-sun">🏆</span>
             <h2 className="text-base font-extrabold [font-stretch:100%] tracking-normal">MVP</h2>
             <ChevronDown
               aria-hidden="true"
@@ -251,8 +251,8 @@ export function GeneralTab({
       {/* Logros */}
       {visibleAwards.length > 0 && (
         <details className="group/awards rounded-[18px] border-[3px] border-line bg-card shadow-print">
-          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] p-2 pr-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-[7px] text-2xl bg-[#c9f5e2]">🏅</span>
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] text-xl bg-[#c9f5e2]">🏅</span>
             <h2 className="text-base font-extrabold [font-stretch:100%] tracking-normal">{t("achievements")}</h2>
             <span className="rounded-full bg-muted px-2 font-mono text-xs tabular-nums">{visibleAwards.length}</span>
             <ChevronDown
