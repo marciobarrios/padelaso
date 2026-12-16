@@ -8,6 +8,7 @@ import { supabase } from "../auth/client";
 import type { AuthState } from "../auth/controller";
 import { settings } from "../config/settings";
 import { ScoreQueue, type ScoreQueueState } from "./score-queue";
+import { ScoreSync } from "./score-sync";
 
 /*
  * One queue per user and match for the whole app process, so leaving the
@@ -167,8 +168,10 @@ const noop = () => () => {};
 
 /**
  * The scorer for a match: the queue's state, and `reload` to read the match's
- * canonical score again. Reads on open, on coming back to the foreground, and
- * when the queue stops on a change made elsewhere.
+ * canonical score again. Reads on open, on coming back to the foreground, when
+ * the queue stops on a change made elsewhere, and when realtime reports a
+ * change to the match or its highlights or joins again after a dropped
+ * connection (MAR-572).
  */
 export function useScorer(userId: string, matchId: string | null) {
   const queue = matchId ? queueFor(userId, matchId) : null;
@@ -183,6 +186,40 @@ export function useScorer(userId: string, matchId: string | null) {
     });
     return () => subscription.remove();
   }, [reload]);
+
+  // Changes made on the web, another phone or the Watch.
+  useEffect(() => {
+    const client = supabase;
+    if (!queue || !client) return;
+    const { matchId } = queue;
+    const sync = new ScoreSync({ getState: queue.getState, subscribe: queue.subscribe, reload });
+    const events = { schema: "public", table: "match_events", filter: `match_id=eq.${matchId}` } as const;
+    const channel = client
+      .channel(`scorer:${matchId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "matches", filter: `id=eq.${matchId}` }, () =>
+        sync.changed({ table: "matches" }),
+      )
+      .on("postgres_changes", { event: "INSERT", ...events }, (payload) => {
+        const id = (payload.new as { id?: unknown }).id;
+        sync.changed({ table: "match_events", type: "INSERT", eventId: typeof id === "string" ? id : null });
+      })
+      .on("postgres_changes", { event: "UPDATE", ...events }, () =>
+        sync.changed({ table: "match_events", type: "UPDATE", eventId: null }),
+      )
+      // Realtime can't filter deletes by match: ScoreSync keeps those of the events shown.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "match_events" }, (payload) => {
+        const id = (payload.old as { id?: unknown }).id;
+        sync.changed({ table: "match_events", type: "DELETE", eventId: typeof id === "string" ? id : null });
+      })
+      // Joining again after a dropped connection reports SUBSCRIBED again.
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") sync.connected();
+      });
+    return () => {
+      sync.dispose();
+      void client.removeChannel(channel);
+    };
+  }, [queue, reload]);
 
   // Stopping on a change made elsewhere reads the score again.
   const { staleReads } = state;
