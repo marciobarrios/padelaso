@@ -83,8 +83,14 @@ function StandingRow({
           <>
             {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
             <Movement delta={movement} />
-            {/* Part of the row; the ⓘ by «Puntos» explains the tie-break. */}
-            {tiebreak && <span className="rounded-full border border-current/30 px-1.5 text-[10px] font-semibold uppercase text-muted-foreground">{t("tiebreak")}</span>}
+            {/* Above the row's stretched profile link, so it opens the explanation instead. */}
+            {tiebreak && (
+              <span className="relative z-10 -my-3">
+                <HowItWorksSheet section="points" label={t("tiebreakHelp")}>
+                  {t("tiebreak")}
+                </HowItWorksSheet>
+              </span>
+            )}
           </>
         }
         detail={<span>{m(standingRecordLine(standing, rating?.rating))}</span>}

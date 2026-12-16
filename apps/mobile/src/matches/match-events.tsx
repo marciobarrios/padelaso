@@ -15,9 +15,6 @@ import { winnerOf } from "./matches";
 type Event = { id: string; playerId: string; type: string };
 type Players = ReadonlyMap<string, PlayerSummary>;
 
-const tiles = ["#c9f5e2", "#ffe14d", "#ffd0e6", "#b9c8ff"];
-/** Cape's tile colours, steady per event type, as on the web. */
-const tileOf = (type: string) => tiles[Math.max(EVENT_CONFIGS.findIndex((config) => config.type === type), 0) % tiles.length];
 
 /**
  * «Eventos del partido» on the match screen: the list, newest first, and
@@ -92,7 +89,7 @@ export function MatchEvents({ match, players, revision }: { match: Match; player
             return (
               <Arrival key={event.id} active={event.id === fresh}>
                 <View style={[styles.row, index > 0 && styles.rule]}>
-                  <View style={[styles.tile, { backgroundColor: tileOf(event.type) }]}>
+                  <View style={styles.tile}>
                     <Text style={styles.rowEmoji}>{config.emoji}</Text>
                   </View>
                   <Text style={[styles.text, styles.sentence]}>
@@ -234,7 +231,7 @@ function AddEventSheet({
                   onPress={() => setType(event.type)}
                   style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
                 >
-                  <View style={[styles.tile, styles.smallTile, { backgroundColor: tileOf(event.type) }]}>
+                  <View style={[styles.tile, styles.smallTile]}>
                     <Text style={styles.tileEmoji}>{event.emoji}</Text>
                   </View>
                   <Text style={styles.choiceLabel} numberOfLines={2}>{m(event.label)}</Text>
@@ -246,7 +243,7 @@ function AddEventSheet({
         ) : (
           <View style={[styles.players, busy && styles.busy]}>
             <View style={styles.picked}>
-              <View style={[styles.tile, styles.smallTile, { backgroundColor: tileOf(config.type) }]}>
+              <View style={[styles.tile, styles.smallTile]}>
                 <Text style={styles.tileEmoji}>{config.emoji}</Text>
               </View>
               <Text style={[styles.label, styles.text]} numberOfLines={1}>{m(config.label)}</Text>
@@ -295,10 +292,10 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
   rule: { borderTopWidth: 1.5, borderColor: colors.border },
-  tile: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  rowEmoji: { fontSize: 18 },
-  smallTile: { width: 38, height: 38, borderRadius: 11 },
-  tileEmoji: { fontSize: 20 },
+  tile: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  rowEmoji: { fontSize: 28, lineHeight: 34 },
+  smallTile: { width: 38, height: 38 },
+  tileEmoji: { fontSize: 30, lineHeight: 36 },
   text: { flex: 1, minWidth: 0 },
   label: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 15, lineHeight: 20 },
   sentence: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 20 },

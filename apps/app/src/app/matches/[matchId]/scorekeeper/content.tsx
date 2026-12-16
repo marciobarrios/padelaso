@@ -691,13 +691,15 @@ function QuickEventRow({ matchId }: { matchId: string }) {
   return (
     <div className="border-t border-border p-2">
       {selecting ? (
-        <div className="flex items-center gap-2 overflow-x-auto">
+        // Bordered, not shadowed: a scrolling row clips shadows. py-1 keeps borders and focus rings whole.
+        <div className="flex items-center gap-2 overflow-x-auto py-1">
           <span className="text-xs text-muted-foreground px-1">{t("who")}</span>
           {matchPlayers.map((p) => (
             <Button
               key={p.id}
               variant="outline"
               size="sm"
+              className="shrink-0 shadow-none"
               onClick={() => handleSelect(selecting, p.id)}
             >
               <span className="mr-1">{p.emoji}</span> {p.name}
@@ -712,16 +714,16 @@ function QuickEventRow({ matchId }: { matchId: string }) {
           </Button>
         </div>
       ) : (
-        <div className="flex items-center gap-1 overflow-x-auto">
+        <div className="flex items-center gap-2 overflow-x-auto py-1">
           {sortedEvents.map((e) => (
             <Button
               key={e.type}
               variant={lastAdded === e.type ? "default" : "outline"}
               size="sm"
               onClick={() => setSelecting(e.type)}
-              className="shrink-0"
+              className="shrink-0 shadow-none"
             >
-              <span className="mr-1">{e.emoji}</span>
+              <span className="mr-1 text-lg leading-none">{e.emoji}</span>
               <span className="text-xs whitespace-nowrap">{m(e.label)}</span>
             </Button>
           ))}

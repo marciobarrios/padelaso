@@ -1235,6 +1235,7 @@
       "title": "Récap de la saison {season}"
     },
     "tiebreak": "départage",
+    "tiebreakHelp": "Pourquoi le départage décide",
     "viewMatch": "Voir le match",
     "viewSeason": "Voir {season}",
     "you": "Toi",

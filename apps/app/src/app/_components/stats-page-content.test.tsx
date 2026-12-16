@@ -154,7 +154,7 @@ describe("statistics", () => {
     const rows = within(results).getAllByRole("link");
     // Most matches first (Ana, Bruno and Diego 3, Carla 2, Eva 1), with no positions.
     expect(rows.map((row) => row.getAttribute("href"))).toEqual(["ana", "bruno", "diego", "carla", "eva"].map((id) => `/players/${id}`));
-    const ana = rows[0];
+    const ana = rows[0].closest<HTMLElement>("[data-slot=card]")!;
     expect(within(ana).getByText("67% de victorias")).toBeTruthy();
     expect(within(ana).queryByText("1")).toBeNull();
     expect(within(results).getByText(/^Todo el historial/)).toBeTruthy();

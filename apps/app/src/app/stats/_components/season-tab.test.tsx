@@ -132,12 +132,12 @@ describe("SeasonTab", () => {
     renderWithIntl(<Harness seasons={groupSeasons([season(2026, 4, "closed"), season(2027, 1, "active")])} />);
     expect(screen.getByRole("heading", { name: "Temporada T1 2027" })).toBeTruthy();
     expect(screen.getByText(/Aún no hay partidos esta temporada/)).toBeTruthy();
-    expect(screen.getAllByText("Sin puesto")).toHaveLength(players.length);
-    // Each 0-pts row opens that player's card, like the standings.
+    expect(screen.getAllByText(/^Sin puesto/)).toHaveLength(players.length);
+    // Each 0-pts row opens that player's profile, like the standings.
     expect(screen.getAllByRole("link", { name: /^Sin puesto/ })).toHaveLength(players.length);
   });
 
-  it("tags a tie-break inside its row and explains it from the points ⓘ", async () => {
+  it("explains a tie-break from its own control inside the row, not the profile link", async () => {
     // jsdom has no matchMedia; the drawer (vaul) reads it.
     window.matchMedia ??= ((query: string) => ({
       matches: false, media: query, onchange: null, addListener() {}, removeListener() {},
@@ -151,8 +151,9 @@ describe("SeasonTab", () => {
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       const { unmount } = renderWithIntl(<Harness seasons={fourSeasons} />);
-      expect(screen.getAllByRole("link", { name: /desempate/ }).length).toBeGreaterThan(0);
-      await user.click(screen.getByRole("button", { name: "Cómo funcionan los puntos de temporada" }));
+      const tiebreak = screen.getAllByRole("button", { name: "Por qué decide el desempate" })[0];
+      expect(tiebreak.closest("a")).toBeNull();
+      await user.click(tiebreak);
       expect(await screen.findByText(/Empate a puntos: decide quién tiene más victorias/)).toBeTruthy();
       await act(() => vi.runOnlyPendingTimersAsync());
       unmount();

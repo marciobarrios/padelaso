@@ -1235,6 +1235,7 @@
       "title": "Rückblick Saison {season}"
     },
     "tiebreak": "Tiebreak",
+    "tiebreakHelp": "Warum der Tiebreak entscheidet",
     "viewMatch": "Match ansehen",
     "viewSeason": "{season} ansehen",
     "you": "Du",

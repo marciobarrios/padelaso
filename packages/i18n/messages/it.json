@@ -1235,6 +1235,7 @@
       "title": "Riepilogo {season}"
     },
     "tiebreak": "spareggio",
+    "tiebreakHelp": "Perché decide lo spareggio",
     "viewMatch": "Vedi partita",
     "viewSeason": "Vedi {season}",
     "you": "Tu",

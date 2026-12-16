@@ -11,8 +11,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * One row of a Stats ranking: rank, avatar, name, a detail line and a figure
- * on the right. The whole row is one control that opens the player card; a
- * deleted player's row is plain text. Without `rank` there is no rank column
+ * on the right. The name's link stretches over the whole row to open the
+ * player's profile, so a control in `badges` (the tie-break ⓘ) can sit on top
+ * of it without nesting; a deleted player's row is plain text. Without `rank` there is no rank column
  * («Resultados» is a record, not a ranking).
  */
 export function RankingRow({
@@ -60,7 +61,7 @@ export function RankingRow({
           >
             {rank.shown}
           </span>
-          {rank.spoken && <span className="sr-only">{rank.spoken}</span>}
+          {rank.spoken && !player && <span className="sr-only">{rank.spoken}</span>}
           {rank.medal && (
             <span aria-hidden="true" className="text-xs leading-none">
               {rank.medal}
@@ -71,7 +72,17 @@ export function RankingRow({
       {player ? <PlayerAvatar emoji={player.emoji} size="sm" /> : <DeletedPlayerAvatar />}
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
-          <span className="truncate text-[15px] font-bold underline-offset-2 group-hover/player:underline">{player?.name ?? common("deletedPlayer")}</span>
+          {player ? (
+            <PlayerLink
+              player={player}
+              className="static min-h-0 min-w-0 rounded-none after:absolute after:inset-0 after:rounded-[15px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+            >
+              {rank?.spoken && <span className="sr-only">{rank.spoken}, </span>}
+              <span className="truncate text-[15px] font-bold underline-offset-2 group-hover/player:underline">{player.name}</span>
+            </PlayerLink>
+          ) : (
+            <span className="truncate text-[15px] font-bold">{common("deletedPlayer")}</span>
+          )}
           {badges}
         </span>
         {detail && (
@@ -84,15 +95,9 @@ export function RankingRow({
     </>
   );
   return (
-    <Card className={cn("border-2 shadow-none", className)}>
+    <Card className={cn("relative border-2 shadow-none", className)}>
       <CardContent className="p-0">
-        {player ? (
-          <PlayerLink player={player} className={grid}>
-            {content}
-          </PlayerLink>
-        ) : (
-          <div className={grid}>{content}</div>
-        )}
+        <div className={grid}>{content}</div>
         {footer}
       </CardContent>
     </Card>

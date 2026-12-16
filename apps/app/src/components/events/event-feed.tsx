@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { MatchEvent, Player, MatchEventId } from "@padelaso/domain/types";
 import { getEventConfig } from "@padelaso/domain/events";
-import { eventTile } from "./event-tile";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { X } from "lucide-react";
 import { useMessage } from "@/i18n/message";
@@ -58,7 +57,7 @@ export function EventFeed({
           >
             <span
               aria-hidden="true"
-              className={cn("grid size-9 shrink-0 place-items-center rounded-[10px] text-lg", eventTile(event.type))}
+              className="grid size-9 shrink-0 place-items-center text-[28px] leading-none"
             >
               {config.emoji}
             </span>

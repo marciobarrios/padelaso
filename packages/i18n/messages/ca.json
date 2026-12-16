@@ -1235,6 +1235,7 @@
       "title": "Resum de la {season}"
     },
     "tiebreak": "desempat",
+    "tiebreakHelp": "Per què decideix el desempat",
     "viewMatch": "Mostra el partit",
     "viewSeason": "Mostra la {season}",
     "you": "Tu",

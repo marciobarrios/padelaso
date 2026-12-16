@@ -302,8 +302,11 @@ details[open] > .disclosure::before { rotate: 90deg; }
   background: var(--court);
   box-shadow: 0 0 0 100vmax var(--court);
   clip-path: inset(0 -100vmax);
-  border-bottom: 3px solid var(--line);
-  border-image: linear-gradient(var(--line), var(--line)) 1 / 0 0 3px / 0 100vmax;
+  /* Like the header: no rule in light mode; in dark mode it parts the blue from the page. */
+  @variant dark {
+    border-bottom: 3px solid var(--line);
+    border-image: linear-gradient(var(--line), var(--line)) 1 / 0 0 3px / 0 100vmax;
+  }
 }
 .stats-controls [data-slot="card"] {
   border: 2px solid #ffffff50;

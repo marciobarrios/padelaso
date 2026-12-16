@@ -1235,6 +1235,7 @@
       "title": "{season} recap"
     },
     "tiebreak": "tiebreak",
+    "tiebreakHelp": "Why the tiebreak decides",
     "viewMatch": "View match",
     "viewSeason": "View {season}",
     "you": "You",

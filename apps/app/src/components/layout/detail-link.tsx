@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 export function PendingLink() {
   const { pending } = useLinkStatus();
@@ -25,7 +26,7 @@ export function DetailLink({ href, children, className }: {
   return (
     <Link
       href={href}
-      className={`relative ${className}`}
+      className={cn("relative", className)}
       prefetch={prefetch}
       onFocus={prepare}
       onPointerEnter={prepare}

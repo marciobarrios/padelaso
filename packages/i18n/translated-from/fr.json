@@ -976,6 +976,7 @@
   "seasons.share.text": "{title} en Padelaso ({status})",
   "seasons.share.title": "Resumen de la {season}",
   "seasons.tiebreak": "desempate",
+  "seasons.tiebreakHelp": "Por qué decide el desempate",
   "seasons.viewMatch": "Ver partido",
   "seasons.viewSeason": "Ver {season}",
   "seasons.you": "Tú",
