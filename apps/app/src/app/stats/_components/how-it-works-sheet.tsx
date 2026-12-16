@@ -30,7 +30,11 @@ export function HowItWorksSheet({
   return (
     <Drawer
       onAnimationEnd={(open) => {
-        if (open) document.getElementById(`how-it-works-${section}`)?.scrollIntoView({ block: "start" });
+        if (!open) return;
+        // Scroll only the text: scrollIntoView would also scroll the sheet and leave a gap below it.
+        const target = document.getElementById(`how-it-works-${section}`);
+        const list = target?.closest<HTMLElement>("[data-how-it-works-list]");
+        if (target && list) list.scrollTop += target.getBoundingClientRect().top - list.getBoundingClientRect().top;
       }}
     >
       <DrawerTrigger asChild>
@@ -53,12 +57,11 @@ export function HowItWorksSheet({
           </button>
         )}
       </DrawerTrigger>
-      {/* Only the text scrolls: jumping to a section must not scroll the sheet itself and leave a gap below. */}
-      <DrawerContent className="overflow-hidden">
+      <DrawerContent className="overflow-y-hidden">
         <DrawerHeader>
           <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
+        <div data-how-it-works-list className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
           <section id="how-it-works-points" aria-labelledby="how-it-works-points-title" className="space-y-2">
             <h3 id="how-it-works-points-title" className="font-heading font-semibold">{t("points")}</h3>
             <p>{elo("pointsExplainer")}</p>
