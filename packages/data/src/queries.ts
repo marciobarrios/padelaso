@@ -9,7 +9,7 @@ import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePre
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem } from '@padelaso/domain/players';
-import type { Group } from '@padelaso/domain/types';
+import type { Group, MatchVote, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
 /**
@@ -836,6 +836,50 @@ export async function updateMatch(client: SupabaseClient,
  */
 export async function deleteMatch(client: SupabaseClient, matchId: string): Promise<void> {
   const { error } = await client.from('matches').delete().eq('id', uuid.parse(matchId));
+  if (error) throw error;
+}
+
+// ---------- Match votes ----------
+
+/** The MVP and award votes of one match. RLS shows them to the group's members only. */
+export async function listMatchVotes(client: SupabaseClient, matchId: string): Promise<MatchVote[]> {
+  const { data, error } = await client.from('match_votes').select('*').eq('match_id', uuid.parse(matchId));
+  if (error) throw error;
+  return data.map(mapMatchVote);
+}
+
+/**
+ * Casts the voter's vote in one category, or changes it: one vote per voter,
+ * match and category (match_votes_unique). RLS lets a user vote only as their
+ * own linked player, in a match of their group.
+ */
+export async function castMatchVote(
+  client: SupabaseClient,
+  vote: { matchId: string; voterPlayerId: string; votedForPlayerId: string; voteType: VoteType },
+): Promise<void> {
+  const { error } = await client.from('match_votes').upsert(
+    {
+      match_id: uuid.parse(vote.matchId),
+      voter_player_id: uuid.parse(vote.voterPlayerId),
+      voted_for_player_id: uuid.parse(vote.votedForPlayerId),
+      vote_type: vote.voteType,
+    },
+    { onConflict: 'match_id,voter_player_id,vote_type' },
+  );
+  if (error) throw error;
+}
+
+/** Takes back the voter's vote in one category. No vote to take back is not an error. */
+export async function removeMatchVote(
+  client: SupabaseClient,
+  vote: { matchId: string; voterPlayerId: string; voteType: VoteType },
+): Promise<void> {
+  const { error } = await client
+    .from('match_votes')
+    .delete()
+    .eq('match_id', uuid.parse(vote.matchId))
+    .eq('voter_player_id', uuid.parse(vote.voterPlayerId))
+    .eq('vote_type', vote.voteType);
   if (error) throw error;
 }
 

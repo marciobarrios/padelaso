@@ -654,7 +654,10 @@
       "eloAfterScore": "Die Elo-Veränderung siehst du, sobald wir das Ergebnis aktualisiert haben.",
       "edit": "Match bearbeiten",
       "deleting": "Wird gelöscht…",
-      "deleteFailed": "Wir konnten das Match nicht löschen. Prüf die Verbindung und versuch es noch mal."
+      "deleteFailed": "Wir konnten das Match nicht löschen. Prüf die Verbindung und versuch es noch mal.",
+      "votesFailed": "Wir konnten die Stimmen nicht laden.",
+      "voteFailed": "Wir konnten deine Stimme nicht speichern. Prüf die Verbindung und versuch es noch mal.",
+      "voteRetractHint": "Tipp noch mal, um deine Stimme zurückzunehmen."
     },
     "matches": {
       "open": "Matches",

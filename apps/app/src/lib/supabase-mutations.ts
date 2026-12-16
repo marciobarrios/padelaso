@@ -1,4 +1,4 @@
-import { createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -223,36 +223,21 @@ export async function removeMatchEvent(eventId: MatchEventId) {
 
 // ---------- Match Votes ----------
 
-export async function castMatchVote(
+export function castMatchVote(
   matchId: MatchId,
   voterPlayerId: PlayerId,
   votedForPlayerId: PlayerId,
   voteType: VoteType
 ) {
-  const { error } = await supabase().from("match_votes").upsert(
-    {
-      match_id: matchId,
-      voter_player_id: voterPlayerId,
-      voted_for_player_id: votedForPlayerId,
-      vote_type: voteType,
-    },
-    { onConflict: "match_id,voter_player_id,vote_type" }
-  );
-  if (error) throw error;
+  return castVote(supabase(), { matchId, voterPlayerId, votedForPlayerId, voteType });
 }
 
-export async function removeMatchVote(
+export function removeMatchVote(
   matchId: MatchId,
   voterPlayerId: PlayerId,
   voteType: VoteType
 ) {
-  const { error } = await supabase()
-    .from("match_votes")
-    .delete()
-    .eq("match_id", matchId)
-    .eq("voter_player_id", voterPlayerId)
-    .eq("vote_type", voteType);
-  if (error) throw error;
+  return removeVote(supabase(), { matchId, voterPlayerId, voteType });
 }
 
 // ---------- Score Tokens ----------

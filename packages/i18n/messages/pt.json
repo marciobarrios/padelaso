@@ -654,7 +654,10 @@
       "eloAfterScore": "Vais ver a variação de Elo quando atualizarmos o resultado.",
       "edit": "Editar partida",
       "deleting": "A eliminar…",
-      "deleteFailed": "Não conseguimos eliminar a partida. Verifica a ligação e tenta novamente."
+      "deleteFailed": "Não conseguimos eliminar a partida. Verifica a ligação e tenta novamente.",
+      "votesFailed": "Não conseguimos carregar os votos.",
+      "voteFailed": "Não conseguimos guardar o teu voto. Verifica a ligação e tenta novamente.",
+      "voteRetractHint": "Toca outra vez para retirar o teu voto."
     },
     "matches": {
       "open": "Partidas",
