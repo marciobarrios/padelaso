@@ -16,21 +16,7 @@ function useFromApp() {
   return useSearchParams().get("from") === "app";
 }
 
-type LinkProps = { className: string; children: ReactNode };
-
-function BackLinkInner({ className, children }: LinkProps) {
-  if (useFromApp()) return <a href={APP_SETTINGS_URL} className={className}>{children}</a>;
-  return <Link href="/" className={className}>{children}</Link>;
-}
-
-/** Back link: to the app's settings when the visitor came from the app, else to the home page. */
-export function BackLink(props: LinkProps) {
-  return (
-    <Suspense fallback={<Link href="/" className={props.className}>{props.children}</Link>}>
-      <BackLinkInner {...props} />
-    </Suspense>
-  );
-}
+type LinkProps = { className?: string; children: ReactNode };
 
 function GuideLinkInner({ href, className, children }: LinkProps & { href: Pathname }) {
   return <Link href={useFromApp() ? { pathname: href, query: { from: "app" } } : href} className={className}>{children}</Link>;
@@ -41,6 +27,23 @@ export function GuideLink(props: LinkProps & { href: Pathname }) {
   return (
     <Suspense fallback={<Link href={props.href} className={props.className}>{props.children}</Link>}>
       <GuideLinkInner {...props} />
+    </Suspense>
+  );
+}
+
+function AppBackLinkInner({ className, children }: LinkProps) {
+  if (!useFromApp()) return null;
+  return <a href={APP_SETTINGS_URL} className={className}>{children}</a>;
+}
+
+/**
+ * Back to the app's settings, shown only to visitors who came from there: the
+ * nav's logo already leads everyone else home.
+ */
+export function AppBackLink(props: LinkProps) {
+  return (
+    <Suspense fallback={null}>
+      <AppBackLinkInner {...props} />
     </Suspense>
   );
 }

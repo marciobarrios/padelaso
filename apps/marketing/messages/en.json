@@ -1,6 +1,7 @@
 {
   "common": {
-    "backHome": "← Back to Padelaso",
+    "backHome": "Back to Padelaso",
+    "onThisPage": "On this page",
     "aiAssistants": "AI assistants",
     "notFound": "This page doesn't exist.",
     "language": {
@@ -13,12 +14,6 @@
       "text": "Looks like your browser speaks English.",
       "action": "Read Padelaso in English",
       "dismiss": "Dismiss"
-    },
-    "theme": {
-      "label": "Color theme",
-      "system": "Use system theme",
-      "light": "Use light theme",
-      "dark": "Use dark theme"
     },
     "copyUrl": {
       "copy": "Copy URL",
@@ -40,17 +35,25 @@
     "navLabel": "Main navigation",
     "brandLabel": "Padelaso, home",
     "openApp": "Open the app",
+    "nav": {
+      "howItWorks": "How it works",
+      "assistants": "AI assistants",
+      "faq": "FAQ"
+    },
     "hero": {
       "eyebrow": "The app for your padel crew",
       "titleLine1": "The third set",
-      "titleLine2": "starts here.",
+      "titleLine2": "starts here",
       "lead": "Save your matches, follow the stats and relive the best moments of your padel crew.",
       "start": "Start playing",
       "howItWorks": "See how it works",
-      "perks": "Free · No spreadsheets · Made for your phone",
-      "stickerShot": "What a shot!",
-      "stickerStreak": "🔥 4 in a row",
-      "dashboardLabel": "Padelaso's home screen with the group's latest matches"
+      "perks": "Free · Fun · Made for your phone",
+      "cardsLabel": "Player cards for four players in a group, with their Elo rating, court side and matches played",
+      "sides": {
+        "backhand": "Backhand",
+        "forehand": "Forehand"
+      },
+      "matches": "{count, plural, one {# match} other {# matches}}"
     },
     "ticker": {
       "matches": "MATCHES",
@@ -62,80 +65,144 @@
       "standings": "STANDINGS",
       "streaks": "STREAKS"
     },
+    "steps": {
+      "eyebrow": "How it works",
+      "title": "Three steps and you're on court.",
+      "create": {
+        "title": "Create your group",
+        "copy": "Invite your crew with a link. Everyone picks their player and you're set: no more scores lost in the group chat."
+      },
+      "log": {
+        "title": "Log the match",
+        "copy": "The score from your phone when you're done, or point by point with highlights from your Apple Watch."
+      },
+      "share": {
+        "title": "Brag in the chat",
+        "copy": "Stats, standings and an image ready to drop in the group's WhatsApp."
+      }
+    },
     "features": {
-      "eyebrow": "THE GAME GOES ON",
-      "titleLine1": "Everything that happens",
-      "titleLine2": "off the court.",
+      "label": "Features",
       "group": {
         "eyebrow": "Your group, your rules",
-        "title": "Every match in one place",
+        "title": "Every match in one place.",
         "copy": "Create your group, add your players and stop scrolling the group chat for that lost score."
       },
       "moments": {
         "eyebrow": "Way more than the score",
-        "title": "Never miss a highlight",
+        "title": "Never miss a highlight.",
         "copy": "Log points and events live from your Apple Watch: aces, epic falls, comebacks and impossible shots."
       },
       "stats": {
         "eyebrow": "Friendly rivalry",
-        "title": "Stats with a long memory",
+        "title": "Stats with a long memory.",
         "copy": "Streaks, partners, rivals and achievements, some of them pretty funny, that unlock when events combine."
+      },
+      "art": {
+        "groupName": "Thursday crew",
+        "groupMatches": "{count, plural, one {# match} other {# matches}}",
+        "watchSet": "Set 3 · Court 2",
+        "watchSetWon": "Set!",
+        "watchButton": "+ Winner",
+        "badges": {
+          "streak": "4 in a row",
+          "pair": "Unbeatable pair",
+          "comeback": "Comeback of the year",
+          "lob": "King of the lob",
+          "wall": "The wall",
+          "mvp": "MVP"
+        }
       }
     },
-    "showcase": {
-      "eyebrow": "THE NUMBERS TALK",
-      "titleLine1": "Your group's memory,",
-      "titleLine2": "match by match.",
-      "copy": "Padelaso turns every result into stories that last for weeks: the unbeatable pair, the comeback of the year or that streak nobody wants to bring up.",
-      "ranking": "Rankings adjusted for experience",
-      "history": "Partner and rival history",
-      "moments": "Your group's achievements and highlights",
-      "statsLabel": "Player stats and rankings inside Padelaso"
+    "more": {
+      "eyebrow": "And there's more",
+      "title": "For those who take it (almost) seriously.",
+      "seasons": {
+        "title": "Seasons and Elo rating",
+        "copy": "Every quarter starts a season with its podium, trophies and Hall of Fame. Plus an Elo rating that says who plays best, not just who plays most."
+      },
+      "cards": {
+        "title": "Cards for the chat",
+        "copy": "Share your player card, the match score or the season podium as an image, in story or square format."
+      },
+      "wrapped": {
+        "title": "Your year in padel",
+        "copy": "Every December, a Wrapped for you and one for the group: the year's matches, streaks, pairs and highlights, slide by slide."
+      },
+      "assistants": {
+        "title": "Ask your AI",
+        "copy": "Connect ChatGPT, Claude or Grok Bot and ask for your stats, the standings, or to log today's match.",
+        "link": "How to connect it"
+      },
+      "art": {
+        "points": "{points} pts",
+        "storyKicker": "Score",
+        "squareWin": "Win!",
+        "wrappedKicker": "Wrapped",
+        "wrappedMatches": "Matches",
+        "wrappedStreak": "Streak",
+        "chatQuestion": "Who's leading the season?",
+        "chatAnswer": "Marta, with 27 points. Javi is 3 behind, with a match in hand.",
+        "chatFollowUp": "Log today's: Marta and Javi 6-4 7-5."
+      }
+    },
+    "faq": {
+      "title": "Common <mark>questions</mark>",
+      "lead": "What Padelaso is, and what it isn't, before you ask in the group chat.",
+      "items": {
+        "what": {
+          "q": "What is Padelaso?",
+          "a": "An app for groups of friends who play padel. You log your matches, and Padelaso keeps the history and turns it into stats, standings, achievements and a bit of friendly rivalry."
+        },
+        "price": {
+          "q": "How much does it cost?",
+          "a": "Nothing: Padelaso is free right now. If we ever add paid features, we'll tell you first and never charge you for anything you haven't agreed to."
+        },
+        "booking": {
+          "q": "Can I book a court or find a match with it?",
+          "a": "No. Padelaso doesn't book courts or find you opponents: it's for what happens with your usual group, during the match and after. To book, keep using your club's app."
+        },
+        "official": {
+          "q": "Is it an official ranking?",
+          "a": "No. The Elo rating and seasons only count your group's matches. They tell you who rules among you, not for tournaments or federations."
+        },
+        "install": {
+          "q": "Do I need to install anything?",
+          "a": "No. Padelaso works in your phone's or computer's browser: go to <app>app.padelaso.com</app> and create your group."
+        },
+        "accounts": {
+          "q": "Does everyone in the group need an account?",
+          "a": "No. You can add players without an account and log their matches. When someone joins with the invite link, they pick their player and keep their whole history."
+        },
+        "watch": {
+          "q": "Do I need an Apple Watch?",
+          "a": "No. You can log the score from your phone when you're done. The watch is for anyone who wants to keep the score and the highlights live, point by point."
+        },
+        "groups": {
+          "q": "Can I be in more than one group?",
+          "a": "Yes: the Thursday crew, the work one and the summer one. Each group has its own matches, standings and rivalries."
+        },
+        "privacy": {
+          "q": "Who can see our matches?",
+          "a": "Only your group's members. Groups are private and you join by invite. The details are in the <privacy>privacy policy</privacy>."
+        },
+        "assistants": {
+          "q": "Does it work with ChatGPT or Claude?",
+          "a": "Yes. Connect your account to ChatGPT, Claude or Grok Bot and ask for your stats, the standings, or to log today's match. <assistants>Here's how to connect it</assistants>."
+        },
+        "delete": {
+          "q": "Can I delete my account?",
+          "a": "Yes, whenever you want, from the app's settings. We delete your account, your profile and your preferences; the matches you played stay in the group's history so everyone else's stats still add up."
+        }
+      }
     },
     "cta": {
       "eyebrow": "LET'S PLAY",
       "titleLine1": "Your next match",
       "titleLine2": "deserves an after-match.",
-      "copy": "Create the group, log the score and let Padelaso remember the rest.",
       "button": "Jump into Padelaso"
     },
     "footer": "Made for groups who take padel just seriously enough. <privacy>Privacy</privacy> · <terms>Terms</terms>"
-  },
-  "previews": {
-    "group": "Thursday crew",
-    "groupSummary": "24 matches · 8 players",
-    "addMatch": "+ Add match",
-    "recentMatches": "Latest matches",
-    "seeAll": "See all",
-    "versus": "vs",
-    "yesterday": "Yesterday",
-    "august12": "Aug 12",
-    "august7": "Aug 7",
-    "comeback": "🔄 Epic comeback",
-    "vibora": "🐍 Killer víbora",
-    "fall": "🤸 Epic fall",
-    "rankingDetail": "{matches} matches · streak {streak}",
-    "nav": {
-      "home": "Home",
-      "matches": "Matches",
-      "new": "Add",
-      "players": "Players",
-      "stats": "Stats"
-    },
-    "statsTitle": "Stats",
-    "statsSubtitle": "The rankings never lie (well, almost never).",
-    "overall": "Overall",
-    "pairs": "Pairs",
-    "events": "Events",
-    "hotStreak": "Player on fire",
-    "streakWins": "🔥 4 wins",
-    "groupRanking": "Group ranking",
-    "minMatches": "min. 10 matches",
-    "wins": "wins",
-    "mostAccurate": "🎯 Sharpshooter",
-    "mostAccurateValue": "Pau · 9 aces",
-    "showman": "🤸 Showman",
-    "showmanValue": "Javi · 7 falls"
   },
   "assistants": {
     "metaTitle": "Padelaso in your AI assistant · Padelaso",

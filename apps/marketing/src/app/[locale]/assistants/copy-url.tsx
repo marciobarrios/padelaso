@@ -18,19 +18,15 @@ export function CopyUrl({ url }: { url: string }) {
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-col gap-2 rounded-sm sm:flex-row sm:items-stretch border-2 border-button-border bg-card p-2">
-        <code className="min-w-0 flex-1 px-2 sm:self-center py-1 font-mono text-[15px] break-all select-all">{url}</code>
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-button px-4 font-[750] text-button-ink focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
-        >
-          {status === "copied" ? <Check aria-hidden="true" size={18} /> : <Copy aria-hidden="true" size={18} />}
+    <div className="l-copyurl">
+      <div className="l-copyurl-box">
+        <code>{url}</code>
+        <button type="button" onClick={() => void copy()}>
+          {status === "copied" ? <Check aria-hidden="true" size={18} strokeWidth={2.75} /> : <Copy aria-hidden="true" size={18} strokeWidth={2.5} />}
           {status === "copied" ? t("copied") : t("copy")}
         </button>
       </div>
-      <p role="status" className="text-sm text-ink-soft">
+      <p role="status" className="l-note">
         {status === "copied" && t("copiedStatus")}
         {status === "failed" && t("failed")}
       </p>
