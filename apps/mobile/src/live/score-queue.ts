@@ -2,6 +2,9 @@
 import type { NativeAcknowledgement, NativeCommand, NativeError, NativeSnapshot } from "@padelaso/data/contracts";
 import type { ScoringTarget } from "./live-match-target";
 
+/** The event types a new highlight may have. */
+export type EventType = Extract<NativeCommand, { kind: "event.create" }>["type"];
+
 /*
  * The phone scorer's outbox (MAR-569). Each tap becomes one command with its
  * own ID, made at the tap and never changed after it's first sent: a retry
@@ -14,6 +17,10 @@ import type { ScoringTarget } from "./live-match-target";
  * change made meanwhile on another device makes it STALE_*, and the queue drops
  * it and every tap after it and asks for a reload (`problem: "stale"`).
  * Corrections and new sets are only accepted with nothing pending.
+ *
+ * Highlights (MAR-571) go through the same queue: `event.create` carries an
+ * event ID made at the tap, so a retry never adds the event twice, and
+ * `event.undo` names the one saved event the user picked.
  *
  * Kept on the device (MAR-570), one file per user and match, through `load`
  * and `save`. A command is stored before its first send, so a restart retries
@@ -28,7 +35,9 @@ import type { ScoringTarget } from "./live-match-target";
 export type ScoreIntent =
   | { kind: "score.delta"; setId: string; team: 1 | 2; delta: 1 | -1 }
   | { kind: "score.correct"; setId: string; score: { team1Score: number; team2Score: number } }
-  | { kind: "set.create"; afterSetId: string | null; setId: string };
+  | { kind: "set.create"; afterSetId: string | null; setId: string }
+  | { kind: "event.create"; eventId: string; playerId: string; type: EventType }
+  | { kind: "event.undo"; eventId: string };
 
 export type PendingTap = Readonly<{
   commandId: string;
@@ -114,7 +123,7 @@ function problemFor(code: NativeError["code"]): ScoreProblem | null {
 }
 
 const PROBLEMS: readonly ScoreProblem[] = ["stale", "auth", "signedOut", "forbidden", "missing", "expired", "rejected"];
-const INTENTS: readonly ScoreIntent["kind"][] = ["score.delta", "score.correct", "set.create"];
+const INTENTS: readonly ScoreIntent["kind"][] = ["score.delta", "score.correct", "set.create", "event.create", "event.undo"];
 
 type StoredQueue = {
   version: 1;
@@ -274,15 +283,20 @@ export class ScoreQueue {
 
   /**
    * Queues the tap and starts sending. False, and nothing queued, when there's
-   * no score yet, the queue stopped on a problem, or a correction or new set
-   * comes while taps are pending.
+   * no score yet, the queue stopped on a problem, a correction or new set
+   * comes while taps are pending, or an undo names an event that isn't saved
+   * or is already being undone.
    */
   tap(target: ScoringTarget, intent: ScoreIntent): boolean {
     const { restored, snapshot, pending, problem, awaitingSnapshot } = this.state;
     if (!restored || this.closed || !snapshot || problem || awaitingSnapshot) return false;
     if (target.matchId !== this.matchId || target.userId !== this.deps.userId) return false;
     if (pending.length >= MAX_PENDING) return false;
-    if (intent.kind !== "score.delta" && pending.length > 0) return false;
+    if ((intent.kind === "score.correct" || intent.kind === "set.create") && pending.length > 0) return false;
+    if (intent.kind === "event.undo") {
+      if (!snapshot.events.some((event) => event.id === intent.eventId)) return false;
+      if (pending.some((item) => item.intent.kind === "event.undo" && item.intent.eventId === intent.eventId)) return false;
+    }
     const now = this.deps.now();
     const tap: PendingTap = Object.freeze({
       commandId: this.deps.uuid(),

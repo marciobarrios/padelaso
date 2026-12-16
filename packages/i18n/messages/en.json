@@ -924,6 +924,19 @@
         "missing": "⚠️ This match no longer exists. We dropped the changes that weren't saved.",
         "expired": "⚠️ These changes went unsent for too long, so we dropped them. Check the score and score again.",
         "rejected": "⚠️ We couldn't save the last change. Check the score and try again."
+      },
+      "highlights": {
+        "title": "Match highlights",
+        "pick": "Pick what happened, then who.",
+        "who": "Who? · {event}",
+        "empty": "No highlights in this match yet.",
+        "sending": "{player} · ⏳ Saving…",
+        "removing": "{player} · ⏳ Removing…",
+        "undo": "Undo",
+        "undoLabel": "Undo {event} by {player}",
+        "undoTitle": "Undo this highlight?",
+        "undoDescription": "{event} by {player}. Only this one is removed.",
+        "undoConfirm": "Undo"
       }
     }
   },

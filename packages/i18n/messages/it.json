@@ -924,6 +924,19 @@
         "missing": "⚠️ Questa partita non esiste più. Abbiamo scartato le modifiche non salvate.",
         "expired": "⚠️ Queste modifiche aspettavano da troppo tempo e le abbiamo scartate. Controlla il punteggio e segna di nuovo.",
         "rejected": "⚠️ Non siamo riusciti a salvare l'ultima modifica. Controlla il punteggio e riprova."
+      },
+      "highlights": {
+        "title": "Momenti della partita",
+        "pick": "Scegli cosa è successo, poi chi.",
+        "who": "Chi? · {event}",
+        "empty": "Ancora nessun momento in questa partita.",
+        "sending": "{player} · ⏳ Salvataggio…",
+        "removing": "{player} · ⏳ Rimozione…",
+        "undo": "Annulla",
+        "undoLabel": "Annulla {event} di {player}",
+        "undoTitle": "Annullare questo momento?",
+        "undoDescription": "{event} di {player}. Viene rimosso solo questo.",
+        "undoConfirm": "Annulla"
       }
     }
   },

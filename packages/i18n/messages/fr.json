@@ -924,6 +924,19 @@
         "missing": "⚠️ Ce match n'existe plus. On a abandonné les modifications non enregistrées.",
         "expired": "⚠️ Ces modifications attendaient depuis trop longtemps, on les a abandonnées. Vérifie le score et marque à nouveau.",
         "rejected": "⚠️ Impossible d'enregistrer la dernière modification. Vérifie le score et réessaie."
+      },
+      "highlights": {
+        "title": "Temps forts du match",
+        "pick": "Choisis ce qui s'est passé, puis qui.",
+        "who": "Qui\u00a0? · {event}",
+        "empty": "Pas encore de temps fort dans ce match.",
+        "sending": "{player} · ⏳ Enregistrement…",
+        "removing": "{player} · ⏳ Suppression…",
+        "undo": "Annuler",
+        "undoLabel": "Annuler {event} de {player}",
+        "undoTitle": "Annuler ce temps fort\u00a0?",
+        "undoDescription": "{event} de {player}. Seul celui-ci est retiré.",
+        "undoConfirm": "Annuler"
       }
     }
   },

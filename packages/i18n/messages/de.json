@@ -924,6 +924,19 @@
         "missing": "⚠️ Dieses Match gibt es nicht mehr. Nicht gespeicherte Änderungen haben wir verworfen.",
         "expired": "⚠️ Diese Änderungen wurden zu lange nicht gesendet, deshalb haben wir sie verworfen. Prüfe den Spielstand und zähle erneut.",
         "rejected": "⚠️ Die letzte Änderung konnte nicht gespeichert werden. Prüfe den Spielstand und versuche es erneut."
+      },
+      "highlights": {
+        "title": "Highlights des Matches",
+        "pick": "Wähle, was passiert ist, dann wer.",
+        "who": "Wer? · {event}",
+        "empty": "Noch keine Highlights in diesem Match.",
+        "sending": "{player} · ⏳ Wird gespeichert…",
+        "removing": "{player} · ⏳ Wird entfernt…",
+        "undo": "Rückgängig",
+        "undoLabel": "{event} von {player} rückgängig machen",
+        "undoTitle": "Dieses Highlight rückgängig machen?",
+        "undoDescription": "{event} von {player}. Nur dieses wird entfernt.",
+        "undoConfirm": "Rückgängig"
       }
     }
   },

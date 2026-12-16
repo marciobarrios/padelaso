@@ -10,6 +10,7 @@ import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../compon
 import { useTeamName } from "../i18n/team";
 import { theme } from "../theme";
 import { scoringTarget, useLiveMatch, type LiveMatch } from "./live-match";
+import { Highlights } from "./highlights";
 import { MAX_PENDING, pendingPoints, type ScoreIntent } from "./score-queue";
 import { useScorer } from "./scorer";
 
@@ -76,8 +77,9 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const unsaved = pendingPoints(state);
   // A new set or correction in flight changes what + and − would target: wait for it.
   const full = pending.length >= MAX_PENDING;
+  const stopped = full || problem !== null || awaitingSnapshot;
   const blocked =
-    full || problem !== null || awaitingSnapshot || pending.some((item) => item.intent.kind !== "score.delta");
+    stopped || pending.some((item) => item.intent.kind === "score.correct" || item.intent.kind === "set.create");
   const settled = pending.length === 0 && !blocked;
   const editing = correcting?.revision === snapshot.revision ? correcting.setId : null;
   const tap = (intent: ScoreIntent) => queue.tap(scoringTarget(userId, live), intent);
@@ -173,6 +175,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
           </Card>
         ),
       )}
+      <Highlights snapshot={snapshot} pending={pending} disabled={stopped} onTap={tap} />
       <Action outline label={t("match.open")} onPress={() => router.push(`/matches/${live.matchId}`)} />
     </Screen>
   );

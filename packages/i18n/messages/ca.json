@@ -924,6 +924,19 @@
         "missing": "⚠️ Aquest partit ja no existeix. Hem descartat els canvis que no s'han desat.",
         "expired": "⚠️ Aquests canvis feia massa temps que no s'enviaven i els hem descartat. Revisa el marcador i torna a marcar.",
         "rejected": "⚠️ No hem pogut desar l'últim canvi. Revisa el marcador i torna-ho a provar."
+      },
+      "highlights": {
+        "title": "Moments del partit",
+        "pick": "Tria què ha passat i després qui.",
+        "who": "Qui? · {event}",
+        "empty": "Encara no hi ha moments en aquest partit.",
+        "sending": "{player} · ⏳ Desant…",
+        "removing": "{player} · ⏳ Traient…",
+        "undo": "Desfer",
+        "undoLabel": "Desfer {event} de {player}",
+        "undoTitle": "Vols desfer aquest moment?",
+        "undoDescription": "{event} de {player}. Només es treu aquest.",
+        "undoConfirm": "Desfer"
       }
     }
   },
