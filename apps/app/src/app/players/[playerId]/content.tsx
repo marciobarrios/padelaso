@@ -205,40 +205,42 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
           </p>
         )}
 
-        {/* Account linking section */}
-        {user && (
-          <>
-            {canLinkSelf && (
-              <Button
-                onClick={handleLinkSelf}
-                variant="outline"
-                className="w-full"
-              >
-                <UserCheck className="size-4 mr-2" />
-                {t("profile.itsMe")}
-              </Button>
-            )}
+        {/* Account actions and the share button, kept close together */}
+        <div className="space-y-3">
+          {user && (
+            <>
+              {canLinkSelf && (
+                <Button
+                  onClick={handleLinkSelf}
+                  variant="outline"
+                  className="w-full"
+                >
+                  <UserCheck className="size-4 mr-2" />
+                  {t("profile.itsMe")}
+                </Button>
+              )}
 
-            {!player.userId && <PlayerInviteButton player={player} />}
+              {!player.userId && <PlayerInviteButton player={player} />}
 
-            {isOwnPlayer && (
-              <Button
-                onClick={() => { setUnlinkMounted(true); setUnlinkOpen(true); }}
-                variant="outline"
-                className="w-full text-muted-foreground"
-              >
-                <Unlink2 className="size-4 mr-2" />
-                {t("profile.unlink")}
-              </Button>
-            )}
+              {isOwnPlayer && (
+                <Button
+                  onClick={() => { setUnlinkMounted(true); setUnlinkOpen(true); }}
+                  variant="outline"
+                  className="w-full text-muted-foreground"
+                >
+                  <Unlink2 className="size-4 mr-2" />
+                  {t("profile.unlink")}
+                </Button>
+              )}
 
-            {linkError && (
-              <p className="text-sm text-destructive text-center">{linkError}</p>
-            )}
-          </>
-        )}
+              {linkError && (
+                <p className="text-sm text-destructive text-center">{linkError}</p>
+              )}
+            </>
+          )}
 
-        <PlayerCardImageLinks playerId={player.id} />
+          <PlayerCardImageLinks playerId={player.id} />
+        </div>
 
         {/* Win/loss stats */}
         <div className="grid grid-cols-3 gap-2.5">

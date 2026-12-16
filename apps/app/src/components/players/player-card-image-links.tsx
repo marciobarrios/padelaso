@@ -14,7 +14,7 @@ export function PlayerCardImageLinks({ playerId }: { playerId: string }) {
   if (!activeGroup) return null;
 
   return (
-    <div className="pt-2">
+    <div>
       <ShareCardButton
         card="player"
         groupId={activeGroup.id}
