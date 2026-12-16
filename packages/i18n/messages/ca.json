@@ -556,6 +556,7 @@
       "progress": "{count}/4 {count, plural, one {vot} other {vots}}",
       "votes": "{count, plural, one {# vot} other {# vots}}",
       "change": "Canvia el vot",
+      "cast": "Vota",
       "needed": "Calen {count} vots per declarar un guanyador"
     },
     "events": {
@@ -654,7 +655,10 @@
       "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat.",
       "edit": "Edita el partit",
       "deleting": "Eliminant…",
-      "deleteFailed": "No hem pogut eliminar el partit. Revisa la connexió i torna-ho a provar."
+      "deleteFailed": "No hem pogut eliminar el partit. Revisa la connexió i torna-ho a provar.",
+      "votesFailed": "No hem pogut carregar els vots.",
+      "voteFailed": "No hem pogut desar el teu vot. Revisa la connexió i torna-ho a provar.",
+      "voteRetractHint": "Toca un altre cop per treure el teu vot."
     },
     "matches": {
       "open": "Partits",

@@ -13,6 +13,7 @@ import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { MatchRivalryLines } from "../matches/match-rivalry-lines";
+import { MatchVoting } from "../matches/match-voting";
 import { ShareCardButton } from "../cards/share-card";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
@@ -215,6 +216,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           }}
         />
       )}
+      {match && <MatchVoting match={match} players={players} revision={attempt} />}
       {match && (
         <Action
           destructive
