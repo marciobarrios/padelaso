@@ -280,7 +280,7 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 }
 
 /* Bleed the controls to the edges while keeping them aligned with the rankings. */
-.app-header:has(+ div .stats-controls), .app-header:has(+ div .wizard-progress), .app-header:has(+ div .score-cover) { border-bottom: 0; }
+.app-header:has(~ div .stats-controls), .app-header:has(~ div .wizard-progress), .app-header:has(~ div .score-cover) { border-bottom: 0; }
 .stats-controls, .wizard-progress, .score-cover {
   background: var(--court);
   box-shadow: 0 0 0 100vmax var(--court);

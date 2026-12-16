@@ -272,7 +272,7 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
               ))}
             </TabsList>
             {/* One sentence holds the three choices; each yellow word opens its picker. */}
-            <p className="font-heading text-[34px] leading-[1.3] text-white min-[400px]:text-[38px]">
+            <p className="mb-5 font-heading text-[34px] leading-[1.3] text-white min-[400px]:text-[38px]">
               {t.rich(!seasonsEnabled ? "sentence.noPeriod" : inSeason ? "sentence.season" : "sentence.allTime", {
                 view: t(viewLabel[tab as keyof typeof viewLabel] ?? "tabs.ranking"),
                 player: selectedPlayerName ?? t("sentence.everyone"),
@@ -293,7 +293,6 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
                 ),
               })}
             </p>
-            <p className="mt-2.5 mb-4 font-mono text-[11.5px] uppercase tracking-[.04em] text-white/85">{t("sentence.hint")}</p>
 
             <div className="grid grid-cols-2 gap-3">
               <Card>
@@ -399,7 +398,7 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
           </TabsContent>
         </Tabs>
 
-        <AskAssistant />
+        <div className="mt-10"><AskAssistant /></div>
       </div>
     </PlayerCardDialog>
   );

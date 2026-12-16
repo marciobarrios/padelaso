@@ -1383,8 +1383,7 @@
       "season": "{view} de <who>{player}</who> en <when>{period}</when>",
       "allTime": "{view} de <who>{player}</who> en <when>todo el historial</when>",
       "noPeriod": "{view} de <who>{player}</who>",
-      "everyone": "todos",
-      "hint": "Toca lo amarillo para cambiarlo"
+      "everyone": "todos"
     },
     "askAssistant": {
       "analyzeWith": "Analizar con {assistant}",

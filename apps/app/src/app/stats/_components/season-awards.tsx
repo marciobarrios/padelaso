@@ -163,13 +163,18 @@ export function SeasonAwardsSection({
               : correctedNotes?.get(award);
           return (
             <li key={award}>
-              <Card className={cn(!final && "border border-dashed border-border bg-transparent shadow-none ring-0")}>
+              <Card
+                className={cn(
+                  // Nobody holds it yet: a dashed placeholder. Held or won: a regular card.
+                  holders.length === 0 && "border-[2.5px] border-dashed border-muted-foreground/40 shadow-none!",
+                )}
+              >
                 <CardContent className="flex gap-3 p-3">
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "flex size-9 shrink-0 items-center justify-center rounded-full text-lg",
-                      final ? "bg-primary/15" : "border border-dashed border-border",
+                      "flex size-10 shrink-0 items-center justify-center rounded-xl text-lg",
+                      holders.length === 0 ? "bg-muted opacity-60" : "bg-sun",
                     )}
                   >
                     {label.icon}

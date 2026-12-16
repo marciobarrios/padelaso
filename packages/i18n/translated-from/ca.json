@@ -1155,7 +1155,6 @@
   "stats.sentence.allTime": "{view} de <who>{player}</who> en <when>todo el historial</when>",
   "stats.sentence.noPeriod": "{view} de <who>{player}</who>",
   "stats.sentence.everyone": "todos",
-  "stats.sentence.hint": "Toca lo amarillo para cambiarlo",
   "stats.tabs.ranking": "Ranking",
   "stats.title": "Stats",
   "wrapped.edition.live": "De momento",

@@ -1383,8 +1383,7 @@
       "season": "{view} de <who>{player}</who> a <when>{period}</when>",
       "allTime": "{view} de <who>{player}</who> en <when>tot l'historial</when>",
       "noPeriod": "{view} de <who>{player}</who>",
-      "everyone": "tots",
-      "hint": "Toca el groc per canviar-ho"
+      "everyone": "tots"
     },
     "askAssistant": {
       "analyzeWith": "Analitza amb {assistant}",

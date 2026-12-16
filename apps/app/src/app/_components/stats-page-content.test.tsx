@@ -137,7 +137,7 @@ describe("player cards in statistics", () => {
     renderWithIntl(<StatsPageContent />);
 
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
-      "Stats", "Resultados", "🏆 MVP", "Logros", "Pregúntale a tu asistente",
+      "Stats", "Resultados", "MVP", "Logros", "Pregúntale a tu asistente",
     ]);
     // A player with few matches is listed with the rest, not set apart.
     expect(within(screen.getByRole("region", { name: "Resultados" }))

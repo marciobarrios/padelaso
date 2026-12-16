@@ -211,24 +211,24 @@ export function GeneralTab({
         </section>
       )}
 
+      <div className="space-y-3">
       {/* MVP Rankings */}
       {mvpRankings.length > 0 && (
-        <details className="group/mvp border-t border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            <h2 className="text-sm font-medium uppercase tracking-wider">
-              🏆 MVP
-            </h2>
+        <details className="group/mvp rounded-[18px] border-[3px] border-line bg-card shadow-print">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="grid size-[42px] shrink-0 place-items-center rounded-xl text-xl bg-sun">🏆</span>
+            <h2 className="text-base font-extrabold [font-stretch:100%] tracking-normal">MVP</h2>
             <ChevronDown
               aria-hidden="true"
-              className="ml-auto size-4 shrink-0 group-open/mvp:rotate-180"
+              className="ml-auto size-5 shrink-0 transition-transform group-open/mvp:rotate-180"
             />
           </summary>
-          <div className="space-y-2 pt-1">
+          <div className="space-y-2 border-t-2 border-dashed p-3">
             {mvpRankings.slice(0, 3).map((mvp, i) => {
               const p = playerMap.get(mvp.playerId);
               if (!p) return null;
               return (
-                <Card key={mvp.playerId}>
+                <Card key={mvp.playerId} className="border-2 shadow-none!">
                   <CardContent className="p-3 flex items-center gap-3">
                     <span className="text-lg font-heading font-bold w-6 text-center text-muted-foreground">
                       {i + 1}
@@ -250,21 +250,20 @@ export function GeneralTab({
 
       {/* Logros */}
       {visibleAwards.length > 0 && (
-        <details className="group/awards border-t border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            <h2 className="text-sm font-medium uppercase tracking-wider">
-              {t("achievements")}
-            </h2>
-            <span className="text-xs tabular-nums">({visibleAwards.length})</span>
+        <details className="group/awards rounded-[18px] border-[3px] border-line bg-card shadow-print">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="grid size-[42px] shrink-0 place-items-center rounded-xl text-xl bg-[#c9f5e2]">🏅</span>
+            <h2 className="text-base font-extrabold [font-stretch:100%] tracking-normal">{t("achievements")}</h2>
+            <span className="rounded-full bg-muted px-2 font-mono text-xs tabular-nums">{visibleAwards.length}</span>
             <ChevronDown
               aria-hidden="true"
-              className="ml-auto size-4 shrink-0 group-open/awards:rotate-180"
+              className="ml-auto size-5 shrink-0 transition-transform group-open/awards:rotate-180"
             />
           </summary>
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-2 gap-3 border-t-2 border-dashed p-3">
             {visibleAwards.map((award) => {
               return (
-                <Card key={award.id}>
+                <Card key={award.id} className="border-2 shadow-none!">
                   <CardContent className="p-3 text-center space-y-1.5">
                     <p className="text-2xl">{award.emoji}</p>
                     <p className="text-xs font-medium">{m(award.title)}</p>
@@ -308,6 +307,7 @@ export function GeneralTab({
           </div>
         </details>
       )}
+      </div>
     </div>
   );
 }
