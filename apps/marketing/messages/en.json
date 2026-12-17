@@ -104,13 +104,33 @@
         "watchSet": "Set 3 · Court 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Winner",
-        "badges": {
-          "streak": "4 in a row",
-          "pair": "Unbeatable pair",
-          "comeback": "Comeback of the year",
-          "lob": "King of the lob",
-          "wall": "The wall",
-          "mvp": "MVP"
+        "chat": {
+          "ask": "How did Thursday's match end?",
+          "guess": "6-4, 7-5 I think",
+          "fix": "Nope, the second set was 7-6",
+          "who": "And who was {player} playing with?",
+          "shrug": "No idea 😅",
+          "logged": "Logged!"
+        },
+        "combos": {
+          "kicker": "Match events",
+          "hint": "{first} + {second} in the same match",
+          "events": {
+            "por3Metros": "Out for 3",
+            "por4Metros": "Out for 4",
+            "ace": "Ace",
+            "dejadaImposible": "Impossible drop shot",
+            "gritoGuerra": "Battle cry",
+            "tomahawk": "Missile into the glass",
+            "porDebajoPiernas": "Between the legs",
+            "cano": "Nutmeg"
+          },
+          "awards": {
+            "reyDelAire": "King of the Air",
+            "sniper": "Sniper",
+            "vikingo": "Viking",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +156,17 @@
       },
       "art": {
         "points": "{points} pts",
+        "elo": "Elo rating {rating}",
         "storyKicker": "Score",
+        "storyPodium": "Season podium",
         "squareWin": "Win!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Matches",
         "wrappedStreak": "Streak",
         "chatQuestion": "Who's leading the season?",
         "chatAnswer": "Marta, with 27 points. Javi is 3 behind, with a match in hand.",
-        "chatFollowUp": "Log today's: Marta and Javi 6-4 7-5."
+        "chatFollowUp": "Log today's: Marta and Javi 6-4 7-5.",
+        "chatDone": "Done, it's logged. Marta's up to 30 points."
       }
     },
     "faq": {

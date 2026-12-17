@@ -104,13 +104,33 @@
         "watchSet": "Set 3 · Pista 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Puntàs",
-        "badges": {
-          "streak": "Ratxa de 4",
-          "pair": "Parella invencible",
-          "comeback": "Remuntada de l'any",
-          "lob": "Rei del globus",
-          "wall": "Mur",
-          "mvp": "MVP"
+        "chat": {
+          "ask": "Com va acabar el partit de dijous?",
+          "guess": "6-4 i 7-5, crec",
+          "fix": "Què va, el segon va ser 7-6",
+          "who": "I qui jugava amb {player}?",
+          "shrug": "Ni idea 😅",
+          "logged": "Apuntat!"
+        },
+        "combos": {
+          "kicker": "Esdeveniments del partit",
+          "hint": "{first} + {second} al mateix partit",
+          "events": {
+            "por3Metros": "Per 3 metres",
+            "por4Metros": "Per 4 metres",
+            "ace": "Ace",
+            "dejadaImposible": "Deixada impossible",
+            "gritoGuerra": "Crit de guerra",
+            "tomahawk": "Míssil al vidre",
+            "porDebajoPiernas": "Entre les cames",
+            "cano": "Túnel"
+          },
+          "awards": {
+            "reyDelAire": "Rei de l'aire",
+            "sniper": "Sniper",
+            "vikingo": "Víking",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +156,17 @@
       },
       "art": {
         "points": "{points} pts",
+        "elo": "Nivell Elo {rating}",
         "storyKicker": "Resultat",
+        "storyPodium": "Podi de la temporada",
         "squareWin": "Victòria!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Partits",
         "wrappedStreak": "Ratxa",
         "chatQuestion": "Qui va primer a la temporada?",
         "chatAnswer": "La Marta, amb 27 punts. En Javi és a 3, amb un partit menys.",
-        "chatFollowUp": "Apunta el d'avui: Marta i Javi 6-4 7-5."
+        "chatFollowUp": "Apunta el d'avui: Marta i Javi 6-4 7-5.",
+        "chatDone": "Fet, apuntat. La Marta ja suma 30 punts."
       }
     },
     "faq": {

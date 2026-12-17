@@ -104,13 +104,33 @@
         "watchSet": "Satz 3 · Court 2",
         "watchSetWon": "Satz!",
         "watchButton": "+ Traumpunkt",
-        "badges": {
-          "streak": "4er-Serie",
-          "pair": "Unschlagbares Duo",
-          "comeback": "Aufholjagd des Jahres",
-          "lob": "Lob-König",
-          "wall": "Die Wand",
-          "mvp": "MVP"
+        "chat": {
+          "ask": "Wie ist das Match am Donnerstag ausgegangen?",
+          "guess": "6-4 und 7-5, glaube ich",
+          "fix": "Nee, der zweite Satz war 7-6",
+          "who": "Und wer hat mit {player} gespielt?",
+          "shrug": "Keine Ahnung 😅",
+          "logged": "Eingetragen!"
+        },
+        "combos": {
+          "kicker": "Events im Match",
+          "hint": "{first} + {second} im selben Match",
+          "events": {
+            "por3Metros": "Por 3",
+            "por4Metros": "Por 4",
+            "ace": "Ass",
+            "dejadaImposible": "Unmöglicher Stopp",
+            "gritoGuerra": "Kampfschrei",
+            "tomahawk": "Rakete ins Glas",
+            "porDebajoPiernas": "Zwischen den Beinen",
+            "cano": "Tunnel"
+          },
+          "awards": {
+            "reyDelAire": "König der Lüfte",
+            "sniper": "Sniper",
+            "vikingo": "Wikinger",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +156,17 @@
       },
       "art": {
         "points": "{points} Pkt.",
+        "elo": "Elo-Zahl {rating}",
         "storyKicker": "Ergebnis",
+        "storyPodium": "Saisonpodium",
         "squareWin": "Sieg!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Matches",
         "wrappedStreak": "Serie",
         "chatQuestion": "Wer führt die Saison an?",
         "chatAnswer": "Marta, mit 27 Punkten. Javi liegt 3 dahinter, mit einem Match weniger.",
-        "chatFollowUp": "Trag das von heute ein: Marta und Javi 6-4 7-5."
+        "chatFollowUp": "Trag das von heute ein: Marta und Javi 6-4 7-5.",
+        "chatDone": "Erledigt, eingetragen. Marta hat jetzt 30 Punkte."
       }
     },
     "faq": {

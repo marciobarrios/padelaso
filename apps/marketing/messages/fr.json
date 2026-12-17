@@ -104,13 +104,33 @@
         "watchSet": "Set 3 · Piste 2",
         "watchSetWon": "Set\u00a0!",
         "watchButton": "+ Point de folie",
-        "badges": {
-          "streak": "Série de 4",
-          "pair": "Paire invaincue",
-          "comeback": "Remontada de l'année",
-          "lob": "Roi du lob",
-          "wall": "Le mur",
-          "mvp": "MVP"
+        "chat": {
+          "ask": "Le match de jeudi, ça a fini comment\u00a0?",
+          "guess": "6-4, 7-5 je crois",
+          "fix": "Non, le deuxième c'était 7-6",
+          "who": "Et qui jouait avec {player}\u00a0?",
+          "shrug": "Aucune idée 😅",
+          "logged": "Noté\u00a0!"
+        },
+        "combos": {
+          "kicker": "Événements du match",
+          "hint": "{first} + {second} dans le même match",
+          "events": {
+            "por3Metros": "Sortie par 3",
+            "por4Metros": "Sortie par 4",
+            "ace": "Ace",
+            "dejadaImposible": "Amorti impossible",
+            "gritoGuerra": "Cri de guerre",
+            "tomahawk": "Missile dans la vitre",
+            "porDebajoPiernas": "Entre les jambes",
+            "cano": "Petit pont"
+          },
+          "awards": {
+            "reyDelAire": "Roi des Airs",
+            "sniper": "Sniper",
+            "vikingo": "Viking",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +156,17 @@
       },
       "art": {
         "points": "{points} pts",
+        "elo": "Niveau Elo {rating}",
         "storyKicker": "Score",
+        "storyPodium": "Podium de la saison",
         "squareWin": "Victoire\u00a0!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Matchs",
         "wrappedStreak": "Série",
         "chatQuestion": "Qui est en tête de la saison\u00a0?",
         "chatAnswer": "Marta, avec 27 points. Javi est à 3, avec un match en moins.",
-        "chatFollowUp": "Note celui d'aujourd'hui\u00a0: Marta et Javi 6-4 7-5."
+        "chatFollowUp": "Note celui d'aujourd'hui\u00a0: Marta et Javi 6-4 7-5.",
+        "chatDone": "C'est noté. Marta passe à 30 points."
       }
     },
     "faq": {
