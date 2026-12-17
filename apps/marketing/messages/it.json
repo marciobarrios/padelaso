@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Segna la partita",
-        "copy": "Il risultato a fine partita dallo smartphone, o punto per punto con i momenti epici da Apple Watch."
+        "copy": "Il risultato a fine partita, o punto per punto con i momenti epici in diretta, dallo smartphone o da Apple Watch."
       },
       "share": {
         "title": "Vantati in chat",
@@ -202,7 +202,7 @@
         },
         "watch": {
           "q": "Mi serve un Apple Watch?",
-          "a": "No. Puoi segnare il risultato dallo smartphone a fine partita. L'orologio è per chi vuole tenere il punteggio e i momenti epici in diretta, punto per punto."
+          "a": "No. Puoi tenere il punteggio e i momenti epici in diretta dallo smartphone, o segnare solo il risultato a fine partita. L'orologio è una scorciatoia in più per aggiungere punti senza tirare fuori lo smartphone."
         },
         "groups": {
           "q": "Posso stare in più gruppi?",

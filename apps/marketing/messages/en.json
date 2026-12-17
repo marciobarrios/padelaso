@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Log the match",
-        "copy": "The score from your phone when you're done, or point by point with highlights from your Apple Watch."
+        "copy": "The score when you're done, or point by point with live highlights, from your phone or Apple Watch."
       },
       "share": {
         "title": "Brag in the chat",
@@ -202,7 +202,7 @@
         },
         "watch": {
           "q": "Do I need an Apple Watch?",
-          "a": "No. You can log the score from your phone when you're done. The watch is for anyone who wants to keep the score and the highlights live, point by point."
+          "a": "No. You can keep the score and the highlights live from your phone, or just log the result when you're done. The watch is one more way to add points without reaching for your phone."
         },
         "groups": {
           "q": "Can I be in more than one group?",

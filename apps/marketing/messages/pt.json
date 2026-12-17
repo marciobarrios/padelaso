@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Regista a partida",
-        "copy": "O resultado no fim, a partir do telemóvel, ou ponto a ponto e com grandes momentos a partir do Apple Watch."
+        "copy": "O resultado no fim, ou ponto a ponto e com grandes momentos em direto, a partir do telemóvel ou do Apple Watch."
       },
       "share": {
         "title": "Exibe-te no chat",
@@ -202,7 +202,7 @@
         },
         "watch": {
           "q": "Preciso de um Apple Watch?",
-          "a": "Não. Podes registar o resultado a partir do telemóvel no fim. O relógio é para quem quiser levar o marcador e os grandes momentos em direto, ponto a ponto."
+          "a": "Não. Podes levar o marcador e os grandes momentos em direto a partir do telemóvel, ou registar só o resultado no fim. O relógio é mais um atalho para somar pontos sem tirar o telemóvel do bolso."
         },
         "groups": {
           "q": "Posso estar em vários grupos?",

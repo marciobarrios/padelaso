@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Note le match",
-        "copy": "Le score depuis ton mobile à la fin, ou point par point avec les temps forts depuis l'Apple Watch."
+        "copy": "Le score à la fin, ou point par point avec les temps forts en direct, depuis ton mobile ou l'Apple Watch."
       },
       "share": {
         "title": "Frime dans le chat",
@@ -202,7 +202,7 @@
         },
         "watch": {
           "q": "J'ai besoin d'une Apple Watch\u00a0?",
-          "a": "Non. Tu peux noter le score depuis ton mobile à la fin. La montre, c'est pour ceux qui veulent suivre le score et les temps forts en direct, point par point."
+          "a": "Non. Tu peux suivre le score et les temps forts en direct depuis ton mobile, ou juste noter le résultat à la fin. La montre, c'est un raccourci de plus pour ajouter des points sans sortir ton mobile."
         },
         "groups": {
           "q": "Je peux être dans plusieurs groupes\u00a0?",

@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Apunta el partit",
-        "copy": "El resultat en acabar des del mòbil, o punt a punt i amb moments èpics des de l'Apple Watch."
+        "copy": "El resultat en acabar, o punt a punt i amb moments èpics en directe, des del mòbil o l'Apple Watch."
       },
       "share": {
         "title": "Presumeix al xat",
@@ -202,7 +202,7 @@
         },
         "watch": {
           "q": "Necessito un Apple Watch?",
-          "a": "No. Pots apuntar el resultat des del mòbil en acabar. El rellotge és per a qui vulgui portar el marcador i els moments èpics en directe, punt a punt."
+          "a": "No. Pots portar el marcador i els moments èpics en directe des del mòbil, o apuntar només el resultat en acabar. El rellotge és una drecera més per sumar punts sense treure el mòbil."
         },
         "groups": {
           "q": "Puc ser a diversos grups?",

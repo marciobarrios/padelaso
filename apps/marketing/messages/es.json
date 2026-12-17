@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Apunta el partido",
-        "copy": "El resultado al acabar desde el móvil, o punto a punto y con momentazos desde el Apple Watch."
+        "copy": "El resultado al acabar, o punto a punto y con momentazos en directo, desde el móvil o el Apple Watch."
       },
       "share": {
         "title": "Presume en el chat",
@@ -202,7 +202,7 @@
         },
         "watch": {
           "q": "¿Necesito un Apple Watch?",
-          "a": "No. Puedes apuntar el resultado desde el móvil al acabar. El reloj es para quien quiera llevar el marcador y los momentazos en directo, punto a punto."
+          "a": "No. Puedes llevar el marcador y los momentazos en directo desde el móvil, o apuntar solo el resultado al acabar. El reloj es un atajo más para sumar puntos sin sacar el móvil."
         },
         "groups": {
           "q": "¿Puedo estar en varios grupos?",

@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Trag das Match ein",
-        "copy": "Das Ergebnis nach dem Spiel am Handy oder Punkt für Punkt mit Highlights von der Apple Watch."
+        "copy": "Das Ergebnis nach dem Spiel oder Punkt für Punkt mit Live-Highlights, am Handy oder auf der Apple Watch."
       },
       "share": {
         "title": "Prahl im Chat",
@@ -202,7 +202,7 @@
         },
         "watch": {
           "q": "Brauche ich eine Apple Watch?",
-          "a": "Nein. Du kannst das Ergebnis nach dem Match am Handy eintragen. Die Uhr ist für alle, die Spielstand und Highlights live mitführen wollen, Punkt für Punkt."
+          "a": "Nein. Du kannst Spielstand und Highlights live am Handy mitführen oder nach dem Match nur das Ergebnis eintragen. Die Uhr ist eine zusätzliche Abkürzung, um Punkte einzutragen, ohne das Handy rauszuholen."
         },
         "groups": {
           "q": "Kann ich in mehreren Gruppen sein?",
