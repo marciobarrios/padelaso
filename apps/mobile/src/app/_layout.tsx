@@ -58,6 +58,7 @@ function Navigation() {
   }, [reached, controller]);
   const [loaded, error] = useFonts({
     BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
+    BricolageSemibold: require("../../assets/fonts/BricolageSemibold.ttf"),
     BricolageBold: require("../../assets/fonts/BricolageBold.ttf"),
     BricolageDisplay: require("../../assets/fonts/BricolageDisplay.ttf"),
     JetBrainsMono: require("../../assets/fonts/JetBrainsMono.ttf"),

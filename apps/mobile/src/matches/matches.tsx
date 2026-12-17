@@ -80,7 +80,7 @@ export function MatchScoreboard({
   const beside = match.sets.length <= 1 || (match.sets.length <= 3 && fits);
   return (
     <View
-      style={styles.board}
+      style={detail ? undefined : styles.board}
       {...(spoken
         ? { accessible: true, accessibilityLabel: score(match, players) }
         : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
@@ -429,18 +429,19 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   setWon: { backgroundColor: colors.sun, color: colors.ink },
+  // The match screen's board has no inner padding: its rules run edge to edge, as on the web.
   captions: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: theme.space.sm,
-    paddingBottom: theme.space.sm, borderBottomWidth: 2, borderColor: colors.border,
+    paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 2, borderStyle: "dashed", borderColor: colors.border,
   },
   caption: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.8 },
   captionSet: { minWidth: 44, textAlign: "center" },
-  detailTeam: { paddingVertical: theme.space.xs },
-  rule: { borderTopWidth: 2, borderColor: colors.border, paddingTop: theme.space.sm + 4 },
+  detailTeam: { paddingHorizontal: 16, paddingVertical: 12 },
+  rule: { borderTopWidth: 2, borderColor: colors.border },
   detailGame: { minWidth: 44, fontSize: 36, lineHeight: 46, borderRadius: 10 },
   winner: {
     flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexWrap: "wrap",
-    paddingTop: theme.space.sm + 4, borderTopWidth: 2, borderColor: colors.border,
+    paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.border,
   },
   chip: {
     overflow: "hidden", borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2,

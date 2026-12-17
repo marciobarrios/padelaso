@@ -817,13 +817,9 @@
       "helpTopicsWithSeasons": "Elo-Zahl und Saisonpunkte",
       "seasonPoints": "Saisonpunkte",
       "whichNumber": "Welche Zahl zählt?",
-      "columnPlayer": "Spieler",
-      "columnChange": "Elo-Veränderung",
-      "pointsGained": "+{count, plural, one {# Saisonpunkt} other {# Saisonpunkte}}",
       "spokenSeasonPoints": "{count, plural, one {# Saisonpunkt} other {# Saisonpunkte}}",
       "spokenCalibrating": "{name}, Elo wird kalibriert",
-      "spokenMove": "Elo-Zahl von {before} auf {after}",
-      "move": "Elo-Zahl {before} → {after}"
+      "spokenMove": "Elo-Zahl von {before} auf {after}"
     },
     "stats": {
       "loading": "Statistiken werden geladen…",

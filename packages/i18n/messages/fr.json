@@ -817,13 +817,9 @@
       "helpTopicsWithSeasons": "Niveau Elo et points de saison",
       "seasonPoints": "Points de saison",
       "whichNumber": "Quel chiffre regarder\u00a0?",
-      "columnPlayer": "Joueur",
-      "columnChange": "Variation Elo",
-      "pointsGained": "+{count, plural, one {# point de saison} other {# points de saison}}",
       "spokenSeasonPoints": "{count, plural, one {# point de saison} other {# points de saison}}",
       "spokenCalibrating": "{name}, niveau en calibrage",
-      "spokenMove": "Niveau Elo de {before} à {after}",
-      "move": "Niveau Elo {before} → {after}"
+      "spokenMove": "Niveau Elo de {before} à {after}"
     },
     "stats": {
       "loading": "Chargement des statistiques…",

@@ -83,7 +83,7 @@ export function MatchRivalryLines({
 }
 
 const styles = StyleSheet.create({
-  lines: { gap: theme.space.xs, borderTopWidth: 2, paddingTop: theme.space.sm },
+  lines: { gap: theme.space.xs, borderTopWidth: 2, borderStyle: "dashed", paddingHorizontal: 16, paddingVertical: 10 },
   line: { flexDirection: "row", gap: theme.space.sm },
   emoji: { fontSize: 16, lineHeight: 22 },
   text: { flex: 1 },
