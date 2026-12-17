@@ -21,6 +21,7 @@ import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { readMatch, readMatchDetail } from "../matches/read-match";
 import { LiveMatchChoice } from "../live/live-match-card";
+import { WithTabBar } from "../components/tab-frame";
 import { deleteInBackground, savedMatch, useUnsavedMatch } from "../matches/unsaved-matches";
 import { inBackground, reportWriteFailure } from "../writes/background";
 
@@ -167,107 +168,109 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
   const date = match && format.dateTime(new Date(match.date), { weekday: "short", day: "numeric", month: "short" });
   return (
-    <Screen>
-      {valid && !saving && status === "loading" && (
-        <Body>{t("match.checking")}</Body>
-      )}
-      {(!valid || (!saving && status === "missing")) && (
-        <Body>{t("match.missing")}</Body>
-      )}
-      {status === "failed" && (
-        <>
-          <Body>{t("match.checkFailed")}</Body>
-          <Action
-            label={common("retry")}
-            onPress={() => {
-              setMatch(null);
-              setStatus("loading");
-              setAttempt((value) => value + 1);
-            }}
-          />
-        </>
-      )}
-      {match && (
-        <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: colors.headerRule, borderColor: colors.line }}>
-          <Text style={{ color: "white", fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }}>
-            {/* Cape's kicker: the short day in yellow, then who logged it and the court. */}
-            <Text style={{ color: colors.sun }}>{date}</Text>
-            {creator ? ` · ${matchesT("card.creator", { name: creator.name })}` : ""}
-            {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
-          </Text>
-          <Card>
-          <MatchScoreboard match={match} players={players} stale={scoreStale} detail />
-          {match.sets.length === 0 && (
-            <Body>{t("match.noScore")}</Body>
-          )}
-          {!scoreStale && <MatchWinner match={match} players={players} />}
-          {!scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
-          {scoreStale && (
-            <>
-              <Body muted>{t("match.scoreStale")}</Body>
-              <Action
-                label={common("retry")}
-                disabled={rereading}
-                onPress={() => {
-                  setRereading(true);
-                  void readMatch(match.id)
-                    .then((fresh) => {
-                      if (!fresh) return;
-                      setMatch(fresh);
-                      setScoreStale(false);
-                    })
-                    .catch(() => {})
-                    .finally(() => setRereading(false));
-                }}
-              />
-            </>
-          )}
-          </Card>
-          {match.finishedAt !== null && !scoreStale && !saving && !settling && (
-            <ShareCardButton
-              card="match"
-              groupId={match.groupId}
-              params={{ match: match.id }}
-              link={{ kind: "match", groupId: match.groupId, matchId: match.id }}
+    <WithTabBar tab="home" id={match?.groupId ?? (listGroup && isUuid(listGroup) ? listGroup : undefined)}>
+      <Screen>
+        {valid && !saving && status === "loading" && (
+          <Body>{t("match.checking")}</Body>
+        )}
+        {(!valid || (!saving && status === "missing")) && (
+          <Body>{t("match.missing")}</Body>
+        )}
+        {status === "failed" && (
+          <>
+            <Body>{t("match.checkFailed")}</Body>
+            <Action
+              label={common("retry")}
+              onPress={() => {
+                setMatch(null);
+                setStatus("loading");
+                setAttempt((value) => value + 1);
+              }}
             />
-          )}
-        </View>
-      )}
-      {saving && <Body muted>{record("saving")}</Body>}
-      {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
-      {match && !saving && (
+          </>
+        )}
+        {match && (
+          <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: colors.headerRule, borderColor: colors.line }}>
+            <Text style={{ color: "white", fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }}>
+              {/* Cape's kicker: the short day in yellow, then who logged it and the court. */}
+              <Text style={{ color: colors.sun }}>{date}</Text>
+              {creator ? ` · ${matchesT("card.creator", { name: creator.name })}` : ""}
+              {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
+            </Text>
+            <Card>
+            <MatchScoreboard match={match} players={players} stale={scoreStale} detail />
+            {match.sets.length === 0 && (
+              <Body>{t("match.noScore")}</Body>
+            )}
+            {!scoreStale && <MatchWinner match={match} players={players} />}
+            {!scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
+            {scoreStale && (
+              <>
+                <Body muted>{t("match.scoreStale")}</Body>
+                <Action
+                  label={common("retry")}
+                  disabled={rereading}
+                  onPress={() => {
+                    setRereading(true);
+                    void readMatch(match.id)
+                      .then((fresh) => {
+                        if (!fresh) return;
+                        setMatch(fresh);
+                        setScoreStale(false);
+                      })
+                      .catch(() => {})
+                      .finally(() => setRereading(false));
+                  }}
+                />
+              </>
+            )}
+            </Card>
+            {match.finishedAt !== null && !scoreStale && !saving && !settling && (
+              <ShareCardButton
+                card="match"
+                groupId={match.groupId}
+                params={{ match: match.id }}
+                link={{ kind: "match", groupId: match.groupId, matchId: match.id }}
+              />
+            )}
+          </View>
+        )}
+        {saving && <Body muted>{record("saving")}</Body>}
+        {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
+        {match && !saving && (
+          <Action
+            outline
+            label={t("match.edit")}
+            onPress={() =>
+              router.push({
+                pathname: "/groups/[id]/matches/[matchId]/edit",
+                params: { id: match.groupId, matchId: match.id },
+              })
+            }
+          />
+        )}
+        {match && !saving && (
+          <MatchCompetition
+            key={match.id}
+            match={match}
+            ratingsRevision={ratingsRevision}
+            scoreCurrent={!scoreStale}
+            settling={settling}
+            onFinish={() => finish(match)}
+          />
+        )}
+        {match && !saving && <MatchVoting match={match} players={players} revision={attempt} />}
+        {match && !saving && <MatchEvents match={match} players={players} revision={attempt} />}
+        {match && !saving && (
+          <Action destructive label={matchesT("detail.deleteTitle")} onPress={() => confirmDelete(match)} />
+        )}
         <Action
-          outline
-          label={t("match.edit")}
-          onPress={() =>
-            router.push({
-              pathname: "/groups/[id]/matches/[matchId]/edit",
-              params: { id: match.groupId, matchId: match.id },
-            })
-          }
+          label={t("app.backToAccount")}
+          onPress={() => {
+            void back();
+          }}
         />
-      )}
-      {match && !saving && (
-        <MatchCompetition
-          key={match.id}
-          match={match}
-          ratingsRevision={ratingsRevision}
-          scoreCurrent={!scoreStale}
-          settling={settling}
-          onFinish={() => finish(match)}
-        />
-      )}
-      {match && !saving && <MatchVoting match={match} players={players} revision={attempt} />}
-      {match && !saving && <MatchEvents match={match} players={players} revision={attempt} />}
-      {match && !saving && (
-        <Action destructive label={matchesT("detail.deleteTitle")} onPress={() => confirmDelete(match)} />
-      )}
-      <Action
-        label={t("app.backToAccount")}
-        onPress={() => {
-          void back();
-        }}
-      />
-    </Screen>
+      </Screen>
+    </WithTabBar>
   );
 }

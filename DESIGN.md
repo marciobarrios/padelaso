@@ -24,8 +24,21 @@ Rules:
 - Inicio has no «Padelaso» title and no refresh button. Pull to refresh replaces the button (MAR-561).
 - A long group name ends with «…»; the pill has a maximum width.
 - Details about one item go in a small line below the header, not in the title. Partido shows «Lun 16 nov · Creado por Marta» above the scoreboard.
-- On tab screens, the large title collapses to a one-line bar when you scroll: the title is centred, the actions stay on the right, and the group pill hides until you scroll back to the top. Detail headers don't change on scroll.
-- Ajustes is an account tab. It has no back button or group switcher. Group settings remain a detail screen.
+- On tab screens, the large title collapses to a one-line bar when you scroll: the title stays on the left and shrinks in place over 260 ms (instantly with reduced motion), the actions stay on the right, and the group pill and the summary line hide until you scroll back to the top. Detail headers don't change on scroll.
+- Ajustes is a tab: no back button, and the group pill switches groups as on Jugadores and Stats. Group settings remain a detail screen.
+
+## Tab bar
+
+The tab bar stays on every screen a tab leads to, as iOS and Material recommend for bottom navigation, so Inicio is one tap away from any match or player. On those detail screens the tab you came from stays marked, and tapping it returns to that tab's first screen.
+
+| Tab marked | Detail screens |
+| --- | --- |
+| Inicio | Partidos, Partido |
+| Jugadores | Jugador |
+| Stats | Campeones, Nivel Elo |
+| Ajustes | Ajustes del grupo |
+
+Tasks that end in saving or leaving hide it: Nuevo partido, editing a match or a player, the scorer, sign-in, invites and joining a group. The web keeps it on Nuevo partido too; the pinned scorer takes the whole screen on both.
 
 ## Stats
 

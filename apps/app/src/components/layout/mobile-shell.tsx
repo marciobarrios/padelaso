@@ -18,9 +18,14 @@ const NAV_ITEMS = [
   { href: "/settings", label: "settings", icon: Settings },
 ] as const;
 
-/** A tab stays marked on its own pages: a player's profile under Jugadores, a match under Inicio. */
+/**
+ * A tab stays marked on its own pages: the match list and a match under Inicio,
+ * a player's profile under Jugadores, a group's settings under Ajustes.
+ * DESIGN.md's «Tab bar» table lists them; the phone marks the same tabs.
+ */
 function isCurrent(href: string, pathname: string) {
-  if (href === "/") return pathname === "/" || (pathname.startsWith("/matches/") && pathname !== "/matches/new");
+  if (href === "/") return pathname === "/" || (pathname.startsWith("/matches") && pathname !== "/matches/new");
+  if (href === "/settings" && /^\/groups\/[^/]+$/.test(pathname) && pathname !== "/groups/onboarding") return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

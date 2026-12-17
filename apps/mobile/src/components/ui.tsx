@@ -18,6 +18,8 @@ import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
 
 export const ScreenScroll = createContext<((compact: boolean) => void) | null>(null);
+/** True on a detail screen drawn above the tab bar, which keeps the bottom safe area. */
+export const TabBarBelow = createContext(false);
 
 /** Extends the stack header over the intro on screens outside the group tabs. */
 export function CoverHeading({
@@ -48,8 +50,9 @@ export function Screen({
 }) {
   const styles = useStyles();
   const collapse = useContext(ScreenScroll);
+  const tabBarBelow = useContext(TabBarBelow);
   return (
-    <SafeAreaView style={styles.fill} edges={collapse ? ["left", "right"] : ["left", "right", "bottom"]}>
+    <SafeAreaView style={styles.fill} edges={collapse || tabBarBelow ? ["left", "right"] : ["left", "right", "bottom"]}>
       <ScrollView
         onScroll={collapse ? (event) => collapse(event.nativeEvent.contentOffset.y > 12) : undefined}
         scrollEventThrottle={32}
