@@ -49,17 +49,20 @@ The app's screens use a flat version of the ball from the app icon. Its files ar
 
 The Cape frames «Inicio · Oscuro», «Partido · Oscuro», «Nuevo partido · Oscuro» and «Jugador · Oscuro» show dark mode.
 
+Both apps use «Tinta invertido»: lighter indigo boxes on a darker page, with near-black outlines and print shadows.
+
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page background | `#fffdf7` | `#121433` |
-| Card | white | `#1e2250` |
-| Raised card | — | `#2a2f66` |
+| Page background | `#fffdf7` | `#262c6c` |
+| Card | white | `#3d45ad` |
+| Raised card, tint | `#e5eaff` | `#4b54c4` |
 | Text | `#14163a` | `#eef0ff` |
-| Secondary text | `#4a4e78` | `#a6acd8` |
-| Divider | `#d9dbec` | `#30356b` |
-| Header | `#2f57f5` | `#1f3fd0` |
-| Outlines | `#14163a` | `#c3cbff` |
+| Secondary text | `#4a4e78` | `#c6cbf2` |
+| Divider | `#d9dbec` | `#555ec8` |
+| Header | `#2f57f5` | `#2f57f5` |
+| Outlines | `#14163a` | `#05061a` |
+| Print shadow | `4px 4px 0 #14163a` | `4px 4px 0 #05061a` |
 
-- Outlines turn light, so cards and buttons keep their thick border on a dark page.
-- No offset shadows in dark mode. A dark shadow on a dark page adds noise and no depth, for example under the + button in the tab bar.
+- Outlines and print shadows turn near-black, so cards and buttons keep their thick border and shadow on the dark page.
+- In dark mode a 3 px rule parts the blue header (or the blue band under it) from the page. Light mode has no rule.
 - Yellow, pink and the ball keep their light-mode colours. Text, icons and outlines on them stay dark (`#14163a`).

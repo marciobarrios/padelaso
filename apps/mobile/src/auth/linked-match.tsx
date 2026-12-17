@@ -188,7 +188,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         </>
       )}
       {match && (
-        <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line }}>
+        <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: colors.headerRule, borderColor: colors.line }}>
           <Text style={{ color: "white", fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }}>
             {/* Cape's kicker: the short day in yellow, then who logged it and the court. */}
             <Text style={{ color: colors.sun }}>{date}</Text>

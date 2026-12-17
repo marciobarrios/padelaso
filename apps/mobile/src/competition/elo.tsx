@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Avatar } from "../components/avatar";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import Svg, { Polyline } from "react-native-svg";
@@ -150,7 +151,7 @@ function EloRow({
       style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
     >
       <Text style={styles.rank}>{rank ?? "—"}</Text>
-      <Text style={styles.emoji}>{player.emoji}</Text>
+      <Avatar emoji={player.emoji} size="sm" />
       <View style={styles.middle}>
         <Text style={styles.name} numberOfLines={2}>
           {player.name}
@@ -422,16 +423,14 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontSize: 18,
     fontVariant: ["tabular-nums"],
   },
-  emoji: { fontSize: 22 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
-  name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
   spark: { width: 48 },
   value: { alignItems: "flex-end", minWidth: 44 },
   rating: {
     color: colors.text,
-    fontFamily: theme.font.body,
+    fontFamily: theme.font.bold,
     fontSize: 17,
-    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   card: { gap: theme.space.md - 4 },
@@ -459,7 +458,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   tab: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 999, paddingHorizontal: theme.space.xs },
   tabSelected: { backgroundColor: colors.text },
   tabText: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
-  tabTextSelected: { color: colors.background, fontWeight: "600" },
+  tabTextSelected: { color: colors.background, fontFamily: theme.font.bold },
   trend: { gap: theme.space.sm },
   highest: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   help: { gap: theme.space.sm },
@@ -469,11 +468,11 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   helpText: { fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   centered: { alignSelf: "center" },
-  linkText: { color: colors.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+  linkText: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 15 },
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: colors.muted },
   caps: { textTransform: "uppercase", letterSpacing: 1 },
-  heading: { fontWeight: "600" },
+  heading: { fontFamily: theme.font.bold },
   tabular: { fontVariant: ["tabular-nums"] },
   up: { color: colors.accent },
 }));

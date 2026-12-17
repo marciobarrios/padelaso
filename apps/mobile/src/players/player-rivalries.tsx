@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Avatar } from "../components/avatar";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 import type { GroupPlayer } from "@padelaso/data/queries";
@@ -128,7 +129,7 @@ function RivalryCard({
     >
       <Text style={[styles.small, styles.muted]}>{label}</Text>
       <View style={styles.rival}>
-        <Text style={styles.emoji}>{rival.emoji}</Text>
+        <Avatar emoji={rival.emoji} size="sm" />
         <Text style={styles.name} numberOfLines={2}>
           {rival.name}
         </Text>
@@ -147,13 +148,12 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   // One point thicker, one point less padding: the content stays put.
   expanded: { borderColor: colors.accent, borderWidth: 2, padding: theme.space.md - 5 },
   rival: { flexDirection: "row", alignItems: "center", gap: theme.space.xs },
-  emoji: { fontSize: 22 },
-  name: { flexShrink: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  name: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
   record: { color: colors.text, fontFamily: theme.font.heading, fontSize: 28, fontVariant: ["tabular-nums"] },
   up: { color: colors.accent },
   list: { gap: theme.space.sm },
-  subheading: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600", paddingTop: theme.space.xs },
+  subheading: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16, paddingTop: theme.space.xs },
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: colors.muted },
-  caps: { textTransform: "uppercase", letterSpacing: 1, fontWeight: "600" },
+  caps: { textTransform: "uppercase", letterSpacing: 1, fontFamily: theme.font.bold },
 }));

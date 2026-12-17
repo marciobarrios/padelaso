@@ -2,7 +2,9 @@ import { useAppScheme } from "./appearance";
 
 export const theme = {
   space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
-  radius: 16,
+  /** Cards and boxes; `control` is for buttons and fields, as on the web. */
+  radius: 18,
+  control: 14,
   font: { body: "BricolageBody", bold: "BricolageBold", heading: "BricolageDisplay", mono: "JetBrainsMono" },
 } as const;
 
@@ -16,6 +18,7 @@ const light = {
   accent: "#284be1",
   onAccent: "#ffffff",
   danger: "#be174e",
+  dangerTint: "rgba(190, 23, 78, 0.1)",
   court: "#2f57f5",
   tint: "#e5eaff",
   podium: "#fff5c3",
@@ -37,6 +40,7 @@ const dark = {
   accent: "#b4c2ff",
   onAccent: "#14163a",
   danger: "#ff8cb0",
+  dangerTint: "rgba(255, 140, 176, 0.2)",
   tint: "#4b54c4",
   podium: "#4b54c4",
   shadow: "4px 4px 0 #05061a",

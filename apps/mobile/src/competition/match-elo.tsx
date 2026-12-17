@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Avatar } from "../components/avatar";
 import { StyleSheet, Text, View } from "react-native";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { RatingEvent } from "@padelaso/domain/elo";
@@ -87,7 +88,7 @@ export function MatchRatingCard({
                 .join(". ");
               return (
                 <View key={change.playerId} accessible accessibilityLabel={spoken} style={styles.row}>
-                  <Text style={styles.emoji}>{players.get(change.playerId)?.emoji ?? "👤"}</Text>
+                  <Avatar emoji={players.get(change.playerId)?.emoji ?? null} size="sm" />
                   <View style={styles.middle}>
                     <Text style={styles.name}>
                       {name}
@@ -156,7 +157,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: theme.space.xs,
   },
-  emoji: { fontSize: 20 },
   middle: { flex: 1, minWidth: 0 },
   name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16 },
   // Cape's pills: mint up, pink down, dark ink on both in light and dark.

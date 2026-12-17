@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AvatarStack } from "../components/avatar";
 import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
@@ -74,7 +75,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
 
   const names = new Map(snapshot.roster.map((player) => [player.id, player]));
   const team = (ids: readonly string[]) => teamName(ids.map((id) => names.get(id)?.name ?? common("deletedPlayer")));
-  const emoji = (ids: readonly string[]) => ids.map((id) => names.get(id)?.emoji ?? "👤").join("");
+  const emoji = (ids: readonly string[]) => ids.map((id) => names.get(id)?.emoji ?? null);
   const teams = [
     { team: 1 as const, name: team(snapshot.team1), emoji: emoji(snapshot.team1) },
     { team: 2 as const, name: team(snapshot.team2), emoji: emoji(snapshot.team2) },
@@ -132,9 +133,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
             return (
               <View key={side} style={styles.team}>
                 <View style={styles.who}>
-                  <Text style={styles.avatars} maxFontSizeMultiplier={1.5}>
-                    {avatars}
-                  </Text>
+                  <AvatarStack emojis={avatars} />
                   <Body>{name}</Body>
                   {extra !== 0 && (
                     <Body muted>{t("scorer.unsaved", { points: extra > 0 ? `+${extra}` : `−${-extra}` })}</Body>
@@ -303,7 +302,6 @@ function Correction({
 const useStyles = themedStyles((colors) => StyleSheet.create({
   team: { gap: theme.space.sm },
   who: { gap: theme.space.xs },
-  avatars: { fontSize: 24 },
   controls: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   games: {
     flex: 1,

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Avatar } from "../components/avatar";
 import { router } from "expo-router";
 import type { SeasonSnapshot } from "@padelaso/data/queries";
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
@@ -117,7 +118,7 @@ function HallOfFame({
                 .join(", ")}`}
               style={[ui.card, styles.entry]}
             >
-              <Text style={styles.emoji}>{emojiOf(entry.playerId) ?? "👤"}</Text>
+              <Avatar emoji={emojiOf(entry.playerId) ?? null} size="sm" />
               <View style={styles.entryBody}>
                 <View style={awardStyles.awardTitleRow}>
                   <Text style={styles.name}>{name}</Text>
@@ -206,9 +207,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: theme.space.sm },
   sectionTitle: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 28 },
   entry: { flexDirection: "row", alignItems: "center", gap: theme.space.md - 4, padding: theme.space.md - 4 },
-  emoji: { fontSize: 22 },
   entryBody: { flex: 1, minWidth: 0, gap: theme.space.xs },
-  name: { flexShrink: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+  name: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
   chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.xs },
   season: { gap: theme.space.xs },
   seasonHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },

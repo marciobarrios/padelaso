@@ -161,7 +161,6 @@ const useStyles = themedStyles((colors) =>
       color: colors.ink,
       fontFamily: theme.font.bold,
       fontSize: 15,
-      fontWeight: "600",
       textAlign: "center",
     },
     pressed: { opacity: 0.75 },
@@ -177,7 +176,7 @@ const useStyles = themedStyles((colors) =>
       borderRadius: theme.radius,
     },
     optionSelected: { backgroundColor: colors.surface, borderColor: colors.accent, borderWidth: 1 },
-    optionText: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, fontWeight: "500" },
+    optionText: { color: colors.text, fontFamily: theme.font.body, fontSize: 17 },
     selectedText: { color: colors.accent },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.xs },
     chip: {
