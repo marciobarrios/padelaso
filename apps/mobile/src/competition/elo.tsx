@@ -18,7 +18,7 @@ import {
   type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
-import { Body, GroupNotReady, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, GroupNotReady, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { theme, themedStyles, useColors } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -26,7 +26,7 @@ import { useGroupChange } from "../groups/group-changes";
 import { PlayerAccount } from "../players/players";
 import { PlayerRivalries } from "../players/player-rivalries";
 import { ShareCardButton } from "../cards/share-card";
-import { useGroupElo, usePlayerMatches } from "./use-group-season";
+import { useGroupElo, usePlayerMatches, type GroupEloData } from "./use-group-season";
 
 /**
  * «Nivel Elo» (plans/seasons-elo-ux.md §4.10), as on web Stats → General: the
@@ -34,17 +34,44 @@ import { useGroupElo, usePlayerMatches } from "./use-group-season";
  * «Nivel en calibración». Each row opens the player's Elo card.
  */
 export function EloRankingScreen({ id }: { id: string }) {
-  const styles = useStyles();
   const { state, refreshing, refresh, retry } = useGroupElo(id);
   // A player renamed from its card: read again, so back shows the new name.
   useGroupChange(id, refresh);
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);
   const t = useTranslations("native.elo");
-  const elo = useTranslations("elo");
   if (state.status !== "ready")
     return <GroupNotReady state={state} retry={retry} loading={t("loading")} failed={t("failed")} />;
-  const { data } = state;
+  return (
+    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
+      <EloTable data={state.data} recent={recent} />
+    </GroupScreen>
+  );
+}
+
+/** Stats › Ranking › «Nivel Elo»: the same table, loaded when that part is picked. */
+export function EloSection({ groupId }: { groupId: string }) {
+  const { state, retry, refresh } = useGroupElo(groupId);
+  useGroupChange(groupId, refresh);
+  const events = state.status === "ready" ? state.data.elo.events : undefined;
+  const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);
+  const t = useTranslations("native.elo");
+  const common = useTranslations("common");
+  if (state.status === "loading") return <LoadingStatus label={t("loading")} />;
+  if (state.status !== "ready")
+    return (
+      <>
+        <Body>{t("failed")}</Body>
+        <Action outline label={common("retry")} onPress={retry} />
+      </>
+    );
+  return <EloTable data={state.data} recent={recent} />;
+}
+
+function EloTable({ data, recent }: { data: GroupEloData; recent: Map<string, { points: number[]; change: number }> }) {
+  const styles = useStyles();
+  const t = useTranslations("native.elo");
+  const elo = useTranslations("elo");
   const players = new Map(data.players.map((player) => [player.id, player]));
   const table = eloLeaderboard(data.elo.ratings, (playerId) => players.has(playerId));
   const established = table.filter(({ rank }) => rank !== null);
@@ -61,7 +88,7 @@ export function EloRankingScreen({ id }: { id: string }) {
   );
 
   return (
-    <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
+    <>
       <View style={styles.section}>
         <Text style={styles.small}>{elo("rankingIntro")}</Text>
         <EloHelp seasonsEnabled={data.seasons.seasonsEnabled} />
@@ -83,7 +110,7 @@ export function EloRankingScreen({ id }: { id: string }) {
           )}
         </View>
       )}
-    </GroupScreen>
+    </>
   );
 }
 

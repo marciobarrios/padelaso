@@ -11,6 +11,7 @@ import { Action, Body, Card, Heading } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 import { Sheet } from "../components/sheet";
+import { EloSection } from "./elo";
 import type { GroupStatsData } from "./use-group-season";
 
 const tabs = ["ranking", "pairs", "events"] as const;
@@ -35,6 +36,11 @@ export function StatsPanel({
   const [tab, setTab] = useState<(typeof tabs)[number]>("ranking");
   const [playerId, setPlayer] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  // Ranking's parts, one at a time, as on the web: the season, the Elo table, the period's results.
+  const [rawSection, setSection] = useState<"season" | "elo" | "results">("season");
+  const sections = season ? (["season", "elo", "results"] as const) : (["elo", "results"] as const);
+  const section = (sections as readonly string[]).includes(rawSection) ? rawSection : sections[0];
+  const sectionLabel = { season: t("tabs.season"), elo: t("elo.title"), results: t("general.results") };
   const players = useMemo(() => new Map(data.players.map((p) => [p.id, p])), [data.players]);
   const player = playerId ? players.get(playerId) : undefined;
   const name = (id: string) => {
@@ -136,15 +142,37 @@ export function StatsPanel({
       </View>
       {tab === "ranking" && (
         <>
-          {children}
-          <Heading>{t("general.results")}</Heading>
-          {!results.length && <Body muted>{t("general.noResults")}</Body>}
-          {results.map((r) => (
-            <Card key={r.playerId}>
-              <Body>{name(r.playerId)}</Body>
-              <Body muted>{t("general.record", { wins: r.wins, losses: r.losses, matches: r.matches })}</Body>
-            </Card>
-          ))}
+          {/* Without a season, its notice or the Hall of Fame link sits above the toggle. */}
+          {!season && children}
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("tabs.ranking")} style={styles.tabs}>
+            {sections.map((key) => (
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: key === section }}
+                key={key}
+                onPress={() => setSection(key)}
+                style={[styles.tab, key === section && styles.active]}
+              >
+                <Text style={[styles.label, key === section && styles.selected]} numberOfLines={1}>
+                  {sectionLabel[key]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {section === "season" && children}
+          {section === "elo" && <EloSection groupId={data.group.id} />}
+          {section === "results" && (
+            <>
+              <Heading>{t("general.results")}</Heading>
+              {!results.length && <Body muted>{t("general.noResults")}</Body>}
+              {results.map((r) => (
+                <Card key={r.playerId}>
+                  <Body>{name(r.playerId)}</Body>
+                  <Body muted>{t("general.record", { wins: r.wins, losses: r.losses, matches: r.matches })}</Body>
+                </Card>
+              ))}
+            </>
+          )}
         </>
       )}
       {tab === "pairs" && (

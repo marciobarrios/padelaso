@@ -114,7 +114,6 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
         refreshing={refreshing}
         onRefresh={refresh}
       />
-      <EloLink groupId={group.id} />
       <StatsLink groupId={group.id} />
       <MatchesLink groupId={group.id} />
       <PlayersLink groupId={group.id} />
