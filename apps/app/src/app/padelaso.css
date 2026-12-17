@@ -259,8 +259,8 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
   padding: calc(env(safe-area-inset-top) + 14px) 16px 16px;
   @variant dark { border-bottom: 3px solid var(--line); }
 }
-/* Stats' controls continue the header's blue, so no rule between them until the header compacts over the page. */
-.app-header:not([data-compact="true"]):has(+ * .stats-controls) { border-bottom: 0; }
+/* Stats' controls and New match's progress bar continue the header's blue, so no rule between them until the header compacts over the page. */
+.app-header:not([data-compact="true"]):has(+ * :is(.stats-controls, .wizard-progress)) { border-bottom: 0; }
 .ios-web-app .app-header { padding-top: calc(env(safe-area-inset-top) + 1.5rem); }
 .header-row, .header-summary { max-width: 30rem; margin-inline: auto; }
 .header-row { display: flex; gap: 10px; align-items: center; }
