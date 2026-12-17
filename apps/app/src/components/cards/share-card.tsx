@@ -145,7 +145,7 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
 
   return (
     <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-6">
-      <div role="radiogroup" aria-label={t("formatLabel")} className="grid grid-cols-2 gap-1 rounded-[18px] border-[3px] border-line bg-card p-1">
+      <div role="radiogroup" aria-label={t("formatLabel")} className="grid grid-cols-2 gap-1 rounded-full border-[3px] border-line bg-card p-1">
         {SHARE_FORMATS.map((option) => (
           <button
             key={option}
@@ -157,7 +157,7 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
               setStatus(null);
             }}
             className={cn(
-              "min-h-11 rounded-[11px] text-sm font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "min-h-11 rounded-full text-sm font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               format === option ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
             )}
           >

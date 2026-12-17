@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AppearancePicker } from "../components/appearance-picker";
 import { Ball } from "../components/ball";
 import { TabFrame } from "../components/tab-frame";
@@ -12,6 +12,7 @@ import { useAuth } from "../auth/provider";
 import { AccountActions } from "../auth/account-actions";
 import { DeleteAccount } from "../auth/delete-account";
 import { languageChoices } from "../i18n/catalogs";
+import { useGroupRoster } from "../competition/use-group-season";
 import { LanguagePicker } from "../i18n/language-picker";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
@@ -91,5 +92,15 @@ export default function SettingsScreen() {
       <Ball size={32} />
     </Screen>
   );
-  return group && state.session ? <TabFrame tab="settings" id={group}>{content}</TabFrame> : content;
+  return group && state.session ? <SettingsFrame group={group}>{content}</SettingsFrame> : content;
+}
+
+/** Ajustes keeps the other tabs' group pill, to switch groups from here too. */
+function SettingsFrame({ group, children }: { group: string; children: ReactNode }) {
+  const { state } = useGroupRoster(group);
+  return (
+    <TabFrame tab="settings" id={group} name={state.status === "ready" ? state.data.group.name : undefined}>
+      {children}
+    </TabFrame>
+  );
 }
