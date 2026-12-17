@@ -1459,6 +1459,7 @@
       "combosTop": "Millors combos",
       "combosSeeAll": "Veure'ls tots ({count})",
       "combosLeader": "{name} · {count, plural, one {# vegada} other {# vegades}}",
+      "combosOthers": "{count, plural, one {i # jugador més} other {i # jugadors més}}",
       "combosUnlocked": "{unlocked} de {total}",
       "combosYours": "Tu",
       "loadingElo": "Carregant el nivell Elo",

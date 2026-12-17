@@ -1459,6 +1459,7 @@
       "combosTop": "Combo migliori",
       "combosSeeAll": "Vedi tutte ({count})",
       "combosLeader": "{name} · {count, plural, one {# volta} other {# volte}}",
+      "combosOthers": "{count, plural, one {e un altro giocatore} other {e altri # giocatori}}",
       "combosUnlocked": "{unlocked} su {total}",
       "combosYours": "Tu",
       "loadingElo": "Caricamento rating Elo",

@@ -181,6 +181,13 @@ export function CombosPreview({
                   ? t("times", { count: leader.count })
                   : t("combosLeader", { name: player.name, count: leader.count })}
               </span>
+              {/* Others who pulled it off too: «+1», read out as «y 1 jugador más». */}
+              {!selectedPlayer && award.leaders.length > 1 && (
+                <span className="rounded-full border-2 border-line px-1.5 font-mono text-[11px] font-semibold tabular-nums">
+                  <span aria-hidden="true">+{award.leaders.length - 1}</span>
+                  <span className="sr-only">{t("combosOthers", { count: award.leaders.length - 1 })}</span>
+                </span>
+              )}
             </li>
           );
         })}

@@ -604,11 +604,15 @@ export function CombosPreview({
             selectedPlayer || !player
               ? t("times", { count: leader.count })
               : t("combosLeader", { name: player.name, count: leader.count });
+          // Others who pulled it off too: «+1», read out as «y 1 jugador más».
+          const others = selectedPlayer ? 0 : award.leaders.length - 1;
           return (
             <View
               key={award.id}
               accessible
-              accessibilityLabel={`${m(award.title)}. ${who}`}
+              accessibilityLabel={[m(award.title), who, others > 0 ? t("combosOthers", { count: others }) : null]
+                .filter(Boolean)
+                .join(". ")}
               style={[ui.card, styles.previewCard]}
             >
               <View style={styles.awardIcon}>
@@ -626,6 +630,7 @@ export function CombosPreview({
               <Text style={[styles.small, styles.muted, styles.centered]} numberOfLines={2}>
                 {who}
               </Text>
+              {others > 0 && <Text style={styles.othersChip}>{`+${others}`}</Text>}
             </View>
           );
         })}
@@ -1100,6 +1105,16 @@ const useStyles = themedStyles((colors) =>
       overflow: "hidden",
     },
     sectionHeading: { color: colors.text, fontFamily: theme.font.heading, fontSize: 22 },
+    othersChip: {
+      color: colors.text,
+      fontFamily: theme.font.mono,
+      fontSize: 11,
+      borderWidth: 2,
+      borderColor: colors.line,
+      borderRadius: 999,
+      paddingHorizontal: 6,
+      overflow: "hidden",
+    },
     seeAll: { color: colors.accent, fontFamily: theme.font.mono, fontSize: 12, letterSpacing: 1 },
     unlocked: {
       color: colors.ink,

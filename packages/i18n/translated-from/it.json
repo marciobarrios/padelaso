@@ -1151,6 +1151,7 @@
   "stats.general.combosTop": "Mejores combos",
   "stats.general.combosSeeAll": "Ver todos ({count})",
   "stats.general.combosLeader": "{name} · {count, plural, one {# vez} other {# veces}}",
+  "stats.general.combosOthers": "{count, plural, one {y # jugador más} other {y # jugadores más}}",
   "stats.general.combosUnlocked": "{unlocked} de {total}",
   "stats.general.combosYours": "Tú",
   "stats.general.loadingElo": "Cargando nivel Elo",

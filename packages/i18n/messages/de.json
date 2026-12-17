@@ -1459,6 +1459,7 @@
       "combosTop": "Top-Kombos",
       "combosSeeAll": "Alle ansehen ({count})",
       "combosLeader": "{name} · {count, plural, one {# Mal} other {# Mal}}",
+      "combosOthers": "{count, plural, one {und # weiterer Spieler} other {und # weitere Spieler}}",
       "combosUnlocked": "{unlocked} von {total}",
       "combosYours": "Du",
       "loadingElo": "Elo-Zahl wird geladen",

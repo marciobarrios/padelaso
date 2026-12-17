@@ -1459,6 +1459,7 @@
       "combosTop": "Top combos",
       "combosSeeAll": "See all ({count})",
       "combosLeader": "{name} · {count, plural, one {# time} other {# times}}",
+      "combosOthers": "{count, plural, one {and # more player} other {and # more players}}",
       "combosUnlocked": "{unlocked} of {total}",
       "combosYours": "You",
       "loadingElo": "Loading Elo rating",

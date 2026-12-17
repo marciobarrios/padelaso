@@ -26,12 +26,16 @@ export const kicker: CSSProperties = { fontFamily: CARD_MONO_FONT, fontWeight: 6
 
 /** The app's ink outline and hard shadow, sized for the card's format. */
 export function inkBox(layout: CardLayout, shadow = true): CSSProperties {
-  const line = layout.format === "story" ? 6 : 5;
+  const line = inkLine(layout);
   return {
     border: `${line}px solid ${CARD_COLORS.border}`,
-    ...(shadow && { boxShadow: `${line * 1.6}px ${line * 1.6}px 0 ${CARD_COLORS.border}` }),
+    ...(shadow && { boxShadow: `${inkShadow(layout)}px ${inkShadow(layout)}px 0 ${CARD_COLORS.border}` }),
   };
 }
+
+const inkLine = (layout: CardLayout) => (layout.format === "story" ? 6 : 5);
+/** How far the hard shadow reaches right and down. */
+const inkShadow = (layout: CardLayout) => inkLine(layout) * 1.6;
 
 /**
  * The Padelaso ball, as `public/brand/ball.svg` draws it on the web. Inlined so the card
@@ -126,6 +130,9 @@ export function CardFrame({
           minHeight: 0,
           // Content taller than the card is cut here instead of covering the header and footer.
           overflow: "hidden",
+          // Room for the panels' hard shadow, which the cut above would otherwise clip on the right.
+          paddingRight: inkShadow(layout),
+          paddingBottom: inkShadow(layout),
           display: "flex",
           flexDirection: layout.direction,
           justifyContent: "center",
