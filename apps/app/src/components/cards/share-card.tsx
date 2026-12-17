@@ -191,7 +191,7 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
             </Button>
           </div>
         ) : (
-          <p className="animate-pulse text-sm text-muted-foreground" role="status">
+          <p className="animate-pulse px-4 text-center text-sm text-balance text-muted-foreground" role="status">
             {t("loading")}
           </p>
         )}
