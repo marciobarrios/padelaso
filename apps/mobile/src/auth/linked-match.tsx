@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useColors, theme, themedStyles } from "../theme";
 import { router, Stack } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Screen, useStyles as useUIStyles } from "../components/ui";
-import { Icon, type IconName } from "../components/icon";
+import { Action, Body, Screen } from "../components/ui";
+import { HeaderAction } from "../components/header-action";
 import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
 import type { AuthController } from "./controller";
@@ -327,8 +327,6 @@ function MatchHeaderActions({
   onDelete: () => void;
 }) {
   const styles = useStyles();
-  const ui = useUIStyles();
-  const colors = useColors();
   const t = useTranslations("native");
   const common = useTranslations("common");
   const matchesT = useTranslations("matches");
@@ -349,26 +347,21 @@ function MatchHeaderActions({
       ]);
     else open();
   };
-  const button = (icon: IconName, label: string, onPress: () => void, color: string = colors.ink) => (
-    <Pressable
-      key={icon}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.headerButton, pressed && ui.pressed]}
-    >
-      <Icon name={icon} color={color} size={18} strokeWidth={2.5} />
-    </Pressable>
-  );
   const buttons = (
     <View style={styles.headerActions}>
       {/* Shown once the saved live match is read, so it never replaces one unasked. */}
-      {match.finishedAt === null && userId && live !== undefined && button("radio", t("titles.scorer"), score)}
-      {button("pencil", t("match.edit"), () =>
-        router.push({ pathname: "/groups/[id]/matches/[matchId]/edit", params: { id: match.groupId, matchId: match.id } }),
+      {match.finishedAt === null && userId && live !== undefined && (
+        <HeaderAction icon="radio" label={t("titles.scorer")} onPress={score} />
       )}
+      <HeaderAction
+        icon="pencil"
+        label={t("match.edit")}
+        onPress={() =>
+          router.push({ pathname: "/groups/[id]/matches/[matchId]/edit", params: { id: match.groupId, matchId: match.id } })
+        }
+      />
       {/* The light theme's red in both: dark mode's lighter red is too faint on the white button. */}
-      {button("trash", matchesT("detail.deleteTitle"), onDelete, "#be174e")}
+      <HeaderAction icon="trash" label={matchesT("detail.deleteTitle")} onPress={onDelete} color="#be174e" />
     </View>
   );
   return (
@@ -414,15 +407,5 @@ const useStyles = themedStyles((colors) =>
     },
     boardNote: { gap: theme.space.sm, paddingHorizontal: 16, paddingVertical: 10 },
     headerActions: { flexDirection: "row", gap: 8 },
-    headerButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      borderWidth: 2.5,
-      borderColor: colors.ink,
-      backgroundColor: "white",
-      alignItems: "center",
-      justifyContent: "center",
-    },
   }),
 );

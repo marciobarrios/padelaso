@@ -101,7 +101,7 @@ export function MatchRatingCard({
                     <Avatar emoji={player?.emoji ?? null} size="sm" />
                     <View style={styles.nameText}>
                       <Text numberOfLines={1} style={styles.name}>{name}</Text>
-                      {change.provisional && <Text numberOfLines={1} style={[styles.small, styles.muted]}>{changes("calibrating")}</Text>}
+                      {change.provisional && <Text style={[styles.small, styles.muted]}>{changes("calibrating")}</Text>}
                     </View>
                   </View>
                   {seasonsEnabled && <Text style={[styles.cell, styles.pointsCell, styles.points]}>+{change.points}</Text>}
