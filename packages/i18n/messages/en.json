@@ -610,9 +610,7 @@
       "what": "What happened?",
       "hint": "Tap a player to add it",
       "change": "Change",
-      "losers": "Losers",
-      "addFailed": "Couldn't add the event. Try again.",
-      "removeFailed": "Couldn't remove the event. Try again."
+      "losers": "Losers"
     }
   },
   "native": {
@@ -665,14 +663,9 @@
       "scoreStale": "Match finished, but we couldn't update the score: a set may be missing.",
       "live": "🔴 Match in progress.",
       "finish": "Finish match",
-      "finishing": "Finishing…",
-      "finishFailed": "We couldn't finish the match. Check your connection and try again.",
       "eloAfterScore": "You'll see the Elo change once we update the score.",
       "edit": "Edit match",
-      "deleting": "Deleting…",
-      "deleteFailed": "We couldn't delete the match. Check your connection and try again.",
       "votesFailed": "We couldn't load the votes.",
-      "voteFailed": "We couldn't save your vote. Check your connection and try again.",
       "voteRetractHint": "Tap again to take back your vote."
     },
     "matches": {

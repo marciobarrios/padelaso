@@ -21,6 +21,15 @@ import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles, useColors } from "../theme";
 import { MatchScoreboard } from "./matches";
+import { saveMatch, type RecordDraft } from "./unsaved-matches";
+import { useAuth } from "../auth/provider";
+
+/** A save that failed after the form had closed, given back to it (unsaved-matches). */
+export interface FailedSave {
+  draft: RecordDraft;
+  request: CreateMatchRequest;
+  code: string | null;
+}
 
 const STEPS = ["when", "players", "teams", "score", "confirm"] as const;
 type Step = (typeof STEPS)[number];
@@ -101,7 +110,7 @@ const sameTeam = (a: string[], b: string[]) => a.length === b.length && a.every(
  * court, four players, the two teams, then the sets (MAR-450). Saves through
  * create_match, which checks the same rules as the web and the assistant.
  */
-export function RecordMatchScreen({ id }: { id: string }) {
+export function RecordMatchScreen({ id, restored }: { id: string; restored?: FailedSave | null }) {
   const { state, retry, refresh } = useGroupRoster(id);
   // A player added from here, or changed elsewhere in the app: read the roster again.
   useGroupChange(id, refresh);
@@ -143,7 +152,7 @@ export function RecordMatchScreen({ id }: { id: string }) {
         />
       </Screen>
     );
-  return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} />;
+  return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} restored={restored} />;
 }
 
 export function RecordMatchForm({
@@ -151,6 +160,7 @@ export function RecordMatchForm({
   players: roster,
   onPlayersChanged,
   edit,
+  restored,
 }: {
   groupId: string;
   players: GroupPlayer[];
@@ -158,6 +168,8 @@ export function RecordMatchForm({
   onPlayersChanged: () => void;
   /** Corrects this match through update_match instead of recording a new one. */
   edit?: MatchEdit;
+  /** A save that failed after the match screen opened: the form comes back as it was, saying why. */
+  restored?: FailedSave | null;
 }) {
   const styles = useStyles();
   const ui = useUIStyles();
@@ -183,22 +195,29 @@ export function RecordMatchForm({
   // A match saved without a score may go back to none: a set added by mistake can be removed again (MAR-500).
   const scoreless = original?.sets.length === 0;
 
-  const [step, setStep] = useState<Step>(edit ? "confirm" : "when");
-  const [daysAgo, setDaysAgo] = useState(originalDaysAgo);
-  const [court, setCourt] = useState(original?.courtNumber ? String(original.courtNumber) : "");
-  const [chosen, setSelected] = useState<string[]>(original ? [...original.team1, ...original.team2] : []);
-  const [team1, setTeam1] = useState<string[]>(original?.team1 ?? []);
-  const [team2, setTeam2] = useState<string[]>(original?.team2 ?? []);
+  const draft = restored?.draft;
+  const [step, setStep] = useState<Step>(edit || draft ? "confirm" : "when");
+  const [daysAgo, setDaysAgo] = useState(draft?.daysAgo ?? originalDaysAgo);
+  const [court, setCourt] = useState(draft?.court ?? (original?.courtNumber ? String(original.courtNumber) : ""));
+  const [chosen, setSelected] = useState<string[]>(draft?.chosen ?? (original ? [...original.team1, ...original.team2] : []));
+  const [team1, setTeam1] = useState<string[]>(draft?.team1 ?? original?.team1 ?? []);
+  const [team2, setTeam2] = useState<string[]>(draft?.team2 ?? original?.team2 ?? []);
   const [sets, setSets] = useState<ScoreText[]>(
     // A match saved without a score keeps none until a set is added, so other corrections don't send one.
-    original
-      ? original.sets.map((set) => ({ team1: String(set.team1Score), team2: String(set.team2Score) }))
-      : [{ team1: "", team2: "" }],
+    draft?.sets ??
+      (original
+        ? original.sets.map((set) => ({ team1: String(set.team1Score), team2: String(set.team2Score) }))
+        : [{ team1: "", team2: "" }]),
   );
-  const [error, setError] = useState<{ failure: Failure; set?: number } | null>(null);
+  const [error, setError] = useState<{ failure: Failure; set?: number } | null>(
+    restored ? { failure: (restored.code && REFUSALS[restored.code]) || "saveFailed" } : null,
+  );
   const [busy, setBusy] = useState(false);
   // One retry key per request: a retry of the same match replays it, a changed one is a new match.
-  const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(null);
+  const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(
+    restored ? { signature: restored.draft.signature, request: restored.request } : null,
+  );
+  const userId = useAuth().state.session?.user.id;
   const editReceipt = useRef<{ signature: string; request: UpdateMatchRequest } | null>(null);
 
   // A player removed from the group since they were picked is no longer picked.
@@ -357,29 +376,36 @@ export function RecordMatchForm({
     if (receipt.current?.signature !== signature)
       receipt.current = { signature, request: { ...choices, idempotencyKey: Crypto.randomUUID() } };
     const { request } = receipt.current;
-    setBusy(true);
     setError(null);
-    try {
-      const result = await createMatchRecord(supabase, request);
-      if (result.status === "rejected") {
-        if (!mounted.current) return;
-        const failure = REFUSALS[result.code] ?? "saveFailed";
-        if (failure === "playersChanged") onPlayersChanged();
-        setError({ failure });
-        setBusy(false);
-        return;
-      }
+    // The match screen opens at once with the match; create_match runs behind it
+    // (unsaved-matches). A refusal or a failed save brings this form back.
+    const at = new Date().toISOString();
+    const key = saveMatch(
+      {
+        match: {
+          id: request.idempotencyKey!,
+          groupId,
+          date: request.date ?? at,
+          createdAt: at,
+          courtNumber,
+          team1,
+          team2,
+          sets: scores,
+          createdBy: userId,
+          finishedAt: at,
+        },
+        players: byId,
+        request,
+        draft: { daysAgo, court, chosen: selected, team1, team2, sets, signature },
+      },
+      (choices) => createMatchRecord(supabase!, choices),
       // The list, the season and the players read again, even if this screen was closed meanwhile.
-      announceGroupChange(groupId);
-      if (mounted.current) router.replace({ pathname: "/matches/[id]", params: { id: result.match.id } });
-    } catch {
-      if (!mounted.current) return;
-      setError({ failure: "saveFailed" });
-      setBusy(false);
-    }
+      () => announceGroupChange(groupId),
+    );
+    router.replace({ pathname: "/matches/[id]", params: { id: key, group: groupId } });
   }
 
-  const draft: Match = {
+  const preview: Match = {
     id: original?.id ?? "draft",
     groupId,
     date: matchDate().toISOString(),
@@ -572,7 +598,7 @@ export function RecordMatchForm({
             <Text style={[styles.detail, styles.date]}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
             {courtNumber ? <Text style={styles.detail}>{native("match.court", { number: courtNumber })}</Text> : null}
           </View>
-          <MatchScoreboard match={draft} players={byId} />
+          <MatchScoreboard match={preview} players={byId} />
         </Card>
       )}
 

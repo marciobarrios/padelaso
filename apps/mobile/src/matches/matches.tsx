@@ -8,6 +8,7 @@ import type { Match } from "@padelaso/domain/types";
 import { Action, Body, LoadingStatus, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
+import { useDeletingMatches } from "./unsaved-matches";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles } from "../theme";
 
@@ -229,6 +230,9 @@ export function MatchRow({ groupId, match, players }: { groupId: string; match: 
   const t = useTranslations("native");
   const format = useFormatter();
   const summary = useMatchSummary();
+  // Deleted on this phone: gone from every list at once, before the list is read again.
+  const deleting = useDeletingMatches();
+  if (deleting.has(match.id)) return null;
   return (
     <Pressable
       accessibilityRole="button"

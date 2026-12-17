@@ -610,9 +610,7 @@
       "what": "Que s'est-il passé\u00a0?",
       "hint": "Touche un joueur pour l'ajouter",
       "change": "Changer",
-      "losers": "Perdants",
-      "addFailed": "Impossible d'ajouter l'événement. Réessaie.",
-      "removeFailed": "Impossible de retirer l'événement. Réessaie."
+      "losers": "Perdants"
     }
   },
   "native": {
@@ -665,14 +663,9 @@
       "scoreStale": "Match terminé, mais impossible de mettre à jour le score\u00a0: il manque peut-être un set.",
       "live": "🔴 Match en cours.",
       "finish": "Terminer le match",
-      "finishing": "Fin du match…",
-      "finishFailed": "Impossible de terminer le match. Vérifie ta connexion et réessaie.",
       "eloAfterScore": "Tu verras la variation Elo une fois le score mis à jour.",
       "edit": "Modifier le match",
-      "deleting": "Suppression…",
-      "deleteFailed": "Impossible de supprimer le match. Vérifie ta connexion et réessaie.",
       "votesFailed": "Impossible de charger les votes.",
-      "voteFailed": "Impossible d'enregistrer ton vote. Vérifie ta connexion et réessaie.",
       "voteRetractHint": "Touche à nouveau pour retirer ton vote."
     },
     "matches": {

@@ -14,6 +14,7 @@ import { reachedGroupDestination } from "../auth/links";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
+import { WriteFailureNotice } from "../writes/write-failure-notice";
 
 export { RootRouteError as ErrorBoundary } from "../components/route-error";
 
@@ -143,6 +144,7 @@ function Navigation() {
         </Stack.Protected>
         <Stack.Screen name="auth/callback" options={{ title: t("titles.authCallback") }} />
       </Stack>
+      <WriteFailureNotice />
     </SafeAreaProvider>
   );
 }

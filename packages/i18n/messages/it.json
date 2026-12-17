@@ -610,9 +610,7 @@
       "what": "Cos'è successo?",
       "hint": "Tocca un giocatore per aggiungerlo",
       "change": "Cambia",
-      "losers": "Perdono",
-      "addFailed": "Impossibile aggiungere l'evento. Riprova.",
-      "removeFailed": "Impossibile rimuovere l'evento. Riprova."
+      "losers": "Perdono"
     }
   },
   "native": {
@@ -665,14 +663,9 @@
       "scoreStale": "Partita chiusa, ma non siamo riusciti ad aggiornare il risultato: potrebbe mancare qualche set.",
       "live": "🔴 Partita in corso.",
       "finish": "Chiudi partita",
-      "finishing": "Chiusura…",
-      "finishFailed": "Non siamo riusciti a chiudere la partita. Controlla la connessione e riprova.",
       "eloAfterScore": "Vedrai la variazione Elo quando aggiorneremo il risultato.",
       "edit": "Modifica partita",
-      "deleting": "Eliminazione…",
-      "deleteFailed": "Non siamo riusciti a eliminare la partita. Controlla la connessione e riprova.",
       "votesFailed": "Non siamo riusciti a caricare i voti.",
-      "voteFailed": "Non siamo riusciti a salvare il tuo voto. Controlla la connessione e riprova.",
       "voteRetractHint": "Tocca di nuovo per ritirare il tuo voto."
     },
     "matches": {

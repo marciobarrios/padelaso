@@ -7,8 +7,9 @@ import { addMatchEvents, getMatchDetail, removeMatchEvent, type PlayerSummary } 
 import { EVENT_CONFIGS, getEventConfig } from "@padelaso/domain/events";
 import type { Match, MatchEventType } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
-import { ErrorText } from "../components/ui";
 import { useMessage } from "../i18n/message";
+import { useMounted } from "../groups/use-mounted";
+import { inBackground, reportWriteFailure, settled } from "../writes/background";
 import { theme, themedStyles } from "../theme";
 import { winnerOf } from "./matches";
 
@@ -24,47 +25,106 @@ export function MatchEvents({ match, players, revision }: { match: Match; player
   const styles = useStyles();
   const t = useTranslations("matches");
   const m = useMessage();
-  const [detail, setDetail] = useState<{ events: Event[]; version: number } | null>(null);
-  const [failed, setFailed] = useState<"load" | "remove" | null>(null);
+  const [detail, setDetailState] = useState<{ events: Event[]; version: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // Shown before the server has them (./writes/background): added events, under the ID made
+  // at the tap, and the IDs of events being removed.
+  const [adding, setAdding] = useState<Event[]>([]);
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
+  const mounted = useMounted();
+  // What the last write or read left, for the next queued write: a remove names its version.
+  const latest = useRef<{ events: Event[]; version: number } | null>(null);
+  // The server's ID for each event added from here, by the ID shown until it was saved.
+  const savedIds = useRef(new Map<string, string>());
+  const setDetail = (next: { events: Event[]; version: number }) => {
+    latest.current = next;
+    if (mounted.current) setDetailState(next);
+  };
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let current = true;
-    getMatchDetail(supabase, match.groupId, match.id).then(
-      (result) => {
-        if (!current) return;
-        if (result.status === "found") {
-          setDetail({ events: result.events, version: result.version });
-          setFailed((value) => (value === "load" ? null : value));
-        } else setFailed("load");
-      },
-      () => current && setFailed("load"),
-    );
+    settled()
+      .then(() => getMatchDetail(client, match.groupId, match.id))
+      .then(
+        (result) => {
+          if (!current) return;
+          if (result.status === "found") {
+            setDetail({ events: result.events, version: result.version });
+          }
+        },
+        () => {},
+      );
     return () => {
       current = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setDetail only writes state and a ref
   }, [match.groupId, match.id, revision, reload]);
 
-  const remove = async (event: Event) => {
-    if (!supabase || !detail) return;
-    setFailed(null);
-    try {
-      const result = await removeMatchEvent(supabase, {
-        groupId: match.groupId, matchId: match.id, eventId: event.id, expectedVersion: detail.version,
+  const add = (type: MatchEventType, playerId: string) => {
+    const client = supabase;
+    if (!client) return;
+    const shownId = Crypto.randomUUID();
+    setAdding((list) => [...list, { id: shownId, playerId, type }]);
+    setFresh(shownId);
+    setOpen(false);
+    void inBackground(async () => {
+      const result = await addMatchEvents(client, {
+        groupId: match.groupId, matchId: match.id, events: [{ playerId, type }], idempotencyKey: shownId,
+      });
+      if (result.status === "rejected") throw new Error(result.code);
+      const savedId = result.addedEventIds[0];
+      if (savedId) savedIds.current.set(shownId, savedId);
+      setDetail({ events: result.events, version: result.version });
+    }).then(
+      () => mounted.current && setAdding((list) => list.filter((event) => event.id !== shownId)),
+      () => {
+        if (mounted.current) setAdding((list) => list.filter((event) => event.id !== shownId));
+        reportWriteFailure();
+      },
+    );
+  };
+
+  const remove = (event: Event) => {
+    const client = supabase;
+    if (!client) return;
+    setRemoving((ids) => new Set(ids).add(event.id));
+    const unhide = () =>
+      mounted.current &&
+      setRemoving((ids) => {
+        const next = new Set(ids);
+        next.delete(event.id);
+        return next;
+      });
+    void inBackground(async () => {
+      // An event added from here is removed once it's saved, under the server's ID.
+      const eventId = savedIds.current.get(event.id) ?? event.id;
+      // Gone already: its add failed, or someone removed it meanwhile.
+      if (!latest.current?.events.some((saved) => saved.id === eventId)) return;
+      const result = await removeMatchEvent(client, {
+        groupId: match.groupId, matchId: match.id, eventId, expectedVersion: latest.current.version,
       });
       if (result.status === "rejected") throw new Error(result.code);
       setDetail({ events: result.events, version: result.version });
-    } catch {
-      setFailed("remove");
+    }).then(unhide, () => {
+      unhide();
+      reportWriteFailure();
       // Someone else changed the match meanwhile: show what it holds now.
-      setReload((value) => value + 1);
-    }
+      if (mounted.current) setReload((value) => value + 1);
+    });
   };
 
-  const events = detail ? [...detail.events].reverse() : [];
+  // An event added from here shows under its first ID until its add settles; one being removed is hidden.
+  const shownIdOf = (id: string) => [...savedIds.current].find(([, saved]) => saved === id)?.[0];
+  const stillAdding = new Set(adding.map((event) => event.id));
+  const events = detail
+    ? [...detail.events.filter((event) => !stillAdding.has(shownIdOf(event.id) ?? "")), ...adding]
+        .filter((event) => !removing.has(event.id) && !removing.has(shownIdOf(event.id) ?? ""))
+        .reverse()
+    : [];
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -116,19 +176,14 @@ export function MatchEvents({ match, players, revision }: { match: Match; player
           })}
         </View>
       )}
-      {failed === "remove" && <ErrorText>{t("addEvent.removeFailed")}</ErrorText>}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         {open && detail && (
           <AddEventSheet
             match={match}
             players={players}
-            events={detail.events}
+            events={events}
             onClose={() => setOpen(false)}
-            onAdded={(next, added) => {
-              setDetail(next);
-              setFresh(added);
-              setOpen(false);
-            }}
+            onPick={add}
           />
         )}
       </Modal>
@@ -159,23 +214,20 @@ function AddEventSheet({
   players,
   events,
   onClose,
-  onAdded,
+  onPick,
 }: {
   match: Match;
   players: Players;
   events: Event[];
   onClose: () => void;
-  onAdded: (detail: { events: Event[]; version: number }, added: string | null) => void;
+  /** Saves in the background; the sheet closes at once. */
+  onPick: (type: MatchEventType, playerId: string) => void;
 }) {
   const styles = useStyles();
   const t = useTranslations("matches");
   const common = useTranslations("common");
   const m = useMessage();
   const [type, setType] = useState<MatchEventType | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  // One key per choice, so a retry after an unknown outcome never adds the event twice.
-  const keys = useRef(new Map<string, string>());
   const config = type ? getEventConfig(type) : null;
 
   const counts = new Map<string, number>();
@@ -194,23 +246,8 @@ function AddEventSheet({
           { label: t("addEvent.losers"), players: teamOf(winner === 1 ? match.team2 : match.team1) },
         ];
 
-  const add = async (playerId: string) => {
-    if (!supabase || !type || busy) return;
-    const choice = `${type}:${playerId}`;
-    const idempotencyKey = keys.current.get(choice) ?? Crypto.randomUUID();
-    keys.current.set(choice, idempotencyKey);
-    setBusy(true);
-    setFailed(false);
-    try {
-      const result = await addMatchEvents(supabase, {
-        groupId: match.groupId, matchId: match.id, events: [{ playerId, type }], idempotencyKey,
-      });
-      if (result.status === "rejected") throw new Error(result.code);
-      onAdded({ events: result.events, version: result.version }, result.addedEventIds[0] ?? null);
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
+  const add = (playerId: string) => {
+    if (type) onPick(type, playerId);
   };
 
   return (
@@ -241,7 +278,7 @@ function AddEventSheet({
             })}
           </View>
         ) : (
-          <View style={[styles.players, busy && styles.busy]}>
+          <View style={styles.players}>
             <View style={styles.picked}>
               <View style={[styles.tile, styles.smallTile]}>
                 <Text style={styles.tileEmoji}>{config.emoji}</Text>
@@ -258,8 +295,7 @@ function AddEventSheet({
                   <Pressable
                     key={player.id}
                     accessibilityRole="button"
-                    disabled={busy}
-                    onPress={() => void add(player.id)}
+                    onPress={() => add(player.id)}
                     style={({ pressed }) => [styles.player, pressed && styles.pressed]}
                   >
                     <Text style={styles.playerEmoji}>{player.emoji}</Text>
@@ -268,7 +304,6 @@ function AddEventSheet({
                 ))}
               </View>
             ))}
-            {failed && <ErrorText>{t("addEvent.addFailed")}</ErrorText>}
           </View>
         )}
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}>
@@ -319,7 +354,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontFamily: theme.font.mono, fontSize: 11, lineHeight: 18, textAlign: "center", paddingHorizontal: 3,
   },
   players: { gap: 12 },
-  busy: { opacity: 0.6 },
   picked: {
     flexDirection: "row", alignItems: "center", gap: 12, padding: 10,
     borderWidth: 2.5, borderStyle: "dashed", borderColor: colors.muted, borderRadius: 14,
