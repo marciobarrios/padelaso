@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Player, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { cn } from "@/lib/utils";
+import { teamTint } from "./team-colors";
 import type { ReactNode } from "react";
 
 interface TeamPickerProps {
@@ -41,7 +42,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
       <div className="grid grid-cols-2 gap-4">
         {/* Team 1 */}
         <div className="space-y-2">
-          <h3 className="text-lg font-heading font-bold text-center">
+          <h3 className={cn("rounded-full border-2 border-line px-3 py-1 text-center text-base font-heading font-bold", teamTint[1])}>
             {t("team1")}
           </h3>
           <div className="space-y-2">
@@ -67,7 +68,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
 
         {/* Team 2 */}
         <div className="space-y-2">
-          <h3 className="text-lg font-heading font-bold text-center">
+          <h3 className={cn("rounded-full border-2 border-line px-3 py-1 text-center text-base font-heading font-bold", teamTint[2])}>
             {t("team2")}
           </h3>
           <div className="space-y-2">

@@ -33,6 +33,7 @@ import { MAX_SET_SCORE } from "@padelaso/domain/matches";
 import { MatchSet, MatchEventType, ScoreToken } from "@padelaso/domain/types";
 import { ShortcutSetupInstructions } from "./shortcut-instructions";
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
+import { teamTint } from "@/components/match/team-colors";
 import { richText } from "@/i18n/rich-text";
 import { useMessage } from "@/i18n/message";
 
@@ -543,10 +544,7 @@ function TeamPanel({
   onDecrement: () => void;
 }) {
   const t = useTranslations("scorekeeper.scorer");
-  const tint =
-    color === "blue"
-      ? "bg-court text-white"
-      : "bg-pink text-ink";
+  const tint = teamTint[color === "blue" ? 1 : 2];
 
   return (
     <div className={`relative min-w-0 flex flex-col rounded-xl border-[3px] border-line ${tint}`}>

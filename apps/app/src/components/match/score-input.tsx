@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { MatchSet } from "@padelaso/domain/types";
 import { MAX_SET_SCORE } from "@padelaso/domain/matches";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { teamTint } from "./team-colors";
 import { Minus, Plus, Trash2 } from "lucide-react";
 
 interface ScoreInputProps {
@@ -64,7 +66,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
               >
                 <Minus className="size-4" />
               </Button>
-              <span className="text-2xl font-heading font-bold tabular-nums w-8 text-center">
+              <span className={cn("grid h-10 w-9 place-items-center rounded-[10px] border-2 border-line text-2xl font-heading font-bold tabular-nums", teamTint[1])}>
                 {set.team1Score}
               </span>
               <Button
@@ -93,7 +95,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
               >
                 <Minus className="size-4" />
               </Button>
-              <span className="text-2xl font-heading font-bold tabular-nums w-8 text-center">
+              <span className={cn("grid h-10 w-9 place-items-center rounded-[10px] border-2 border-line text-2xl font-heading font-bold tabular-nums", teamTint[2])}>
                 {set.team2Score}
               </span>
               <Button
