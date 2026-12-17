@@ -175,7 +175,7 @@ export function CombosPreview({
               >
                 {award.emoji}
               </span>
-              <span className="w-full truncate text-[13px] font-extrabold">{m(award.title)}</span>
+              <span className="line-clamp-2 w-full text-[13px] leading-tight font-extrabold hyphens-auto">{m(award.title)}</span>
               <span className="w-full truncate text-xs text-muted-foreground">
                 {selectedPlayer || !player
                   ? t("times", { count: leader.count })

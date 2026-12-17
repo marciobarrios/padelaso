@@ -84,7 +84,7 @@ describe("match card", () => {
     expect(spanish).toContain("Ana +3 puntos · Nivel en calibración");
     expect(spanish).toContain("[Jugador eliminado] +1 punto ↓ −9");
     // Showtime first, then hits by count; the miss doesn't fit in three. A deleted player's event shows no name.
-    expect(spanish).toMatch(/Bendita red · Carla .*Víbora letal · Bea ×2 .*🎯 Ace 🎾/);
+    expect(spanish).toMatch(/Bendita red · Carla .*Víbora letal · Bea ×2 .*🎯 Ace Padelaso/);
     expect(spanish).not.toContain("Doble falta");
 
     const english = await draw(played, "en");

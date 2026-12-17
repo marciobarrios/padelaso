@@ -614,7 +614,13 @@ export function CombosPreview({
               <View style={styles.awardIcon}>
                 <Text style={styles.boxEmoji}>{award.emoji}</Text>
               </View>
-              <Text style={[styles.boxTitle, styles.centered]} numberOfLines={2}>
+              {/* A one-word name too long for the narrow card shrinks rather than break mid-word. */}
+              <Text
+                style={[styles.boxTitle, styles.centered]}
+                numberOfLines={m(award.title).includes(" ") ? 2 : 1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
                 {m(award.title)}
               </Text>
               <Text style={[styles.small, styles.muted, styles.centered]} numberOfLines={2}>
