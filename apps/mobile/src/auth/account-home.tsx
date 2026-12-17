@@ -13,6 +13,7 @@ import { rememberGroup, useRememberedGroup } from "../groups/active-group";
 import { TabFrame } from "../components/tab-frame";
 import { useGroupMatches } from "../competition/use-group-season";
 import { MatchRow } from "../matches/matches";
+import { HomeStats } from "../competition/home-stats";
 import { LiveMatchCard } from "../live/live-match-card";
 
 type Group = { id: string; name: string; emoji: string };
@@ -201,7 +202,8 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
   const players = new Map(data?.players.map((player) => [player.id, player]));
   return (
     <TabFrame tab="home" id={group.id} name={group.name} emoji={group.emoji}
-      summary={data ? t("matches.home.summary", { matches: data.matches.length, players: players.size }) : undefined}>
+      summary={data ? t("matches.home.summary", { matches: data.matches.length, players: players.size }) : undefined}
+      stats={<HomeStats groupId={group.id} userId={userId} />}>
       <GroupScreen stale={state.status === "ready" && state.stale} refreshing={refreshing} refresh={refresh}>
         <LiveMatchCard userId={userId} groups={groups} />
         <Action label={t("seasons.home.viewStandings")} onPress={() => router.push(`/groups/${group.id}`)} />

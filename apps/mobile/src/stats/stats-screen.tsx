@@ -4,7 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import type { GroupPlayer } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
-import { seasonName } from "@padelaso/domain/season-copy";
+import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { seasonKeyOf } from "@padelaso/domain/seasons";
 import { getRecentForm, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
@@ -33,6 +33,7 @@ type Players = ReadonlyMap<string, GroupPlayer>;
  */
 export function StatsScreen({ id }: { id: string }) {
   const styles = useStyles();
+  const format = useFormatter();
   const { state, refreshing, refresh, retry } = useGroupStats(id);
   // Back from a match (a vote, a finished match), a player or another screen: read again, so the numbers are current.
   const shown = useRef(false);
@@ -83,6 +84,8 @@ export function StatsScreen({ id }: { id: string }) {
   });
   const period = season ? m(seasonName(season)) : stats("period.all");
   const firstSeason = defaultSeasonId(options);
+  // Two boxes about the period, two more about the chosen player or, for everyone, the group.
+  const remaining = season?.status === "active" ? daysLeft(season) : null;
 
   return (
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
@@ -122,6 +125,20 @@ export function StatsScreen({ id }: { id: string }) {
       <View style={styles.counters}>
         <Counter value={view.matchCount} label={stats("counters.matches")} />
         <Counter value={view.eventCount} label={stats("counters.events")} />
+        {selectedPlayer ? (
+          <>
+            <Counter
+              value={view.playerStats ? format.number(view.playerStats.winRate, { style: "percent" }) : "—"}
+              label={stats("counters.winRate")}
+            />
+            <Counter value={Math.max(view.playerStats?.currentStreak ?? 0, 0)} label={stats("counters.streak")} />
+          </>
+        ) : (
+          <>
+            <Counter value={view.results.length} label={stats("counters.players")} />
+            {remaining != null && <Counter value={remaining} label={stats("counters.daysLeft")} />}
+          </>
+        )}
       </View>
 
       {tab === "general" ? (
@@ -164,13 +181,15 @@ function Segment({
   );
 }
 
-function Counter({ value, label }: { value: number; label: string }) {
+function Counter({ value, label }: { value: number | string; label: string }) {
   const ui = useUIStyles();
   const styles = useStyles();
   return (
     <View accessible accessibilityLabel={`${value} ${label}`} style={[ui.card, styles.counter]}>
       <Text style={styles.counterValue}>{value}</Text>
-      <Text style={[styles.small, styles.muted, styles.centered]}>{label}</Text>
+      <Text style={[styles.small, styles.muted, styles.centered]} numberOfLines={2}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -804,8 +823,8 @@ const useStyles = themedStyles((colors) =>
     segmentText: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
     segmentTextSelected: { color: colors.background, fontWeight: "600" },
     counters: { flexDirection: "row", gap: theme.space.sm },
-    counter: { flex: 1, alignItems: "center", gap: 2 },
-    counterValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 30, fontVariant: ["tabular-nums"] },
+    counter: { flex: 1, minWidth: 0, alignItems: "center", gap: 2, paddingHorizontal: 6 },
+    counterValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, fontVariant: ["tabular-nums"] },
     tab: { gap: theme.space.lg },
     section: { gap: theme.space.sm },
     collapsible: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44 },

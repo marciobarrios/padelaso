@@ -307,12 +307,12 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
               })}
             </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid auto-cols-fr grid-flow-col gap-2">
               {counters.map(({ label, value }) => (
-                <Card key={label} className="odd:last:col-span-2">
-                  <CardContent className="p-4 text-center">
-                    <p className="text-3xl font-heading font-bold tabular-nums">{value}</p>
-                    <p className="text-xs text-muted-foreground">{label}</p>
+                <Card key={label} className="min-w-0">
+                  <CardContent className="p-4">
+                    <p className="text-2xl font-heading font-bold tabular-nums">{value}</p>
+                    <p className="text-xs leading-tight wrap-break-word text-muted-foreground">{label}</p>
                   </CardContent>
                 </Card>
               ))}

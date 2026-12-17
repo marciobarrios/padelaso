@@ -315,7 +315,7 @@ details[open] > .disclosure::before { rotate: 90deg; }
   background: #ffffff20;
   box-shadow: none;
 }
-.stats-controls [data-slot="card-content"] { text-align: left; padding: 10px 14px; }
+.stats-controls [data-slot="card-content"] { text-align: left; padding: 8px 10px; }
 .stats-controls [data-slot="card-content"] .text-muted-foreground { color: white; }
 
 /* Inicio's group switch: an outlined circle at the header's right edge, smaller once the header compacts. */

@@ -24,6 +24,7 @@ export function TabFrame({
   name,
   emoji,
   summary,
+  stats,
   action,
   children,
 }: {
@@ -32,6 +33,8 @@ export function TabFrame({
   name?: string;
   emoji?: string;
   summary?: string;
+  /** Under the summary while the header is full size: Inicio's boxes. */
+  stats?: ReactNode;
   action?: { label: string; onPress: () => void };
   children: ReactNode;
 }) {
@@ -69,7 +72,11 @@ export function TabFrame({
               <Text numberOfLines={1} style={[styles.title, styles.name, compact && styles.compact]}>
                 {name}
               </Text>
-              <Text style={styles.chevron}>▾</Text>
+              <View style={[styles.switch, compact && styles.switchCompact]}>
+                <Svg width={compact ? 16 : 20} height={compact ? 16 : 20} viewBox="0 0 24 24">
+                  <Path d="m6 9 6 6 6-6" fill="none" stroke="white" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" />
+                </Svg>
+              </View>
             </Pressable>
           ) : (
             <Text
@@ -106,6 +113,7 @@ export function TabFrame({
           )}
         </View>
         {summary && !compact && <Text style={styles.meta}>{summary}</Text>}
+        {!compact && stats}
       </View>
       <ScreenScroll.Provider value={setCompact}>{children}</ScreenScroll.Provider>
       <View accessibilityRole="tablist" style={[styles.nav, { paddingBottom: Math.max(10, insets.bottom) }]}>
@@ -120,7 +128,7 @@ export function TabFrame({
               accessibilityLabel={label}
               accessibilityState={{ selected }}
               onPress={selected ? undefined : targets[key]}
-              style={({ pressed }) => [styles.tab, selected && styles.selected, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.tab, add && styles.addTab, selected && styles.selected, pressed && styles.pressed]}
             >
               <View style={add && styles.add}>
                 <Svg width={add ? 30 : 23} height={add ? 30 : 23} viewBox="0 0 24 24">
@@ -185,6 +193,18 @@ const useStyles = themedStyles((colors) =>
     compactEmoji: { fontSize: 19 },
     center: { justifyContent: "center" },
     chevron: { color: "white", fontSize: 16 },
+    // Inicio's group switch, as in the designs: an outlined circle at the header's right edge.
+    switch: {
+      width: 44,
+      height: 44,
+      marginLeft: "auto",
+      borderRadius: 22,
+      borderWidth: 2.5,
+      borderColor: "#ffffff99",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    switchCompact: { width: 32, height: 32, borderRadius: 16 },
     pillText: { flexShrink: 1, color: "white", fontFamily: theme.font.bold, fontSize: 15 },
     nav: {
       paddingHorizontal: 6,
@@ -198,10 +218,12 @@ const useStyles = themedStyles((colors) =>
     selected: { backgroundColor: colors.sun, borderRadius: 16 },
     label: { fontFamily: theme.font.bold, fontSize: 12, textAlign: "center", color: colors.muted },
     active: { color: colors.ink },
+    // The new-match button sits at the bar's top, rising above it, as in the designs.
+    addTab: { justifyContent: "flex-start" },
     add: {
-      width: 58,
-      height: 58,
-      marginTop: -32,
+      width: 64,
+      height: 64,
+      marginTop: -30,
       backgroundColor: colors.court,
       borderRadius: 19,
       transform: [{ rotate: "-4deg" }],

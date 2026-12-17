@@ -5,6 +5,7 @@ import { getEventConfig } from "@padelaso/domain/events";
 import { filterEventsToMatches, getEventLeaderboards, getGroupResults, getPairStats } from "@padelaso/domain/stats";
 import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
+import { daysLeft } from "@padelaso/domain/season-copy";
 import { Ball } from "../components/ball";
 import { Action, Body, Card, Heading } from "../components/ui";
 import { useMessage } from "../i18n/message";
@@ -73,6 +74,22 @@ export function StatsPanel({
   const count = player
     ? matches.filter((match) => match.team1.includes(player.id) || match.team2.includes(player.id)).length
     : matches.length;
+  // Two boxes about the period, two more about the chosen player or, for everyone, the group.
+  const mine = player ? results[0] : undefined;
+  const remaining = season?.status === "active" ? daysLeft(season) : null;
+  const counters = [
+    { label: t("counters.matches"), value: format.number(count) },
+    { label: t("counters.events"), value: events ? format.number(events.length) : "—" },
+    ...(player
+      ? [
+          { label: t("counters.winRate"), value: mine ? format.number(mine.winRate, { style: "percent" }) : "—" },
+          { label: t("counters.streak"), value: format.number(Math.max(mine?.currentStreak ?? 0, 0)) },
+        ]
+      : [
+          { label: t("counters.players"), value: format.number(results.length) },
+          ...(remaining != null ? [{ label: t("counters.daysLeft"), value: format.number(remaining) }] : []),
+        ]),
+  ];
   return (
     <>
       <View style={styles.header}>
@@ -104,15 +121,17 @@ export function StatsPanel({
             </Pressable>
           ))}
         </View>
-        <View style={styles.row}>
-          <View style={styles.counter}>
-            <Text style={styles.count}>{count}</Text>
-            <Text style={styles.caption}>{t("counters.matches")}</Text>
-          </View>
-          <View style={styles.counter}>
-            <Text style={styles.count}>{events?.length ?? "—"}</Text>
-            <Text style={styles.caption}>{t("counters.events")}</Text>
-          </View>
+        <View style={styles.counters}>
+          {counters.map(({ label, value }) => (
+            <View key={label} accessible accessibilityLabel={`${value} ${label}`} style={styles.counter}>
+              <Text style={styles.count} numberOfLines={1} adjustsFontSizeToFit>
+                {value}
+              </Text>
+              <Text style={styles.caption} numberOfLines={2}>
+                {label}
+              </Text>
+            </View>
+          ))}
         </View>
       </View>
       {tab === "ranking" && (
@@ -226,16 +245,18 @@ const useStyles = themedStyles((colors) =>
     active: { backgroundColor: colors.text },
     label: { fontFamily: theme.font.bold, fontSize: 14, color: colors.muted },
     selected: { color: colors.background },
+    counters: { flexDirection: "row", alignItems: "stretch", gap: 8 },
     counter: {
       flex: 1,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
+      minWidth: 0,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
       borderWidth: 2,
       borderColor: "#ffffff55",
       backgroundColor: "#ffffff20",
       borderRadius: 14,
     },
-    count: { fontFamily: theme.font.heading, fontSize: 30, color: "white" },
-    caption: { fontFamily: theme.font.body, fontSize: 14, color: "white" },
+    count: { fontFamily: theme.font.heading, fontSize: 24, color: "white", fontVariant: ["tabular-nums"] },
+    caption: { fontFamily: theme.font.body, fontSize: 12, color: "white" },
   }),
 );
