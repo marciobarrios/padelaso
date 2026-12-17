@@ -817,7 +817,7 @@
   "players.profile.matches": "Partidos",
   "players.profile.wins": "Victorias",
   "players.profile.losses": "Derrotas",
-  "players.profile.winRate": "Win rate",
+  "players.profile.winRate": "% de victorias",
   "players.profile.topPartner": "Pareja favorita",
   "players.profile.timesTogether": "{count}x",
   "players.profile.events": "Eventos",
