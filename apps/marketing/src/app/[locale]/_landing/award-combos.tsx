@@ -84,10 +84,16 @@ export function AwardCombos({ kicker, combos }: { kicker: string; combos: Combo[
     <div className="l-combo" ref={root} data-phase={state.phase}>
       <div className="l-kicker l-combo-kicker">{kicker}</div>
       <div className="l-combo-chips">
-        {combo.events.slice(0, state.chips).map((event, index) => (
+        {/* Both events hold their places from the start, so the first one
+            doesn't slide over when the second arrives. */}
+        {combo.events.map((event, index) => (
           <Fragment key={`${state.index}-${index}`}>
-            {index > 0 && <span className="l-combo-plus">+</span>}
-            <span className="l-combo-chip">
+            {index > 0 && (
+              <span className="l-combo-plus" data-in={state.chips > index || undefined}>
+                +
+              </span>
+            )}
+            <span className="l-combo-chip" data-in={state.chips > index || undefined}>
               <i>{event.emoji}</i>
               {event.label}
             </span>

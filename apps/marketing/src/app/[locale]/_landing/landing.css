@@ -1274,6 +1274,7 @@ body:has(.landing) {
 }
 
 .l-combo:is([data-phase="build"], [data-phase="merge"]) :is(.l-combo-burst, .l-combo-award, .l-combo-hint),
+.l-combo :is(.l-combo-chip, .l-combo-plus):not([data-in]),
 .l-combo[data-phase="award"] :is(.l-combo-chip, .l-combo-plus),
 .l-combo[data-phase="out"] > :not(.l-combo-kicker) {
   opacity: 0;
@@ -2365,7 +2366,7 @@ body:has(.landing) {
     animation: l-slap 500ms var(--ease-spring) both;
   }
 
-  .l-combo[data-phase="build"] :is(.l-combo-chip, .l-combo-plus) {
+  .l-combo[data-phase="build"] :is(.l-combo-chip, .l-combo-plus)[data-in] {
     animation: l-chip-in 550ms var(--ease-spring) both;
   }
 
