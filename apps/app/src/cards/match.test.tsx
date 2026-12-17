@@ -94,10 +94,14 @@ describe("match card", () => {
     expect(english).toContain("Bea +3 points");
   });
 
-  it("names each combo pulled off in the match and who did it", async () => {
+  it("names each combo pulled off in the match and who did it, in the rivalry line's place", async () => {
     // Ana's three double faults make both Faltón (two) and Triple Castigo (three).
-    const combos = { ...played, events: [...played.events, event("ana", "doble_falta", 6), event("ana", "doble_falta", 7)] };
-    expect(await draw(combos, "es")).toContain("Combos: 🚫 Faltón (Ana) · 🛑 Triple Castigo (Ana)");
+    const revenge = { playerId: "ana", code: "revenge" as const, rivalId: "carla", matches: 4, wins: 1, losses: 3 };
+    const events = [...played.events, event("ana", "doble_falta", 6), event("ana", "doble_falta", 7)];
+    const combos = await draw({ ...played, events, rivalry: revenge }, "es");
+    expect(combos).toContain("Combos: 🚫 Faltón (Ana) · 🛑 Triple Castigo (Ana)");
+    // Both lines don't fit: the score card would be cut.
+    expect(combos).not.toContain("Venganza");
     expect(await draw(played, "es")).not.toContain("Combos");
   });
 

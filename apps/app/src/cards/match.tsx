@@ -117,7 +117,7 @@ export function MatchCardView({
   const wide = layout.direction === "row";
   const panel = wide ? { flex: 1 } : undefined;
   const highlights = wide ? [] : matchHighlights(events);
-  // «Combos: 🔫 Francotirador (Ana)»: the match's most fun line, under the MVP.
+  // «Combos: 🔫 Francotirador (Ana)»: the match's most fun line, under the MVP, in place of the rivalry.
   const combos = wide
     ? []
     : getMatchCombos(events).map(({ award, playerId }) => `${award.emoji} ${write(award.title)} (${firstName(playerMap.get(playerId))})`);
@@ -147,18 +147,27 @@ export function MatchCardView({
             {`🏆 ${t("events.votes.mvp")} · ${mvpNames.join(", ")}`}
           </div>
         )}
-        {combos.length > 0 && (
-          // 1:1 keeps it to one line, cut with «…»; the story wraps it.
-          <div style={{ ...(layout.format === "square" ? oneLine : { display: "flex" }), fontSize: layout.text.body, fontWeight: 700 }}>
+        {combos.length > 0 ? (
+          // Takes the rivalry line's place: the card has room for one of them. 1:1 keeps it to one
+          // line, cut with «…»; the story gives it three.
+          <div
+            style={{
+              ...(layout.format === "square" ? oneLine : { display: "block", lineClamp: 3, maxWidth: "100%" }),
+              fontSize: layout.text.body,
+              fontWeight: 700,
+            }}
+          >
             {t("matches.combos.cardLine", { combos: combos.join(" · ") })}
           </div>
-        )}
-        {!wide && rivalry && (
-          // About both players, never «you»: the image is for the group chat. The story wraps it;
-          // 1:1 has no room for a second line, so it's cut with «…» to keep the highlights.
-          <div style={{ ...(layout.format === "square" ? oneLine : { display: "flex" }), fontSize: layout.text.body }}>
-            {`${RIVALRY_MOMENT_EMOJI[rivalry.code]} ${write(rivalryLine(rivalry, null, name))}`}
-          </div>
+        ) : (
+          !wide &&
+          rivalry && (
+            // About both players, never «you»: the image is for the group chat. The story wraps it;
+            // 1:1 has no room for a second line, so it's cut with «…» to keep the highlights.
+            <div style={{ ...(layout.format === "square" ? oneLine : { display: "flex" }), fontSize: layout.text.body }}>
+              {`${RIVALRY_MOMENT_EMOJI[rivalry.code]} ${write(rivalryLine(rivalry, null, name))}`}
+            </div>
+          )
         )}
       </CardPanel>
 
