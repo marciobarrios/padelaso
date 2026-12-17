@@ -134,6 +134,7 @@ export function Podium() {
 /** A match result and a player card, ready for the group chat, flipping to a season podium and an MVP. */
 export function ShareCards() {
   const t = useTranslations("home.more.art");
+  const hero = useTranslations("home.hero");
   return (
     <div className="l-tile-art" style={vars({ "--c": "var(--sky)" })} aria-hidden="true">
       <ShareFlip
@@ -141,6 +142,7 @@ export function ShareCards() {
         podiumKicker={t("storyPodium")}
         win={t("squareWin")}
         labels={Object.fromEntries([27, 24, 21].map((points) => [points, t("points", { points })]))}
+        cromoMeta={[hero("sides.backhand"), hero("matches", { count: 18 })]}
       />
     </div>
   );

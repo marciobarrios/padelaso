@@ -5,6 +5,8 @@ import { Mascot } from "./mascot";
 import { sleep, usePlaying } from "./use-playing";
 
 const story = { pair: "Marta & Javi", mvp: "Marta", player: "javi", star: "marta" } as const;
+/** The player card shared to the chat, as in the hero. */
+const cromo = { name: "Pablo", avatar: "pablo", elo: 1142 } as const;
 const standings = [
   { initials: "MA", avatar: "marta", color: "var(--butter)", points: 27 },
   { initials: "JA", avatar: "javi", color: "var(--coral)", points: 24 },
@@ -14,26 +16,29 @@ const standings = [
 /** The group's reactions to a shared picture. */
 const reactions = ["🔥", "😂", "👏"];
 
-type Card = "story" | "square";
+type Card = "story" | "square" | "cromo";
 type State = { story: boolean; square: boolean; reacting: { card: Card; key: number } | null };
 
 const rest: State = { story: false, square: false, reacting: null };
 
 /**
- * The two share formats, story and square. On screen each card flips to
- * another picture the app shares (the season podium, the MVP) and the group
- * chat reacts to it.
+ * What the app shares to the chat: a player card, and the story and square
+ * formats. On screen the story and the square flip to another picture the app
+ * shares (the season podium, the MVP), and the group chat reacts to each one.
  */
 export function ShareFlip({
   resultKicker,
   podiumKicker,
   win,
   labels,
+  cromoMeta,
 }: {
   resultKicker: string;
   podiumKicker: string;
   win: string;
   labels: Record<number, string>;
+  /** The player card's side and match count. */
+  cromoMeta: string[];
 }) {
   const root = useRef<HTMLDivElement>(null);
   const playing = usePlaying(root);
@@ -44,8 +49,9 @@ export function ShareFlip({
     const controller = new AbortController();
     const { signal } = controller;
     let key = 0;
-    const flip = (card: Card) =>
+    const flip = (card: "story" | "square") =>
       setState((current) => ({ ...current, [card]: !current[card], reacting: { card, key: ++key } }));
+    const react = (card: Card) => setState((current) => ({ ...current, reacting: { card, key: ++key } }));
 
     async function loop() {
       for (;;) {
@@ -57,7 +63,9 @@ export function ShareFlip({
         flip("story");
         await sleep(1900, signal);
         flip("square");
-        await sleep(900, signal);
+        await sleep(1900, signal);
+        react("cromo");
+        await sleep(1600, signal);
       }
     }
 
@@ -71,7 +79,8 @@ export function ShareFlip({
   }, [playing]);
 
   // The face on a card that just went out lights up while the chat reacts.
-  const cheering = (card: Card, flipped: boolean) => state.reacting?.card === card && state[card] === flipped;
+  const cheering = (card: "story" | "square", flipped: boolean) =>
+    state.reacting?.card === card && state[card] === flipped;
 
   const burst = (card: Card) =>
     state.reacting?.card === card && (
@@ -86,6 +95,21 @@ export function ShareFlip({
 
   return (
     <div className="l-share" ref={root}>
+      <div className="l-share-cromo">
+        <div className="l-share-photo">
+          <span className="l-share-elo">{cromo.elo}</span>
+          <span className="l-face">
+            <Mascot name={cromo.avatar} mood={state.reacting?.card === "cromo" ? "delighted" : null} />
+          </span>
+        </div>
+        <b>{cromo.name}</b>
+        <small>
+          {cromoMeta.map((meta) => (
+            <span key={meta}>{meta}</span>
+          ))}
+        </small>
+        {burst("cromo")}
+      </div>
       <div className="l-story">
         <div className="l-flip" data-flipped={state.story || undefined}>
           <div className="l-flip-side">

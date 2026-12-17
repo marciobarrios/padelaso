@@ -1532,11 +1532,83 @@ body:has(.landing) {
 
 .l-story {
   position: relative;
-  width: 170px;
-  height: 250px;
-  margin-bottom: -30px;
-  rotate: -6deg;
+  width: 196px;
+  height: 300px;
+  margin-bottom: -44px;
+  rotate: -4deg;
   perspective: 800px;
+}
+
+/* The player card, shared to the chat as it is. */
+.l-share-cromo {
+  position: absolute;
+  bottom: 30px;
+  left: 3%;
+  display: flex;
+  flex-direction: column;
+  width: 136px;
+  height: 188px;
+  padding: 7px 7px 9px;
+  border: 3px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--navy);
+  rotate: -9deg;
+}
+
+/* The story card covers the player card's right corner. */
+.l-share-cromo .l-reactions {
+  right: auto;
+  left: -10px;
+}
+
+.l-share-photo {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  border: 2.5px solid var(--navy);
+  border-radius: 11px;
+  background: var(--sky);
+}
+
+.l-share-photo .l-face {
+  --u: 1px;
+  width: 74px;
+  height: 74px;
+  border-width: 3px;
+  background: #fff;
+}
+
+.l-share-elo {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.l-share-cromo b {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.l-share-cromo small {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  color: var(--navy-soft);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9px;
 }
 
 .l-flip {
@@ -1571,20 +1643,20 @@ body:has(.landing) {
 
 .l-story .l-kicker {
   color: var(--sun-text);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .l-story-score {
-  margin: 14px 0 6px;
+  margin: 16px 0 8px;
   color: var(--sun);
-  font-size: 40px;
+  font-size: 50px;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 0.95;
 }
 
 .l-story-team {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -1602,7 +1674,7 @@ body:has(.landing) {
 
 .l-story-podium {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -1611,9 +1683,9 @@ body:has(.landing) {
 .l-story-podium li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -1627,8 +1699,8 @@ body:has(.landing) {
 
 .l-story-podium .l-face {
   --u: 1px;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-width: 2px;
   color: var(--navy);
   font-size: 13px;
@@ -1636,10 +1708,10 @@ body:has(.landing) {
 
 .l-story-square {
   position: absolute;
-  right: 18%;
-  bottom: 36px;
-  width: 120px;
-  height: 120px;
+  right: 6%;
+  bottom: 40px;
+  width: 140px;
+  height: 140px;
   rotate: 8deg;
   perspective: 600px;
 }
@@ -1652,7 +1724,7 @@ body:has(.landing) {
   border-radius: 18px;
   background: var(--sun);
   box-shadow: 5px 5px 0 var(--navy);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
   text-align: center;
   line-height: 1.1;
@@ -1664,8 +1736,8 @@ body:has(.landing) {
 
 .l-story-square .l-face {
   --u: 1px;
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   margin-bottom: 6px;
   border-width: 3px;
   font-size: 20px;
@@ -1698,12 +1770,88 @@ body:has(.landing) {
    it wins over them. */
 @media (max-width: 560px) {
   .l-story {
-    width: 160px;
-    margin-right: 84px;
+    width: 140px;
+    height: 236px;
+    margin-bottom: -40px;
+    translate: 34px 0;
+  }
+
+  .l-share-cromo .l-reactions {
+    left: 0;
+  }
+
+  .l-story .l-flip-side {
+    padding: 12px;
+  }
+
+  .l-story-score {
+    font-size: 38px;
+  }
+
+  .l-story-team {
+    font-size: 14px;
+  }
+
+  .l-story .l-kicker {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .l-story-podium {
+    gap: 8px;
+  }
+
+  .l-story-podium li {
+    gap: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .l-story-podium b {
+    font-size: 18px;
+  }
+
+  .l-story-podium .l-face {
+    width: 28px;
+    height: 28px;
+  }
+
+  .l-share-cromo {
+    bottom: 34px;
+    left: 2%;
+    width: 96px;
+    height: 140px;
+    padding: 5px 5px 7px;
+    border-radius: 13px;
+  }
+
+  .l-share-photo .l-face {
+    width: 52px;
+    height: 52px;
+  }
+
+  .l-share-cromo b {
+    font-size: 13px;
+  }
+
+  .l-share-cromo small {
+    font-size: 7.5px;
   }
 
   .l-story-square {
-    right: 26px;
+    right: 1%;
+    bottom: 30px;
+    width: 100px;
+    height: 100px;
+  }
+
+  .l-story-square .l-flip-side {
+    font-size: 14px;
+  }
+
+  .l-story-square .l-face {
+    width: 44px;
+    height: 44px;
   }
 }
 
