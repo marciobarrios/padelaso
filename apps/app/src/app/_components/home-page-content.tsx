@@ -46,6 +46,8 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
     !!groupId && matchesLoaded && playersLoaded,
   );
   const playerMap = buildPlayerMap(players);
+  // A match needs four players: until then the empty home asks to invite them.
+  const needsPlayers = !!group && players.length < 4;
   const refreshMessage = status === "idle" ? "" : t(`home.${REFRESH_MESSAGES[status]}`);
 
   if (!matchesLoaded || !playersLoaded) {
@@ -53,7 +55,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
   }
 
   return (
-    <div ref={containerRef} className="relative min-h-[calc(100dvh-6rem)]">
+    <div ref={containerRef} className="relative flex min-h-[calc(100dvh-6rem)] flex-col">
       <div
         ref={indicatorRef}
         aria-hidden="true"
@@ -88,14 +90,26 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
           </button>
         }
       />
-      <div className="mx-auto max-w-lg px-4 pt-5">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-5">
         {wrappedBanner}
 
         {group && <InvitePrompt group={group} />}
 
+        {matches.length === 0 && (
+          <div className="mb-8 text-center text-muted-foreground">
+            <Ball />
+            <p className="mt-4">{t("home.empty")}</p>
+            <Link href={needsPlayers ? `/groups/${group?.id}/invite` : "/matches/new"}
+              className="mt-4 inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print">
+              {needsPlayers ? invite("title") : t("home.createFirst")}
+            </Link>
+            {!needsPlayers && <p className="mx-auto mt-4 max-w-xs text-sm">{t("home.addAnywhere")}</p>}
+          </div>
+        )}
+
         {competition && <HomeSeasonCard competition={competition} players={players} />}
 
-        {matches.length > 0 ? (
+        {matches.length > 0 && (
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="text-2xl">{t("title")}</h2>
@@ -109,23 +123,16 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
               ))}
             </div>
           </div>
-        ) : (
-          <div className="text-center py-16 text-muted-foreground">
-            <Ball />
-            <p className="mt-4">{t("home.empty")}</p>
-            {players.length < 4 && group ? (
-              <Link href={`/groups/${group.id}/invite`}
-                className="mt-4 inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print">
-                {invite("title")}
-              </Link>
-            ) : (
-              // Points at the tab bar's + button, which sits straight below in the middle.
-              <Link href="/matches/new" className="mt-6 inline-flex flex-col items-center gap-3 text-lg font-bold text-ink">
-                {t("home.addFirst")}
-                <ArrowDown aria-hidden="true" className="size-8 motion-safe:animate-bounce" strokeWidth={3} />
-              </Link>
-            )}
-          </div>
+        )}
+
+        {matches.length === 0 && !needsPlayers && (
+          // The page's last line, pointing at the tab bar's + button straight below. The
+          // shell's bottom padding leaves it just above the button; the margin keeps it there
+          // when the tab bar grows by the safe area.
+          <Link href="/matches/new" className="mt-auto mb-[calc(env(safe-area-inset-bottom)-0.75rem)] flex flex-col self-center items-center gap-1 pt-10 font-bold text-ink">
+            {t("home.addFirst")}
+            <ArrowDown aria-hidden="true" className="size-7 motion-safe:animate-bounce" strokeWidth={3} />
+          </Link>
         )}
       </div>
     </div>

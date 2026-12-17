@@ -361,6 +361,7 @@
   "matches.home.empty": "No hay partidos todavía.",
   "matches.home.createFirst": "¡Crea tu primer partido!",
   "matches.home.addFirst": "Añade tu primer partido",
+  "matches.home.addAnywhere": "Desde cualquier pantalla puedes crear un partido con el botón +.",
   "matches.home.viewAll": "Ver todos",
   "matches.home.mine.season": "Temporada",
   "matches.home.mine.elo": "Nivel Elo",
