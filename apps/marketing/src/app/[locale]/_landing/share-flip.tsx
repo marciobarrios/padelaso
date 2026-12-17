@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Avatar } from "./avatars";
+import { Mascot } from "./mascot";
 import { sleep, usePlaying } from "./use-playing";
 
 const story = { pair: "Marta & Javi", mvp: "Marta", player: "javi", star: "marta" } as const;
@@ -70,6 +70,9 @@ export function ShareFlip({
     };
   }, [playing]);
 
+  // The face on a card that just went out lights up while the chat reacts.
+  const cheering = (card: Card, flipped: boolean) => state.reacting?.card === card && state[card] === flipped;
+
   const burst = (card: Card) =>
     state.reacting?.card === card && (
       <span className="l-reactions" key={state.reacting.key}>
@@ -102,7 +105,7 @@ export function ShareFlip({
                 <li key={row.initials}>
                   <b>{index + 1}</b>
                   <span className="l-face" style={{ background: row.color }}>
-                    <Avatar name={row.avatar} />
+                    <Mascot name={row.avatar} mood={index === 0 && cheering("story", true) ? "sparkle" : null} />
                   </span>
                   {labels[row.points]}
                 </li>
@@ -116,13 +119,13 @@ export function ShareFlip({
         <div className="l-flip" data-flipped={state.square || undefined}>
           <div className="l-flip-side">
             <div className="l-face">
-              <Avatar name={story.player} />
+              <Mascot name={story.player} mood={cheering("square", false) ? "delighted" : null} />
             </div>
             {win}
           </div>
           <div className="l-flip-side l-flip-back">
             <div className="l-face">
-              <Avatar name={story.star} />
+              <Mascot name={story.star} mood={cheering("square", true) ? "heart" : null} />
             </div>
             MVP
           </div>

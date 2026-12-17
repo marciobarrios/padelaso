@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Avatar } from "./avatars";
+import { Mascot } from "./mascot";
 import { CardGrain } from "./card-grain";
 
 // Sample players. Names read the same in every language. `small` places the
@@ -44,7 +44,7 @@ export function PlayerCards() {
                   <CardGrain back={player.grain[0]} front={player.grain[1]} />
                   <span className="l-elo">{format.number(player.elo)}</span>
                   <div className="l-face">
-                    <Avatar name={player.avatar} />
+                    <Mascot name={player.avatar} />
                   </div>
                 </div>
                 <div className="l-cname">{player.name}</div>

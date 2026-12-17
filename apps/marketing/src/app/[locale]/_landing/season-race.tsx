@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { Avatar } from "./avatars";
+import { Mascot } from "./mascot";
 import { sleep, usePlaying } from "./use-playing";
 
 const players = [
@@ -94,6 +94,10 @@ export function SeasonRace({ labels, elo }: { labels: Record<number, string>; el
       {players.map((player, index) => {
         const place = ranking.indexOf(index);
         const { slot, height } = places[place];
+        // A win lights the face up, a loss's single point gets a sheepish look,
+        // and the champion goes starry-eyed.
+        const gain = state.gain?.player === index ? state.gain.amount : 0;
+        const mood = gain === 3 ? "delighted" : gain ? "bashful" : place === 0 && state.crowned ? "sparkle" : null;
         return (
           <div
             className="l-step-col"
@@ -107,7 +111,7 @@ export function SeasonRace({ labels, elo }: { labels: Record<number, string>; el
               </span>
             )}
             <div className="l-face">
-              <Avatar name={player.avatar} />
+              <Mascot name={player.avatar} mood={mood} />
             </div>
             <small>{labels[state.points[index]]}</small>
             <div className="l-bar">{place + 1}</div>
