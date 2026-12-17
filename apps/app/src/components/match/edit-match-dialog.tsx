@@ -128,7 +128,7 @@ export function EditMatchDialog({
         <div className="space-y-4">
           {/* Editable only once the versioned score has loaded, and not while it saves or reads again. */}
           {version !== null && (
-            <fieldset disabled={saving} className="contents">
+            <fieldset disabled={saving} className="min-w-0">
               <ScoreInput
                 sets={sets}
                 onChange={(next) => {
@@ -156,7 +156,7 @@ export function EditMatchDialog({
           <Button
             onClick={handleSave}
             disabled={saving || version === null || setsIssue !== null}
-            className="w-full touch-manipulation"
+            className="mt-2 w-full touch-manipulation"
           >
             {t("saveChanges")}
           </Button>

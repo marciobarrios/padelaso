@@ -1,3 +1,4 @@
+import { Ball } from "../components/ball";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -12,14 +13,23 @@ import {
 } from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
 import type { Match, MatchSet } from "@padelaso/domain/types";
-import { Action, Body, Card, ErrorText, Field, Heading, Screen, styles as ui } from "../components/ui";
+import { Action, Body, LoadingStatus, Card, ErrorText, Field, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
-import { theme } from "../theme";
-import { MatchScoreboard } from "./matches";
+import { theme, themedStyles, useColors } from "../theme";
+import { MatchCardContent } from "./matches";
+import { saveMatch, type RecordDraft } from "./unsaved-matches";
+import { useAuth } from "../auth/provider";
+
+/** A save that failed after the form had closed, given back to it (unsaved-matches). */
+export interface FailedSave {
+  draft: RecordDraft;
+  request: CreateMatchRequest;
+  code: string | null;
+}
 
 const STEPS = ["when", "players", "teams", "score", "confirm"] as const;
 type Step = (typeof STEPS)[number];
@@ -100,7 +110,7 @@ const sameTeam = (a: string[], b: string[]) => a.length === b.length && a.every(
  * court, four players, the two teams, then the sets (MAR-450). Saves through
  * create_match, which checks the same rules as the web and the assistant.
  */
-export function RecordMatchScreen({ id }: { id: string }) {
+export function RecordMatchScreen({ id, restored }: { id: string; restored?: FailedSave | null }) {
   const { state, retry, refresh } = useGroupRoster(id);
   // A player added from here, or changed elsewhere in the app: read the roster again.
   useGroupChange(id, refresh);
@@ -114,7 +124,7 @@ export function RecordMatchScreen({ id }: { id: string }) {
   if (state.status === "loading")
     return (
       <Screen>
-        <Body>{t("players.loading")}</Body>
+        <LoadingStatus label={t("players.loading")} />
       </Screen>
     );
   if (state.status === "missing")
@@ -134,7 +144,7 @@ export function RecordMatchScreen({ id }: { id: string }) {
   if (players.length < 4 && !started)
     return (
       <Screen>
-        <Heading>{matches("new.needPlayers")}</Heading>
+        <><Ball /><Heading>{matches("new.needPlayers")}</Heading></>
         <Body muted>{matches("new.addMore", { count: 4 - players.length })}</Body>
         <Action
           label={t("players.add")}
@@ -142,7 +152,7 @@ export function RecordMatchScreen({ id }: { id: string }) {
         />
       </Screen>
     );
-  return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} />;
+  return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} restored={restored} />;
 }
 
 export function RecordMatchForm({
@@ -150,6 +160,7 @@ export function RecordMatchForm({
   players: roster,
   onPlayersChanged,
   edit,
+  restored,
 }: {
   groupId: string;
   players: GroupPlayer[];
@@ -157,7 +168,12 @@ export function RecordMatchForm({
   onPlayersChanged: () => void;
   /** Corrects this match through update_match instead of recording a new one. */
   edit?: MatchEdit;
+  /** A save that failed after the match screen opened: the form comes back as it was, saying why. */
+  restored?: FailedSave | null;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
+  const colors = useColors();
   const t = useTranslations("native.record");
   const wizard = useTranslations("matches.wizard");
   const copy = useTranslations("matches");
@@ -179,22 +195,29 @@ export function RecordMatchForm({
   // A match saved without a score may go back to none: a set added by mistake can be removed again (MAR-500).
   const scoreless = original?.sets.length === 0;
 
-  const [step, setStep] = useState<Step>(edit ? "confirm" : "when");
-  const [daysAgo, setDaysAgo] = useState(originalDaysAgo);
-  const [court, setCourt] = useState(original?.courtNumber ? String(original.courtNumber) : "");
-  const [chosen, setSelected] = useState<string[]>(original ? [...original.team1, ...original.team2] : []);
-  const [team1, setTeam1] = useState<string[]>(original?.team1 ?? []);
-  const [team2, setTeam2] = useState<string[]>(original?.team2 ?? []);
+  const draft = restored?.draft;
+  const [step, setStep] = useState<Step>(edit || draft ? "confirm" : "when");
+  const [daysAgo, setDaysAgo] = useState(draft?.daysAgo ?? originalDaysAgo);
+  const [court, setCourt] = useState(draft?.court ?? (original?.courtNumber ? String(original.courtNumber) : ""));
+  const [chosen, setSelected] = useState<string[]>(draft?.chosen ?? (original ? [...original.team1, ...original.team2] : []));
+  const [team1, setTeam1] = useState<string[]>(draft?.team1 ?? original?.team1 ?? []);
+  const [team2, setTeam2] = useState<string[]>(draft?.team2 ?? original?.team2 ?? []);
   const [sets, setSets] = useState<ScoreText[]>(
     // A match saved without a score keeps none until a set is added, so other corrections don't send one.
-    original
-      ? original.sets.map((set) => ({ team1: String(set.team1Score), team2: String(set.team2Score) }))
-      : [{ team1: "", team2: "" }],
+    draft?.sets ??
+      (original
+        ? original.sets.map((set) => ({ team1: String(set.team1Score), team2: String(set.team2Score) }))
+        : [{ team1: "", team2: "" }]),
   );
-  const [error, setError] = useState<{ failure: Failure; set?: number } | null>(null);
+  const [error, setError] = useState<{ failure: Failure; set?: number } | null>(
+    restored ? { failure: (restored.code && REFUSALS[restored.code]) || "saveFailed" } : null,
+  );
   const [busy, setBusy] = useState(false);
   // One retry key per request: a retry of the same match replays it, a changed one is a new match.
-  const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(null);
+  const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(
+    restored ? { signature: restored.draft.signature, request: restored.request } : null,
+  );
+  const userId = useAuth().state.session?.user.id;
   const editReceipt = useRef<{ signature: string; request: UpdateMatchRequest } | null>(null);
 
   // A player removed from the group since they were picked is no longer picked.
@@ -353,29 +376,36 @@ export function RecordMatchForm({
     if (receipt.current?.signature !== signature)
       receipt.current = { signature, request: { ...choices, idempotencyKey: Crypto.randomUUID() } };
     const { request } = receipt.current;
-    setBusy(true);
     setError(null);
-    try {
-      const result = await createMatchRecord(supabase, request);
-      if (result.status === "rejected") {
-        if (!mounted.current) return;
-        const failure = REFUSALS[result.code] ?? "saveFailed";
-        if (failure === "playersChanged") onPlayersChanged();
-        setError({ failure });
-        setBusy(false);
-        return;
-      }
+    // The match screen opens at once with the match; create_match runs behind it
+    // (unsaved-matches). A refusal or a failed save brings this form back.
+    const at = new Date().toISOString();
+    const key = saveMatch(
+      {
+        match: {
+          id: request.idempotencyKey!,
+          groupId,
+          date: request.date ?? at,
+          createdAt: at,
+          courtNumber,
+          team1,
+          team2,
+          sets: scores,
+          createdBy: userId,
+          finishedAt: at,
+        },
+        players: byId,
+        request,
+        draft: { daysAgo, court, chosen: selected, team1, team2, sets, signature },
+      },
+      (choices) => createMatchRecord(supabase!, choices),
       // The list, the season and the players read again, even if this screen was closed meanwhile.
-      announceGroupChange(groupId);
-      if (mounted.current) router.replace({ pathname: "/matches/[id]", params: { id: result.match.id } });
-    } catch {
-      if (!mounted.current) return;
-      setError({ failure: "saveFailed" });
-      setBusy(false);
-    }
+      () => announceGroupChange(groupId),
+    );
+    router.replace({ pathname: "/matches/[id]", params: { id: key, group: groupId } });
   }
 
-  const draft: Match = {
+  const preview: Match = {
     id: original?.id ?? "draft",
     groupId,
     date: matchDate().toISOString(),
@@ -391,6 +421,11 @@ export function RecordMatchForm({
       {edit?.stale && (
         <View accessibilityRole="alert" style={styles.note}>
           <Body>{t("stale")}</Body>
+        </View>
+      )}
+      {!edit && (
+        <View style={styles.progress}>
+          {STEPS.map((item, i) => <View key={item} style={[styles.segment, i <= index && styles.complete]} />)}
         </View>
       )}
       {!edit && (
@@ -507,7 +542,7 @@ export function RecordMatchForm({
           {sets.map((set, setIndex) => (
             <Card key={setIndex}>
               <View style={styles.setHeader}>
-                <Text style={styles.teamLabel} accessibilityRole="header">
+                <Text style={styles.setLabel} accessibilityRole="header">
                   {copy("set", { number: setIndex + 1 })}
                 </Text>
                 {(sets.length > 1 || scoreless) && (
@@ -537,7 +572,7 @@ export function RecordMatchForm({
                     keyboardType="number-pad"
                     maxLength={2}
                     placeholder="0"
-                    placeholderTextColor={theme.color.muted}
+                    placeholderTextColor={colors.muted}
                     style={[ui.input, styles.scoreInput]}
                   />
                 </View>
@@ -558,13 +593,10 @@ export function RecordMatchForm({
       )}
 
       {step === "confirm" && (
-        <Card>
-          <View style={styles.meta}>
-            <Text style={[styles.detail, styles.date]}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
-            {courtNumber ? <Text style={styles.detail}>{native("match.court", { number: courtNumber })}</Text> : null}
-          </View>
-          <MatchScoreboard match={draft} players={byId} />
-        </Card>
+        // The match as the lists will show it.
+        <View style={[ui.card, styles.summary]}>
+          <MatchCardContent match={preview} players={byId} />
+        </View>
       )}
 
       {error && (
@@ -621,6 +653,8 @@ function StepperButton({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -635,44 +669,47 @@ function StepperButton({
   );
 }
 
-const styles = StyleSheet.create({
-  note: { backgroundColor: theme.color.surface, borderRadius: theme.radius, padding: theme.space.md },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
-  chosen: { borderColor: theme.color.accent },
+  progress: { backgroundColor: colors.court, flexDirection: "row", gap: 6, marginTop: -22, marginHorizontal: -16, padding: 16, borderBottomWidth: 3, borderBottomColor: colors.line },
+  segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
+  complete: { backgroundColor: colors.sun },
+  chosen: { borderColor: colors.accent, backgroundColor: colors.tint },
   teamRow: { minHeight: 48 },
   emoji: { fontSize: 28 },
-  name: { flex: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
-  check: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
-  teamLabel: { color: theme.color.muted, fontFamily: theme.font.heading, fontSize: 15, lineHeight: 20 },
+  name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+  check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
+  teamLabel: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
+  summary: { gap: theme.space.sm },
   stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   stepperButton: {
     width: 48,
     height: 48,
     borderRadius: theme.radius,
-    borderWidth: 1,
-    borderColor: theme.color.border,
+    borderWidth: 2,
+    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
   },
-  stepperText: { color: theme.color.text, fontSize: 24, lineHeight: 28 },
-  disabledText: { color: theme.color.muted },
+  stepperText: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  disabledText: { color: colors.muted },
   day: {
     flex: 1,
     textAlign: "center",
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.body,
     fontSize: 17,
     lineHeight: 24,
   },
-  setHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
-  remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  removeText: { color: theme.color.muted, fontSize: 18 },
+  // The set's name centred over its scores; removing it sits at the right.
+  setHeader: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 44 },
+  setLabel: { color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 22, textAlign: "center" },
+  remove: { position: "absolute", right: -8, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  removeText: { color: colors.muted, fontSize: 18 },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   scoreName: { minWidth: 0 },
-  scoreInput: { width: 72, textAlign: "center", fontVariant: ["tabular-nums"] },
-  meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
-  detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
-  date: { flex: 1 },
+  scoreInput: { width: 72, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
   actions: { gap: theme.space.sm },
-});
+}));

@@ -175,6 +175,7 @@
     "close": "Tanca",
     "delete": "Elimina",
     "loading": "Carregant...",
+    "saveFailed": "No s'ha pogut desar. Revisa la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
     "tagline": "Gamifica els teus partits de pàdel amb amics",
     "deletedPlayer": "[Jugador eliminat]"
@@ -476,15 +477,24 @@
       "refreshed": "Inici actualitzat",
       "refreshFailed": "No s'ha pogut actualitzar. Torna-ho a provar.",
       "empty": "Encara no hi ha partits.",
-      "createFirst": "Crea el teu primer partit!"
+      "createFirst": "Crea el teu primer partit!",
+      "viewAll": "Veure tots",
+      "mine": {
+        "season": "Temporada",
+        "elo": "Nivell Elo",
+        "streak": "Ratxa",
+        "winRate": "Victòries"
+      }
     },
     "list": {
       "empty": "Encara no hi ha partits"
     },
     "card": {
-      "createdBy": "{date}. Creat per {name}",
       "court": "Pista {number}",
-      "setScore": "Set {number}: {team1}-{team2}"
+      "setScore": "Set {number}: {team1}-{team2}",
+      "teams": "Equips",
+      "winners": "Guanyen",
+      "creator": "Creat per {name}"
     },
     "new": {
       "needPlayers": "Necessites com a mínim 4 jugadors",
@@ -503,7 +513,7 @@
       "versus": "vs",
       "startLive": "Comença el partit en directe",
       "startLiveHint": "Salta directament a l'scorer en pantalla gran i apunta els punts mentre jugueu.",
-      "setUpWatch": "⌚ Configura l'Apple Watch i Siri",
+      "setUpWatch": "Configura l'Apple Watch i Siri",
       "setUpWatchHint": "Crea el partit i et porta a l'scorekeeper, on podràs generar el token i copiar l'URL per a la teva drecera.",
       "eventsOptional": "Opcional: registra moments del partit",
       "eventsRecorded": "{count, plural, one {# esdeveniment registrat} other {# esdeveniments registrats}}",
@@ -560,7 +570,9 @@
       "needed": "Calen {count} vots per declarar un guanyador"
     },
     "events": {
-      "empty": "Cap esdeveniment registrat"
+      "empty": "Cap esdeveniment registrat",
+      "remove": "Treu {event}",
+      "by": "{event} de <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Empat",
@@ -598,6 +610,13 @@
         "toPlayer": "Continues dominant {rival}",
         "toRival": "{player} continua dominant-te"
       }
+    },
+    "addEvent": {
+      "title": "Afegeix un esdeveniment",
+      "what": "Què ha passat?",
+      "hint": "Toca un jugador i s'afegeix",
+      "change": "Canvia",
+      "losers": "Perden"
     }
   },
   "native": {
@@ -650,14 +669,9 @@
       "scoreStale": "Partit finalitzat, però no hem pogut actualitzar el resultat: potser hi falta algun set.",
       "live": "🔴 Partit en joc.",
       "finish": "Finalitza el partit",
-      "finishing": "Finalitzant…",
-      "finishFailed": "No hem pogut finalitzar el partit. Revisa la connexió i torna-ho a provar.",
       "eloAfterScore": "Veuràs la variació d'Elo quan actualitzem el resultat.",
       "edit": "Edita el partit",
-      "deleting": "Eliminant…",
-      "deleteFailed": "No hem pogut eliminar el partit. Revisa la connexió i torna-ho a provar.",
       "votesFailed": "No hem pogut carregar els vots.",
-      "voteFailed": "No hem pogut desar el teu vot. Revisa la connexió i torna-ho a provar.",
       "voteRetractHint": "Toca un altre cop per treure el teu vot."
     },
     "matches": {
@@ -798,7 +812,7 @@
       "spokenSeasonPoints": "{count, plural, one {# punt de temporada} other {# punts de temporada}}",
       "spokenCalibrating": "{name}, nivell en calibratge",
       "spokenMove": "Nivell Elo de {before} a {after}",
-      "move": "Nivell\u00a0Elo\u00a0{before}\u00a0→\u00a0{after}"
+      "move": "Nivell Elo {before} → {after}"
     },
     "stats": {
       "loading": "Carregant les estadístiques…",
@@ -1023,8 +1037,6 @@
       "linked": "Compte vinculat",
       "itsMe": "Soc jo",
       "unlink": "Desvincula el compte",
-      "linkedToSomeoneElse": "Aquest jugador ja té un compte vinculat",
-      "alreadyLinked": "Ja estàs vinculat a {name}",
       "matches": "Partits",
       "wins": "Victòries",
       "losses": "Derrotes",
@@ -1057,10 +1069,6 @@
     },
     "card": {
       "label": "Cromo de {name}",
-      "open": "Mostra el cromo de {name}",
-      "openAt": "{place}, Mostra el cromo de {name}",
-      "description": "Atributs i ratxes de {name}. {period}.",
-      "fullProfile": "Mostra el perfil complet",
       "sport": "PÀDEL",
       "matches": "{count, plural, one {# partit} other {# partits}}",
       "debut": "Per debutar",
@@ -1089,6 +1097,7 @@
     },
     "invite": {
       "whatsapp": "Convida {name} per WhatsApp",
+      "short": "Convida",
       "failed": "No hem pogut crear la invitació. Torna-ho a provar."
     },
     "nameRequired": "Escriu un nom per al jugador.",
@@ -1101,15 +1110,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Porta el marcador des de la pista: amb el mòbil fix al costat de la xarxa o des del teu Apple Watch.",
     "thisMatch": "Aquest partit",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Mode pinned",
+      "title": "Mode pinned",
       "description": "Col·loca el mòbil fix a prop de la pista i prem botons grans per sumar punts. Els espectadors veuen els canvis en directe.",
       "open": "Obre l'scorer en pantalla gran"
     },
     "watch": {
-      "title": "⌚ Drecera per a l'Apple Watch",
+      "title": "Drecera per a l'Apple Watch",
       "description": "Suma punts i registra esdeveniments des del rellotge, sense Siri ni dictat. Afegeix la drecera ja preparada i connecta el teu token una sola vegada."
     },
     "loading": "Carregant…",
@@ -1141,11 +1151,11 @@
       "copyFailed": "No s'ha pogut copiar. Selecciona el text i copia'l manualment.",
       "readyToPaste": "A punt per enganxar a Dreceres.",
       "copyUrl": "Copia l'URL",
-      "step1": "1 · Copia el teu token",
+      "step1": "Copia el teu token",
       "tokenHint": "És la teva clau personal per connectar la drecera. No la comparteixis.",
       "tokenLabel": "Token de Padelaso",
       "copyToken": "Copia el token",
-      "step2": "2 · Afegeix la drecera al teu iPhone",
+      "step2": "Afegeix la drecera al teu iPhone",
       "add": "Afegeix la drecera",
       "addHint": "Obre el fitxer baixat i enganxa el teu token quan Dreceres te'l demani. El menú, els URL i els avisos d'error ja estan configurats.",
       "once": "Només l'has de configurar una vegada. El mateix token serveix per als propers partits i la drecera està preparada per a l'Apple Watch.",
@@ -1300,6 +1310,12 @@
     }
   },
   "settings": {
+    "appearance": {
+      "dark": "Fosc",
+      "light": "Clar",
+      "system": "Sistema",
+      "title": "Aparença"
+    },
     "integrations": {
       "connectGuide": "Com connectar un assistent",
       "disconnect": "Desconnecta",
@@ -1329,23 +1345,6 @@
       "systemSettings": "Obre la configuració del telèfon",
       "title": "Idioma"
     },
-    "theme": {
-      "change": "Canvia el tema",
-      "families": {
-        "default": "Default",
-        "gameboy": "Gameboy",
-        "sega": "Sega",
-        "zelda": "Zelda"
-      },
-      "modes": {
-        "dark": "Dark",
-        "light": "Light"
-      },
-      "option": "{family} · {mode}",
-      "system": "System",
-      "systemHint": "Tema Default segons el teu sistema",
-      "title": "Tema"
-    },
     "title": "Configuració",
     "deleteAccount": {
       "title": "Eliminar el compte",
@@ -1364,7 +1363,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Obre el Wrapped",
       "bannerHidden": "Vas tancar l'avís del Wrapped a l'Inici.",
       "showBanner": "Torna a mostrar l'avís a l'Inici",
       "bannerShown": "L'avís torna a sortir a l'Inici.",
@@ -1403,6 +1401,12 @@
     }
   },
   "stats": {
+    "sentence": {
+      "season": "{view} de <who>{player}</who> a <when>{period}</when>",
+      "allTime": "{view} de <who>{player}</who> en <when>tot l'historial</when>",
+      "noPeriod": "{view} de <who>{player}</who>",
+      "everyone": "tots"
+    },
     "askAssistant": {
       "analyzeWith": "Analitza amb {assistant}",
       "copied": "Copiada",
@@ -1418,7 +1422,11 @@
     },
     "counters": {
       "events": "Esdeveniments",
-      "matches": "Partits"
+      "matches": "Partits",
+      "players": "Jugadors",
+      "daysLeft": "Dies restants",
+      "winRate": "Victòries",
+      "streak": "Ratxa"
     },
     "elo": {
       "calibrating": "Nivell en calibratge",
@@ -1479,7 +1487,8 @@
     },
     "period": {
       "all": "Tot l'historial",
-      "lastDays": "Últims {days} dies"
+      "lastDays": "Últims {days} dies",
+      "title": "Període"
     },
     "playerFilter": {
       "all": "Tots",
@@ -1495,7 +1504,8 @@
       "events": "Esdeveniments",
       "general": "General",
       "pairs": "Parelles",
-      "season": "Temporada"
+      "season": "Temporada",
+      "ranking": "Rànquing"
     },
     "title": "Stats"
   },

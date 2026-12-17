@@ -7,7 +7,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { formatEloChange } from "@padelaso/domain/elo-display";
 import { PODIUM_MEDALS } from "@padelaso/domain/season-recap";
-import { CARD_COLORS, CARD_FONT, type CardColors, type CardLayout } from "./theme";
+import { CARD_COLORS, CARD_DISPLAY_FONT, CARD_FONT, CARD_MONO_FONT, type CardColors, type CardLayout } from "./theme";
 
 /** One line, cut with «…» when it doesn't fit: for names, which can be long. */
 export const oneLine: CSSProperties = {
@@ -18,7 +18,20 @@ export const oneLine: CSSProperties = {
   minWidth: 0,
 };
 
-const bold: CSSProperties = { fontFamily: CARD_FONT, fontWeight: 700 };
+const bold: CSSProperties = { fontFamily: CARD_FONT, fontWeight: 800 };
+/** The app's condensed display type, for names, titles and scores. */
+export const display: CSSProperties = { fontFamily: CARD_DISPLAY_FONT, fontWeight: 800, letterSpacing: "-0.02em" };
+/** The app's small uppercase label. */
+export const kicker: CSSProperties = { fontFamily: CARD_MONO_FONT, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" };
+
+/** The app's ink outline and hard shadow, sized for the card's format. */
+export function inkBox(layout: CardLayout, shadow = true): CSSProperties {
+  const line = layout.format === "story" ? 6 : 5;
+  return {
+    border: `${line}px solid ${CARD_COLORS.border}`,
+    ...(shadow && { boxShadow: `${line * 1.6}px ${line * 1.6}px 0 ${CARD_COLORS.border}` }),
+  };
+}
 
 /**
  * The base every card shares: dark background, a header with the group and
@@ -70,16 +83,16 @@ export function CardFrame({
             alignItems: "center",
             justifyContent: "center",
             borderRadius: icon * 0.4,
-            background: colors.surface,
-            border: `3px solid ${colors.primary}`,
+            background: CARD_COLORS.gold,
+            ...inkBox(layout),
             fontSize: icon,
           }}
         >
           {group.emoji}
         </div>
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-          <div style={{ ...oneLine, ...bold, fontSize: text.title }}>{group.name}</div>
-          {subtitle && <div style={{ ...oneLine, fontSize: text.small, color: colors.muted }}>{subtitle}</div>}
+          <div style={{ ...oneLine, ...display, fontSize: text.title }}>{group.name}</div>
+          {subtitle && <div style={{ ...oneLine, ...kicker, fontSize: text.small * 0.8, color: colors.muted }}>{subtitle}</div>}
         </div>
       </div>
       <div
@@ -108,7 +121,7 @@ export function CardFrame({
       >
         <div style={{ display: "flex", alignItems: "center", gap: text.small * 0.4 }}>
           <span>🎾</span>
-          <span style={{ ...bold, color: colors.text }}>Padelaso</span>
+          <span style={{ ...display, color: colors.text }}>Padelaso</span>
         </div>
         {/* eslint-disable-next-line padelaso/no-literal-copy -- the domain, the same in every language */}
         <span>padelaso.com</span>
@@ -126,9 +139,9 @@ export function CardPanel({ layout, children, style }: { layout: CardLayout; chi
         flexDirection: "column",
         gap: layout.gap * 0.6,
         padding: layout.gap,
-        borderRadius: layout.gap,
+        borderRadius: layout.gap * 1.1,
         background: CARD_COLORS.surface,
-        border: `2px solid ${CARD_COLORS.border}`,
+        ...inkBox(layout),
         minWidth: 0,
         ...style,
       }}
@@ -141,7 +154,7 @@ export function CardPanel({ layout, children, style }: { layout: CardLayout; chi
 /** A rating change: «↑ +11» in green, «↓ −22» in red, «= 0» in grey. */
 export function EloChange({ layout, change }: { layout: CardLayout; change: number }) {
   const [arrow, color] =
-    change > 0 ? ["↑", CARD_COLORS.primary] : change < 0 ? ["↓", CARD_COLORS.down] : ["=", CARD_COLORS.muted];
+    change > 0 ? ["↑", CARD_COLORS.up] : change < 0 ? ["↓", CARD_COLORS.down] : ["=", CARD_COLORS.muted];
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, color, ...bold, fontSize: layout.text.body }}>
       <span>{arrow}</span>
@@ -206,16 +219,21 @@ export function SetScore({
 }) {
   const { text, gap } = layout;
   const size = text.hero * 0.75;
+  // A won set is a yellow tile, as on the app's score card.
   const cell = (score: number, won: boolean) => (
     <div
       style={{
         display: "flex",
         justifyContent: "center",
+        alignItems: "center",
         width: size * 1.3,
-        ...bold,
+        height: size * 1.25,
+        borderRadius: size * 0.22,
+        background: won ? CARD_COLORS.gold : "transparent",
+        ...display,
         fontSize: size,
-        lineHeight: 1.1,
-        color: won ? CARD_COLORS.primary : CARD_COLORS.muted,
+        lineHeight: 1,
+        color: won ? CARD_COLORS.text : CARD_COLORS.lose,
       }}
     >
       {String(score)}
@@ -256,7 +274,7 @@ export function MomentChip({ layout, emoji, label, count }: { layout: CardLayout
         padding: `${text.small * 0.3}px ${text.small * 0.6}px`,
         borderRadius: 999,
         background: CARD_COLORS.surface,
-        border: `2px solid ${CARD_COLORS.border}`,
+        border: `3px solid ${CARD_COLORS.border}`,
         fontSize: text.small,
         maxWidth: "100%",
       }}
@@ -300,7 +318,7 @@ export function AwardBlock({
     <CardPanel layout={layout} style={{ flexDirection: "row", alignItems: "center" }}>
       <div style={{ display: "flex", fontSize: layout.icon, flexShrink: 0 }}>{icon}</div>
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
-        <div style={{ ...oneLine, fontSize: text.small, color: CARD_COLORS.muted }}>{title}</div>
+        <div style={{ ...oneLine, ...kicker, fontSize: text.small * 0.8, color: CARD_COLORS.muted }}>{title}</div>
         <div style={{ ...oneLine, ...bold, fontSize: text.body }}>{winner}</div>
         {detail && <div style={{ ...oneLine, fontSize: text.small, color: CARD_COLORS.muted }}>{detail}</div>}
       </div>

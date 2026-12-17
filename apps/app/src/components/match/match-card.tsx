@@ -1,13 +1,16 @@
 "use client";
 
-import Link from "next/link";
+import { DetailLink } from "@/components/layout/detail-link";
 import { useFormatter, useTranslations } from "next-intl";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
-import { getSetWins } from "@/lib/utils";
-import { matchDay } from "@/i18n/config";
+import { Trophy } from "lucide-react";
+import { cn, getSetWins } from "@/lib/utils";
+
+const shortMatchDay = { weekday: "short", day: "numeric", month: "short" } as const;
 import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 
 interface MatchCardProps {
@@ -16,126 +19,200 @@ interface MatchCardProps {
   highlightPlayerId?: PlayerId;
 }
 
-export function MatchCard({ match, playerMap, highlightPlayerId }: MatchCardProps) {
+export function MatchCard(props: MatchCardProps) {
+  return (
+    <DetailLink href={`/matches/${props.match.id}`} className="block rounded-[18px]">
+      <Scoreboard {...props} />
+    </DetailLink>
+  );
+}
+
+export function Scoreboard({
+  match,
+  playerMap,
+  highlightPlayerId,
+  detail = false,
+  footer,
+}: MatchCardProps & { detail?: boolean; footer?: ReactNode }) {
   const format = useFormatter();
   const t = useTranslations("matches.card");
+  const matchesT = useTranslations("matches");
   const common = useTranslations("common");
-  const team1Slots = getMatchTeamSlots(match.team1, playerMap);
-  const team2Slots = getMatchTeamSlots(match.team2, playerMap);
-
-  let creatorName: string | undefined;
-  if (match.createdBy) {
-    for (const p of playerMap.values()) {
-      if (p.userId === match.createdBy) { creatorName = p.name; break; }
-    }
-  }
-
-  const team1Total = match.sets.reduce((s, set) => s + set.team1Score, 0);
-  const team2Total = match.sets.reduce((s, set) => s + set.team2Score, 0);
+  const creator = match.createdBy && [...playerMap.values()].find((p) => p.userId === match.createdBy);
   const { team1Wins, team2Wins } = getSetWins(match.sets);
+  const winner = team1Wins === team2Wins ? null : team1Wins > team2Wins ? 0 : 1;
+  const teams = [match.team1, match.team2];
+  const names = teams.map((team) => getMatchTeamLabel(getMatchTeamSlots(team, playerMap), common("deletedPlayer")));
+  // With two or three sets, the avatars sit beside the names only when both
+  // names fit on one line there; otherwise they stack above.
+  const sideBySide = match.sets.length === 2 || match.sets.length === 3;
+  const [rowsRef, inline] = useNamesFitBeside(sideBySide, names.join("|"));
 
-  // When highlighting a player, show losing score in red
-  const showLossColor = highlightPlayerId && team1Wins !== team2Wins;
-  const highlightInTeam1 = highlightPlayerId
-    ? match.team1.includes(highlightPlayerId)
-    : false;
-  const team1Won = team1Wins > team2Wins;
-
-  function scoreClass(isTeam1Score: boolean): string {
-    if (showLossColor) {
-      // From the highlighted player's perspective: only color their team's score
-      const isPlayerTeam = isTeam1Score ? highlightInTeam1 : !highlightInTeam1;
-      if (!isPlayerTeam) return "";
-      const playerWon = highlightInTeam1 ? team1Won : !team1Won;
-      return playerWon ? "text-primary" : "text-destructive";
-    }
-    // Default: highlight the winner in green
-    if (team1Wins === team2Wins) return "";
-    const isWinningTeam = isTeam1Score ? team1Won : !team1Won;
-    return isWinningTeam ? "text-primary" : "";
-  }
-
-  return (
-    <Link href={`/matches/${match.id}`} className="block">
-      <Card className="hover:bg-muted/30 transition-colors">
-        <CardContent className="p-3 sm:p-4">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs text-muted-foreground">
-              {creatorName
-                ? t("createdBy", { date: format.dateTime(new Date(match.date), matchDay), name: creatorName })
-                : format.dateTime(new Date(match.date), matchDay)}
+  const metadata = (
+    <div
+      className={cn(
+        "flex items-center justify-between gap-2 text-xs",
+        detail
+          ? "uppercase pb-3 text-[11px] font-semibold tracking-[.08em] text-white/90"
+          : "border-b-2 border-dashed px-3.5 py-[9px] text-muted-foreground",
+      )}
+    >
+      {detail ? (
+        // Cape's kicker: the short day in yellow, then who logged it.
+        <span className="min-w-0 break-words">
+          <b className="font-semibold text-sun">{format.dateTime(new Date(match.date), shortMatchDay)}</b>
+          {creator && <> · {t("creator", { name: creator.name })}</>}
+        </span>
+      ) : (
+        <>
+          <span className="shrink-0 font-mono first-letter:uppercase">{format.dateTime(new Date(match.date), shortMatchDay).replace(",", "")}</span>
+          {(creator || match.courtNumber) && (
+            <span className="min-w-0 truncate text-right text-[11.5px]">
+              {[creator && t("creator", { name: creator.name }), match.courtNumber && t("court", { number: match.courtNumber })].filter(Boolean).join(" · ")}
             </span>
-            {match.courtNumber && (
-              <span className="text-xs text-muted-foreground">
-                {t("court", { number: match.courtNumber })}
+          )}
+        </>
+      )}
+      {detail && match.courtNumber && <span className="shrink-0">{t("court", { number: match.courtNumber })}</span>}
+    </div>
+  );
+  return (
+    <>
+      {detail && metadata}
+      <Card className={cn("gap-0", detail && "rounded-[22px] bg-background")}>
+        <CardContent className="p-0">
+          {!detail && metadata}
+          {detail && (
+            <div
+              aria-hidden="true"
+              className="uppercase flex items-center justify-between gap-2 border-b-2 border-dashed px-4 py-2.5 text-[11px] text-muted-foreground"
+            >
+              <span>{t("teams")}</span>
+              <span className="flex gap-1">
+                {match.sets.map((_, set) => (
+                  <span key={set} className={cn("text-center", match.sets.length > 3 ? "w-6 sm:w-8" : "w-12")}>
+                    {match.sets.length > 1 ? set + 1 : matchesT("set", { number: set + 1 })}
+                  </span>
+                ))}
               </span>
+            </div>
+          )}
+          <div
+            ref={rowsRef}
+            className={cn(
+              "grid grid-cols-[minmax(0,1fr)_auto] items-center",
+              detail ? undefined : "gap-x-2 gap-y-3 px-3.5 py-3",
             )}
+          >
+            {teams.map((team, index) => {
+              const mine = highlightPlayerId && team.includes(highlightPlayerId);
+              // Detail rows are split by a rule that runs under names and scores alike.
+              const row = detail && cn("self-stretch py-3", index > 0 && "border-t-2");
+              return (
+                <div key={index} className="contents">
+                  <div
+                    data-team-cell
+                    className={cn(
+                      "flex min-w-0 gap-2",
+                      row,
+                      detail && "pl-4",
+                      sideBySide ? (inline ? "items-center" : "flex-col") : match.sets.length > 3 ? "flex-col" : "items-center",
+                    )}
+                  >
+                    <div className="flex -space-x-2">
+                      {getMatchTeamSlots(team, playerMap).map(({ id, player }, i) =>
+                        player ? (
+                          <PlayerAvatar key={id ?? i} emoji={player.emoji} name={player.name} size="sm" />
+                        ) : (
+                          <DeletedPlayerAvatar key={id ?? i} />
+                        ),
+                      )}
+                    </div>
+                    <span
+                      className={cn(
+                        "min-w-0 [overflow-wrap:anywhere] text-[15px] font-bold",
+                        mine && winner !== null && (winner === index ? "text-primary" : "text-destructive"),
+                      )}
+                    >
+                      {names[index]}
+                    </span>
+                  </div>
+                  <div className={cn("flex items-center gap-1 font-heading text-2xl tabular-nums", row, detail && "pr-4 pl-2")}>
+                    {match.sets.map(({ team1Score, team2Score }, set) => {
+                      const score = index === 0 ? team1Score : team2Score;
+                      const won = score > (index === 0 ? team2Score : team1Score);
+                      return (
+                        <span
+                          key={set}
+                          aria-hidden="true"
+                          className={cn(
+                            "grid min-h-8 w-8 place-items-center rounded-[8px] sm:w-10",
+                            won ? "bg-sun text-ink" : "text-muted-foreground",
+                            detail && "min-h-12 w-12 rounded-[10px] text-[38px] sm:w-12",
+                            match.sets.length > 3 && "w-6 text-xl sm:w-8",
+                          )}
+                        >
+                          {score}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-          <div className="flex items-center">
-            {/* Team 1 */}
-            <div className="flex-1 space-y-1">
-              <div className="flex items-center gap-1">
-                {team1Slots.map(({ id, player }, i) =>
-                  player ? (
-                    <PlayerAvatar
-                      key={id ?? i}
-                      emoji={player.emoji}
-                      name={player.name}
-                      size="sm"
-                    />
-                  ) : (
-                    <DeletedPlayerAvatar key={id ?? `deleted-${i}`} />
-                  ),
-                )}
-              </div>
-              <div className="text-sm">
-                {getMatchTeamLabel(team1Slots, common("deletedPlayer"))}
-              </div>
-            </div>
-
-            {/* Score */}
-            <div className="flex items-center gap-1 font-heading text-lg font-bold tabular-nums">
-              <span className={scoreClass(true)}>{team1Total}</span>
-              <span className="text-muted-foreground">-</span>
-              <span className={scoreClass(false)}>{team2Total}</span>
-            </div>
-
-            {/* Team 2 */}
-            <div className="flex-1 space-y-1 text-right">
-              <div className="flex items-center gap-1 justify-end">
-                {team2Slots.map(({ id, player }, i) =>
-                  player ? (
-                    <PlayerAvatar
-                      key={id ?? i}
-                      emoji={player.emoji}
-                      name={player.name}
-                      size="sm"
-                    />
-                  ) : (
-                    <DeletedPlayerAvatar key={id ?? `deleted-${i}`} />
-                  ),
-                )}
-              </div>
-              <div className="text-sm">
-                {getMatchTeamLabel(team2Slots, common("deletedPlayer"))}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap justify-center mt-2">
+          <div className="sr-only">
             {match.sets.map((set, i) => (
-              <span
-                key={i}
-                className="text-xs text-muted-foreground tabular-nums"
-              >
-                {i > 0 && <span className="mx-1">·</span>}
-                {t("setScore", { number: i + 1, team1: set.team1Score, team2: set.team2Score })}
-              </span>
+              <span key={i}>{t("setScore", { number: i + 1, team1: set.team1Score, team2: set.team2Score })}</span>
             ))}
           </div>
+          {detail && winner !== null && (
+            <div className="flex items-center gap-2 border-t-2 border-dashed px-4 py-2.5 text-sm font-bold">
+              <Trophy className="size-[18px] shrink-0" aria-hidden="true" />
+              <span className="shrink-0 rounded-full bg-[#3ddc97] font-mono font-semibold px-2.5 py-0.5 text-xs text-ink">{t("winners")}</span>
+              <span className="min-w-0 break-words">{names[winner]}</span>
+            </div>
+          )}
+          {footer}
         </CardContent>
       </Card>
-    </Link>
+    </>
   );
+}
+
+/**
+ * Whether every team's name fits on one line beside its avatars. The name
+ * column's width comes from the grid, not from its content, so measuring
+ * never flips the answer back and forth.
+ */
+function useNamesFitBeside(enabled: boolean, namesKey: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(false);
+  useLayoutEffect(() => {
+    const grid = ref.current;
+    if (!enabled || !grid || typeof ResizeObserver === "undefined") return;
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return;
+    const check = () => {
+      const cells = grid.querySelectorAll<HTMLElement>("[data-team-cell]");
+      const all = [...cells].every((cell) => {
+        const avatars = cell.firstElementChild as HTMLElement | null;
+        const name = cell.lastElementChild as HTMLElement | null;
+        if (!avatars || !name) return false;
+        const cellStyle = getComputedStyle(cell);
+        const nameStyle = getComputedStyle(name);
+        context.font = `${nameStyle.fontWeight} ${nameStyle.fontSize} ${nameStyle.fontFamily}`;
+        const available = cell.clientWidth - parseFloat(cellStyle.paddingLeft) - parseFloat(cellStyle.paddingRight);
+        const needed = avatars.offsetWidth + parseFloat(cellStyle.columnGap || "0") + context.measureText(name.textContent ?? "").width;
+        return needed <= available - 1;
+      });
+      setFits(cells.length > 0 && all);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(grid);
+    void document.fonts?.ready.then(check);
+    return () => observer.disconnect();
+  }, [enabled, namesKey]);
+  return [ref, enabled && fits] as const;
 }

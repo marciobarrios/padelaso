@@ -23,12 +23,12 @@ const isNamedScope = (scope: string): scope is (typeof NAMED_SCOPES)[number] =>
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-12">
+    <main className="bg-court flex min-h-dvh items-center justify-center px-4 py-12">
       <section
         aria-labelledby="consent-title"
-        className="w-full max-w-md space-y-6 rounded-4xl bg-card p-6 text-card-foreground shadow-md ring-1 ring-foreground/5 dark:ring-foreground/10"
+        className="w-full max-w-md space-y-6 rounded-[24px] border-[3px] border-line bg-card p-6 text-card-foreground shadow-print"
       >
-        <p className="font-heading text-xs tracking-widest text-muted-foreground">PADELASO</p>
+        <p className="font-mono text-xs tracking-widest text-primary">PADELASO</p>
         {children}
       </section>
     </main>

@@ -15,12 +15,13 @@ import {
 } from "@padelaso/domain/season-recap";
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { seasonLabel } from "@padelaso/domain/elo-display";
+import { Ball } from "@/components/layout/ball";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { useGroup } from "@/components/group/group-provider";
 import { useCompetition, usePlayers } from "@/lib/db-hooks";
 import { useMessage } from "@/i18n/message";
@@ -51,9 +52,7 @@ export function SeasonHistoryContent() {
     );
   } else if (!competition || !playersLoaded) {
     body = (
-      <div className="space-y-2" aria-busy="true" aria-label={t("loading")}>
-        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
-      </div>
+      <LoadingStatus label={t("loading")} />
     );
   } else if (!competition.seasons.seasonsEnabled) {
     body = <p className="rounded-2xl bg-muted/40 p-4 text-sm">{seasonsCopy("disabledNotice")}</p>;
@@ -62,7 +61,7 @@ export function SeasonHistoryContent() {
     const seasons = latestVersions(competition.snapshots).filter((s) => s.standings.standings.length > 0);
     const current = competition.seasons.seasons.find((season) => season.status === "active");
     body = seasons.length === 0 ? (
-      <p className="rounded-2xl bg-muted/40 p-4 text-center text-sm">
+      <p className="space-y-4 py-12 text-center text-muted-foreground"><Ball size={56} />
         {t("noneClosed")}
         {current && <> {t("firstChampion", { season: m(seasonShortName(current)) })}</>}
       </p>
@@ -98,7 +97,7 @@ function HallOfFame({
   return (
     <section aria-labelledby="hall-of-fame-title" className="space-y-3">
       <div>
-        <h2 id="hall-of-fame-title" className="font-heading text-lg font-bold">{awardsCopy("hallOfFame")}</h2>
+        <h2 id="hall-of-fame-title" className="text-2xl">{awardsCopy("hallOfFame")}</h2>
         <p className="text-xs text-muted-foreground">
           {t("history.closedSeasons", { count: seasons.length })}
         </p>
@@ -166,7 +165,7 @@ function ChampionsBySeason({
   const years = [...new Set(seasons.map((s) => s.season.slice(0, 4)))];
   return (
     <section aria-labelledby="champions-title" className="space-y-3">
-      <h2 id="champions-title" className="font-heading text-lg font-bold">{awardsCopy("championsBySeason")}</h2>
+      <h2 id="champions-title" className="text-2xl">{awardsCopy("championsBySeason")}</h2>
       {years.map((year) => (
         <div key={year} className="space-y-2">
           <h3 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">{year}</h3>

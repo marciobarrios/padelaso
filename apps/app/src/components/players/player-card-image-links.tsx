@@ -14,12 +14,13 @@ export function PlayerCardImageLinks({ playerId }: { playerId: string }) {
   if (!activeGroup) return null;
 
   return (
-    <div className="mx-auto w-full max-w-sm">
+    <div>
       <ShareCardButton
         card="player"
         groupId={activeGroup.id}
         params={{ player: playerId }}
         link={{ kind: "player", groupId: activeGroup.id, playerId }}
+        primary
       />
     </div>
   );

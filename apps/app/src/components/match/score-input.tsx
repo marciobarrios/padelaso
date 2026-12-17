@@ -34,15 +34,16 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
     <div className="space-y-6">
       {sets.map((set, i) => (
         <div key={i} className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted-foreground">
+          {/* The set's name centred over its score; the remove button keeps to the right. */}
+          <div className="relative flex min-h-9 items-center justify-center">
+            <span className="text-base font-bold text-muted-foreground">
               {t("set", { number: i + 1 })}
             </span>
             {sets.length > 1 && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-9 touch-manipulation"
+                className="absolute right-0 size-9 touch-manipulation"
                 onClick={() => removeSet(i)}
                 aria-label={t("removeSet", { set: i + 1 })}
               >

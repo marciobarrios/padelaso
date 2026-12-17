@@ -2,14 +2,14 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
-import type { GroupPlayer } from "@padelaso/data/queries";
+import type { GroupPlayer, PlayerSummary } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
-import { seasonName } from "@padelaso/domain/season-copy";
+import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { seasonKeyOf } from "@padelaso/domain/seasons";
 import { getRecentForm, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
 import type { Match, MatchEventType } from "@padelaso/domain/types";
-import { Action, Body, GroupNotReady, GroupScreen, TextLink, styles as ui } from "../components/ui";
+import { Action, Body, GroupNotReady, GroupScreen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { EloLink } from "../competition/elo";
 import { SeasonSelector } from "../competition/season-selector";
@@ -18,12 +18,13 @@ import { useMessage } from "../i18n/message";
 import type { WriteMessage } from "@padelaso/i18n/message";
 import { useTeamName } from "../i18n/team";
 import { MatchRow } from "../matches/matches";
-import { theme } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
 import { buildStatsView, type StatsView } from "./stats-view";
 
 type Tab = "general" | "pairs" | "events";
 const TABS: Tab[] = ["general", "pairs", "events"];
 type Players = ReadonlyMap<string, GroupPlayer>;
+type Named = ReadonlyMap<string, PlayerSummary>;
 
 /**
  * The web's Stats page on the phone (MAR-613): General, Parejas and Eventos,
@@ -32,6 +33,8 @@ type Players = ReadonlyMap<string, GroupPlayer>;
  * the same `@padelaso/domain` functions as the web.
  */
 export function StatsScreen({ id }: { id: string }) {
+  const styles = useStyles();
+  const format = useFormatter();
   const { state, refreshing, refresh, retry } = useGroupStats(id);
   // Back from a match (a vote, a finished match), a player or another screen: read again, so the numbers are current.
   const shown = useRef(false);
@@ -82,6 +85,8 @@ export function StatsScreen({ id }: { id: string }) {
   });
   const period = season ? m(seasonName(season)) : stats("period.all");
   const firstSeason = defaultSeasonId(options);
+  // Two boxes about the period, two more about the chosen player or, for everyone, the group.
+  const remaining = season?.status === "active" ? daysLeft(season) : null;
 
   return (
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
@@ -121,6 +126,20 @@ export function StatsScreen({ id }: { id: string }) {
       <View style={styles.counters}>
         <Counter value={view.matchCount} label={stats("counters.matches")} />
         <Counter value={view.eventCount} label={stats("counters.events")} />
+        {selectedPlayer ? (
+          <>
+            <Counter
+              value={view.playerStats ? format.number(view.playerStats.winRate, { style: "percent" }) : "—"}
+              label={stats("counters.winRate")}
+            />
+            <Counter value={Math.max(view.playerStats?.currentStreak ?? 0, 0)} label={stats("counters.streak")} />
+          </>
+        ) : (
+          <>
+            <Counter value={view.results.length} label={stats("counters.players")} />
+            {remaining != null && <Counter value={remaining} label={stats("counters.daysLeft")} />}
+          </>
+        )}
       </View>
 
       {tab === "general" ? (
@@ -149,6 +168,8 @@ function Segment({
   selected: boolean;
   onPress: () => void;
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole={role}
@@ -161,11 +182,15 @@ function Segment({
   );
 }
 
-function Counter({ value, label }: { value: number; label: string }) {
+function Counter({ value, label }: { value: number | string; label: string }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   return (
     <View accessible accessibilityLabel={`${value} ${label}`} style={[ui.card, styles.counter]}>
       <Text style={styles.counterValue}>{value}</Text>
-      <Text style={[styles.small, styles.muted, styles.centered]}>{label}</Text>
+      <Text style={[styles.small, styles.muted, styles.centered]} numberOfLines={2}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -180,6 +205,8 @@ function PlayerFilter({
   selected: string | null;
   onSelect: (playerId: string | null) => void;
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const t = useTranslations("native.stats");
   const filter = useTranslations("stats.playerFilter");
@@ -223,28 +250,105 @@ function PlayerFilter({
   );
 }
 
-/** A section heading that shows or hides its content, like the web's MVP and Logros. */
-function Collapsible({ title, children }: { title: string; children: ReactNode }) {
+/** A box that shows or hides its content, like the web's MVP and Logros: an icon tile, the title, a chevron. */
+function Collapsible({
+  title,
+  icon,
+  tint,
+  count,
+  children,
+}: {
+  title: string;
+  icon: string;
+  tint: string;
+  count?: number;
+  children: ReactNode;
+}) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   return (
-    <View style={styles.section}>
+    <View style={[ui.card, styles.box]}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={count === undefined ? title : `${title} (${count})`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((value) => !value)}
-        style={({ pressed }) => [styles.collapsible, pressed && ui.pressed]}
+        style={({ pressed }) => [styles.boxHeader, pressed && ui.pressed]}
       >
-        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps, styles.grow]}>
+        <View style={[styles.boxIcon, { backgroundColor: tint }]}>
+          <Text style={styles.boxEmoji}>{icon}</Text>
+        </View>
+        <Text accessibilityRole="header" style={styles.boxTitle}>
           {title}
         </Text>
-        <Text style={[styles.small, styles.muted]}>{open ? "▴" : "▾"}</Text>
+        {count !== undefined && <Text style={styles.boxCount}>{count}</Text>}
+        <Text style={[styles.grow, styles.boxChevron]}>{open ? "▴" : "▾"}</Text>
       </Pressable>
-      {open && children}
+      {open && <View style={styles.boxBody}>{children}</View>}
     </View>
   );
 }
 
+/** «MVP» and «Logros», each folded until tapped: on the Stats screen and in the Stats tab's Resultados. */
+export function MvpAndAwards({
+  groupId,
+  mvp,
+  awards,
+  players,
+  selectedPlayer,
+}: {
+  groupId: string;
+  mvp: readonly { playerId: string; count: number }[];
+  awards: readonly FunAwardResult[];
+  players: Named;
+  selectedPlayer: string | null;
+}) {
+  const ui = useUIStyles();
+  const styles = useStyles();
+  const t = useTranslations("stats.general");
+  const m = useMessage();
+  const colors = useColors();
+  return (
+    <>
+      {mvp.length > 0 && (
+        <Collapsible title="MVP" icon="🏆" tint={colors.sun}>
+          {mvp.slice(0, 3).map((entry, index) => {
+            const voted = players.get(entry.playerId);
+            if (!voted) return null;
+            return (
+              <Pressable
+                key={entry.playerId}
+                accessibilityRole="button"
+                accessibilityLabel={`${index + 1}. ${voted.name}. ${t("votes", { count: entry.count })}`}
+                onPress={() => openPlayer(groupId, voted.id)}
+                style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
+              >
+                <Text style={styles.rank}>{index + 1}</Text>
+                <Text style={styles.emoji}>{voted.emoji}</Text>
+                <Text style={[styles.name, styles.grow]} numberOfLines={2}>
+                  {voted.name}
+                </Text>
+                <Text style={[styles.small, styles.muted]}>{t("votes", { count: entry.count })}</Text>
+              </Pressable>
+            );
+          })}
+        </Collapsible>
+      )}
+
+      {awards.length > 0 && (
+        <Collapsible title={t("achievements")} icon="🏅" tint="#c9f5e2" count={awards.length}>
+          {awards.map((award) => (
+            <AwardCard key={award.id} award={award} players={players} selectedPlayer={selectedPlayer} m={m} />
+          ))}
+        </Collapsible>
+      )}
+    </>
+  );
+}
+
 function SectionTitle({ children }: { children: string }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
       {children}
@@ -265,9 +369,10 @@ function GeneralTab({
   selectedPlayer: string | null;
   period: string;
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const t = useTranslations("stats.general");
   const hint = useTranslations("native.players");
-  const m = useMessage();
   const player = selectedPlayer ? players.get(selectedPlayer) : undefined;
   return (
     <View style={styles.tab}>
@@ -333,43 +438,13 @@ function GeneralTab({
         </View>
       )}
 
-      {view.mvp.length > 0 && (
-        <Collapsible title="🏆 MVP">
-          {view.mvp.slice(0, 3).map((entry, index) => {
-            const mvp = players.get(entry.playerId);
-            if (!mvp) return null;
-            return (
-              <Pressable
-                key={entry.playerId}
-                accessibilityRole="button"
-                accessibilityLabel={`${index + 1}. ${mvp.name}. ${t("votes", { count: entry.count })}`}
-                onPress={() => openPlayer(groupId, mvp.id)}
-                style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
-              >
-                <Text style={styles.rank}>{index + 1}</Text>
-                <Text style={styles.emoji}>{mvp.emoji}</Text>
-                <Text style={[styles.name, styles.grow]} numberOfLines={2}>
-                  {mvp.name}
-                </Text>
-                <Text style={[styles.small, styles.muted]}>{t("votes", { count: entry.count })}</Text>
-              </Pressable>
-            );
-          })}
-        </Collapsible>
-      )}
-
-      {view.awards.length > 0 && (
-        <Collapsible title={`${t("achievements")} (${view.awards.length})`}>
-          {view.awards.map((award) => (
-            <AwardCard key={award.id} award={award} players={players} selectedPlayer={selectedPlayer} m={m} />
-          ))}
-        </Collapsible>
-      )}
+      <MvpAndAwards groupId={groupId} mvp={view.mvp} awards={view.awards} players={players} selectedPlayer={selectedPlayer} />
     </View>
   );
 }
 
 function Figure({ value, label, tone }: { value: number; label: string; tone?: "up" | "down" }) {
+  const styles = useStyles();
   return (
     <View accessible accessibilityLabel={`${value} ${label}`} style={styles.figure}>
       <Text style={[styles.figureValue, tone === "up" && styles.up, tone === "down" && styles.down]}>{value}</Text>
@@ -390,6 +465,8 @@ function ResultRow({
   stats: StatsView["results"][number];
   matches: Match[];
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const t = useTranslations("stats.general");
   const hint = useTranslations("native.players");
   const percent = Math.round(stats.winRate * 100);
@@ -454,10 +531,12 @@ function AwardCard({
   m,
 }: {
   award: FunAwardResult;
-  players: Players;
+  players: Named;
   selectedPlayer: string | null;
   m: WriteMessage;
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const t = useTranslations("stats.general");
   return (
     <View style={[ui.card, styles.award]}>
@@ -494,6 +573,8 @@ function PairsTab({
   players: Players;
   selectedPlayer: string | null;
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const t = useTranslations("stats.pairs");
   const match = useTranslations("native.match");
   const teamName = useTeamName();
@@ -606,6 +687,7 @@ function PairsTab({
 
 /** «3 · 1,5/p»: the count and, once a player has played enough, the rate per match. */
 function CountRate({ entry }: { entry: EventLeaderboardEntry }) {
+  const styles = useStyles();
   const t = useTranslations("stats.events");
   const format = useFormatter();
   return (
@@ -632,6 +714,8 @@ function EventsTab({
   players: Players;
   selectedPlayer: string | null;
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const t = useTranslations("stats.events");
   const hint = useTranslations("native.players");
   const m = useMessage();
@@ -741,108 +825,134 @@ export function StatsLink({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  bigEmoji: { fontSize: 40, textAlign: "center" },
-  controls: { gap: theme.space.sm },
-  filter: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.xs,
-    paddingVertical: theme.space.xs,
-    paddingHorizontal: theme.space.md,
-    borderRadius: 999,
-    backgroundColor: theme.color.surface,
-    borderColor: theme.color.border,
-    borderWidth: 1,
-  },
-  filterText: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
-  segments: {
-    flexDirection: "row",
-    gap: theme.space.xs,
-    padding: theme.space.xs,
-    borderRadius: theme.radius,
-    backgroundColor: theme.color.surface,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius - 4,
-    paddingHorizontal: theme.space.xs,
-  },
-  segmentSelected: { backgroundColor: theme.color.background, borderColor: theme.color.border, borderWidth: 1 },
-  segmentText: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
-  segmentTextSelected: { color: theme.color.text, fontWeight: "600" },
-  counters: { flexDirection: "row", gap: theme.space.sm },
-  counter: { flex: 1, alignItems: "center", gap: 2 },
-  counterValue: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 30, fontVariant: ["tabular-nums"] },
-  tab: { gap: theme.space.lg },
-  section: { gap: theme.space.sm },
-  collapsible: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44 },
-  personal: { gap: theme.space.md },
-  figure: { flex: 1, alignItems: "center" },
-  figureValue: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 26, fontVariant: ["tabular-nums"] },
-  figureSmall: {
-    color: theme.color.text,
-    fontFamily: theme.font.body,
-    fontSize: 16,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, padding: theme.space.sm + 4 },
-  rowStart: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44 },
-  between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
-  detail: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.sm, rowGap: 2 },
-  rank: {
-    minWidth: 24,
-    textAlign: "center",
-    color: theme.color.muted,
-    fontFamily: theme.font.heading,
-    fontSize: 18,
-    fontVariant: ["tabular-nums"],
-  },
-  rankSmall: { minWidth: 20, textAlign: "center", color: theme.color.muted, fontFamily: theme.font.heading, fontSize: 15 },
-  emoji: { fontSize: 22 },
-  grow: { flex: 1, minWidth: 0 },
-  shrink: { flexShrink: 1 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
-  value: { alignItems: "flex-end", flexShrink: 0 },
-  dots: { flexDirection: "row", gap: 3 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  dotWin: { backgroundColor: theme.color.accent },
-  dotLoss: { backgroundColor: theme.color.danger },
-  award: { gap: theme.space.sm },
-  best: { borderColor: theme.color.accent, borderWidth: 2 },
-  worst: { borderColor: theme.color.danger, borderWidth: 2 },
-  rivalry: { gap: theme.space.sm },
-  rivals: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  bar: { flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: theme.color.border },
-  barWin: { backgroundColor: theme.color.accent },
-  barLoss: { backgroundColor: theme.color.danger },
-  board: { gap: theme.space.sm },
-  entries: { gap: theme.space.xs, borderTopColor: theme.color.border, borderTopWidth: 1, paddingTop: theme.space.sm },
-  entry: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44 },
-  option: {
-    minHeight: 52,
-    justifyContent: "center",
-    paddingHorizontal: theme.space.md,
-    paddingVertical: theme.space.sm,
-    borderRadius: theme.radius,
-  },
-  optionSelected: { backgroundColor: theme.color.surface, borderColor: theme.color.accent, borderWidth: 1 },
-  optionText: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, fontWeight: "500" },
-  optionTextSelected: { color: theme.color.accent },
-  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  strong: { color: theme.color.text, fontWeight: "600" },
-  muted: { color: theme.color.muted },
-  caps: { textTransform: "uppercase", letterSpacing: 1 },
-  centered: { textAlign: "center" },
-  end: { textAlign: "right" },
-  tabular: { fontVariant: ["tabular-nums"] },
-  up: { color: theme.color.accent },
-  down: { color: theme.color.danger },
-});
+const useStyles = themedStyles((colors) =>
+  StyleSheet.create({
+    bigEmoji: { fontSize: 40, textAlign: "center" },
+    controls: { gap: theme.space.sm },
+    filter: {
+      alignSelf: "flex-start",
+      maxWidth: "100%",
+      minHeight: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.space.xs,
+      paddingVertical: theme.space.xs,
+      paddingHorizontal: theme.space.md,
+      borderRadius: 999,
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+    },
+    filterText: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+    // Toggles as on the web: the box's radius, the choice concentric inside its border and padding.
+    segments: {
+      flexDirection: "row",
+      gap: theme.space.xs,
+      padding: theme.space.xs,
+      borderRadius: 999,
+      borderWidth: 3,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    segment: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 999,
+      paddingHorizontal: theme.space.xs,
+    },
+    segmentSelected: { backgroundColor: colors.text },
+    segmentText: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
+    segmentTextSelected: { color: colors.background, fontWeight: "600" },
+    counters: { flexDirection: "row", gap: theme.space.sm },
+    counter: { flex: 1, minWidth: 0, alignItems: "center", gap: 2, paddingHorizontal: 6 },
+    counterValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, fontVariant: ["tabular-nums"] },
+    tab: { gap: theme.space.lg },
+    section: { gap: theme.space.sm },
+    box: { padding: 0, gap: 0 },
+    boxHeader: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 12 },
+    boxIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+    boxEmoji: { fontSize: 20 },
+    boxTitle: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
+    boxCount: {
+      color: colors.text,
+      fontFamily: theme.font.mono,
+      fontSize: 12,
+      backgroundColor: colors.border,
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      overflow: "hidden",
+    },
+    boxChevron: { color: colors.text, fontSize: 16, textAlign: "right" },
+    boxBody: {
+      gap: theme.space.sm,
+      padding: 12,
+      borderTopWidth: 2,
+      borderTopColor: colors.border,
+      borderStyle: "dashed",
+    },
+    personal: { gap: theme.space.md },
+    figure: { flex: 1, alignItems: "center" },
+    figureValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 26, fontVariant: ["tabular-nums"] },
+    figureSmall: {
+      color: colors.text,
+      fontFamily: theme.font.body,
+      fontSize: 16,
+      fontWeight: "600",
+      fontVariant: ["tabular-nums"],
+    },
+    row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, padding: theme.space.sm + 4 },
+    rowStart: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44 },
+    between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+    detail: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.sm, rowGap: 2 },
+    rank: {
+      minWidth: 24,
+      textAlign: "center",
+      color: colors.muted,
+      fontFamily: theme.font.heading,
+      fontSize: 18,
+      fontVariant: ["tabular-nums"],
+    },
+    rankSmall: { minWidth: 20, textAlign: "center", color: colors.muted, fontFamily: theme.font.heading, fontSize: 15 },
+    emoji: { fontSize: 22 },
+    grow: { flex: 1, minWidth: 0 },
+    shrink: { flexShrink: 1 },
+    name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+    value: { alignItems: "flex-end", flexShrink: 0 },
+    dots: { flexDirection: "row", gap: 3 },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+    dotWin: { backgroundColor: colors.accent },
+    dotLoss: { backgroundColor: colors.danger },
+    award: { gap: theme.space.sm },
+    best: { borderColor: colors.accent, borderWidth: 2 },
+    worst: { borderColor: colors.danger, borderWidth: 2 },
+    rivalry: { gap: theme.space.sm },
+    rivals: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+    bar: { flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: colors.border },
+    barWin: { backgroundColor: colors.accent },
+    barLoss: { backgroundColor: colors.danger },
+    board: { gap: theme.space.sm },
+    entries: { gap: theme.space.xs, borderTopColor: colors.border, borderTopWidth: 1, paddingTop: theme.space.sm },
+    entry: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44 },
+    option: {
+      minHeight: 52,
+      justifyContent: "center",
+      paddingHorizontal: theme.space.md,
+      paddingVertical: theme.space.sm,
+      borderRadius: theme.radius,
+    },
+    optionSelected: { backgroundColor: colors.surface, borderColor: colors.accent, borderWidth: 1 },
+    optionText: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, fontWeight: "500" },
+    optionTextSelected: { color: colors.accent },
+    small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+    strong: { color: colors.text, fontWeight: "600" },
+    muted: { color: colors.muted },
+    caps: { textTransform: "uppercase", letterSpacing: 1 },
+    centered: { textAlign: "center" },
+    end: { textAlign: "right" },
+    tabular: { fontVariant: ["tabular-nums"] },
+    up: { color: colors.accent },
+    down: { color: colors.danger },
+  }),
+);

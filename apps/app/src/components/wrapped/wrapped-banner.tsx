@@ -3,9 +3,9 @@
 import { startTransition, useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { Gift, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { playerSlideColor } from "@padelaso/domain/wrapped-palette";
+import { buttonVariants } from "@/components/ui/button";
 import { saveWrappedBanner } from "@/app/wrapped/actions";
 import { wrappedHref } from "@/app/wrapped/_components/wrapped-href";
 import { useGroup } from "@/components/group/group-provider";
@@ -30,8 +30,7 @@ export function WrappedBannerSlot({ groupId, banner }: { groupId: string; banner
 }
 
 /**
- * «Tu Wrapped 2026 está listo» on Home (MAR-496), in the colors of the
- * story's cover. The filled button opens that story; when it's the player's,
+ * «Tu Wrapped 2026 está listo» on Home (MAR-496), on its own pink ticket. The filled button opens that story; when it's the player's,
  * an outline button below opens the group's. «Cerrar para siempre» saves the
  * choice with the account; Settings shows the banner again.
  */
@@ -39,7 +38,7 @@ function WrappedBanner({ year, scope }: WrappedBannerInfo) {
   const t = useTranslations("wrapped.banner");
   const [state, save, pending] = useActionState(saveWrappedBanner, "idle");
   const [closed, setClosed] = useState(false);
-  const color = playerSlideColor("cover");
+
 
   // Hidden as soon as it's closed; it comes back only if saving failed.
   if ((closed || pending || state === "saved") && state !== "failed") {
@@ -61,10 +60,10 @@ function WrappedBanner({ year, scope }: WrappedBannerInfo) {
   return (
     <section
       aria-labelledby="wrapped-banner-title"
-      className="mb-6 rounded-2xl p-4"
-      style={{ background: color.background, color: color.text }}
+      className="mb-6 -rotate-1 rounded-[18px] border-[3px] border-ink bg-pink p-4 text-ink shadow-print"
     >
       <div className="flex items-start gap-2">
+        <Gift className="size-12 shrink-0 -rotate-6 rounded-lg border-2 border-ink bg-sun p-2.5" />
         <div className="flex-1 space-y-1">
           <h2 id="wrapped-banner-title" className="text-xl font-black leading-tight">
             {t("title", { year })}
@@ -83,16 +82,14 @@ function WrappedBanner({ year, scope }: WrappedBannerInfo) {
       <div className="mt-3 flex flex-col gap-2">
         <Link
           href={wrappedHref(scope)}
-          className="flex min-h-11 items-center justify-center rounded-full px-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-          style={{ background: color.text, color: color.background }}
+          className={buttonVariants()}
         >
           {t("open")}
         </Link>
         {scope === "player" && (
           <Link
             href={wrappedHref("group")}
-            className="flex min-h-11 items-center justify-center rounded-full border-2 px-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-            style={{ borderColor: color.text }}
+            className={buttonVariants({ variant: "outline" })}
           >
             {t("openGroup")}
           </Link>

@@ -4,6 +4,7 @@ import { SWRConfig } from "swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HomePageContent } from "./home-page-content";
 import { GroupDataHydrator } from "@/lib/swr-hydration";
+import { mapMatch, mapPlayer } from "@/lib/mappers";
 import { IntlProvider } from "@/test/intl";
 
 const { state, query } = vi.hoisted(() => ({
@@ -11,11 +12,13 @@ const { state, query } = vi.hoisted(() => ({
   query: vi.fn(),
 }));
 
+vi.mock("@/components/group/group-switcher", () => ({ GroupSwitcher: () => null }));
 vi.mock("@/components/group/group-provider", () => ({
   useGroup: () => ({ activeGroup: { id: state.groupId } }),
 }));
 // The season card has its own data; these tests cover the matches and players refresh.
 vi.mock("@/components/season/home-season-card", () => ({ HomeSeasonCard: () => null }));
+vi.mock("./home-stats", () => ({ HomeStats: () => null }));
 vi.mock("@/lib/db-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db-hooks")>()),
   useCompetition: () => ({ competition: undefined, error: undefined, retry: () => {}, refresh: async () => {} }),
@@ -68,6 +71,26 @@ beforeEach(() => {
 });
 
 describe("refreshing home data", () => {
+  it("shows server matches during revalidation only for their own group (PR #329)", async () => {
+    const home = () => (
+      <GroupDataHydrator groupId="group-a" matches={[mapMatch(match)]} players={[mapPlayer(player)]}>
+        <HomePageContent />
+      </GroupDataHydrator>
+    );
+    const { rerender } = render(home(), {
+      wrapper: ({ children }) => (
+        <IntlProvider>
+          <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>
+        </IntlProvider>
+      ),
+    });
+    expect(screen.getByText("Partido new")).toBeTruthy();
+    state.groupId = "group-b";
+    rerender(home());
+    expect(screen.queryByText("Partido new")).toBeNull();
+    await screen.findByText("0 partidos · 1 jugador");
+  });
+
   it("refreshes both group-scoped queries despite the hydration deduping interval and updates the UI", async () => {
     const user = userEvent.setup();
     renderHome();

@@ -12,20 +12,24 @@ There are three kinds of header.
 
 | Kind | Screens | Header |
 | --- | --- | --- |
-| Inicio | Inicio | The group is the title: group name and ▾ at title size. Below it, a small line: «48 partidos · 6 jugadores». |
+| Inicio | Inicio | The title shows the group emoji, name and ▾. A small line below shows «48 partidos · 6 jugadores». |
 | Other tabs | Jugadores, Stats | One row: screen title on the left; a compact group pill and the screen's actions on the right. |
 | Detail | Partidos, Partido, Jugador, Campeones, Ajustes del grupo, Marcador, Nuevo partido | One row: back, title (30 px), actions. No group switcher. |
 
 Rules:
 
-- Groups have no avatar. The name identifies the group, and the ▾ shows it can be changed.
+- Show the group's chosen emoji before its name in the group picker and both sizes of the Inicio header. Keep the emoji and ▾ visible when the name truncates. The narrower Jugadores and Stats pills show only the name and ▾.
 - The group switcher appears only on tab screens. A screen you reach from another screen shows back and a title.
 - The match and player counts appear only on Inicio. No other screen shows them at a glance, so they stay there; other headers don't repeat them.
 - Inicio has no «Padelaso» title and no refresh button. Pull to refresh replaces the button (MAR-561).
 - A long group name ends with «…»; the pill has a maximum width.
 - Details about one item go in a small line below the header, not in the title. Partido shows «Lun 16 nov · Creado por Marta» above the scoreboard.
 - On tab screens, the large title collapses to a one-line bar when you scroll: the title is centred, the actions stay on the right, and the group pill hides until you scroll back to the top. Detail headers don't change on scroll.
-- Undecided: whether Ajustes becomes a tab with the group switcher and no back button.
+- Ajustes is an account tab. It has no back button or group switcher. Group settings remain a detail screen.
+
+## Stats
+
+The period and player controls apply across Ranking, Parejas and Eventos. Default to the current quarter when seasons are enabled and offer the full history in the same picker. Elo always spans the group's history. Leave at least 20 px between the title row and filters and 16 px between each row of controls.
 
 ## Logo in the app
 

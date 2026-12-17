@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { useFormatter, useTranslations } from "next-intl";
-import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square } from "lucide-react";
+import { Loader2, Plus, Minus, Trash2, Check, RefreshCw, Square, Pin, Watch } from "lucide-react";
 import { MobileShell } from "@/components/layout/mobile-shell";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,15 +16,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMatch, usePlayers, useAllMatchEvents, invalidate, keys } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
+import { addEvent, adjustScore, finishLiveMatch } from "@/lib/match-writes";
+import { settled } from "@/lib/optimistic";
 import {
   createScoreToken,
   rotateScoreToken,
   revokeScoreToken,
   repointScoreToken,
   fetchUserScoreToken,
-  incrementMatchScore,
-  addMatchEvent,
-  finishMatch,
 } from "@/lib/supabase-mutations";
 import { buildPlayerMap, cn } from "@/lib/utils";
 import { matchDay } from "@/i18n/config";
@@ -52,6 +52,7 @@ export function ScorekeeperContent({
     return (
       <MobileShell>
         <PageHeader title={t("title")} back />
+        <LoadingStatus />
       </MobileShell>
     );
   }
@@ -95,7 +96,9 @@ function SetupView({ matchId }: { matchId: string }) {
   useEffect(() => {
     if (!userId) return;
     let ignore = false;
-    fetchUserScoreToken(userId)
+    // After the writes in flight: a match just started repoints the token.
+    settled()
+      .then(() => fetchUserScoreToken(userId))
       .then((t) => {
         if (!ignore) setToken(t);
       })
@@ -153,19 +156,11 @@ function SetupView({ matchId }: { matchId: string }) {
     }
   }
 
-  async function finishLiveMatch() {
-    if (!userId) return;
-    setBusy(true);
-    try {
-      // Also stops this user's token from pointing at the match.
-      await finishMatch(matchId);
-      posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "scorekeeper" });
-      invalidate(keys.match(matchId));
-      if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
-      setToken((t) => (t?.currentMatchId === matchId ? { ...t, currentMatchId: null } : t));
-    } finally {
-      setBusy(false);
-    }
+  function finishMatchNow() {
+    void finishLiveMatch({ matchId, groupId: activeGroup?.id });
+    posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "scorekeeper" });
+    // finish_match also stops this user's token from pointing at the match.
+    setToken((t) => (t?.currentMatchId === matchId ? { ...t, currentMatchId: null } : t));
   }
 
   const playerMap = useMemo(() => buildPlayerMap(players), [players]);
@@ -192,28 +187,26 @@ function SetupView({ matchId }: { matchId: string }) {
 
   return (
     <MobileShell>
-      <PageHeader title={t("title")} backHref={`/matches/${matchId}`} />
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <PageHeader title={t("title")} backHref={`/matches/${matchId}`} intro={t("intro")} />
+      <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
         {match && (
           <Card>
-            <CardContent className="p-4 space-y-2">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <CardContent className="p-4">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-court dark:text-primary">
                 {t("thisMatch")}
               </p>
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-medium text-sm truncate">{matchLabel}</span>
-                <span className="text-xs text-muted-foreground shrink-0">
-                  {format.dateTime(new Date(match.date), matchDay)}
-                </span>
-              </div>
+              <p className="mt-1.5 text-[17px] font-extrabold leading-snug">{matchLabel}</p>
+              <p className="font-mono text-[13px] text-muted-foreground">
+                {format.dateTime(new Date(match.date), matchDay)}
+              </p>
             </CardContent>
           </Card>
         )}
 
         <Card>
-          <CardContent className="p-5 space-y-3">
-            <h2 className="font-heading text-lg font-bold">{t("pinned.title")}</h2>
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-4 space-y-3.5">
+            <SectionHeading icon={Pin} tile="bg-sun -rotate-4">{t("pinned.title")}</SectionHeading>
+            <p className="text-[15px] text-muted-foreground">
               {t("pinned.description")}
             </p>
             <Link
@@ -226,15 +219,11 @@ function SetupView({ matchId }: { matchId: string }) {
         </Card>
 
         <Card>
-          <CardContent className="p-5 space-y-4 text-sm">
-            <div className="space-y-1">
-              <h2 className="font-heading text-lg font-bold">
-                {t("watch.title")}
-              </h2>
-              <p className="text-foreground/80">
-                {t("watch.description")}
-              </p>
-            </div>
+          <CardContent className="p-4 space-y-3.5 text-sm">
+            <SectionHeading icon={Watch} tile="bg-[#b9c8ff] rotate-4">{t("watch.title")}</SectionHeading>
+            <p className="text-[15px] text-muted-foreground">
+              {t("watch.description")}
+            </p>
 
             {loading ? (
               <Button disabled className="w-full">
@@ -270,7 +259,7 @@ function SetupView({ matchId }: { matchId: string }) {
                 {tokenStatus === "here" && (
                   <Button
                     variant="outline"
-                    onClick={finishLiveMatch}
+                    onClick={finishMatchNow}
                     disabled={busy}
                     className="min-h-11 w-full"
                   >
@@ -279,8 +268,8 @@ function SetupView({ matchId }: { matchId: string }) {
                   </Button>
                 )}
 
-                <details className="border-t border-border">
-                  <summary className="min-h-11 cursor-pointer py-3 text-foreground/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <details className="border-t-2 border-border">
+                  <summary className="disclosure">
                     {t("manageToken")}
                   </summary>
                   <div className="space-y-3 pt-1">
@@ -323,14 +312,33 @@ function SetupView({ matchId }: { matchId: string }) {
   );
 }
 
+function SectionHeading({
+  icon: Icon,
+  tile,
+  children,
+}: {
+  icon: typeof Pin;
+  tile: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden="true" className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-ink", tile)}>
+        <Icon className="size-[22px]" strokeWidth={2.4} />
+      </span>
+      <h2 className="font-heading text-2xl font-extrabold leading-none tracking-tight">{children}</h2>
+    </div>
+  );
+}
+
 type TokenStatus = "here" | "elsewhere" | "none";
 
 const TOKEN_BANNER_CLASSES: Record<TokenStatus, string> = {
   here:
-    "flex items-center gap-2 rounded-md bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300",
+    "flex items-center gap-2 rounded-[14px] bg-[#c9f5e2] px-3 py-2.5 text-[13px] font-semibold text-ink dark:bg-[#1d5c56] dark:text-[#c9f5e2]",
   elsewhere:
-    "rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200",
-  none: "rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground",
+    "rounded-[14px] border-[2.5px] border-dashed border-amber-600/70 px-3 py-2.5 text-[13px] text-amber-800 dark:border-amber-300/70 dark:text-amber-200 [&_em]:text-foreground",
+  none: "rounded-[14px] border-[2.5px] border-dashed border-muted-foreground/70 px-3 py-2.5 text-[13px] text-muted-foreground [&_em]:text-foreground",
 };
 
 function TokenStatusBanner({ status }: { status: TokenStatus }) {
@@ -359,11 +367,6 @@ function PinnedScorer({ matchId }: { matchId: string }) {
   const { match } = useMatch(matchId);
   const { activeGroup } = useGroup();
   const { players } = usePlayers(activeGroup?.id);
-  const [busy, setBusy] = useState(false);
-  // Optimistic override: seeded from RPC responses so the UI reflects the
-  // new score immediately. Cleared whenever the fetched match.sets changes,
-  // so the server stays source of truth after Realtime/refresh round-trips.
-  const [optimisticSets, setOptimisticSets] = useState<MatchSet[] | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
   // Wake Lock: auto-released whenever the document hides (tab switch,
@@ -452,57 +455,33 @@ function PinnedScorer({ matchId }: { matchId: string }) {
     };
   }, [matchId]);
 
-  // Reconcile optimistic state back to the server's view whenever the
-  // fetched match changes.
-  useEffect(() => {
-    if (match?.sets) setOptimisticSets(null);
-  }, [match?.sets]);
-
   const playerMap = buildPlayerMap(players);
 
   if (!match) return null;
 
-  const effectiveSets: MatchSet[] =
-    optimisticSets ??
-    (match.sets.length ? match.sets : [{ team1Score: 0, team2Score: 0 }]);
+  // Taps change the cached match at once and queue in order (lib/match-writes).
+  const effectiveSets: MatchSet[] = match.sets.length ? match.sets : [{ team1Score: 0, team2Score: 0 }];
   const currentSet = effectiveSets[effectiveSets.length - 1];
 
-  async function adjust(team: 1 | 2, delta: number) {
-    if (!match || busy) return;
-    setBusy(true);
-    try {
-      const updated = await incrementMatchScore(match.id, team, delta);
-      setOptimisticSets(updated);
-      invalidate(keys.match(matchId));
-    } finally {
-      setBusy(false);
-    }
+  function adjust(team: 1 | 2, delta: number) {
+    if (match) void adjustScore({ match, team, delta });
   }
 
-  async function addSet() {
-    if (!match || busy) return;
-    setBusy(true);
-    try {
-      // Append an empty set by passing newSet=true with a no-op delta.
-      const updated = await incrementMatchScore(match.id, 1, 0, true);
-      setOptimisticSets(updated);
-      invalidate(keys.match(matchId));
-    } finally {
-      setBusy(false);
-    }
+  function addSet() {
+    if (match) void adjustScore({ match, team: 1, delta: 0, newSet: true });
   }
 
   const team1Players = match.team1.map((id) => playerMap.get(id));
   const team2Players = match.team2.map((id) => playerMap.get(id));
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col select-none">
+    <div className="fixed inset-0 bg-background flex flex-col select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <span className="text-xs text-muted-foreground font-medium">
           {t("set", { number: effectiveSets.length })}
         </span>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={addSet} disabled={busy}>
+          <Button variant="ghost" size="sm" onClick={addSet}>
             {t("addSet")}
           </Button>
           <Button
@@ -514,7 +493,7 @@ function PinnedScorer({ matchId }: { matchId: string }) {
         </div>
       </div>
 
-      <div className="flex-1 grid grid-cols-2 gap-1 p-1">
+      <div className="flex-1 grid grid-cols-2 gap-2 p-2">
         <TeamPanel
           color="blue"
           players={team1Players.filter(Boolean).map((p) => ({
@@ -522,7 +501,6 @@ function PinnedScorer({ matchId }: { matchId: string }) {
             name: p!.name,
           }))}
           score={currentSet.team1Score}
-          busy={busy}
           onIncrement={() => adjust(1, 1)}
           onDecrement={() => adjust(1, -1)}
         />
@@ -533,7 +511,6 @@ function PinnedScorer({ matchId }: { matchId: string }) {
             name: p!.name,
           }))}
           score={currentSet.team2Score}
-          busy={busy}
           onIncrement={() => adjust(2, 1)}
           onDecrement={() => adjust(2, -1)}
         />
@@ -556,25 +533,23 @@ function TeamPanel({
   color,
   players,
   score,
-  busy,
   onIncrement,
   onDecrement,
 }: {
   color: "blue" | "rose";
   players: { emoji: string; name: string }[];
   score: number;
-  busy: boolean;
   onIncrement: () => void;
   onDecrement: () => void;
 }) {
   const t = useTranslations("scorekeeper.scorer");
   const tint =
     color === "blue"
-      ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
-      : "bg-rose-500/10 text-rose-600 dark:text-rose-300";
+      ? "bg-court text-white"
+      : "bg-pink text-ink";
 
   return (
-    <div className={`relative flex flex-col rounded-xl ${tint}`}>
+    <div className={`relative min-w-0 flex flex-col rounded-xl border-[3px] border-line ${tint}`}>
       <div className="flex items-center gap-1.5 p-3 text-sm font-medium">
         {players.map((p, i) => (
           <PlayerAvatar key={i} emoji={p.emoji} name={p.name} size="sm" />
@@ -585,8 +560,8 @@ function TeamPanel({
       </div>
       <button
         onClick={onIncrement}
-        disabled={busy || score >= MAX_SET_SCORE}
-        className="flex-1 flex items-center justify-center text-8xl font-heading font-black tabular-nums active:scale-95 transition-transform disabled:opacity-50"
+        disabled={score >= MAX_SET_SCORE}
+        className="flex-1 flex items-center justify-center text-[clamp(4rem,19vw,12rem)] leading-none font-heading font-black tabular-nums active:scale-95 transition-transform disabled:opacity-50"
         aria-label={t("addPoint")}
       >
         {score}
@@ -595,9 +570,9 @@ function TeamPanel({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-11 border-2 border-ink bg-white text-ink"
           onClick={onDecrement}
-          disabled={busy || score === 0}
+          disabled={score === 0}
           aria-label={t("removePoint")}
         >
           <Minus className="size-4" />
@@ -605,9 +580,9 @@ function TeamPanel({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-11 border-2 border-ink bg-white text-ink"
           onClick={onIncrement}
-          disabled={busy || score >= MAX_SET_SCORE}
+          disabled={score >= MAX_SET_SCORE}
           aria-label={t("addPoint")}
         >
           <Plus className="size-4" />
@@ -662,11 +637,9 @@ function QuickEventRow({ matchId }: { matchId: string }) {
       .filter(Boolean) as typeof players;
   }, [match, players]);
 
-  async function handleSelect(type: MatchEventType, playerId: string) {
+  function handleSelect(type: MatchEventType, playerId: string) {
     if (!user) return;
-    await addMatchEvent(matchId, playerId, type, user.id);
-    invalidate(keys.matchEvents(matchId));
-    if (activeGroup?.id) invalidate(keys.allMatchEvents(activeGroup.id));
+    void addEvent({ matchId, groupId: activeGroup?.id, playerId, type, userId: user.id });
     setLastAdded(type);
     setSelecting(null);
     if (lastAddedTimerRef.current) clearTimeout(lastAddedTimerRef.current);
@@ -676,13 +649,15 @@ function QuickEventRow({ matchId }: { matchId: string }) {
   return (
     <div className="border-t border-border p-2">
       {selecting ? (
-        <div className="flex items-center gap-2 overflow-x-auto">
+        // Bordered, not shadowed: a scrolling row clips shadows. py-1 keeps borders and focus rings whole.
+        <div className="flex items-center gap-2 overflow-x-auto py-1">
           <span className="text-xs text-muted-foreground px-1">{t("who")}</span>
           {matchPlayers.map((p) => (
             <Button
               key={p.id}
               variant="outline"
               size="sm"
+              className="shrink-0 shadow-none"
               onClick={() => handleSelect(selecting, p.id)}
             >
               <span className="mr-1">{p.emoji}</span> {p.name}
@@ -697,16 +672,16 @@ function QuickEventRow({ matchId }: { matchId: string }) {
           </Button>
         </div>
       ) : (
-        <div className="flex items-center gap-1 overflow-x-auto">
+        <div className="flex items-center gap-2 overflow-x-auto py-1">
           {sortedEvents.map((e) => (
             <Button
               key={e.type}
               variant={lastAdded === e.type ? "default" : "outline"}
               size="sm"
               onClick={() => setSelecting(e.type)}
-              className="shrink-0"
+              className="shrink-0 shadow-none"
             >
-              <span className="mr-1">{e.emoji}</span>
+              <span className="mr-1 text-lg leading-none">{e.emoji}</span>
               <span className="text-xs whitespace-nowrap">{m(e.label)}</span>
             </Button>
           ))}

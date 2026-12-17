@@ -1,6 +1,6 @@
 "use client";
 
-import { Filter } from "lucide-react";
+import { Users, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Drawer,
@@ -12,17 +12,22 @@ import {
 } from "@/components/ui/drawer";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import type { Player, PlayerId } from "@padelaso/domain/types";
+import type { ReactNode } from "react";
+import { sentenceToken } from "./season-selector";
 
 interface PlayerFilterProps {
   players: Player[];
   selectedPlayer: PlayerId | null;
   onSelect: (playerId: PlayerId | null) => void;
+  /** The words of the sentence it stands for; otherwise the pill. */
+  children?: ReactNode;
 }
 
 export function PlayerFilter({
   players,
   selectedPlayer,
   onSelect,
+  children,
 }: PlayerFilterProps) {
   const t = useTranslations("stats.playerFilter");
   const selectedPlayerObj = selectedPlayer
@@ -32,7 +37,13 @@ export function PlayerFilter({
   return (
     <Drawer>
       <DrawerTrigger asChild>
-        <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-muted text-sm font-medium transition-colors hover:bg-muted/80">
+        {children ? (
+          <button type="button" className={sentenceToken}>
+            {children}
+            <ChevronDown className="size-[0.45em] shrink-0" strokeWidth={3.2} aria-hidden="true" />
+          </button>
+        ) : (
+        <button className="flex min-h-11 flex-auto items-center justify-center gap-2 rounded-full border-[3px] border-line bg-card px-3 text-sm font-extrabold text-foreground shadow-print hover:bg-muted">
           {selectedPlayerObj ? (
             <>
               <PlayerAvatar
@@ -46,13 +57,15 @@ export function PlayerFilter({
             </>
           ) : (
             <>
-              <Filter className="size-3.5" />
+              <Users className="size-3.5" />
               <span>{t("all")}</span>
             </>
           )}
+          <ChevronDown className="size-4" />
         </button>
+        )}
       </DrawerTrigger>
-      <DrawerContent>
+      <DrawerContent aria-describedby={undefined}>
         <DrawerHeader>
           <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
@@ -67,7 +80,7 @@ export function PlayerFilter({
               onClick={() => onSelect(null)}
             >
               <div className="size-8 flex items-center justify-center rounded-full bg-muted shrink-0">
-                <Filter className="size-4" />
+                <Users className="size-4" />
               </div>
               {t("all")}
             </button>

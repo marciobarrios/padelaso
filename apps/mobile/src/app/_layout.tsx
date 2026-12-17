@@ -3,15 +3,18 @@ import { useEffect } from "react";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ActivityIndicator, Platform, View } from "react-native";
-import { Body, styles } from "../components/ui";
-import { theme } from "../theme";
+import { Ball } from "../components/ball";
+import { Platform, View } from "react-native";
+import { Body, useStyles } from "../components/ui";
+import { theme, useColors } from "../theme";
 import { useTranslations } from "use-intl";
+import { AppearanceProvider } from "../appearance";
 import { AuthProvider, useAuth } from "../auth/provider";
 import { reachedGroupDestination } from "../auth/links";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
+import { WriteFailureNotice } from "../writes/write-failure-notice";
 
 export { RootRouteError as ErrorBoundary } from "../components/route-error";
 
@@ -27,15 +30,19 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <AuthProvider>
-      <LocaleProvider>
-        <Navigation />
-      </LocaleProvider>
-    </AuthProvider>
+    <AppearanceProvider>
+      <AuthProvider>
+        <LocaleProvider>
+          <Navigation />
+        </LocaleProvider>
+      </AuthProvider>
+    </AppearanceProvider>
   );
 }
 
 function Navigation() {
+  const styles = useStyles();
+  const colors = useColors();
   const { controller, state } = useAuth();
   useStoredScoreQueues(state.session?.user.id, state.status);
   const t = useTranslations("native");
@@ -50,8 +57,10 @@ function Navigation() {
     if (reached) void controller?.dismissPending(reached);
   }, [reached, controller]);
   const [loaded, error] = useFonts({
-    Geist: require("../../assets/fonts/Geist-Regular.ttf"),
-    GeistMono: require("../../assets/fonts/GeistMono-Regular.ttf"),
+    BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
+    BricolageBold: require("../../assets/fonts/BricolageBold.ttf"),
+    BricolageDisplay: require("../../assets/fonts/BricolageDisplay.ttf"),
+    JetBrainsMono: require("../../assets/fonts/JetBrainsMono.ttf"),
   });
   if ((!loaded && !error) || state.status === "loading") {
     return (
@@ -68,7 +77,7 @@ function Navigation() {
           accessibilityRole="progressbar"
           accessibilityLabel={t("app.loading")}
         >
-          <ActivityIndicator color={theme.color.accent} />
+          <Ball />
           <Body>{t("app.loading")}</Body>
         </View>
       </SafeAreaProvider>
@@ -81,12 +90,15 @@ function Navigation() {
       <Stack
         key={`${state.session?.user.id ?? "signed-out"}:${state.revision}`}
         screenOptions={{
-          headerStyle: { backgroundColor: theme.color.background },
-          headerTintColor: theme.color.text,
-          contentStyle: { backgroundColor: theme.color.background },
-          headerBackTitle: t("titles.matches"),
+          headerStyle: { backgroundColor: colors.court },
+          headerTintColor: "white",
+          headerTitleAlign: "left",
+          headerBackButtonDisplayMode: "minimal",
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
           headerTitleStyle: {
             fontFamily: loaded ? theme.font.heading : undefined,
+            fontSize: 27,
           },
         }}
       >
@@ -132,6 +144,7 @@ function Navigation() {
         </Stack.Protected>
         <Stack.Screen name="auth/callback" options={{ title: t("titles.authCallback") }} />
       </Stack>
+      <WriteFailureNotice />
     </SafeAreaProvider>
   );
 }

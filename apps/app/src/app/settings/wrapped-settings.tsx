@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { saveWrappedBanner, saveWrappedNaming } from "@/app/wrapped/actions";
+import { wrappedHref } from "@/app/wrapped/_components/wrapped-href";
 import { cn } from "@/lib/utils";
 
 export interface WrappedSettingsProps {
@@ -23,17 +24,26 @@ export interface WrappedSettingsProps {
  */
 export function WrappedSettings({ year, bannerDismissed, bannerSeason, naming }: WrappedSettingsProps) {
   const t = useTranslations("settings.wrapped");
+  const links = useTranslations("wrapped.banner");
   const [bannerState, saveBanner, bannerPending] = useActionState(saveWrappedBanner, "idle");
   const [namingState, saveNaming, namingPending] = useActionState(saveWrappedNaming, "idle");
 
   return (
-    <section aria-labelledby="wrapped-settings-title" className="space-y-4">
+    <section aria-labelledby="wrapped-settings-title" className="space-y-3">
       <h2 id="wrapped-settings-title" className="text-xl font-bold font-heading">
         {t("title", { year })}
       </h2>
-      <Link href="/wrapped" className={cn(buttonVariants(), "min-h-11 w-full")}>
-        {t("open")}
-      </Link>
+      <div data-box className="space-y-4">
+      <div className="flex flex-col gap-2">
+        {naming && (
+          <Link href={wrappedHref("player")} className={cn(buttonVariants(), "min-h-11 w-full")}>
+            {links("open")}
+          </Link>
+        )}
+        <Link href={wrappedHref("group")} className={cn(buttonVariants({ variant: naming ? "outline" : "default" }), "min-h-11 w-full")}>
+          {links("openGroup")}
+        </Link>
+      </div>
 
       {bannerDismissed && bannerSeason && (
         <form action={saveBanner} className="space-y-2">
@@ -70,6 +80,7 @@ export function WrappedSettings({ year, bannerDismissed, bannerSeason, naming }:
           {namingState === "failed" && <p role="alert" className="text-sm">{t("saveFailed")}</p>}
         </form>
       )}
+      </div>
     </section>
   );
 }

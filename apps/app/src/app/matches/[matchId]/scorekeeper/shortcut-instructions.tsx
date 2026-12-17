@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Check, Download } from "lucide-react";
+import { Copy, Check, Download, Info } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { richText } from "@/i18n/rich-text";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ function CopyValue({
 
   return (
     <div role="group" aria-label={label} className="space-y-2">
-      <code className="block select-all break-all rounded-md bg-muted p-3 text-sm">
+      <code className="block select-all break-all rounded-xl bg-muted p-3 font-mono text-[13px] tracking-[0.02em]">
         {value}
       </code>
       <Button
@@ -79,6 +79,17 @@ function UrlBlock({ url, label }: { url: string; label: string }) {
   );
 }
 
+function Step({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <h3 className="flex items-center gap-2 pt-1 text-[17px] font-extrabold">
+      <span aria-hidden="true" className="grid size-[26px] shrink-0 place-items-center rounded-full bg-foreground text-[13px] text-background">
+        {n}
+      </span>
+      {children}
+    </h3>
+  );
+}
+
 // Everyone downloads the same signed, token-free template. The personal token
 // stays on this screen and is entered in Shortcuts during setup.
 export function ShortcutSetupInstructions({
@@ -96,8 +107,8 @@ export function ShortcutSetupInstructions({
   return (
     <div className="space-y-5">
       <section className="space-y-2">
-        <h3 className="font-medium">{t("step1")}</h3>
-        <p className="text-foreground/80">
+        <Step n={1}>{t("step1")}</Step>
+        <p className="text-muted-foreground">
           {t("tokenHint")}
         </p>
         <CopyValue
@@ -109,25 +120,26 @@ export function ShortcutSetupInstructions({
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-medium">{t("step2")}</h3>
+        <Step n={2}>{t("step2")}</Step>
         <a
           href="/shortcuts/Padelaso.shortcut"
           download="Padelaso.shortcut"
-          className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 w-full touch-manipulation")}
+          className={cn(buttonVariants(), "min-h-11 w-full touch-manipulation")}
         >
           <Download aria-hidden="true" /> {t("add")}
         </a>
-        <p className="text-foreground/80">
+        <p className="text-muted-foreground">
           {t("addHint")}
         </p>
       </section>
 
-      <p className="rounded-md bg-muted p-3 text-xs leading-relaxed text-foreground/80">
+      <p className="flex gap-2.5 rounded-[14px] bg-[#eef1ff] px-3 py-2.5 text-[13px] leading-relaxed text-muted-foreground dark:bg-muted">
+        <Info className="mt-0.5 size-[18px] shrink-0" strokeWidth={2.4} aria-hidden="true" />
         {t("once")}
       </p>
 
-      <details className="border-t border-border">
-        <summary className="min-h-11 cursor-pointer py-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <details className="border-t-2 border-border">
+        <summary className="disclosure">
           {t("help")}
         </summary>
         <div className="space-y-5 pt-2">

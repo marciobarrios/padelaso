@@ -2,21 +2,23 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { MessageCircle } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { invitePath, personalInviteShareText, whatsAppShareUrl } from "@padelaso/domain/invites";
 import type { Player } from "@padelaso/domain/types";
 import { Button } from "@/components/ui/button";
 import { useGroup } from "@/components/group/group-provider";
 import { useMessage } from "@/i18n/message";
 import { createPlayerInvite } from "@/lib/supabase-mutations";
+import { cn } from "@/lib/utils";
 
 /**
  * «Invitar a Juan por WhatsApp» (MAR-309): opens WhatsApp with a personal
  * invite link, so the friend who joins with it is linked to this player. The
  * token is made on tap, not on render, so viewing a list writes nothing.
- * `icon` is the quiet version for rows in the players list.
+ * `compact` is the quiet version for rows in the players list: a short
+ * uppercase link with an arrow, since it leaves the app for WhatsApp.
  */
-export function PlayerInviteButton({ player, icon = false }: { player: Pick<Player, "id" | "name">; icon?: boolean }) {
+export function PlayerInviteButton({ player, compact = false }: { player: Pick<Player, "id" | "name">; compact?: boolean }) {
   const t = useTranslations("players.invite");
   const m = useMessage();
   const { activeGroup } = useGroup();
@@ -51,22 +53,25 @@ export function PlayerInviteButton({ player, icon = false }: { player: Pick<Play
     </p>
   );
 
-  if (icon) {
-    // A row has no room for the error line: the button turns red and says it.
-    const iconLabel = failed ? t("failed") : label;
+  if (compact) {
+    // A row has no room for the error line: the link turns red and says it.
+    const compactLabel = failed ? t("failed") : label;
     return (
-      <Button
-        variant="ghost"
-        size="icon"
+      <button
+        type="button"
         onClick={invite}
         disabled={busy}
         aria-busy={busy}
-        aria-label={iconLabel}
-        title={iconLabel}
-        className={failed ? "text-destructive" : "text-muted-foreground"}
+        aria-label={compactLabel}
+        title={compactLabel}
+        className={cn(
+          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
+          failed ? "text-destructive" : "text-court dark:text-primary",
+        )}
       >
-        <MessageCircle className="size-4" aria-hidden="true" />
-      </Button>
+        {t("short")}
+        <ArrowUpRight className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+      </button>
     );
   }
 

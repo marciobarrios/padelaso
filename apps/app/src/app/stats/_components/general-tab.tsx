@@ -5,9 +5,9 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PlayerAvatar } from "@/components/players/player-avatar";
-import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
+import { PlayerLink } from "@/components/players/player-link";
 import { MatchCard } from "@/components/match/match-card";
 import { getEventConfig } from "@padelaso/domain/events";
 import {
@@ -50,6 +50,8 @@ interface GeneralTabProps {
   /** The group's Elo; undefined while loading. */
   elo?: GroupElo;
   seasonsEnabled: boolean;
+  /** Which part of Ranking shows: the Elo table, or the period's results with MVP and Logros. */
+  section: "elo" | "results";
 }
 
 export function GeneralTab({
@@ -64,6 +66,7 @@ export function GeneralTab({
   playerMatches,
   elo,
   seasonsEnabled,
+  section,
 }: GeneralTabProps) {
   const t = useTranslations("stats.general");
   const m = useMessage();
@@ -124,20 +127,20 @@ export function GeneralTab({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Personal stats when filtered */}
-      {selectedPlayer && selectedPlayerStats && selectedPlayerObj && (
+      {section === "results" && selectedPlayer && selectedPlayerStats && selectedPlayerObj && (
         <Card>
           <CardContent className="p-4">
-            <PlayerCardTrigger player={selectedPlayerObj} className="mb-3 w-full gap-3">
+            <PlayerLink player={selectedPlayerObj} className="mb-3 w-full gap-3">
               <PlayerAvatar emoji={selectedPlayerObj.emoji} size="md" />
               <div>
-                <p className="font-medium">{selectedPlayerObj.name}</p>
+                <p className="font-medium underline-offset-2 group-hover/player:underline">{selectedPlayerObj.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {t("personalStats")}
                 </p>
               </div>
-            </PlayerCardTrigger>
+            </PlayerLink>
             <div className="grid grid-cols-3 gap-3 text-center">
               <div>
                 <p className="text-2xl font-heading font-bold">
@@ -162,9 +165,8 @@ export function GeneralTab({
         </Card>
       )}
 
-      {/* The group's one ranking; always all history. Held in place while it
-          loads so «Resultados» below doesn't jump. */}
-      {elo ? (
+      {/* The group's one ranking; always all history. */}
+      {section === "elo" && (elo ? (
         <EloRanking
           elo={elo}
           playerMap={playerMap}
@@ -172,18 +174,15 @@ export function GeneralTab({
           seasonsEnabled={seasonsEnabled}
         />
       ) : (
-        <div className="space-y-2" aria-busy="true" aria-label={t("loadingElo")}>
-          <Skeleton className="h-5 w-24" />
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-[66px] w-full rounded-2xl" />
-          ))}
-        </div>
-      )}
+        <div className="min-h-60"><LoadingStatus label={t("loadingElo")} /></div>
+      ))}
+
+      {section === "results" && (<>
 
       {/* Results of the period OR the selected player's matches */}
       {selectedPlayer ? (
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+          <h2 className="mb-3 px-1 text-2xl">
             {t("matches")}
           </h2>
           <div className="space-y-2">
@@ -201,11 +200,11 @@ export function GeneralTab({
         <section aria-labelledby="results-title">
           <h2
             id="results-title"
-            className="mb-1 text-sm font-medium uppercase tracking-wider text-muted-foreground"
+            className="mb-1 px-1 text-2xl"
           >
             {t("results")}
           </h2>
-          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mb-3 px-1 text-[13px] leading-relaxed text-muted-foreground">
             {t("resultsIntro", { period })}
           </p>
           {allStats.length > 0 ? (
@@ -216,32 +215,32 @@ export function GeneralTab({
         </section>
       )}
 
+      <div className="space-y-3">
       {/* MVP Rankings */}
       {mvpRankings.length > 0 && (
-        <details className="group/mvp border-t border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            <h2 className="text-sm font-medium uppercase tracking-wider">
-              🏆 MVP
-            </h2>
+        <details className="group/mvp rounded-[18px] border-[3px] border-line bg-card shadow-print">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] text-xl bg-sun">🏆</span>
+            <h2 className="text-base font-extrabold [font-stretch:100%] tracking-normal">MVP</h2>
             <ChevronDown
               aria-hidden="true"
-              className="ml-auto size-4 shrink-0 group-open/mvp:rotate-180"
+              className="ml-auto size-5 shrink-0 transition-transform group-open/mvp:rotate-180"
             />
           </summary>
-          <div className="space-y-2 pt-1">
+          <div className="space-y-2 border-t-2 border-dashed p-3">
             {mvpRankings.slice(0, 3).map((mvp, i) => {
               const p = playerMap.get(mvp.playerId);
               if (!p) return null;
               return (
-                <Card key={mvp.playerId}>
+                <Card key={mvp.playerId} className="border-2 shadow-none!">
                   <CardContent className="p-3 flex items-center gap-3">
                     <span className="text-lg font-heading font-bold w-6 text-center text-muted-foreground">
                       {i + 1}
                     </span>
-                    <PlayerCardTrigger player={p} className="flex-1 gap-3">
+                    <PlayerLink player={p} className="flex-1 gap-3">
                       <PlayerAvatar emoji={p.emoji} size="sm" />
-                      <span className="truncate text-sm font-medium">{p.name}</span>
-                    </PlayerCardTrigger>
+                      <span className="truncate text-sm font-medium underline-offset-2 group-hover/player:underline">{p.name}</span>
+                    </PlayerLink>
                     <Badge variant="secondary">
                       {t("votes", { count: mvp.count })}
                     </Badge>
@@ -255,21 +254,20 @@ export function GeneralTab({
 
       {/* Logros */}
       {visibleAwards.length > 0 && (
-        <details className="group/awards border-t border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            <h2 className="text-sm font-medium uppercase tracking-wider">
-              {t("achievements")}
-            </h2>
-            <span className="text-xs tabular-nums">({visibleAwards.length})</span>
+        <details className="group/awards rounded-[18px] border-[3px] border-line bg-card shadow-print">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] text-xl bg-[#c9f5e2]">🏅</span>
+            <h2 className="text-base font-extrabold [font-stretch:100%] tracking-normal">{t("achievements")}</h2>
+            <span className="rounded-full bg-muted px-2 font-mono text-xs tabular-nums">{visibleAwards.length}</span>
             <ChevronDown
               aria-hidden="true"
-              className="ml-auto size-4 shrink-0 group-open/awards:rotate-180"
+              className="ml-auto size-5 shrink-0 transition-transform group-open/awards:rotate-180"
             />
           </summary>
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-2 gap-3 border-t-2 border-dashed p-3">
             {visibleAwards.map((award) => {
               return (
-                <Card key={award.id}>
+                <Card key={award.id} className="border-2 shadow-none!">
                   <CardContent className="p-3 text-center space-y-1.5">
                     <p className="text-2xl">{award.emoji}</p>
                     <p className="text-xs font-medium">{m(award.title)}</p>
@@ -286,16 +284,16 @@ export function GeneralTab({
                             className="flex items-center justify-between"
                           >
                             {!selectedPlayer ? (
-                              <PlayerCardTrigger player={player} className="gap-1.5">
+                              <PlayerLink player={player} className="gap-1.5">
                                 <PlayerAvatar
                                   emoji={player.emoji}
                                   size="sm"
                                   className="size-5 text-xs"
                                 />
-                                <span className="text-xs truncate">
+                                <span className="text-xs truncate underline-offset-2 group-hover/player:underline">
                                   {player.name}
                                 </span>
-                              </PlayerCardTrigger>
+                              </PlayerLink>
                             ) : (
                               <span />
                             )}
@@ -313,6 +311,8 @@ export function GeneralTab({
           </div>
         </details>
       )}
+      </div>
+      </>)}
     </div>
   );
 }

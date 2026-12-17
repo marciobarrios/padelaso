@@ -1,14 +1,16 @@
-import { useEffect, useRef } from "react";
+import { Ball } from "../components/ball";
+import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, GroupScreen, Screen, TextLink, styles as ui } from "../components/ui";
+import { Action, Body, LoadingStatus, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
+import { useDeletingMatches } from "./unsaved-matches";
 import { useTeamName } from "../i18n/team";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 
 type Players = ReadonlyMap<string, TeamSlotPlayer>;
 
@@ -24,7 +26,7 @@ function useTeamLabel() {
 }
 
 /** Who won on sets, or null for a draw or a match without a score. */
-function winnerOf(match: Match): 1 | 2 | null {
+export function winnerOf(match: Match): 1 | 2 | null {
   const { team1Wins, team2Wins } = getSetWins(match.sets);
   return team1Wins === team2Wins ? null : team1Wins > team2Wins ? 1 : 2;
 }
@@ -39,13 +41,18 @@ export function MatchScoreboard({
   players,
   stale = false,
   spoken = true,
+  detail = false,
 }: {
   match: Match;
   players: Players;
   stale?: boolean;
   /** False inside a list row whose own label already says the score, so TalkBack doesn't stop on it twice. */
   spoken?: boolean;
+  /** The match screen's board: column captions, a rule between teams and bigger games, as Cape. */
+  detail?: boolean;
 }) {
+  const styles = useStyles();
+  const matchesT = useTranslations("matches");
   const teamLabel = useTeamLabel();
   const score = useScoreSummary();
   const winner = stale ? null : winnerOf(match);
@@ -53,6 +60,20 @@ export function MatchScoreboard({
     { team: 1 as const, slots: getMatchTeamSlots(match.team1, players) },
     { team: 2 as const, slots: getMatchTeamSlots(match.team2, players) },
   ];
+  // As on the web: with one set the avatars sit beside the names; with two or three, only
+  // when both names fit on one line there; with more they stack above, leaving the games room.
+  const [widths, setWidths] = useState<{ cell: number; avatars: number[]; names: number[] }>({ cell: 0, avatars: [], names: [] });
+  const measure = (part: "avatars" | "names", index: number, width: number) =>
+    setWidths((current) => {
+      if (current[part][index] === width) return current;
+      const next = [...current[part]];
+      next[index] = width;
+      return { ...current, [part]: next };
+    });
+  const fits =
+    widths.cell > 0 &&
+    [0, 1].every((i) => widths.avatars[i] !== undefined && widths.names[i] !== undefined && widths.avatars[i] + theme.space.sm + widths.names[i] <= widths.cell - 1);
+  const beside = match.sets.length <= 1 || (match.sets.length <= 3 && fits);
   return (
     <View
       style={styles.board}
@@ -60,21 +81,57 @@ export function MatchScoreboard({
         ? { accessible: true, accessibilityLabel: score(match, players) }
         : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
     >
-      {teams.map(({ team, slots }) => (
-        <View key={team} style={styles.team}>
+      {detail && (
+        <View style={styles.captions} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={styles.caption}>{matchesT("card.teams").toUpperCase()}</Text>
+          <View style={styles.games}>
+            {match.sets.map((_, index) => (
+              <Text key={index} style={[styles.caption, styles.captionSet]}>
+                {(match.sets.length > 1 ? String(index + 1) : matchesT("set", { number: index + 1 })).toUpperCase()}
+              </Text>
+            ))}
+          </View>
+        </View>
+      )}
+      {teams.map(({ team, slots }, index) => (
+        <View key={team} style={[styles.team, detail && styles.detailTeam, detail && index > 0 && styles.rule]}>
           {/* Avatars above the names, so five sets still leave the names room on a narrow phone. */}
-          <View style={styles.players}>
-            <Text style={styles.avatars} maxFontSizeMultiplier={1.5}>
+          <View
+            style={[styles.players, beside && styles.beside]}
+            onLayout={index === 0 ? (event) => {
+              const cell = event.nativeEvent.layout.width;
+              setWidths((current) => (current.cell === cell ? current : { ...current, cell }));
+            } : undefined}
+          >
+            <Text
+              style={[styles.avatars, !beside && styles.stacked]}
+              maxFontSizeMultiplier={1.5}
+              onLayout={(event) => measure("avatars", index, event.nativeEvent.layout.width)}
+            >
               {slots.map(({ player }) => player?.emoji ?? "👤").join("")}
             </Text>
-            <Text style={[styles.name, winner === team && styles.won]}>{teamLabel(slots)}</Text>
+            <Text style={[styles.name, beside && styles.besideName, winner === team && styles.won]}>{teamLabel(slots)}</Text>
+            {/* The name's width on one line, unseen, to decide where the avatars go. */}
+            <Text
+              style={[styles.name, styles.measure]}
+              numberOfLines={1}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              onLayout={(event) => measure("names", index, event.nativeEvent.layout.width)}
+            >
+              {teamLabel(slots)}
+            </Text>
           </View>
           <View style={styles.games}>
             {match.sets.map((set, index) => {
               const games = team === 1 ? set.team1Score : set.team2Score;
               const other = team === 1 ? set.team2Score : set.team1Score;
               return (
-                <Text key={index} style={[styles.game, games > other && styles.won]} maxFontSizeMultiplier={1.5}>
+                <Text
+                  key={index}
+                  style={[styles.game, detail && match.sets.length <= 3 && styles.detailGame, games > other && styles.setWon]}
+                  maxFontSizeMultiplier={1.5}
+                >
                   {games}
                 </Text>
               );
@@ -86,14 +143,23 @@ export function MatchScoreboard({
   );
 }
 
-/** «🏆 Ana y Luis» under the score, as on the web; nothing for a draw. */
+/** «🏆 Ganan Ana y Luis» under the score, as Cape's board; nothing for a draw. */
 export function MatchWinner({ match, players }: { match: Match; players: Players }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native.matches");
+  const matchesT = useTranslations("matches");
   const teamLabel = useTeamLabel();
   const winner = winnerOf(match);
   if (!winner) return null;
-  const slots = getMatchTeamSlots(winner === 1 ? match.team1 : match.team2, players);
-  return <Text style={[ui.body, styles.won]}>{t("winner", { team: teamLabel(slots) })}</Text>;
+  const team = teamLabel(getMatchTeamSlots(winner === 1 ? match.team1 : match.team2, players));
+  return (
+    <View style={styles.winner} accessible accessibilityLabel={t("winner", { team })}>
+      <Text style={ui.body}>🏆</Text>
+      <Text style={styles.chip}>{matchesT("card.winners")}</Text>
+      <Text style={[ui.body, styles.winnerName]}>{team}</Text>
+    </View>
+  );
 }
 
 /** What a screen reader says for a score: the teams, then every set. */
@@ -132,6 +198,7 @@ function useMatchSummary() {
  * (MAR-449). Each one opens its detail.
  */
 export function MatchesScreen({ id }: { id: string }) {
+  const styles = useStyles();
   const { state, refreshing, refresh, retry } = useGroupMatches(id);
   // A player renamed or the group changed elsewhere in the app: read again.
   useGroupChange(id, refresh);
@@ -152,7 +219,7 @@ export function MatchesScreen({ id }: { id: string }) {
   if (state.status === "loading")
     return (
       <Screen>
-        <Body>{t("matches.loading")}</Body>
+        <LoadingStatus label={t("matches.loading")} />
       </Screen>
     );
   if (state.status === "missing")
@@ -178,7 +245,7 @@ export function MatchesScreen({ id }: { id: string }) {
         onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
       />
       {data.matches.length === 0 ? (
-        <Body muted>{matches("list.empty")}</Body>
+        <><Ball /><Body muted>{matches("list.empty")}</Body></>
       ) : (
         <View style={styles.list}>
           {data.matches.map((match) => (
@@ -192,9 +259,13 @@ export function MatchesScreen({ id }: { id: string }) {
 
 /** One match in a list: its day, court and scoreboard. Opens its detail. */
 export function MatchRow({ groupId, match, players }: { groupId: string; match: Match; players: Players }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native");
-  const format = useFormatter();
   const summary = useMatchSummary();
+  // Deleted on this phone: gone from every list at once, before the list is read again.
+  const deleting = useDeletingMatches();
+  if (deleting.has(match.id)) return null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -203,6 +274,18 @@ export function MatchRow({ groupId, match, players }: { groupId: string; match: 
       onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: groupId } })}
       style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
     >
+      <MatchCardContent match={match} players={players} />
+    </Pressable>
+  );
+}
+
+/** A list card's day, court and scoreboard: also the new match's summary before it's saved. */
+export function MatchCardContent({ match, players }: { match: Match; players: Players }) {
+  const styles = useStyles();
+  const t = useTranslations("native");
+  const format = useFormatter();
+  return (
+    <>
       <View style={styles.meta}>
         <Text style={styles.detail}>{format.dateTime(new Date(match.date), MATCH_DAY)}</Text>
         {match.courtNumber ? (
@@ -211,7 +294,7 @@ export function MatchRow({ groupId, match, players }: { groupId: string; match: 
       </View>
       <MatchScoreboard match={match} players={players} spoken={false} />
       {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
-    </Pressable>
+    </>
   );
 }
 
@@ -227,25 +310,51 @@ export function MatchesLink({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: theme.space.sm },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  list: { gap: theme.space.md },
   row: { gap: theme.space.sm },
-  meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
-  detail: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+  meta: { borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 8, flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
+  detail: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, lineHeight: 20 },
   board: { gap: theme.space.sm },
   team: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   players: { flex: 1, minWidth: 0 },
+  beside: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  besideName: { flexShrink: 1 },
+  measure: { position: "absolute", left: 0, top: 0, opacity: 0, alignSelf: "flex-start" },
   avatars: { fontSize: 20 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
-  games: { flexDirection: "row", gap: theme.space.sm },
+  stacked: { alignSelf: "flex-start" },
+  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16, lineHeight: 22 },
+  games: { flexDirection: "row", gap: 3, maxWidth: "60%", flexWrap: "wrap" },
   game: {
-    minWidth: 20,
+    minWidth: 26,
+    paddingHorizontal: 3,
+    borderRadius: 8,
+    overflow: "hidden",
     textAlign: "center",
-    color: theme.color.muted,
+    color: colors.muted,
     fontFamily: theme.font.heading,
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: 25,
+    lineHeight: 32,
     fontVariant: ["tabular-nums"],
   },
-  won: { color: theme.color.accent },
-});
+  setWon: { backgroundColor: colors.sun, color: colors.ink },
+  captions: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: theme.space.sm,
+    paddingBottom: theme.space.sm, borderBottomWidth: 2, borderColor: colors.border,
+  },
+  caption: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.8 },
+  captionSet: { minWidth: 44, textAlign: "center" },
+  detailTeam: { paddingVertical: theme.space.xs },
+  rule: { borderTopWidth: 2, borderColor: colors.border, paddingTop: theme.space.sm + 4 },
+  detailGame: { minWidth: 44, fontSize: 36, lineHeight: 46, borderRadius: 10 },
+  winner: {
+    flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexWrap: "wrap",
+    paddingTop: theme.space.sm + 4, borderTopWidth: 2, borderColor: colors.border,
+  },
+  chip: {
+    overflow: "hidden", borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2,
+    backgroundColor: "#3ddc97", color: colors.ink, fontFamily: theme.font.mono, fontSize: 12,
+  },
+  winnerName: { flexShrink: 1, fontFamily: theme.font.bold },
+  won: { color: colors.accent },
+}));

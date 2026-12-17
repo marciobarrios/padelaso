@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PageHeader } from "@/components/layout/page-header";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerTradingCard } from "@/components/players/player-trading-card";
@@ -15,7 +16,7 @@ import { PlayerRivalries } from "@/components/players/player-rivalries";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, UserCheck, Unlink2, Info } from "lucide-react";
+import { Pencil, Trash2, UserCheck, Unlink2 } from "lucide-react";
 import {
   usePlayers,
   usePlayerMatches,
@@ -32,7 +33,7 @@ import { revalidateGroupData } from "@/lib/server-actions";
 import { getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
 import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
-import { buildPlayerMap } from "@/lib/utils";
+import { buildPlayerMap, cn } from "@/lib/utils";
 import { PlayerEloCard } from "@/components/elo/player-elo-card";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import { useMessage } from "@/i18n/message";
@@ -134,7 +135,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
   if (!player || !matchesLoaded || !eventsLoaded) {
     if (!playersLoaded || !matchesLoaded || !eventsLoaded) return (
       <MobileShell>
-        <PageHeader title={t("player")} back />
+        <PageHeader title={player?.name ?? t("player")} back />
+        <LoadingStatus />
       </MobileShell>
     );
     return (
@@ -187,7 +189,6 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         <PlayerTradingCard player={player} matches={playerMatches} events={playerEvents} />
-        <PlayerCardImageLinks playerId={player.id} />
 
         {player.userId && (
           <div className="flex justify-center">
@@ -204,73 +205,55 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
           </p>
         )}
 
-        {/* Account linking section */}
-        {user && (
-          <>
-            {canLinkSelf && (
-              <Button
-                onClick={handleLinkSelf}
-                variant="outline"
-                className="w-full"
-              >
-                <UserCheck className="size-4 mr-2" />
-                {t("profile.itsMe")}
-              </Button>
-            )}
+        {/* Account actions and the share button, kept close together */}
+        <div className="space-y-3">
+          {user && (
+            <>
+              {canLinkSelf && (
+                <Button
+                  onClick={handleLinkSelf}
+                  variant="outline"
+                  className="w-full"
+                >
+                  <UserCheck className="size-4 mr-2" />
+                  {t("profile.itsMe")}
+                </Button>
+              )}
 
-            {!player.userId && <PlayerInviteButton player={player} />}
+              {!player.userId && <PlayerInviteButton player={player} />}
 
-            {isOwnPlayer && (
-              <Button
-                onClick={() => { setUnlinkMounted(true); setUnlinkOpen(true); }}
-                variant="outline"
-                className="w-full text-muted-foreground"
-              >
-                <Unlink2 className="size-4 mr-2" />
-                {t("profile.unlink")}
-              </Button>
-            )}
+              {isOwnPlayer && (
+                <Button
+                  onClick={() => { setUnlinkMounted(true); setUnlinkOpen(true); }}
+                  variant="outline"
+                  className="w-full text-muted-foreground"
+                >
+                  <Unlink2 className="size-4 mr-2" />
+                  {t("profile.unlink")}
+                </Button>
+              )}
 
-            {!canLinkSelf && !isOwnPlayer && player.userId && player.userId !== user.id && (
-              <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1.5">
-                <Info className="size-3.5 shrink-0" />
-                {t("profile.linkedToSomeoneElse")}
-              </p>
-            )}
+              {linkError && (
+                <p className="text-sm text-destructive text-center">{linkError}</p>
+              )}
+            </>
+          )}
 
-            {!canLinkSelf && !isOwnPlayer && !player.userId && userAlreadyLinked && linkedPlayer && (
-              <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-1.5">
-                <Info className="size-3.5 shrink-0" />
-                {t("profile.alreadyLinked", { name: linkedPlayer.name })}
-              </p>
-            )}
-
-            {linkError && (
-              <p className="text-sm text-destructive text-center">{linkError}</p>
-            )}
-          </>
-        )}
+          <PlayerCardImageLinks playerId={player.id} />
+        </div>
 
         {/* Win/loss stats */}
-        <div className="grid grid-cols-3 gap-3">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-heading font-bold">{playerMatches.length}</p>
-              <p className="text-xs text-muted-foreground">{t("profile.matches")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-heading font-bold text-primary">{stats.wins}</p>
-              <p className="text-xs text-muted-foreground">{t("profile.wins")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-heading font-bold">{stats.losses}</p>
-              <p className="text-xs text-muted-foreground">{t("profile.losses")}</p>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-3 gap-2.5">
+          {([
+            { value: playerMatches.length, label: t("profile.matches") },
+            { value: stats.wins, label: t("profile.wins"), tint: "bg-[#c9f5e2] text-ink [&_p+p]:text-ink/70 dark:bg-[#1d5c56] dark:text-[#c9f5e2] dark:[&_p+p]:text-[#8fdcc0]" },
+            { value: stats.losses, label: t("profile.losses") },
+          ] as const).map(({ value, label, ...rest }) => (
+            <div key={label} className={cn("rounded-[18px] border-[3px] border-line bg-card px-3 py-2.5 shadow-print", "tint" in rest && rest.tint)}>
+              <p className="font-heading text-3xl leading-tight font-extrabold tabular-nums">{value}</p>
+              <p className="text-[12.5px] text-muted-foreground">{label}</p>
+            </div>
+          ))}
         </div>
 
         {elo && activeGroup && player.groupId === activeGroup.id && (
@@ -287,8 +270,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         {playerMatches.length > 0 && (
           <Card>
             <CardContent className="p-4 flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{t("profile.winRate")}</span>
-              <span className="text-lg font-heading font-bold">
+              <span className="font-bold">{t("profile.winRate")}</span>
+              <span className="font-heading text-[34px] leading-none font-extrabold tabular-nums">
                 {Math.round(stats.winRate * 100)}%
               </span>
             </CardContent>
@@ -299,18 +282,16 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         {topPartner && (
           <Card>
             <CardContent className="p-4 flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
-                {t("profile.topPartner")}
-              </span>
+              <span className="font-bold">{t("profile.topPartner")}</span>
               <div className="flex items-center gap-2">
                 <PlayerAvatar
                   emoji={playerMap.get(topPartner.partnerId)?.emoji ?? "❓"}
                   size="sm"
                 />
-                <span className="font-medium">
+                <span className="font-extrabold">
                   {playerMap.get(topPartner.partnerId)?.name ?? "?"}
                 </span>
-                <Badge variant="secondary">{t("profile.timesTogether", { count: topPartner.matches })}</Badge>
+                <span className="rounded-full bg-sun px-2.5 py-0.5 font-mono text-xs font-semibold text-ink">{t("profile.timesTogether", { count: topPartner.matches })}</span>
               </div>
             </CardContent>
           </Card>
@@ -320,15 +301,13 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
 
         {/* Events breakdown */}
         {sortedEvents.length > 0 && (
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-              {t("profile.events")}
-            </h3>
+          <div className="pt-4">
+            <h2 className="mb-3 px-1 text-2xl">{t("profile.events")}</h2>
             <div className="grid grid-cols-2 gap-2">
               {sortedEvents.map(([type, count]) => {
                 const config = getEventConfig(type);
                 return (
-                  <Card key={type}>
+                  <Card key={type} className="border-2 shadow-none!">
                     <CardContent className="p-3 flex items-center gap-2">
                       <span className="text-xl">{config.emoji}</span>
                       <div className="flex-1 min-w-0">

@@ -175,6 +175,7 @@
     "close": "Close",
     "delete": "Delete",
     "loading": "Loading…",
+    "saveFailed": "Couldn't save. Check your connection and try again.",
     "retry": "Try again",
     "tagline": "Gamify your padel matches with friends",
     "deletedPlayer": "[Deleted player]"
@@ -476,15 +477,24 @@
       "refreshed": "Home refreshed",
       "refreshFailed": "Couldn't refresh. Try again.",
       "empty": "No matches yet.",
-      "createFirst": "Log your first match!"
+      "createFirst": "Log your first match!",
+      "viewAll": "View all",
+      "mine": {
+        "season": "Season",
+        "elo": "Elo rating",
+        "streak": "Streak",
+        "winRate": "Win rate"
+      }
     },
     "list": {
       "empty": "No matches yet"
     },
     "card": {
-      "createdBy": "{date}. Logged by {name}",
       "court": "Court {number}",
-      "setScore": "Set {number}: {team1}-{team2}"
+      "setScore": "Set {number}: {team1}-{team2}",
+      "teams": "Teams",
+      "winners": "Winners",
+      "creator": "Logged by {name}"
     },
     "new": {
       "needPlayers": "You need at least 4 players",
@@ -503,7 +513,7 @@
       "versus": "vs",
       "startLive": "Start a live match",
       "startLiveHint": "Jump straight to the big-screen scorer and add points while you play.",
-      "setUpWatch": "⌚ Set up Apple Watch and Siri",
+      "setUpWatch": "Set up Apple Watch and Siri",
       "setUpWatchHint": "Creates the match and takes you to the scorekeeper, where you can create the token and copy the URL for your shortcut.",
       "eventsOptional": "Optional: log the match's highlights",
       "eventsRecorded": "{count, plural, one {# event logged} other {# events logged}}",
@@ -560,7 +570,9 @@
       "needed": "{count, plural, one {# vote} other {# votes}} needed to pick a winner"
     },
     "events": {
-      "empty": "No events logged"
+      "empty": "No events logged",
+      "remove": "Remove {event}",
+      "by": "{event} by <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Draw",
@@ -598,6 +610,13 @@
         "toPlayer": "You still own {rival}",
         "toRival": "{player} still owns you"
       }
+    },
+    "addEvent": {
+      "title": "Add event",
+      "what": "What happened?",
+      "hint": "Tap a player to add it",
+      "change": "Change",
+      "losers": "Losers"
     }
   },
   "native": {
@@ -650,14 +669,9 @@
       "scoreStale": "Match finished, but we couldn't update the score: a set may be missing.",
       "live": "🔴 Match in progress.",
       "finish": "Finish match",
-      "finishing": "Finishing…",
-      "finishFailed": "We couldn't finish the match. Check your connection and try again.",
       "eloAfterScore": "You'll see the Elo change once we update the score.",
       "edit": "Edit match",
-      "deleting": "Deleting…",
-      "deleteFailed": "We couldn't delete the match. Check your connection and try again.",
       "votesFailed": "We couldn't load the votes.",
-      "voteFailed": "We couldn't save your vote. Check your connection and try again.",
       "voteRetractHint": "Tap again to take back your vote."
     },
     "matches": {
@@ -1023,8 +1037,6 @@
       "linked": "Account linked",
       "itsMe": "That's me",
       "unlink": "Unlink account",
-      "linkedToSomeoneElse": "This player already has a linked account",
-      "alreadyLinked": "You're already linked to {name}",
       "matches": "Matches",
       "wins": "Wins",
       "losses": "Losses",
@@ -1057,10 +1069,6 @@
     },
     "card": {
       "label": "{name}'s player card",
-      "open": "View {name}'s player card",
-      "openAt": "{place}, View {name}'s player card",
-      "description": "{name}'s attributes and streaks. {period}.",
-      "fullProfile": "View full profile",
       "sport": "PADEL",
       "matches": "{count, plural, one {# match} other {# matches}}",
       "debut": "Yet to debut",
@@ -1089,6 +1097,7 @@
     },
     "invite": {
       "whatsapp": "Invite {name} on WhatsApp",
+      "short": "Invite",
       "failed": "Couldn't create the invite. Try again."
     },
     "nameRequired": "Write a name for the player.",
@@ -1101,15 +1110,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Keep score from the court: with your phone set up by the net or from your Apple Watch.",
     "thisMatch": "This match",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Pinned mode",
+      "title": "Pinned mode",
       "description": "Prop your phone up near the court and tap big buttons to add points. Spectators see the changes live.",
       "open": "Open the big-screen scorer"
     },
     "watch": {
-      "title": "⌚ Apple Watch shortcut",
+      "title": "Apple Watch shortcut",
       "description": "Add points and log events from your watch, without Siri or dictation. Add the ready-made shortcut and connect your token just once."
     },
     "loading": "Loading…",
@@ -1141,11 +1151,11 @@
       "copyFailed": "Couldn't copy it. Select the text and copy it by hand.",
       "readyToPaste": "Ready to paste into Shortcuts.",
       "copyUrl": "Copy URL",
-      "step1": "1 · Copy your token",
+      "step1": "Copy your token",
       "tokenHint": "It's your personal key to connect the shortcut. Don't share it.",
       "tokenLabel": "Padelaso token",
       "copyToken": "Copy token",
-      "step2": "2 · Add the shortcut on your iPhone",
+      "step2": "Add the shortcut on your iPhone",
       "add": "Add shortcut",
       "addHint": "Open the downloaded file and paste your token when Shortcuts asks for it. The menu, the URLs and the error alerts are already set up.",
       "once": "You only have to set it up once. The same token works for your next matches, and the shortcut is ready for Apple Watch.",
@@ -1300,6 +1310,12 @@
     }
   },
   "settings": {
+    "appearance": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System",
+      "title": "Appearance"
+    },
     "integrations": {
       "connectGuide": "How to connect an assistant",
       "disconnect": "Disconnect",
@@ -1329,23 +1345,6 @@
       "systemSettings": "Open phone settings",
       "title": "Language"
     },
-    "theme": {
-      "change": "Change theme",
-      "families": {
-        "default": "Default",
-        "gameboy": "Gameboy",
-        "sega": "Sega",
-        "zelda": "Zelda"
-      },
-      "modes": {
-        "dark": "Dark",
-        "light": "Light"
-      },
-      "option": "{family} · {mode}",
-      "system": "System",
-      "systemHint": "Default theme, following your system",
-      "title": "Theme"
-    },
     "title": "Settings",
     "deleteAccount": {
       "title": "Delete account",
@@ -1364,7 +1363,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Open the Wrapped",
       "bannerHidden": "You closed the Wrapped notice on Home.",
       "showBanner": "Show the notice on Home again",
       "bannerShown": "The notice is back on Home.",
@@ -1403,6 +1401,12 @@
     }
   },
   "stats": {
+    "sentence": {
+      "season": "{view} for <who>{player}</who> in <when>{period}</when>",
+      "allTime": "{view} for <who>{player}</who> <when>of all time</when>",
+      "noPeriod": "{view} for <who>{player}</who>",
+      "everyone": "everyone"
+    },
     "askAssistant": {
       "analyzeWith": "Analyze with {assistant}",
       "copied": "Copied",
@@ -1418,7 +1422,11 @@
     },
     "counters": {
       "events": "Events",
-      "matches": "Matches"
+      "matches": "Matches",
+      "players": "Players",
+      "daysLeft": "Days left",
+      "winRate": "Win rate",
+      "streak": "Streak"
     },
     "elo": {
       "calibrating": "Rating still calibrating",
@@ -1479,7 +1487,8 @@
     },
     "period": {
       "all": "All time",
-      "lastDays": "Last {days} days"
+      "lastDays": "Last {days} days",
+      "title": "Period"
     },
     "playerFilter": {
       "all": "Everyone",
@@ -1495,7 +1504,8 @@
       "events": "Events",
       "general": "Overall",
       "pairs": "Pairs",
-      "season": "Season"
+      "season": "Season",
+      "ranking": "Ranking"
     },
     "title": "Stats"
   },

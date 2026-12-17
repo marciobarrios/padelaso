@@ -1,7 +1,8 @@
+import { Ball } from "../components/ball";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Redirect, router, useFocusEffect, useIsFocused, type Href } from "expo-router";
+import { Redirect, router, Stack, useLocalSearchParams, useFocusEffect, useIsFocused, type Href } from "expo-router";
 import { AppState, View } from "react-native";
-import { Action, Body, Card, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, GroupScreen, Heading, LoadingStatus, Screen } from "../components/ui";
 import { theme } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
@@ -9,6 +10,10 @@ import { useTranslations } from "use-intl";
 import { isGroupDestination } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
 import { rememberGroup, useRememberedGroup } from "../groups/active-group";
+import { TabFrame } from "../components/tab-frame";
+import { useGroupMatches } from "../competition/use-group-season";
+import { MatchRow } from "../matches/matches";
+import { HomeStats } from "../competition/home-stats";
 import { LiveMatchCard } from "../live/live-match-card";
 
 type Group = { id: string; name: string; emoji: string };
@@ -16,6 +21,7 @@ type Player = { id: string; name: string; group_id: string };
 
 export function AccountHome() {
   const { state } = useAuth();
+  const { pick } = useLocalSearchParams<{ pick?: string }>();
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groupsT = useTranslations("groups");
@@ -105,9 +111,21 @@ export function AccountHome() {
     }, [groupLink]),
   );
   if (state.pending && !groupLink) return <Redirect href={state.pending as Href} />;
+  if (!settled && !failed && pick !== "1") {
+    return (
+      <Screen>
+        <Stack.Screen options={{ headerShown: false }} />
+        <LoadingStatus label={t("account.loadingGroups")} />
+      </Screen>
+    );
+  }
+  if (active && userId && pick !== "1" && !failed) {
+    return <Home key={active.id} group={active} groups={groups ?? []} userId={userId} />;
+  }
   return (
     <Screen>
-      <Heading>{t("account.title")}</Heading>
+      <Stack.Screen options={{ headerShown: true, title: t("account.title") }} />
+      {active && <Action label={active.name} onPress={() => router.setParams({ pick: "0" })} />}
       <Body>{state.session?.user.email ?? t("account.signedIn")}</Body>
       {userId && <LiveMatchCard userId={userId} groups={groups ?? []} />}
       {failed ? (
@@ -127,16 +145,14 @@ export function AccountHome() {
         <Body>{t("account.loadingGroups")}</Body>
       ) : !active ? (
         <>
-          <Body>{t("account.noGroups")}</Body>
+          <><Ball /><Body>{t("account.noGroups")}</Body></>
           <Body muted>{t("auth.recovery")}</Body>
         </>
       ) : (
         <>
           <Card>
             <Body muted>{t("account.activeGroup")}</Body>
-            <Heading>
-              {active.emoji} {active.name}
-            </Heading>
+            <Heading>{active.emoji} {active.name}</Heading>
             <Body>
               {players.find((player) => player.group_id === active.id)?.name ?? t("account.noPlayer")}
             </Body>
@@ -150,7 +166,10 @@ export function AccountHome() {
                   key={group.id}
                   outline
                   label={t("account.switchTo", { emoji: group.emoji, name: group.name })}
-                  onPress={() => userId && rememberGroup(userId, group.id)}
+                  onPress={() => {
+                    if (userId) rememberGroup(userId, group.id);
+                    router.setParams({ pick: "0" });
+                  }}
                 />
               ))}
             </View>
@@ -172,5 +191,44 @@ export function AccountHome() {
         onPress={() => router.push("/settings")}
       />
     </Screen>
+  );
+}
+
+/** Only mounted after membership is freshly confirmed for the focused account. */
+function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId: string }) {
+  const { state, refresh, refreshing, retry } = useGroupMatches(group.id);
+  const t = useTranslations();
+  const data = state.status === "ready" ? state.data : null;
+  const players = new Map(data?.players.map((player) => [player.id, player]));
+  return (
+    <TabFrame tab="home" id={group.id} name={group.name} emoji={group.emoji}
+      summary={data ? t("matches.home.summary", { matches: data.matches.length, players: players.size }) : undefined}
+      stats={<HomeStats groupId={group.id} userId={userId} />}>
+      <GroupScreen stale={state.status === "ready" && state.stale} refreshing={refreshing} refresh={refresh}>
+        <LiveMatchCard userId={userId} groups={groups} />
+        <Action label={t("seasons.home.viewStandings")} onPress={() => router.push(`/groups/${group.id}`)} />
+        {data ? (
+          <>
+            <Heading>{t("matches.title")}</Heading>
+            {data.matches.length === 0 && (
+              <>
+                <Ball />
+                <Body muted>{t("matches.home.empty")}</Body>
+                <Action label={players.size < 4 ? t("groups.invite.title") : t("matches.home.createFirst")}
+                  onPress={() => router.push(players.size < 4 ? `/groups/${group.id}/invite` : `/groups/${group.id}/matches/new`)} />
+              </>
+            )}
+            {data.matches.slice(0, 10).map((match) => <MatchRow key={match.id} groupId={group.id} match={match} players={players} />)}
+            <Action outline label={t("matches.home.viewAll")} onPress={() => router.push(`/groups/${group.id}/matches`)} />
+          </>
+        ) : state.status === "loading" ? <LoadingStatus label={t("native.matches.loading")} /> : (
+          <>
+            <Body>{t(state.status === "missing" ? "native.season.missingGroup" : "native.matches.failed")}</Body>
+            <Action outline label={t("common.retry")} onPress={retry} />
+          </>
+        )}
+        <Action outline label={t("groups.settings")} onPress={() => router.push(`/groups/${group.id}/settings`)} />
+      </GroupScreen>
+    </TabFrame>
   );
 }

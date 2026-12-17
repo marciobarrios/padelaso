@@ -32,7 +32,7 @@ export function EloHelp({ seasonsEnabled = true }: { seasonsEnabled?: boolean })
         </DrawerHeader>
         <div className="space-y-5 overflow-y-auto px-4 pb-6 text-sm leading-relaxed">
           <section className="space-y-2">
-            <h3 className="font-medium">{t("eloHeading")}</h3>
+            <h3 className="font-heading text-lg font-bold">{t("eloHeading")}</h3>
             <p className="text-muted-foreground">{elo("explainer")}</p>
             <p className="text-muted-foreground">{elo("calibration")}</p>
             <p className="text-muted-foreground">{elo("factorHelp")}</p>
@@ -40,13 +40,13 @@ export function EloHelp({ seasonsEnabled = true }: { seasonsEnabled?: boolean })
           </section>
           {seasonsEnabled && (
             <section className="space-y-2">
-              <h3 className="font-medium">{t("pointsHeading")}</h3>
+              <h3 className="font-heading text-lg font-bold">{t("pointsHeading")}</h3>
               <p className="text-muted-foreground">{elo("pointsExplainer")}</p>
               <p className="text-muted-foreground">{elo("noPointsForMoments")}</p>
             </section>
           )}
           <section className="space-y-2">
-            <h3 className="font-medium">{t("whichNumberHeading")}</h3>
+            <h3 className="font-heading text-lg font-bold">{t("whichNumberHeading")}</h3>
             <p className="text-muted-foreground">{elo("compare")}</p>
           </section>
         </div>

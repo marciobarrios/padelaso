@@ -10,7 +10,8 @@ vi.mock("next-intl/server", () => import("@/test/intl-server"));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/server-data", () => ({ requireGroupContext: (returnTo?: string) => requireGroupContext(returnTo) }));
 vi.mock("@/components/layout/mobile-shell", () => ({ MobileShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("@/components/layout/page-header", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
+vi.mock("@/components/layout/page-header", () => ({ TabHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
+vi.mock("@/lib/db-hooks", () => ({ useMatches: () => ({ matches: [], loaded: true }) }));
 vi.mock("@/lib/swr-hydration", () => ({ GroupDataHydrator: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/group/group-provider", () => ({
   useGroup: () => ({

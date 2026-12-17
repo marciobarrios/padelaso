@@ -1,5 +1,7 @@
 "use client";
 
+import { Ball } from "@/components/layout/ball";
+
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { useTranslations } from "next-intl";
@@ -28,9 +30,10 @@ function LoginContent() {
   }
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center min-h-dvh px-6 gap-8">
+    <div className="court-cover login-cover flex-1 flex flex-col items-center justify-center min-h-dvh px-6 gap-8">
+      <Ball size={100} />
       <div className="text-center space-y-2">
-        <h1 className="text-4xl font-heading font-bold">{t("common.appName")}</h1>
+        <h1 className="text-5xl font-heading font-extrabold">{t("common.appName")}</h1>
         <p className="text-muted-foreground">
           {t("common.tagline")}
         </p>

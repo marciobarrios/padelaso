@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
@@ -14,11 +14,12 @@ import { suggestPairings } from "@padelaso/domain/pairings";
 import { ScoreInput } from "./score-input";
 import { EventGrid } from "@/components/events/event-grid";
 import { PlayerEventPicker } from "@/components/events/player-event-picker";
-import { createMatch, repointScoreToken } from "@/lib/supabase-mutations";
+import { recordMatch } from "@/lib/match-writes";
 import { useAuth } from "@/components/auth/auth-provider";
-import { invalidate, keys } from "@/lib/supabase-hooks";
 import { cn } from "@/lib/utils";
-import { Check, ChevronLeft, ChevronRight, Radio } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Radio, Watch } from "lucide-react";
+import { Scoreboard } from "@/components/match/match-card";
+import { EventFeed } from "@/components/events/event-feed";
 import { getEventConfig } from "@padelaso/domain/events";
 
 const STEPS = [
@@ -34,6 +35,16 @@ interface PendingEvent {
   playerId: PlayerId;
 }
 
+/** What was entered, kept when saving fails so the wizard can come back with it. */
+interface Draft {
+  selectedIds: PlayerId[];
+  team1: PlayerId[];
+  team2: PlayerId[];
+  sets: MatchSet[];
+  pendingEvents: PendingEvent[];
+}
+const DRAFT_KEY = "padelaso:unsaved-match";
+
 interface MatchWizardProps {
   players: Player[];
   groupId?: GroupId;
@@ -43,6 +54,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
   const router = useRouter();
   const { user } = useAuth();
   const t = useTranslations("matches");
+  const record = useTranslations("native.record");
   const tCommon = useTranslations("common");
   const eloLabel = useEloLabel();
 
@@ -62,6 +74,23 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
 
   // Step 4: Events
   const [pendingEvents, setPendingEvents] = useState<PendingEvent[]>([]);
+  // The confirm step's preview is dated now, as the saved match will be.
+  const [previewDate] = useState(() => new Date());
+  // A save that failed after the wizard closed brings its draft back, on the confirm step.
+  useEffect(() => {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(DRAFT_KEY);
+    const draft = JSON.parse(saved) as Draft;
+    // sessionStorage exists only after hydration, so the draft can't seed the first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedIds(draft.selectedIds);
+    setTeam1(draft.team1);
+    setTeam2(draft.team2);
+    setSets(draft.sets);
+    setPendingEvents(draft.pendingEvents);
+    setStep(4);
+  }, []);
   const [pickerEventType, setPickerEventType] =
     useState<MatchEventType | null>(null);
 
@@ -128,54 +157,48 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
     eventCounts.set(e.type, (eventCounts.get(e.type) ?? 0) + 1);
   }
 
-  // Save match
-  async function handleSave() {
-    if (!user) return;
-    const matchId = await createMatch(
+  // Save match: the match page opens at once with the new match, and the
+  // insert follows. If it fails, the wizard comes back with what was entered.
+  function save({ live = false }: { live?: boolean } = {}) {
+    if (!user) return null;
+    const draft: Draft = { selectedIds, team1, team2, sets, pendingEvents };
+    return recordMatch({
+      userId: user.id,
+      groupId,
       team1,
       team2,
-      sets,
-      user.id,
-      pendingEvents,
-      groupId
-    );
+      sets: live ? [{ team1Score: 0, team2Score: 0 }] : sets,
+      events: pendingEvents,
+      live,
+      onError: () => {
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        router.push("/matches/new");
+      },
+    });
+  }
+
+  function handleSave() {
+    const matchId = save();
+    if (!matchId) return;
     posthog.capture("match_recorded", {
       match_id: matchId,
       group_id: groupId,
       set_count: sets.length,
       event_count: pendingEvents.length,
     });
-    if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
-    }
     router.replace(`/matches/${matchId}`);
   }
 
   // Create the match with an empty scoreboard. The "pinned" variant jumps
   // into the big-button scorer; the "watch" variant goes to the setup page
   // so the user can mint a token and copy the Shortcut URLs before the
-  // first point.
+  // first point. An existing Shortcut token is repointed at the new match.
   const canStartLive = team1.length === 2 && team2.length === 2;
-  async function startLiveMatch(destination: "pinned" | "watch") {
-    if (!user || !canStartLive) return;
-    const matchId = await createMatch(
-      team1,
-      team2,
-      [{ team1Score: 0, team2Score: 0 }],
-      user.id,
-      pendingEvents,
-      groupId,
-      { live: true }
-    );
-    // If the user already has a Shortcut token, repoint it at this fresh
-    // live match so Siri/Watch flows automatically target it. No-op when
-    // no token row exists — minting stays an explicit decision in the
-    // scorekeeper SetupView.
+  function startLiveMatch(destination: "pinned" | "watch") {
+    if (!canStartLive) return;
+    const matchId = save({ live: true });
+    if (!matchId) return;
     posthog.capture("live_match_started", { match_id: matchId, group_id: groupId, destination });
-    await repointScoreToken(user.id, matchId);
-    if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
-    }
     router.replace(
       destination === "pinned"
         ? `/matches/${matchId}/scorekeeper?pinned=1`
@@ -216,20 +239,20 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
   return (
     <div className="flex flex-col flex-1 max-w-lg mx-auto w-full">
       {/* Progress bar */}
-      <div className="flex gap-1 px-4 pt-4">
+      <div className="wizard-progress mx-4 flex gap-1.5 pb-5 pt-1">
         {STEPS.map((_, i) => (
           <div
             key={i}
             className={cn(
-              "h-1 flex-1 rounded-full transition-colors",
-              i <= step ? "bg-primary" : "bg-muted"
+              "h-2.5 flex-1 rounded-full transition-colors",
+              i <= step ? "bg-sun" : "bg-white/25"
             )}
           />
         ))}
       </div>
 
-      <div className="px-4 pt-2 pb-1">
-        <h2 className="text-lg font-bold font-heading">{t(`wizard.steps.${STEPS[step]}`)}</h2>
+      <div className="px-4 pt-6 pb-1">
+        <h2 className="text-[28px] font-extrabold font-heading">{record("progress", { current: step + 1, total: STEPS.length, step: t(`wizard.steps.${STEPS[step]}`) })}</h2>
       </div>
 
       {/* Content */}
@@ -247,12 +270,13 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                   <button
                     key={player.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => togglePlayer(player.id)}
                     className={cn(
-                      "flex items-center gap-3 p-3 rounded-xl border-2 transition-all active:scale-95",
+                      "flex items-center gap-2 min-h-17 p-2.5 rounded-xl border-2 border-line font-bold transition-colors",
                       selected
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:bg-muted/50"
+                        ? "bg-sun text-ink shadow-print"
+                        : "bg-card hover:bg-muted"
                     )}
                   >
                     <PlayerAvatar emoji={player.emoji} size="md" />
@@ -260,7 +284,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                       {player.name}
                     </span>
                     {selected && (
-                      <Check className="size-4 text-primary ml-auto shrink-0" />
+                      <Check className="size-4 text-ink ml-auto shrink-0" />
                     )}
                   </button>
                 );
@@ -310,13 +334,14 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {/* Step 2: Score */}
         {step === 2 && (
           <div className="space-y-4">
-            <div className="flex justify-center gap-8 text-sm font-medium mb-4">
+            <div className="flex justify-center gap-8 text-lg font-heading font-bold mb-4">
               <span className="text-blue-500">{t("team1")}</span>
               <span className="text-muted-foreground">{t("wizard.versus")}</span>
               <span className="text-orange-500">{t("team2")}</span>
             </div>
             <ScoreInput sets={sets} onChange={setSets} />
-            <div className="pt-2 space-y-2">
+            {/* Apart from the score: these start live scoring instead of saving it. */}
+            <div className="mt-6 space-y-2 border-t-2 border-dashed border-border pt-6">
               <Button
                 variant="outline"
                 className="w-full"
@@ -330,11 +355,12 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                 {t("wizard.startLiveHint")}
               </p>
               <Button
-                variant="ghost"
-                className="w-full"
+                variant="outline"
+                className="mt-3 w-full"
                 onClick={() => startLiveMatch("watch")}
                 disabled={!canStartLive}
               >
+                <Watch className="size-4 mr-2" />
                 {t("wizard.setUpWatch")}
               </Button>
               <p className="text-xs text-muted-foreground text-center">
@@ -391,85 +417,47 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
           </div>
         )}
 
-        {/* Step 4: Confirm */}
+        {/* Step 4: Confirm — the match as the home list will show it, and its events as on the match page */}
         {step === 4 && (
           <div className="space-y-6">
-            {/* Teams summary */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium text-blue-500">{t("team1")}</h3>
-                {team1.map((id) => {
-                  const p = playerMap.get(id);
-                  return (
-                    p && (
-                      <div key={id} className="flex items-center gap-2">
-                        <PlayerAvatar emoji={p.emoji} size="sm" />
-                        <span className="text-sm">{p.name}</span>
-                      </div>
-                    )
-                  );
-                })}
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium text-orange-500">{t("team2")}</h3>
-                {team2.map((id) => {
-                  const p = playerMap.get(id);
-                  return (
-                    p && (
-                      <div key={id} className="flex items-center gap-2">
-                        <PlayerAvatar emoji={p.emoji} size="sm" />
-                        <span className="text-sm">{p.name}</span>
-                      </div>
-                    )
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Score summary */}
-            <div className="space-y-2">
-              {sets.map((set, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    {t("wizard.setLabel", { number: i + 1 })}
-                  </span>
-                  <span className="text-xl font-heading font-bold tabular-nums">
-                    <span className="text-blue-500">{set.team1Score}</span>
-                    <span className="text-muted-foreground mx-1">-</span>
-                    <span className="text-orange-500">{set.team2Score}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Events summary */}
+            <Scoreboard
+              match={{
+                id: "preview",
+                date: previewDate,
+                team1,
+                team2,
+                sets,
+                groupId: groupId ?? "",
+                createdBy: user?.id,
+                createdAt: previewDate,
+              }}
+              playerMap={playerMap}
+            />
             {pendingEvents.length > 0 && (
-              <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-2">
+              <section className="space-y-3">
+                <h3 className="px-1 text-lg font-heading font-bold">
                   {t("wizard.eventCount", { count: pendingEvents.length })}
                 </h3>
-                <div className="flex flex-wrap gap-1">
-                  {pendingEvents.map((e, i) => {
-                    const config = getEventConfig(e.type);
-                    const player = playerMap.get(e.playerId);
-                    return (
-                      <span
-                        key={i}
-                        className="px-2 py-1 rounded-full bg-muted text-xs"
-                      >
-                        {config.emoji} {player?.name}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
+                <EventFeed
+                  // Newest first, like the match page; the id is the event's place in the list.
+                  events={pendingEvents.map((e, i) => ({
+                    id: String(i),
+                    matchId: "preview",
+                    playerId: e.playerId,
+                    type: e.type,
+                    createdAt: new Date(i),
+                  }))}
+                  playerMap={playerMap}
+                  onRemove={(id) => setPendingEvents((prev) => prev.filter((_, idx) => idx !== Number(id)))}
+                />
+              </section>
             )}
           </div>
         )}
       </div>
 
       {/* Navigation */}
-      <div className="sticky bottom-0 border-t border-border bg-background p-4 flex gap-3">
+      <div className="sticky bottom-0 border-t-[3px] border-line bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 [&>button]:min-w-0">
         {step === 0 ? (
           <Button variant="outline" onClick={() => router.back()} className="flex-1">
             {tCommon("cancel")}
@@ -490,8 +478,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
             <ChevronRight className="size-4 ml-1" />
           </Button>
         ) : (
-          <Button onClick={handleSave} className="flex-1">
-            <Check className="size-4 mr-1" />
+          <Button onClick={handleSave} className="flex-1 whitespace-nowrap">
             {t("wizard.save")}
           </Button>
         )}

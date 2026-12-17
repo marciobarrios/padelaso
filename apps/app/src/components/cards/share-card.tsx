@@ -22,6 +22,8 @@ export interface ShareCardProps {
   onOpenChange?: (open: boolean) => void;
   /** Extra classes for the trigger, merged over the outline button. */
   className?: string;
+  /** The yellow main button where sharing is the page's first action. */
+  primary?: boolean;
 }
 
 type Loaded = { status: "loading" } | { status: "failed" } | { status: "ready"; file: File; url: string };
@@ -46,7 +48,7 @@ export function ShareCardButton(props: ShareCardProps) {
   return (
     <Drawer onOpenChange={props.onOpenChange}>
       <DrawerTrigger asChild>
-        <Button variant="outline" className={cn("min-h-11 w-full", props.className)}>
+        <Button variant={props.primary ? "default" : "outline"} className={cn("min-h-11 w-full", props.className)}>
           <ImageIcon className="size-4" aria-hidden="true" />
           {t("button")}
         </Button>
@@ -142,8 +144,8 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
   const shareable = ready ? canShareFiles(ready.file) : false;
 
   return (
-    <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-6">
-      <div role="radiogroup" aria-label={t("formatLabel")} className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4">
+      <div role="radiogroup" aria-label={t("formatLabel")} className="grid grid-cols-2 gap-1 rounded-full border-[3px] border-line bg-card p-1">
         {SHARE_FORMATS.map((option) => (
           <button
             key={option}
@@ -155,8 +157,8 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
               setStatus(null);
             }}
             className={cn(
-              "min-h-11 rounded-full text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              format === option ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              "min-h-11 rounded-full text-sm font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              format === option ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t(`formats.${option}`)}
@@ -168,7 +170,7 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
         className={cn(
           "mx-auto flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted",
           // Sized by height, so the whole card fits on a phone with the buttons below it.
-          format === "story" ? "aspect-[9/16] h-[min(44dvh,26rem)]" : "aspect-square h-[min(36dvh,18rem)]",
+          format === "story" ? "aspect-[9/16] h-[min(36dvh,22rem)]" : "aspect-square h-[min(30dvh,16rem)]",
         )}
       >
         {ready ? (
@@ -204,11 +206,11 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
         )}
         {ready && !shareable && <p className="text-center text-xs text-muted-foreground">{t("noFileShare")}</p>}
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" className="min-h-11" disabled={!ready} onClick={() => ready && save(ready)}>
+          <Button variant="outline" className="min-h-11 gap-1.5 px-2 text-sm" disabled={!ready} onClick={() => ready && save(ready)}>
             <Download className="size-4" aria-hidden="true" />
             {t("save")}
           </Button>
-          <Button variant="outline" className="min-h-11" onClick={() => void copyLink()}>
+          <Button variant="outline" className="min-h-11 gap-1.5 px-2 text-sm" onClick={() => void copyLink()}>
             <Link2 className="size-4" aria-hidden="true" />
             {t("copyLink")}
           </Button>

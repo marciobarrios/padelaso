@@ -101,7 +101,8 @@ export async function readGroupSeason(reads: {
   return { group, seasons, tables, snapshots, awards, players, ratings: elo.ratings, matches };
 }
 
-export interface GroupStatsData {
+/** The Stats screen's data (MAR-613); the group home's stats panel reads `GroupStatsData` instead. */
+export interface StatsScreenData {
   group: GroupSummary;
   seasons: GroupSeasons;
   /** Which quarters had matches, for the season picker (as `buildSeasonOptions` reads them). */
@@ -126,7 +127,7 @@ export async function readGroupStats(reads: {
   matches: () => Promise<Match[]>;
   events: () => Promise<MatchEvent[]>;
   votes: () => Promise<MatchVote[]>;
-}): Promise<GroupStatsData | null> {
+}): Promise<StatsScreenData | null> {
   const seasonsRead = reads.seasons();
   // Disabled seasons offer no season to pick: their standings don't matter.
   const tablesRead = seasonsRead.then((seasons) => (seasons.seasonsEnabled ? reads.standings() : []));

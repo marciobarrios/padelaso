@@ -36,7 +36,7 @@ export function SharedLinkLanding({
 }) {
   const t = useTranslations("cards.landing");
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
+    <main className="court-cover min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-6 text-center">
         <p className="text-6xl leading-none" aria-hidden="true">
           {SHARE_KIND_EMOJI[kind]}

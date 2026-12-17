@@ -11,7 +11,7 @@ import { shareLinkPath, type ShareTarget } from "@padelaso/domain/share-links";
 import { supabase } from "../auth/client";
 import { Action, Body, ErrorText, Heading } from "../components/ui";
 import { serverOrigin, webOrigin } from "../config/settings";
-import { theme } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
 import { cardImageSource } from "./card-image";
 
 export interface ShareCardProps {
@@ -87,6 +87,8 @@ export function ShareCardButton(props: ShareCardProps) {
 }
 
 function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const t = useTranslations("cards.share");
   const locale = useLocale() as Locale;
   const [request] = useState(() => props);
@@ -223,7 +225,7 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
             </View>
           ) : (
             <View style={styles.centered} accessibilityLabel={t("loading")}>
-              <ActivityIndicator color={theme.color.accent} />
+              <ActivityIndicator color={colors.accent} />
             </View>
           )}
         </View>
@@ -240,22 +242,24 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: theme.color.background, padding: theme.space.md, gap: theme.space.md },
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  sheet: { flex: 1, backgroundColor: colors.background, padding: theme.space.md, gap: theme.space.md },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.md },
   close: { minHeight: 44, justifyContent: "center" },
-  closeText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 16 },
+  closeText: { color: colors.accent, fontFamily: theme.font.body, fontSize: 16 },
   formats: {
     flexDirection: "row",
     gap: theme.space.xs,
     padding: theme.space.xs,
     borderRadius: 999,
-    backgroundColor: theme.color.surface,
+    borderWidth: 3,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   format: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  formatChosen: { backgroundColor: theme.color.background },
-  formatText: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 15 },
-  formatTextChosen: { color: theme.color.text, fontWeight: "600" },
+  formatChosen: { backgroundColor: colors.text },
+  formatText: { color: colors.muted, fontFamily: theme.font.bold, fontSize: 15 },
+  formatTextChosen: { color: colors.background },
   previewArea: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
   preview: {
     maxHeight: "100%",
@@ -263,8 +267,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: theme.radius,
     borderWidth: 1,
-    borderColor: theme.color.border,
-    backgroundColor: theme.color.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   // The story fills the height, the square the width; each keeps its shape.
   previewStory: { height: "100%", aspectRatio: 9 / 16 },
@@ -272,5 +276,5 @@ const styles = StyleSheet.create({
   image: { width: "100%", height: "100%" },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: theme.space.sm, padding: theme.space.md },
   actions: { gap: theme.space.sm },
-  status: { minHeight: 18, textAlign: "center", color: theme.color.muted, fontFamily: theme.font.body, fontSize: 13 },
-});
+  status: { minHeight: 18, textAlign: "center", color: colors.muted, fontFamily: theme.font.body, fontSize: 13 },
+}));

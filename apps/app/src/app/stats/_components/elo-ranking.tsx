@@ -50,7 +50,7 @@ export function EloRanking({
           shown: rank ?? "—",
           spoken: rank === null ? seasons("noRank") : seasons("rank", { rank, tied: "false" }),
         }}
-        className={cn(selected && "ring-2 ring-primary")}
+        className={cn(selected && "border-[3px] shadow-print [&_[data-slot=dialog-trigger]]:hover:bg-ink/5 bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
         detail={
           <span className="truncate">
             {rating.provisional
@@ -80,13 +80,13 @@ export function EloRanking({
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2
           id="elo-ranking-title"
-          className="text-sm font-medium uppercase tracking-wider text-muted-foreground"
+          className="px-1 text-2xl"
         >
           {t("title")}
         </h2>
         <EloHelp seasonsEnabled={seasonsEnabled} />
       </div>
-      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{eloCopy("rankingIntro")}</p>
+      <p className="mb-3 px-1 text-[13px] leading-relaxed text-muted-foreground">{eloCopy("rankingIntro")}</p>
       {table.length === 0 ? (
         <p className="text-sm text-muted-foreground">{eloCopy("noRatedMatches")}</p>
       ) : (

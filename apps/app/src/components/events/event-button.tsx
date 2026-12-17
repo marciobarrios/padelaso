@@ -1,9 +1,6 @@
 "use client";
 
-import { useState } from "react";
 import { EventConfig } from "@padelaso/domain/events";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import { useMessage } from "@/i18n/message";
 
 interface EventButtonProps {
@@ -14,35 +11,20 @@ interface EventButtonProps {
 
 export function EventButton({ config, count, onPress }: EventButtonProps) {
   const m = useMessage();
-  const [pressed, setPressed] = useState(false);
-
-  function handlePress() {
-    setPressed(true);
-    onPress();
-    setTimeout(() => setPressed(false), 200);
-  }
-
   return (
     <button
       type="button"
-      onClick={handlePress}
-      className={cn(
-        "relative flex flex-col items-center justify-center gap-1 p-3 rounded-xl border border-border transition-all duration-200 active:scale-95",
-        pressed && "scale-95 bg-primary/10",
-        "hover:bg-muted/50"
-      )}
+      onClick={onPress}
+      className="relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-[14px] border-[2.5px] border-line bg-card px-1 py-2 text-center text-xs font-bold leading-tight shadow-[3px_3px_0_var(--line)] transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none"
     >
-      <span className="text-3xl">{config.emoji}</span>
-      <span className="text-[10px] leading-tight text-muted-foreground text-center line-clamp-1">
-        {m(config.label)}
+      <span aria-hidden="true" className="grid size-[38px] place-items-center text-[32px] leading-none">
+        {config.emoji}
       </span>
+      <span className="line-clamp-2">{m(config.label)}</span>
       {count > 0 && (
-        <Badge
-          variant="secondary"
-          className="absolute -top-1.5 -right-1.5 size-5 p-0 flex items-center justify-center text-[10px]"
-        >
+        <span className="absolute -top-2 -right-1.5 grid h-[22px] min-w-[22px] place-items-center rounded-full border-2 border-ink bg-sun px-1 font-mono text-[11px] font-bold text-ink">
           {count}
-        </Badge>
+        </span>
       )}
     </button>
   );

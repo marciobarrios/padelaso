@@ -122,13 +122,15 @@ export async function createMatch(
   team2: PlayerId[],
   sets: MatchSet[],
   userId: string,
-  events: { playerId: PlayerId; type: MatchEventType }[] = [],
+  events: { id?: MatchEventId; playerId: PlayerId; type: MatchEventType }[] = [],
   groupId?: GroupId,
-  { live = false }: { live?: boolean } = {}
+  { live = false, id }: { live?: boolean; id?: MatchId } = {}
 ) {
   const { data: match, error: matchError } = await supabase()
     .from("matches")
     .insert({
+      // A client-made id lets the screen show the match before the insert lands.
+      ...(id ? { id } : {}),
       team1,
       team2,
       sets,
@@ -147,6 +149,7 @@ export async function createMatch(
       .from("match_events")
       .insert(
         events.map((e) => ({
+          ...(e.id ? { id: e.id } : {}),
           match_id: match.id,
           player_id: e.playerId,
           type: e.type,
@@ -202,9 +205,11 @@ export async function addMatchEvent(
   matchId: MatchId,
   playerId: PlayerId,
   type: MatchEventType,
-  userId: string
+  userId: string,
+  id?: MatchEventId
 ) {
   const { error } = await supabase().from("match_events").insert({
+    ...(id ? { id } : {}),
     match_id: matchId,
     player_id: playerId,
     type,

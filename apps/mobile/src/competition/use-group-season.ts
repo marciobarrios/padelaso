@@ -26,10 +26,10 @@ import {
   type GroupEloData,
   type GroupLoadState,
   type GroupSeasonData,
-  type GroupStatsData,
+  type StatsScreenData,
 } from "./group-load";
 
-export type { GroupEloData, GroupLoadState, GroupSeasonData, GroupStatsData };
+export type { GroupEloData, GroupLoadState, GroupSeasonData, StatsScreenData };
 
 /** The Hall of Fame's reads: closed seasons' snapshots and the players' names, nothing live. */
 export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapshots" | "players">;
@@ -37,10 +37,21 @@ export type HallOfFameData = Pick<GroupSeasonData, "group" | "seasons" | "snapsh
 
 export type GroupSeasonState = GroupLoadState<GroupSeasonData>;
 
-async function load(groupId: string, onMember?: (groupId: string) => void): Promise<GroupSeasonData | null> {
+export interface GroupStatsData extends GroupSeasonData {
+  events: Awaited<ReturnType<typeof listGroupMatchEvents>> | null;
+  /** MVP votes, for Resultados' MVP box; null when they couldn't be read. */
+  votes: Awaited<ReturnType<typeof listGroupMatchVotes>> | null;
+}
+
+async function load(groupId: string, onMember?: (groupId: string) => void): Promise<GroupStatsData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
-  return readGroupSeason({
+  // Reuse these reads for all-time stats even when there is no season table.
+  const players = listGroupPlayers(client, groupId);
+  const matches = listAllGroupMatches(client, groupId);
+  const events = listGroupMatchEvents(client, groupId).catch(() => null);
+  const votes = listGroupMatchVotes(client, groupId).catch(() => null);
+  const data = await readGroupSeason({
     member: () =>
       getMemberGroup(client, groupId).then((group) => {
         if (group) onMember?.(group.id);
@@ -50,10 +61,12 @@ async function load(groupId: string, onMember?: (groupId: string) => void): Prom
     snapshots: () => getGroupSeasonSnapshots(client, groupId),
     standings: () => getGroupSeasonStandings(client, groupId),
     awards: () => getGroupSeasonAwards(client, groupId),
-    players: () => listGroupPlayers(client, groupId),
+    players: () => players,
     elo: () => getGroupElo(client, groupId),
-    matches: () => listAllGroupMatches(client, groupId),
+    matches: () => matches,
   });
+  if (!data) return null;
+  return { ...data, players: await players, matches: await matches, events: await events, votes: await votes };
 }
 
 async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {
@@ -161,7 +174,7 @@ export function usePlayerMatches(groupId: string, playerId: string) {
   return useGroupLoad(groupId, loader);
 }
 
-async function loadStats(groupId: string): Promise<GroupStatsData | null> {
+async function loadStats(groupId: string): Promise<StatsScreenData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
   return readGroupStats({

@@ -1,13 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { AppearancePicker } from "../components/appearance-picker";
+import { Ball } from "../components/ball";
+import { TabFrame } from "../components/tab-frame";
+import { useLocalSearchParams } from "expo-router";
 import { Platform } from "react-native";
 import { watchSpike } from "../../modules/watch-spike";
-import { Action, Body, Card, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, Screen } from "../components/ui";
 import { serverOrigin, settings } from "../config/settings";
 import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
 import { AccountActions } from "../auth/account-actions";
 import { DeleteAccount } from "../auth/delete-account";
 import { languageChoices } from "../i18n/catalogs";
+import { useGroupRoster } from "../competition/use-group-season";
 import { LanguagePicker } from "../i18n/language-picker";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
@@ -16,9 +21,10 @@ export default function SettingsScreen() {
   const { state, controller } = useAuth();
   const [watchError, setWatchError] = useState(false);
   const t = useTranslations("native");
-  return (
+  const { group } = useLocalSearchParams<{group?: string}>();
+  const content = (
     <Screen>
-      <Heading>{t("titles.settings")}</Heading>
+      <AppearancePicker />
       {state.session && (
         <Card>
           <Body>{state.session.user.email ?? t("settings.accountFallback")}</Body>
@@ -83,6 +89,18 @@ export default function SettingsScreen() {
           )}
         </Card>
       )}
+      <Ball size={32} />
     </Screen>
+  );
+  return group && state.session ? <SettingsFrame group={group}>{content}</SettingsFrame> : content;
+}
+
+/** Ajustes keeps the other tabs' group pill, to switch groups from here too. */
+function SettingsFrame({ group, children }: { group: string; children: ReactNode }) {
+  const { state } = useGroupRoster(group);
+  return (
+    <TabFrame tab="settings" id={group} name={state.status === "ready" ? state.data.group.name : undefined}>
+      {children}
+    </TabFrame>
   );
 }

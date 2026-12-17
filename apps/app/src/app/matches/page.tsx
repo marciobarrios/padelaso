@@ -1,10 +1,10 @@
 import { MobileShell } from "@/components/layout/mobile-shell";
-import { requireGroupContext } from "@/lib/server-data";
+import { requireMatchList } from "@/lib/server-data";
 import { GroupDataHydrator } from "@/lib/swr-hydration";
 import { MatchesPageContent } from "@/app/_components/matches-page-content";
 
 export default async function MatchesPage() {
-  const { activeGroup, data } = await requireGroupContext();
+  const { activeGroup, data } = await requireMatchList();
 
   return (
     <MobileShell>

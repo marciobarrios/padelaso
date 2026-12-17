@@ -34,7 +34,7 @@ export function LanguageSetting({ choices, current, automatic }: LanguageSetting
   ];
 
   return (
-    <section aria-labelledby="language-title" className="space-y-4">
+    <section aria-labelledby="language-title" className="space-y-3">
       <h2 id="language-title" className="text-xl font-bold font-heading">{t("title")}</h2>
       <form
         action={save}
@@ -47,6 +47,7 @@ export function LanguageSetting({ choices, current, automatic }: LanguageSetting
           const formData = new FormData(event.currentTarget);
           startTransition(() => save(formData));
         }}
+        data-box
         className="space-y-4"
       >
         <fieldset aria-labelledby="language-title" aria-describedby="language-hint" className="space-y-2">

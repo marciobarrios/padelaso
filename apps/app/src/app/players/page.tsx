@@ -1,10 +1,10 @@
 import { MobileShell } from "@/components/layout/mobile-shell";
-import { requireGroupContext } from "@/lib/server-data";
+import { requireRoster } from "@/lib/server-data";
 import { GroupDataHydrator } from "@/lib/swr-hydration";
 import { PlayersPageContent } from "@/app/_components/players-page-content";
 
 export default async function PlayersPage() {
-  const { activeGroup, data } = await requireGroupContext();
+  const { activeGroup, data } = await requireRoster();
 
   return (
     <MobileShell>

@@ -63,9 +63,9 @@ const config: ExpoConfig = {
   icon: "./assets/app-icon.png",
   scheme: variant.scheme,
   orientation: "portrait",
-  userInterfaceStyle: "dark",
+  userInterfaceStyle: "automatic",
   platforms: ["ios", "android"],
-  backgroundColor: "#121410",
+  backgroundColor: "#2f57f5",
   // System-shown iOS text (permission prompts) per language, written to each
   // <lang>.lproj/InfoPlist.strings. Keep one file per @padelaso/i18n locale.
   locales: {
@@ -104,7 +104,7 @@ const config: ExpoConfig = {
       // The same dark diagonal gradient as the iOS icon's background.
       backgroundImage: "./assets/adaptive-icon-background.png",
       monochromeImage: "./assets/adaptive-icon-monochrome.png",
-      backgroundColor: "#121410",
+      backgroundColor: "#2f57f5",
     },
     permissions: [],
     // expo-haptics asks for it, but the app only uses view haptics, which need no permission
@@ -144,7 +144,7 @@ const config: ExpoConfig = {
     // Padelaso's languages (@padelaso/i18n `locales`), so iOS Settings and Android 13+
     // list them as per-app languages. Android applies a change without restarting.
     ["expo-localization", { supportedLocales: ["es", "en", "ca"], allowDynamicLocaleChangesAndroid: true }],
-    ["expo-splash-screen", { backgroundColor: "#121410" }],
+    ["expo-splash-screen", { image: "./assets/splash-ball.png", imageWidth: 96, backgroundColor: "#2f57f5" }],
     "@bacons/apple-targets",
     "./plugins/with-watch-build-number",
   ],

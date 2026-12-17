@@ -1,4 +1,5 @@
 import type { ErrorBoundaryProps } from "expo-router";
+import { Ball } from "./ball";
 import { Action, Body, Heading, Screen } from "./ui";
 import { getLocales } from "expo-localization";
 import { IntlProvider, useTranslations } from "use-intl";
@@ -11,6 +12,7 @@ export function RouteError({ retry }: ErrorBoundaryProps) {
   // Do not render raw errors: they can contain URLs, credentials or stack traces.
   return (
     <Screen>
+      <Ball />
       <Heading>{t("error")}</Heading>
       <Body>{t("errorHint")}</Body>
       <Action

@@ -37,9 +37,9 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
     <Card className="mb-8">
       <CardContent className="space-y-2 p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-heading text-lg font-bold">{m(seasonName(season))}</h2>
+          <h2 className="font-heading text-[22px] font-extrabold">{m(seasonName(season))}</h2>
           {remaining != null && (
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            <span className="shrink-0 rounded-full bg-[#b9c8ff] px-2 py-1 font-mono text-[11px] text-ink tabular-nums">
               {t("home.daysLeftShort", { count: remaining })}
             </span>
           )}
@@ -66,7 +66,7 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
           </>
         ) : myPlayerId ? (
           <p className="text-sm font-medium tabular-nums">
-            <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>
+            <span className="mr-2 rounded-full bg-sun px-2 py-1 text-xs font-semibold uppercase text-ink">{t("you")}</span>
             {mine ? (
               <SeasonPlace standing={mine} standings={standings} nameOf={nameOf} />
             ) : (
@@ -92,7 +92,7 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
         )}
         <Link
           href="/stats"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold uppercase text-primary underline-offset-4 hover:underline"
         >
           {t("home.viewStandings")}
           <ArrowRight aria-hidden="true" className="size-4" />

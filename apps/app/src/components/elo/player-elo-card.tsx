@@ -49,8 +49,8 @@ export function PlayerEloCard({
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
+        <div className="-mt-2 -mr-2 flex items-center justify-between gap-2">
+          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-muted-foreground">
             {t("title")}
           </h2>
           <EloHelp seasonsEnabled={seasonsEnabled} />
@@ -61,7 +61,7 @@ export function PlayerEloCard({
         ) : (
           <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-4xl font-heading font-bold tabular-nums">
+              <span className="font-heading text-[56px] leading-none font-extrabold tracking-[-.02em] tabular-nums">
                 {shownElo(rating.rating)}
               </span>
               {rating.provisional && (
@@ -84,7 +84,7 @@ export function PlayerEloCard({
                 <TabsContent key={value} value={value}>
                   {value !== selected.value ? null : trend ? (
                     <figure className="space-y-2">
-                      <EloTrendLine points={trend.points} height={64} />
+                      <EloTrendLine points={trend.points} height={96} />
                       <figcaption className="text-xs text-muted-foreground">{m(trend.summary(name))}</figcaption>
                     </figure>
                   ) : (
@@ -94,9 +94,9 @@ export function PlayerEloCard({
               ))}
             </Tabs>
 
-            <p className="flex justify-between text-sm">
+            <p className="flex items-center justify-between border-t-2 border-dashed pt-2.5">
               <span className="text-muted-foreground">{t("highest")}</span>
-              <span className="font-medium tabular-nums">{highest !== null && shownElo(highest)}</span>
+              <span className="font-heading text-[26px] leading-none font-extrabold tabular-nums">{highest !== null && shownElo(highest)}</span>
             </p>
           </>
         )}

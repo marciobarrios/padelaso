@@ -1,5 +1,7 @@
 "use client";
 
+import { Ball } from "@/components/layout/ball";
+
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,10 +26,10 @@ export function InviteStepContent({ groupId }: { groupId: string }) {
   if (!group) return <LoadingFallback />;
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center px-4">
+    <div className="court-cover min-h-dvh flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          <p className="text-5xl">{group.emoji}</p>
+          <div className="mx-auto mb-8 w-fit -rotate-6 rounded-[26px] border-[3px] border-ink bg-sun p-4 text-ink shadow-print"><Ball mono size={76} /></div>
           <h1 className="text-2xl font-bold font-heading">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("intro")}</p>
         </div>
@@ -35,7 +37,7 @@ export function InviteStepContent({ groupId }: { groupId: string }) {
         <Link
           href="/"
           replace
-          className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "w-full text-muted-foreground")}
+          className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "w-full text-white underline hover:bg-white/15 hover:text-white")}
         >
           {t("notNow")}
         </Link>

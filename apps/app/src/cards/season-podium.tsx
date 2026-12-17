@@ -126,7 +126,7 @@ export function SeasonPodiumImage({
             lineClamp: 2,
             maxWidth: "100%",
             fontSize: final ? text.body : text.small,
-            color: crowned ? CARD_COLORS.gold : CARD_COLORS.muted,
+            color: crowned ? CARD_COLORS.primary : CARD_COLORS.muted,
             ...(final ? bold : {}),
             textAlign: wide ? "left" : "center",
             lineHeight: 1.25,

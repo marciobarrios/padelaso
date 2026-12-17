@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
 import { ShareSeasonImageButton } from "./share-season-image";
 import { RankingRow } from "./ranking-row";
-import { SeasonSelector, SeasonStatusChip } from "./season-selector";
+import { SeasonSteps, SeasonStatusChip } from "./season-selector";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 
 function Movement({ delta }: { delta: number | null | undefined }) {
@@ -78,25 +78,23 @@ function StandingRow({
       <RankingRow
         player={player}
         rank={{ shown: standing.rank, spoken: t("rank", { rank: standing.rank, tied: String(shared) }), medal }}
-        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "ring-2 ring-primary")}
+        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "border-[3px] shadow-print bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
         badges={
           <>
             {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
             <Movement delta={movement} />
+            {/* Above the row's stretched profile link, so it opens the explanation instead. */}
+            {tiebreak && (
+              <span className="relative z-10 -my-3">
+                <HowItWorksSheet section="points" label={t("tiebreakHelp")}>
+                  {t("tiebreak")}
+                </HowItWorksSheet>
+              </span>
+            )}
           </>
         }
         detail={<span>{m(standingRecordLine(standing, rating?.rating))}</span>}
         figure={<Points points={standing.points} />}
-        footer={
-          tiebreak && (
-            // Outside the row's button: tapping it explains the tie-break.
-            <div className="-mt-2 flex justify-end px-3 pb-1">
-              <HowItWorksSheet section="points" label={t("tiebreakHelp")}>
-                {t("tiebreak")}
-              </HowItWorksSheet>
-            </div>
-          )
-        }
       />
     </li>
   );
@@ -179,7 +177,6 @@ export function SeasonTab({
 
   return (
     <div className="space-y-4">
-      <SeasonSelector options={options} selectedId={season.id} onSelect={onSelectSeason} />
 
       {closing && (season.status === "active" || season.id === closing.id) && (
         <div role="note" className="rounded-2xl border border-border bg-muted/40 p-3 text-sm">
@@ -197,9 +194,12 @@ export function SeasonTab({
       )}
 
       <Card>
-        <CardContent className="space-y-1 p-4">
+        <CardContent className="space-y-1 pt-2 pr-1.5 pb-1 pl-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-heading text-lg font-bold">{m(seasonName(season))}</h2>
+            <h2 className="font-heading text-[22px]">{m(seasonName(season))}</h2>
+            <SeasonSteps options={options} selectedId={season.id} onSelect={onSelectSeason} />
+          </div>
+          <div className="pb-1">
             <SeasonStatusChip season={season} />
           </div>
           <p className="text-xs text-muted-foreground">
@@ -239,7 +239,7 @@ export function SeasonTab({
       )}
 
       {mine && (
-        <Card className="ring-2 ring-primary">
+        <Card className="bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70">
           <CardContent className="p-4">
             <p className="text-sm font-medium tabular-nums">
               <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>
@@ -256,10 +256,10 @@ export function SeasonTab({
       {standings.length === 0 ? (
         <EmptySeason players={[...playerMap.values()]} />
       ) : (
-        <section aria-labelledby="season-standings-title">
+        <section aria-labelledby="season-standings-title" className="pt-6">
           <h3
             id="season-standings-title"
-            className="mb-3 text-sm font-medium uppercase tracking-wider text-muted-foreground"
+            className="mb-3 px-1 text-2xl"
           >
             {m(standingsHeading(season.status, Boolean(final)))}
           </h3>

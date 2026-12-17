@@ -153,7 +153,6 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
   const style = { "--story-bg": slide.color.background, "--story-fg": slide.color.text } as React.CSSProperties;
 
   return (
-    // Above the app's floating controls (the theme switcher is z-50).
     <div data-wrapped-story className="fixed inset-0 z-[60] flex justify-center bg-black font-story" style={style}>
       <div
         role="region"
@@ -188,7 +187,7 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
           </div>
           <div className="mt-3 flex items-center gap-2">
             <p className="min-w-0 flex-1 text-sm font-bold leading-tight">
-              <span aria-hidden="true">🎾 </span>Padelaso
+              Padelaso
               <span className="block font-medium">{edition}</span>
             </p>
             <button
@@ -196,14 +195,14 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
               onClick={() => setPaused((value) => !value)}
               aria-pressed={paused}
               aria-label={paused ? t("play") : t("pause")}
-              className="grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--story-fg)]"
+              className="grid size-11 place-items-center rounded-full border-2 border-ink bg-white text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--story-fg)]"
             >
               {paused ? <Play className="size-5" aria-hidden="true" /> : <Pause className="size-5" aria-hidden="true" />}
             </button>
             <Link
               href={closeHref}
               aria-label={t("close")}
-              className="grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--story-fg)]"
+              className="grid size-11 place-items-center rounded-full border-2 border-ink bg-white text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--story-fg)]"
             >
               <X className="size-6" aria-hidden="true" />
             </Link>

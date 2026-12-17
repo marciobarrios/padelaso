@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
-import { PlayerCardTrigger } from "@/components/players/player-card-dialog";
+import { PlayerLink } from "@/components/players/player-link";
 import type { PairStats, HeadToHeadStats } from "@padelaso/domain/stats";
 import type { Player, PlayerId } from "@padelaso/domain/types";
 
@@ -25,7 +25,7 @@ export function ParejasTab({
     <div className="space-y-6">
       {/* Pair rankings */}
       <div>
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+        <h2 className="mb-3 px-1 text-2xl">
           {t("ranking")}
         </h2>
         {filteredPairStats.length === 0 ? (
@@ -53,7 +53,7 @@ export function ParejasTab({
                   key={`${pair.player1Id}-${pair.player2Id}`}
                   className={
                     isBestPartner
-                      ? "ring-2 ring-primary"
+                      ? "bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70"
                       : isWorstPartner
                         ? "ring-2 ring-destructive"
                         : ""
@@ -66,10 +66,10 @@ export function ParejasTab({
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-x-1">
                         {[p1, p2].map((player) => (
-                          <PlayerCardTrigger key={player.id} player={player} className="gap-1.5">
+                          <PlayerLink key={player.id} player={player} className="gap-1.5">
                             <PlayerAvatar emoji={player.emoji} size="sm" />
-                            <span className="truncate text-sm font-medium">{player.name}</span>
-                          </PlayerCardTrigger>
+                            <span className="truncate text-sm font-medium underline-offset-2 group-hover/player:underline">{player.name}</span>
+                          </PlayerLink>
                         ))}
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -104,7 +104,7 @@ export function ParejasTab({
       {/* Rivalries */}
       {filteredH2H.length > 0 && (
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+          <h2 className="mb-3 px-1 text-2xl">
             {t("rivalries")}
           </h2>
           <div className="space-y-2">
@@ -126,10 +126,10 @@ export function ParejasTab({
                       <div className="flex items-center gap-1.5">
                         <div className="min-w-0">
                           {[p1a, p1b].map((player) => (
-                            <PlayerCardTrigger key={player.id} player={player} className="max-w-28 gap-1.5">
+                            <PlayerLink key={player.id} player={player} className="max-w-28 gap-1.5">
                               <PlayerAvatar emoji={player.emoji} size="sm" className="size-6 text-xs" />
-                              <span className="truncate text-xs font-medium">{player.name}</span>
-                            </PlayerCardTrigger>
+                              <span className="truncate text-xs font-medium underline-offset-2 group-hover/player:underline">{player.name}</span>
+                            </PlayerLink>
                           ))}
                         </div>
                       </div>
@@ -139,10 +139,10 @@ export function ParejasTab({
                       <div className="flex items-center gap-1.5">
                         <div className="min-w-0">
                           {[p2a, p2b].map((player) => (
-                            <PlayerCardTrigger key={player.id} player={player} className="max-w-28 gap-1.5">
+                            <PlayerLink key={player.id} player={player} className="max-w-28 gap-1.5">
                               <PlayerAvatar emoji={player.emoji} size="sm" className="size-6 text-xs" />
-                              <span className="truncate text-xs font-medium">{player.name}</span>
-                            </PlayerCardTrigger>
+                              <span className="truncate text-xs font-medium underline-offset-2 group-hover/player:underline">{player.name}</span>
+                            </PlayerLink>
                           ))}
                         </div>
                       </div>

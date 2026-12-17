@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { Ball } from "@/components/layout/ball";
+import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { PageHeader } from "@/components/layout/page-header";
+import { TabHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
@@ -16,8 +18,7 @@ import {
 } from "@/lib/db-hooks";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { buildSeasonOptions, currentSeasonStandings, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
+import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import { useGroup } from "@/components/group/group-provider";
 import {
@@ -31,9 +32,12 @@ import {
   computeFunAwards,
 } from "@padelaso/domain/stats";
 import { FUN_AWARD_CONFIGS } from "@padelaso/domain/events";
-import { buildPlayerMap } from "@/lib/utils";
-import type { PlayerId } from "@padelaso/domain/types";
+import { buildPlayerMap, cn } from "@/lib/utils";
+import type { Match, PlayerId } from "@padelaso/domain/types";
 
+import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
+import { useMessage } from "@/i18n/message";
+import { PeriodSelector } from "@/app/stats/_components/season-selector";
 import { PlayerFilter } from "@/app/stats/_components/player-filter";
 import { GeneralTab } from "@/app/stats/_components/general-tab";
 import { ParejasTab } from "@/app/stats/_components/parejas-tab";
@@ -42,8 +46,9 @@ import { AskAssistant } from "@/app/stats/_components/ask-assistant";
 import { SeasonTab } from "@/app/stats/_components/season-tab";
 import { SeasonNotice } from "@/app/stats/_components/season-notice";
 import { useSeasonNotice } from "@/lib/season-notices";
-import { StatsPageSkeleton } from "@/components/layout/skeletons";
-import { PlayerCardDialog } from "@/components/players/player-card-dialog";
+import { LoadingStatus } from "@/components/layout/loading-fallback";
+
+const viewLabel = { ranking: "tabs.ranking", parejas: "tabs.pairs", eventos: "tabs.events" } as const;
 
 /** A shared season link (`/stats?grupo=…&temporada=…`, see seasonShareLink). */
 export interface SeasonLink {
@@ -69,8 +74,7 @@ export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null
         onClick={() => {
           setActiveGroupId(linkedGroup.id);
           onSwitch?.();
-          // The page was rendered for the other group (an empty one has no
-          // client data): render it again for this one, still on the link.
+          // Re-fetch this shared link with the new active group cookie.
           router.refresh();
         }}
       >
@@ -86,258 +90,303 @@ export function SeasonLinkNotice({ groupId, onSwitch }: { groupId: string | null
 
 export function StatsPageContent({ link }: { link?: SeasonLink }) {
   const t = useTranslations("stats");
+  const { activeGroup } = useGroup();
+  // A prefetched empty page can outlive the group's first match.
+  const { matches, loaded } = useMatches(activeGroup?.id);
+  const linkElsewhere = link?.groupId != null && link.groupId !== activeGroup?.id;
+  if (loaded && matches.length === 0) {
+    return (
+      <>
+        <TabHeader title={t("title")} />
+        <div className="min-h-[65dvh] flex flex-col items-center justify-center gap-6 px-4">
+          {linkElsewhere && (
+            <div className="w-full max-w-lg">
+              <SeasonLinkNotice groupId={link.groupId} />
+            </div>
+          )}
+          <div className={cn("text-center space-y-2", !linkElsewhere && "-mt-20")}>
+            <Ball size={84} />
+            <p className="text-muted-foreground">
+              {t("empty.title")}
+            </p>
+            {activeGroup?.seasonsEnabled !== false && (
+              <Link
+                href="/matches/new"
+                className="inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print"
+              >
+                {t("empty.recordMatch")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!loaded) return <><TabHeader title={t("title")} /><LoadingStatus /></>;
+  return <StatsResults link={link} matches={matches} />;
+}
+
+function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }) {
+  const t = useTranslations("stats");
+  const format = useFormatter();
+  const message = useMessage();
   const tCommon = useTranslations("common");
   const { activeGroup } = useGroup();
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
-  const { matches, loaded: matchesLoaded } = useMatches(activeGroup?.id);
   const { events, loaded: eventsLoaded } = useAllMatchEvents(activeGroup?.id);
   const { votes, loaded: votesLoaded } = useAllMatchVotes(activeGroup?.id);
   const { elo } = useGroupElo(activeGroup?.id);
   const { user } = useAuth();
-  const { competition, error: competitionError, retry: retryCompetition } =
-    useCompetition(activeGroup?.id);
+  const { competition, error: competitionError, retry: retryCompetition } = useCompetition(activeGroup?.id);
 
   const [rawTab, setTab] = useState<string | null>(null);
-  const [rawSeasonId, setSeasonId] = useState<string | null>(null);
+  const [periodChoice, setPeriodChoice] = useState<{ groupId?: string; value: string | null }>();
+  const rawSeasonId = periodChoice?.groupId === activeGroup?.id ? periodChoice?.value : null;
+  const setSeasonId = (value: string | null) => setPeriodChoice({ groupId: activeGroup?.id, value });
 
   const [rawSelectedPlayer, setSelectedPlayer] = useState<PlayerId | null>(null);
 
   const selectedPlayer =
-    rawSelectedPlayer && players.some((p) => p.id === rawSelectedPlayer)
-      ? rawSelectedPlayer
-      : null;
+    rawSelectedPlayer && players.some((p) => p.id === rawSelectedPlayer) ? rawSelectedPlayer : null;
 
   const playerMap = buildPlayerMap(players);
 
   // Seasons: on unless the group opted out (MAR-233).
-  const seasonsEnabled =
-    competition?.seasons.seasonsEnabled ?? activeGroup?.seasonsEnabled !== false;
-  const tab =
-    rawTab === "temporada" && !seasonsEnabled
-      ? "general"
-      : (rawTab ?? (seasonsEnabled ? "temporada" : "general"));
-  const seasonOptions = competition
-    ? buildSeasonOptions(competition.seasons, competition.standings)
-    : [];
+  const seasonsEnabled = competition?.seasons.seasonsEnabled ?? activeGroup?.seasonsEnabled !== false;
+  const tab = rawTab ?? "ranking";
+  const seasonOptions = competition ? buildSeasonOptions(competition.seasons, competition.standings) : [];
   // A shared link opens its season when it is of the active group; for
   // another group, it says whether the viewer can switch to it.
   const otherGroupId = link?.groupId && link.groupId !== activeGroup?.id ? link.groupId : null;
-  const linkedSeasonId = link?.season && !otherGroupId
-    ? seasonOptions.find((o) => o.selectable && seasonKeyOf(o.season) === link.season)?.season.id
-    : undefined;
+  const linkedSeasonId =
+    link?.season && !otherGroupId
+      ? seasonOptions.find((o) => o.selectable && seasonKeyOf(o.season) === link.season)?.season.id
+      : undefined;
   // A season of another group (or one no longer listed) falls back to the current one.
-  const selectedSeasonId = seasonOptions.some(
-    (o) => o.selectable && o.season.id === rawSeasonId,
-  )
+  const selectedSeasonId = seasonOptions.some((o) => o.selectable && o.season.id === rawSeasonId)
     ? rawSeasonId
     : (linkedSeasonId ?? defaultSeasonId(seasonOptions));
-  const selectedSeason = seasonOptions.find(
-    (o) => o.season.id === selectedSeasonId,
-  )?.season;
+  const selectedSeason = seasonOptions.find((o) => o.season.id === selectedSeasonId)?.season;
   const selectedKey = selectedSeason ? seasonKeyOf(selectedSeason) : null;
-  const seasonMatches = selectedSeason
-    ? getSeasonMatches(matches, {
-        timeZone: selectedSeason.timezone,
-        season: seasonKeyOf(selectedSeason),
-      })
-    : [];
+  const showSeason = seasonsEnabled && rawSeasonId !== "all";
+  // Ranking's parts, one at a time: the season (card, standings, its Logros), the Elo table, the period's results.
+  const [rawSection, setSection] = useState<"season" | "elo" | "results">("season");
+  const sections = showSeason ? (["season", "elo", "results"] as const) : (["elo", "results"] as const);
+  const section = (sections as readonly string[]).includes(rawSection) ? rawSection : sections[0];
+  const sectionLabel = { season: t("tabs.season"), elo: t("elo.title"), results: t("general.results") };
+  const inSeason = showSeason && Boolean(selectedSeason);
+  const seasonMatches =
+    inSeason && selectedSeason
+      ? getSeasonMatches(matches, {
+          timeZone: selectedSeason.timezone,
+          season: seasonKeyOf(selectedSeason),
+        })
+      : [];
   const seasonEvents = filterEventsToMatches(events, seasonMatches);
-  const myPlayerId = user
-    ? players.find((p) => p.userId === user.id)?.id ?? null
-    : null;
-  // A notice counts as seen only once the Temporada tab shows it: past the
-  // page skeleton (below) and with the season loaded.
-  const pageLoaded = matchesLoaded && playersLoaded && eventsLoaded && votesLoaded;
+  const myPlayerId = user ? (players.find((p) => p.userId === user.id)?.id ?? null) : null;
+  // Count a notice as seen only when season standings are visible.
+  const pageLoaded = playersLoaded && eventsLoaded && votesLoaded;
   const seasonNotice = useSeasonNotice(
     user?.id,
     competition?.seasons,
-    pageLoaded && tab === "temporada" && Boolean(selectedSeason),
+    pageLoaded && tab === "ranking" && inSeason && Boolean(selectedSeason),
   );
-  const currentSeason = competition && currentSeasonStandings(competition.seasons, competition.standings);
 
-  // The counters follow the open tab: the selected season or all time.
-  const countedMatches = tab === "temporada" ? seasonMatches : matches;
-  const countedEvents = tab === "temporada" ? seasonEvents : events;
-
-  const filteredEvents = selectedPlayer
-    ? events.filter((e) => e.playerId === selectedPlayer)
-    : events;
+  // Every tab uses the same period. Elo always uses group history.
+  const countedMatches = inSeason ? seasonMatches : matches;
+  const countedEvents = inSeason ? seasonEvents : events;
+  const matchIds = inSeason ? new Set(countedMatches.map((match) => match.id)) : null;
+  const filteredEvents = selectedPlayer ? countedEvents.filter((e) => e.playerId === selectedPlayer) : countedEvents;
 
   const results = getGroupResults(
     players.map((p) => p.id),
-    matches,
+    countedMatches,
   );
   const allStats = results.flatMap((stats) => {
     const player = playerMap.get(stats.playerId);
     return player ? [{ player, stats }] : [];
   });
 
-  const leaderboards = getEventLeaderboards(filteredEvents, matches);
-  const eventRecords = getEventRecords(events, matches);
+  const leaderboards = getEventLeaderboards(filteredEvents, countedMatches);
+  const eventRecords = getEventRecords(countedEvents, countedMatches);
 
-  const pairStats = getPairStats(matches);
-  const h2hStats = getHeadToHeadStats(matches);
-  const mvpRankings = getMvpRankings(votes);
+  const pairStats = getPairStats(countedMatches);
+  const h2hStats = getHeadToHeadStats(countedMatches);
+  const mvpRankings = getMvpRankings(matchIds ? votes.filter((vote) => matchIds.has(vote.matchId)) : votes);
   const funAwards = computeFunAwards(filteredEvents, FUN_AWARD_CONFIGS);
 
   const filteredPairStats = selectedPlayer
-    ? pairStats.filter(
-        (p) =>
-          p.player1Id === selectedPlayer || p.player2Id === selectedPlayer
-      )
+    ? pairStats.filter((p) => p.player1Id === selectedPlayer || p.player2Id === selectedPlayer)
     : pairStats;
 
   const filteredH2H = selectedPlayer
-    ? h2hStats.filter(
-        (h) =>
-          h.pair1.includes(selectedPlayer) || h.pair2.includes(selectedPlayer)
-      )
+    ? h2hStats.filter((h) => h.pair1.includes(selectedPlayer) || h.pair2.includes(selectedPlayer))
     : h2hStats;
 
   const selectedPlayerStats = selectedPlayer
-    ? allStats.find((s) => s.player.id === selectedPlayer)?.stats ?? null
+    ? (allStats.find((s) => s.player.id === selectedPlayer)?.stats ?? null)
     : null;
 
   const playerMatches = selectedPlayer
-    ? matches
-        .filter(
-          (m) =>
-            m.team1.includes(selectedPlayer) ||
-            m.team2.includes(selectedPlayer)
-        )
-        .sort(
-          (a, b) =>
-            new Date(b.date).getTime() - new Date(a.date).getTime()
-        )
+    ? countedMatches
+        .filter((m) => m.team1.includes(selectedPlayer) || m.team2.includes(selectedPlayer))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     : [];
 
-  const period = t("period.all");
+  const selectedPlayerName = selectedPlayer ? playerMap.get(selectedPlayer)?.name : undefined;
+  // Two boxes about the period, two more about the chosen player or, for everyone, the group.
+  const remaining = inSeason && selectedSeason?.status === "active" ? daysLeft(selectedSeason) : null;
+  const counters = [
+    {
+      label: t("counters.matches"),
+      value: selectedPlayer
+        ? countedMatches.filter((m) => m.team1.includes(selectedPlayer) || m.team2.includes(selectedPlayer)).length
+        : countedMatches.length,
+    },
+    {
+      label: t("counters.events"),
+      value: selectedPlayer ? countedEvents.filter((e) => e.playerId === selectedPlayer).length : countedEvents.length,
+    },
+    ...(selectedPlayer
+      ? [
+          {
+            label: t("counters.winRate"),
+            value: selectedPlayerStats ? format.number(selectedPlayerStats.winRate, { style: "percent" }) : "—",
+          },
+          { label: t("counters.streak"), value: Math.max(selectedPlayerStats?.currentStreak ?? 0, 0) },
+        ]
+      : [
+          { label: t("counters.players"), value: results.length },
+          ...(remaining != null ? [{ label: t("counters.daysLeft"), value: remaining }] : []),
+        ]),
+  ];
+  const period = inSeason && selectedSeason ? message(seasonName(selectedSeason)) : t("period.all");
 
-  if (!pageLoaded) {
+  if (!pageLoaded || (showSeason && !competition && !competitionError)) {
     return (
       <>
-        <PageHeader title={t("title")} />
-        <StatsPageSkeleton />
+        <TabHeader title={t("title")} />
+        <LoadingStatus />
       </>
     );
   }
 
   return (
-    <PlayerCardDialog
-      key={activeGroup?.id}
-      players={players}
-      matches={matches}
-      events={events}
-      period={period}
-      season={currentSeason && {
-        standings: currentSeason.standings,
-        nameOf: (id) => playerMap.get(id)?.name ?? tCommon("deletedPlayer"),
-      }}
-    >
-      <PageHeader
-        title={t("title")}
-        action={
-          <PlayerFilter
-            players={players}
-            selectedPlayer={selectedPlayer}
-            onSelect={setSelectedPlayer}
-          />
-        }
-      />
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
-        <SeasonLinkNotice
-          groupId={otherGroupId}
-          // Land on the linked season, whatever tab or season was open.
-          onSwitch={() => {
-            setTab(null);
-            setSeasonId(null);
-          }}
-        />
-        <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(String(value))}
-          className="gap-4"
-        >
-          <TabsList className="w-full">
-            {seasonsEnabled && (
-              <TabsTrigger value="temporada">{t("tabs.season")}</TabsTrigger>
-            )}
-            <TabsTrigger value="general">{t("tabs.general")}</TabsTrigger>
-            <TabsTrigger value="parejas">{t("tabs.pairs")}</TabsTrigger>
-            <TabsTrigger value="eventos">{t("tabs.events")}</TabsTrigger>
-          </TabsList>
+    <>
+      <TabHeader title={t("title")} />
+      <div className="mx-auto max-w-lg px-4 pb-6">
+        <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="gap-5">
+          <div className="stats-controls pb-6 pt-1">
+            <TabsList variant="line" className="mb-5 w-full min-h-0! justify-start gap-6 overflow-visible border-b-2 border-white/30 p-0">
+              {(["ranking", "parejas", "eventos"] as const).map((value) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-auto! flex-none rounded-none px-0 pt-0 pb-2.5 text-base text-white/80 hover:not-data-active:text-white data-active:text-white after:bg-sun group-data-horizontal/tabs:after:-bottom-0.5 group-data-horizontal/tabs:after:h-1"
+                >
+                  {t(viewLabel[value])}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {/* One sentence holds the three choices; each yellow word opens its picker. */}
+            <p className="mb-5 font-heading text-[34px] leading-[1.3] text-white min-[400px]:text-[38px]">
+              {t.rich(!seasonsEnabled ? "sentence.noPeriod" : inSeason ? "sentence.season" : "sentence.allTime", {
+                view: t(viewLabel[tab as keyof typeof viewLabel] ?? "tabs.ranking"),
+                player: selectedPlayerName ?? t("sentence.everyone"),
+                period: inSeason && selectedSeason ? message(seasonName(selectedSeason)) : "",
+                who: (chunks) => (
+                  <PlayerFilter players={players} selectedPlayer={selectedPlayer} onSelect={setSelectedPlayer}>
+                    {chunks}
+                  </PlayerFilter>
+                ),
+                when: (chunks) => (
+                  <PeriodSelector
+                    options={seasonOptions}
+                    selectedId={inSeason ? selectedSeason?.id : undefined}
+                    onSelect={setSeasonId}
+                  >
+                    {chunks}
+                  </PeriodSelector>
+                ),
+              })}
+            </p>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Card>
-              <CardContent className="p-4 text-center">
-                <p className="text-3xl font-heading font-bold">
-                  {selectedPlayer
-                    ? countedMatches.filter(
-                        (m) =>
-                          m.team1.includes(selectedPlayer) ||
-                          m.team2.includes(selectedPlayer),
-                      ).length
-                    : countedMatches.length}
-                </p>
-                <p className="text-xs text-muted-foreground">{t("counters.matches")}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 text-center">
-                <p className="text-3xl font-heading font-bold">
-                  {selectedPlayer
-                    ? countedEvents.filter((e) => e.playerId === selectedPlayer).length
-                    : countedEvents.length}
-                </p>
-                <p className="text-xs text-muted-foreground">{t("counters.events")}</p>
-              </CardContent>
-            </Card>
+            <div className="grid auto-cols-fr grid-flow-col gap-2">
+              {counters.map(({ label, value }) => (
+                <Card key={label} className="min-w-0">
+                  <CardContent className="p-4">
+                    <p className="text-2xl font-heading font-bold tabular-nums">{value}</p>
+                    <p className="text-xs leading-tight wrap-break-word text-muted-foreground">{label}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
+          <SeasonLinkNotice
+            groupId={otherGroupId}
+            onSwitch={() => {
+              setTab(null);
+              setSeasonId(null);
+            }}
+          />
 
-          {seasonsEnabled && (
-            <TabsContent value="temporada">
-              {seasonNotice.notice && (
-                <div className="mb-4">
-                  <SeasonNotice notice={seasonNotice.notice} onDismiss={seasonNotice.dismiss} />
-                </div>
-              )}
-              {competitionError && !competition ? (
-                <div role="alert" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
-                  <p>{t("standingsError")}</p>
-                  <Button variant="outline" onClick={retryCompetition}>
-                    {tCommon("retry")}
-                  </Button>
-                </div>
-              ) : competition && selectedSeason ? (
-                <SeasonTab
-                  groupId={competition.groupId}
-                  options={seasonOptions}
-                  season={selectedSeason}
-                  tables={competition.standings}
-                  awards={competition.awards.find((a) => a.season === selectedKey)?.awards ?? []}
-                  snapshots={competition.snapshots.filter((s) => s.season === selectedKey)}
-                  ratings={elo?.ratings ?? []}
-                  playerMap={playerMap}
-                  seasonMatches={seasonMatches}
-                  onSelectSeason={setSeasonId}
-                  myPlayerId={myPlayerId}
-                  highlightedPlayerId={selectedPlayer}
-                />
-              ) : (
-                <div className="space-y-2" aria-busy="true" aria-label={t("loadingStandings")}>
-                  <Skeleton className="h-11 w-full rounded-full" />
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-[66px] w-full rounded-2xl" />
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-          )}
-
-          <TabsContent value="general">
+          <TabsContent value="ranking" className="space-y-6">
+            <div role="radiogroup" aria-label={t("tabs.ranking")} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full border-[3px] border-line bg-card p-1">
+              {sections.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={section === value}
+                  onClick={() => setSection(value)}
+                  className={cn(
+                    "min-h-11 truncate rounded-full px-2 text-[13px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    section === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {sectionLabel[value]}
+                </button>
+              ))}
+            </div>
+            {section === "season" && (
+              <>
+                {seasonNotice.notice && (
+                  <div className="mb-4">
+                    <SeasonNotice notice={seasonNotice.notice} onDismiss={seasonNotice.dismiss} />
+                  </div>
+                )}
+                {competitionError && !competition ? (
+                  <div role="alert" className="space-y-2 rounded-2xl border border-border p-4 text-sm">
+                    <p>{t("standingsError")}</p>
+                    <Button variant="outline" onClick={retryCompetition}>
+                      {tCommon("retry")}
+                    </Button>
+                  </div>
+                ) : (
+                  competition &&
+                  selectedSeason && (
+                    <SeasonTab
+                      groupId={competition.groupId}
+                      options={seasonOptions}
+                      season={selectedSeason}
+                      tables={competition.standings}
+                      awards={competition.awards.find((a) => a.season === selectedKey)?.awards ?? []}
+                      snapshots={competition.snapshots.filter((s) => s.season === selectedKey)}
+                      ratings={elo?.ratings ?? []}
+                      playerMap={playerMap}
+                      seasonMatches={seasonMatches}
+                      onSelectSeason={setSeasonId}
+                      myPlayerId={myPlayerId}
+                      highlightedPlayerId={selectedPlayer}
+                    />
+                  )
+                )}
+              </>
+            )}
             <GeneralTab
               players={players}
-              matches={matches}
+              matches={countedMatches}
               playerMap={playerMap}
               allStats={allStats}
               period={period}
@@ -348,6 +397,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
               playerMatches={playerMatches}
               elo={elo}
               seasonsEnabled={seasonsEnabled}
+              section={section === "elo" ? "elo" : "results"}
             />
           </TabsContent>
 
@@ -370,8 +420,8 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
           </TabsContent>
         </Tabs>
 
-        <AskAssistant />
+        <div className="mt-10"><AskAssistant /></div>
       </div>
-    </PlayerCardDialog>
+    </>
   );
 }

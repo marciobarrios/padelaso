@@ -24,11 +24,11 @@ import {
 import type { Match, MatchEvent } from "@padelaso/domain/types";
 import type { WriteMessage } from "@padelaso/i18n/message";
 import type { CardDefinition, CardTranslator } from "./card-route";
-import { CardFrame, CardPanel, MomentChip, MomentChips, PodiumMedal, oneLine } from "./components";
+import { CardFrame, CardPanel, MomentChip, MomentChips, PodiumMedal, display, inkBox, kicker, oneLine } from "./components";
 import { CARD_COLORS, CARD_FONT, type CardLayout } from "./theme";
 
 /** The cromo's green tints on the surface colour, as on screen (`bg-primary/10`, `border-primary/40`). */
-const CROMO = { band: "#263015", line: "#42650e" } as const;
+const CROMO = { band: CARD_COLORS.gold, line: CARD_COLORS.border, court: CARD_COLORS.primary, courtLine: "rgba(255,255,255,0.55)" } as const;
 
 /** At most this many fun awards on the card, most earned first. */
 const MAX_FUN_AWARDS = 3;
@@ -107,6 +107,8 @@ export function playerCardImage(
   const period = range === "all" ? t("stats.period.all") : t("stats.period.lastDays", { days: range === "30d" ? 30 : 90 });
   const wide = layout.direction === "row";
   const { text, gap } = layout;
+  const line = layout.format === "story" ? 6 : 5;
+  const avatar = wide ? text.hero * 2 : ART_HEIGHT[layout.format] * 0.72;
 
   const band = (
     <div
@@ -117,11 +119,11 @@ export function playerCardImage(
         gap,
         padding: `${gap * 0.5}px ${gap}px`,
         background: CROMO.band,
-        borderBottom: `2px solid ${CROMO.line}`,
+        borderBottom: `${line}px solid ${CROMO.line}`,
       }}
     >
-      <div style={{ ...oneLine, ...bold, flex: 1, fontSize: text.title }}>{player.name}</div>
-      <div style={{ display: "flex", flexShrink: 0, fontSize: text.small, color: CARD_COLORS.muted, letterSpacing: 2 }}>
+      <div style={{ ...oneLine, ...display, flex: 1, fontSize: text.title }}>{player.name}</div>
+      <div style={{ display: "flex", flexShrink: 0, ...kicker, fontSize: text.small * 0.75, color: CARD_COLORS.text }}>
         {t("players.card.sport")}
       </div>
     </div>
@@ -135,14 +137,28 @@ export function playerCardImage(
         alignItems: "center",
         justifyContent: "center",
         ...(wide ? { flex: 1 } : { height: ART_HEIGHT[layout.format] }),
-        background: CARD_COLORS.background,
+        background: CROMO.court,
       }}
     >
       {/* The court, as on the cromo. */}
-      <div style={{ position: "absolute", top: gap, left: gap, right: gap, bottom: gap, display: "flex", border: `3px solid ${CROMO.line}` }} />
-      <div style={{ position: "absolute", top: "50%", left: gap, right: gap, display: "flex", borderTop: `3px solid ${CROMO.line}` }} />
-      <div style={{ position: "absolute", left: "50%", top: gap, bottom: gap, display: "flex", borderLeft: `3px solid ${CROMO.line}` }} />
-      <div style={{ display: "flex", fontSize: wide ? text.hero * 1.5 : ART_HEIGHT[layout.format] * 0.6 }}>{player.emoji}</div>
+      <div style={{ position: "absolute", top: gap, left: gap, right: gap, bottom: gap, display: "flex", border: `3px solid ${CROMO.courtLine}` }} />
+      <div style={{ position: "absolute", top: "50%", left: gap, right: gap, display: "flex", borderTop: `3px solid ${CROMO.courtLine}` }} />
+      <div style={{ position: "absolute", left: "50%", top: gap, bottom: gap, display: "flex", borderLeft: `3px solid ${CROMO.courtLine}` }} />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: avatar,
+          height: avatar,
+          borderRadius: avatar,
+          background: CARD_COLORS.mint,
+          border: `${line}px solid ${CARD_COLORS.border}`,
+          fontSize: avatar * 0.6,
+        }}
+      >
+        {player.emoji}
+      </div>
     </div>
   );
 
@@ -170,10 +186,10 @@ export function playerCardImage(
   const signatureLine = (
     <Line layout={layout} label={t("players.card.signature")}>
       {signature ? (
-        <div style={{ display: "flex", alignItems: "center", gap: gap * 0.4, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: gap * 0.4, minWidth: 0, padding: `${gap * 0.3}px ${gap * 0.5}px`, borderRadius: gap * 0.6, background: "#fff6c2" }}>
           <span style={{ fontSize: layout.icon * 0.8 }}>{signature.event.emoji}</span>
-          <span style={{ ...oneLine, ...bold, fontSize: text.body }}>{write(signature.event.label)}</span>
-          <span style={{ ...bold, fontSize: text.body, color: CARD_COLORS.primary, flexShrink: 0 }}>{`×${signature.count}`}</span>
+          <span style={{ ...oneLine, ...bold, flex: 1, fontSize: text.body }}>{write(signature.event.label)}</span>
+          <span style={{ ...kicker, fontSize: text.small, flexShrink: 0, padding: `${text.small * 0.15}px ${text.small * 0.5}px`, borderRadius: 999, background: CARD_COLORS.surface }}>{`×${signature.count}`}</span>
         </div>
       ) : (
         <span style={{ ...oneLine, fontSize: text.body, color: CARD_COLORS.muted }}>{t("players.cardImage.noSignature")}</span>
@@ -230,7 +246,7 @@ export function playerCardImage(
           // Too much content is cut inside the cromo, never its border.
           flexShrink: 1,
           minHeight: 0,
-          border: `${layout.format === "story" ? 8 : 6}px solid ${CARD_COLORS.primary}`,
+          ...inkBox(layout),
           borderRadius: gap * 1.2,
           background: CARD_COLORS.surface,
           overflow: "hidden",
@@ -245,7 +261,7 @@ export function playerCardImage(
               flexDirection: "column",
               gap: gap * 0.6,
               padding: gap * 0.8,
-              ...(wide ? { flex: 1.4, borderLeft: `2px solid ${CROMO.line}` } : { borderTop: `2px solid ${CROMO.line}` }),
+              ...(wide ? { flex: 1.4, borderLeft: `${line}px solid ${CROMO.line}` } : { borderTop: `${line}px solid ${CROMO.line}` }),
               minWidth: 0,
             }}
           >
@@ -261,7 +277,7 @@ export function playerCardImage(
   );
 }
 
-const bold: CSSProperties = { fontFamily: CARD_FONT, fontWeight: 700 };
+const bold: CSSProperties = { fontFamily: CARD_FONT, fontWeight: 800 };
 
 /** The court's height; in the link preview it fills its column instead. */
 const ART_HEIGHT: Record<CardLayout["format"], number> = { story: 220, square: 170, og: 0 };
@@ -276,10 +292,22 @@ function Figure({ layout, value, label, emoji, accent = false }: {
 }) {
   const { text, gap } = layout;
   return (
-    <CardPanel layout={layout} style={{ flex: 1, alignItems: "center", gap: gap * 0.2, padding: gap * 0.6, background: CARD_COLORS.background }}>
+    <CardPanel
+      layout={layout}
+      style={{
+        flex: 1,
+        alignItems: "center",
+        gap: gap * 0.2,
+        padding: gap * 0.6,
+        // Boxes inside the cromo are flat, as in the app.
+        border: `3px solid ${CARD_COLORS.rule}`,
+        boxShadow: "none",
+        background: accent ? CARD_COLORS.mint : CARD_COLORS.background,
+      }}
+    >
       <div style={{ display: "flex", alignItems: "center", gap: gap * 0.3 }}>
         {emoji && <span style={{ fontSize: text.body }}>{emoji}</span>}
-        <span style={{ ...bold, fontSize: text.title, color: accent ? CARD_COLORS.primary : CARD_COLORS.text }}>{value}</span>
+        <span style={{ ...display, fontSize: text.title * 1.1, color: CARD_COLORS.text }}>{value}</span>
       </div>
       <div style={{ display: "flex", textAlign: "center", fontSize: text.small, lineHeight: 1.15, color: CARD_COLORS.muted }}>{label}</div>
     </CardPanel>
@@ -290,7 +318,7 @@ function Figure({ layout, value, label, emoji, accent = false }: {
 function Line({ layout, label, children, style }: { layout: CardLayout; label: string; children: ReactNode; style?: CSSProperties }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: layout.gap * 0.2, minWidth: 0, ...style }}>
-      <div style={{ ...oneLine, fontSize: layout.text.small * 0.85, color: CARD_COLORS.muted, letterSpacing: 2, textTransform: "uppercase" }}>
+      <div style={{ ...oneLine, ...kicker, fontSize: layout.text.small * 0.7, color: CARD_COLORS.muted }}>
         {label}
       </div>
       {children}

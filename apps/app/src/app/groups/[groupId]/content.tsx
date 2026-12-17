@@ -184,7 +184,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
               />
               <div>
                 <p className="text-sm text-muted-foreground mb-2">{t("icon")}</p>
-                <div className="grid grid-cols-8 gap-1">
+                <div className="grid grid-cols-6 sm:grid-cols-8 gap-1">
                   {GROUP_EMOJIS.map((e) => (
                     <button
                       key={e}
@@ -214,8 +214,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
           </Card>
         ) : (
           <div className="flex flex-col items-center gap-2">
-            <span className="text-5xl">{group.emoji}</span>
-            <h2 className="text-xl font-bold">{group.name}</h2>
+            <h2 className="mt-2 text-center text-3xl break-words">{group.name}</h2>
             <p className="text-sm text-muted-foreground">
               {t("memberCount", { count: members.length })}
             </p>

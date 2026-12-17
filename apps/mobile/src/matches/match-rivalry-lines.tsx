@@ -6,9 +6,9 @@ import { pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_
 import type { Match, PlayerId } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
-import { Body, Card } from "../components/ui";
+import { Body } from "../components/ui";
 import { useMessage } from "../i18n/message";
-import { theme } from "../theme";
+import { theme, useColors } from "../theme";
 
 /** At most this many lines, as on the web, so the match detail doesn't fill up. */
 const MAX_LINES = 2;
@@ -32,6 +32,7 @@ export function MatchRivalryLines({
   revision: number;
 }) {
   const common = useTranslations("common");
+  const colors = useColors();
   const m = useMessage();
   const userId = useAuth().state.session?.user.id;
   const [matches, setMatches] = useState<{ groupId: string; list: Match[] } | null>(null);
@@ -65,8 +66,8 @@ export function MatchRivalryLines({
   const name = (id: PlayerId) => players.get(id)?.name ?? common("deletedPlayer");
 
   return (
-    <Card>
-      <View style={styles.lines}>
+    // The score card's last row: these lines are about this result.
+    <View style={[styles.lines, { borderTopColor: colors.border }]}>
         {moments.map((moment) => (
           <View key={`${moment.playerId}-${moment.rivalId}`} style={styles.line}>
             <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emoji}>
@@ -77,13 +78,12 @@ export function MatchRivalryLines({
             </View>
           </View>
         ))}
-      </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  lines: { gap: theme.space.sm },
+  lines: { gap: theme.space.xs, borderTopWidth: 2, paddingTop: theme.space.sm },
   line: { flexDirection: "row", gap: theme.space.sm },
   emoji: { fontSize: 16, lineHeight: 22 },
   text: { flex: 1 },

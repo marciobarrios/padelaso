@@ -1,0 +1,238 @@
+import { useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router, Stack } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+import { useTranslations } from "use-intl";
+import { theme, themedStyles, useColors } from "../theme";
+import { ScreenScroll } from "./ui";
+
+const icons = {
+  home: "M3 10 12 3l9 7v11h-7v-7h-4v7H3Z",
+  players: "M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M9 10a4 4 0 1 0 0-8 4 4 0 1 0 0 8M16 3a4 4 0 0 1 0 7m2 4q4 1 4 7",
+  newMatch: "M12 4v16M4 12h16",
+  stats: "M3 21h18M6 17v-6m6 6V3m6 14V8",
+  settings:
+    "M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4M12 16a4 4 0 1 0 0-8 4 4 0 1 0 0 8",
+};
+type Tab = Exclude<keyof typeof icons, "newMatch">;
+
+/** Keep the stack for links, forms and details. Tab destinations share the same chrome. */
+export function TabFrame({
+  tab,
+  id,
+  name,
+  emoji,
+  summary,
+  stats,
+  action,
+  children,
+}: {
+  tab: Tab;
+  id: string;
+  name?: string;
+  emoji?: string;
+  summary?: string;
+  /** Under the summary while the header is full size: Inicio's boxes. */
+  stats?: ReactNode;
+  action?: { label: string; onPress: () => void };
+  children: ReactNode;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  const t = useTranslations();
+  const insets = useSafeAreaInsets();
+  const [compact, setCompact] = useState(false);
+  const chooseGroup = () => router.navigate({ pathname: "/", params: { pick: "1" } });
+  const targets = {
+    home: () => router.navigate({ pathname: "/", params: { pick: "0" } }),
+    players: () => router.navigate(`/groups/${id}/players`),
+    newMatch: () => router.push(`/groups/${id}/matches/new`),
+    stats: () => router.navigate(`/groups/${id}`),
+    settings: () => router.navigate({ pathname: "/settings", params: { group: id } }),
+  };
+  return (
+    <View style={styles.fill}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <View style={styles.row}>
+          {tab === "home" ? (
+            <Pressable
+              onPress={chooseGroup}
+              accessibilityRole="button"
+              accessibilityLabel={name}
+              style={({ pressed }) => [
+                styles.titleWrap,
+                styles.row,
+                compact && styles.center,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={compact ? styles.compactEmoji : styles.emoji}>{emoji}</Text>
+              <Text numberOfLines={1} style={[styles.title, styles.name, compact && styles.compact]}>
+                {name}
+              </Text>
+              <View style={[styles.switch, compact && styles.switchCompact]}>
+                <Svg width={compact ? 16 : 20} height={compact ? 16 : 20} viewBox="0 0 24 24">
+                  <Path d="m6 9 6 6 6-6" fill="none" stroke="white" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" />
+                </Svg>
+              </View>
+            </Pressable>
+          ) : (
+            <Text
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={[styles.title, styles.titleWrap, compact && styles.compact]}
+            >
+              {t(`nav.${tab}`)}
+            </Text>
+          )}
+          {tab !== "home" && name && !compact && (
+            <Pressable
+              onPress={chooseGroup}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.pill, styles.row, pressed && styles.pressed]}
+            >
+              <Text style={styles.pillText} numberOfLines={1}>
+                {name}
+              </Text>
+              <Text style={styles.chevron}>▾</Text>
+            </Pressable>
+          )}
+          {action && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              onPress={action.onPress}
+              style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+            >
+              <Svg width={22} height={22} viewBox="0 0 24 24">
+                <Path d={icons.newMatch} stroke={colors.ink} strokeWidth={2.5} strokeLinecap="round" />
+              </Svg>
+            </Pressable>
+          )}
+        </View>
+        {summary && !compact && <Text style={styles.meta}>{summary}</Text>}
+        {!compact && stats}
+      </View>
+      <ScreenScroll.Provider value={setCompact}>{children}</ScreenScroll.Provider>
+      <View accessibilityRole="tablist" style={[styles.nav, { paddingBottom: Math.max(10, insets.bottom) }]}>
+        {(["home", "players", "newMatch", "stats", "settings"] as const).map((key) => {
+          const add = key === "newMatch";
+          const selected = key === tab;
+          const label = add ? t("matches.newMatch") : t(`nav.${key}`);
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole={add ? "button" : "tab"}
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={selected ? undefined : targets[key]}
+              style={({ pressed }) => [styles.tab, add && styles.addTab, selected && styles.selected, pressed && styles.pressed]}
+            >
+              <View style={add && styles.add}>
+                <Svg width={add ? 30 : 23} height={add ? 30 : 23} viewBox="0 0 24 24">
+                  <Path
+                    d={icons[key]}
+                    fill="none"
+                    stroke={add ? "white" : selected ? colors.ink : colors.muted}
+                    strokeWidth={add ? 3 : 2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              </View>
+              {!add && (
+                <Text style={[styles.label, selected && styles.active]} maxFontSizeMultiplier={1.4}>
+                  {label}
+                </Text>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const useStyles = themedStyles((colors) =>
+  StyleSheet.create({
+    fill: { flex: 1, backgroundColor: colors.background },
+    header: {
+      paddingHorizontal: 16,
+      paddingBottom: 14,
+      backgroundColor: colors.court,
+      borderBottomWidth: colors.headerRule,
+      borderBottomColor: colors.line,
+    },
+    action: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      borderWidth: 3,
+      borderColor: colors.ink,
+      backgroundColor: "white",
+      boxShadow: colors.shadow,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    row: { flexDirection: "row", alignItems: "center", gap: 10 },
+    titleWrap: { flex: 1, minWidth: 0 },
+    title: { color: "white", fontFamily: theme.font.heading, fontSize: 36, letterSpacing: -1 },
+    compact: { fontSize: 22, textAlign: "center" },
+    meta: { color: "#e6ecff", fontFamily: theme.font.mono, fontSize: 12, marginTop: 4 },
+    pill: {
+      maxWidth: "42%",
+      backgroundColor: "#ffffff33",
+      borderRadius: 24,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    name: { flexShrink: 1 },
+    emoji: { fontSize: 30 },
+    compactEmoji: { fontSize: 19 },
+    center: { justifyContent: "center" },
+    chevron: { color: "white", fontSize: 16 },
+    // Inicio's group switch, as in the designs: an outlined circle at the header's right edge.
+    switch: {
+      width: 44,
+      height: 44,
+      marginLeft: "auto",
+      borderRadius: 22,
+      borderWidth: 2.5,
+      borderColor: "#ffffff99",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    switchCompact: { width: 32, height: 32, borderRadius: 16 },
+    pillText: { flexShrink: 1, color: "white", fontFamily: theme.font.bold, fontSize: 15 },
+    nav: {
+      paddingHorizontal: 6,
+      paddingTop: 8,
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderTopColor: colors.line,
+      borderTopWidth: 3,
+    },
+    tab: { flex: 1, minHeight: 56, alignItems: "center", justifyContent: "center", gap: 4 },
+    selected: { backgroundColor: colors.sun, borderRadius: 16 },
+    label: { fontFamily: theme.font.bold, fontSize: 12, textAlign: "center", color: colors.muted },
+    active: { color: colors.ink },
+    // The new-match button sits at the bar's top, rising above it, as in the designs.
+    addTab: { justifyContent: "flex-start" },
+    add: {
+      width: 64,
+      height: 64,
+      marginTop: -30,
+      backgroundColor: colors.court,
+      borderRadius: 19,
+      transform: [{ rotate: "-4deg" }],
+      boxShadow: colors.shadow,
+      borderWidth: 3,
+      borderColor: colors.line,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    pressed: { opacity: 0.65 },
+  }),
+);

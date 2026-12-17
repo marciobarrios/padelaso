@@ -11,8 +11,8 @@ import {
 } from "@padelaso/domain/elo-display";
 import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
-import { styles as ui } from "../components/ui";
-import { theme } from "../theme";
+import { useStyles as useUIStyles } from "../components/ui";
+import { theme, themedStyles } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { EloHelp } from "./elo";
@@ -37,6 +37,8 @@ export function MatchRatingCard({
   /** The group's timezone, for the correction date. */
   timeZone: string;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native.elo");
   const common = useTranslations("common");
   const elo = useTranslations("elo");
@@ -47,10 +49,10 @@ export function MatchRatingCard({
   const view = summary ? matchRatingView(summary, match, nameOf, seasonsEnabled) : null;
 
   return (
-    <View style={[ui.card, styles.card]}>
+    <View style={styles.section}>
       <View>
         {/* Sentence case: the copy says «Elo», never «ELO». */}
-        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
+        <Text accessibilityRole="header" style={styles.heading}>
           {m(matchRatingTitle(seasonsEnabled))}
         </Text>
         {/* After the teams, score or date were edited (MAR-269), as the web's card: the numbers below changed. */}
@@ -61,9 +63,12 @@ export function MatchRatingCard({
         )}
       </View>
       {!view ? (
-        <Text style={[styles.body, styles.muted]}>{elo("notCounted")}</Text>
+        <View style={ui.card}>
+          <Text style={[styles.body, styles.muted]}>{elo("notCounted")}</Text>
+        </View>
       ) : (
         <>
+          <View style={[ui.card, styles.card]}>
           <View style={styles.rows}>
             {/* Column captions, as the web's table header; hidden from screen readers, whose row labels say it all. */}
             <View style={styles.header} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -94,7 +99,9 @@ export function MatchRatingCard({
                       {t("move", { before: change.before, after: change.after })}
                     </Text>
                   </View>
-                  <Text style={[styles.change, styles.tabular, change.change > 0 ? styles.up : styles.muted]}>
+                  <Text
+                    style={[styles.change, styles.tabular, change.change > 0 ? styles.up : change.change < 0 ? styles.down : styles.flat]}
+                  >
                     {formatEloChange(change.change)}
                   </Text>
                 </View>
@@ -123,7 +130,11 @@ export function MatchRatingCard({
             </View>
           )}
 
-          <Text style={[styles.small, styles.muted, styles.footer]}>{m(view.footer)}</Text>
+          </View>
+          <View style={styles.footer}>
+            <Text style={[styles.small, styles.muted]}>ⓘ</Text>
+            <Text style={[styles.small, styles.muted, styles.footerText]}>{m(view.footer)}</Text>
+          </View>
         </>
       )}
       <EloHelp seasonsEnabled={seasonsEnabled} />
@@ -131,7 +142,8 @@ export function MatchRatingCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
+  section: { gap: theme.space.md - 4 },
   card: { gap: theme.space.md - 4 },
   rows: { gap: theme.space.xs },
   header: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
@@ -140,21 +152,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.space.sm,
     minHeight: 44,
-    borderTopColor: theme.color.border,
+    borderTopColor: colors.border,
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: theme.space.xs,
   },
   emoji: { fontSize: 20 },
   middle: { flex: 1, minWidth: 0 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16 },
-  change: { minWidth: 48, textAlign: "right", fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
-  notes: { gap: theme.space.xs },
-  footer: { borderTopColor: theme.color.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: theme.space.sm },
-  body: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
-  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  strong: { color: theme.color.text },
-  muted: { color: theme.color.muted },
-  heading: { fontWeight: "600" },
+  name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16 },
+  // Cape's pills: mint up, pink down, dark ink on both in light and dark.
+  change: {
+    minWidth: 44, overflow: "hidden", borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2,
+    textAlign: "center", color: colors.ink, fontFamily: theme.font.mono, fontSize: 13,
+  },
+  notes: { gap: theme.space.xs, borderTopColor: colors.border, borderTopWidth: 2, paddingTop: theme.space.sm },
+  footer: { flexDirection: "row", gap: theme.space.sm, paddingHorizontal: 4 },
+  footerText: { flex: 1 },
+  body: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
+  small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  strong: { color: colors.text },
+  muted: { color: colors.muted },
+  heading: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 28 },
   tabular: { fontVariant: ["tabular-nums"] },
-  up: { color: theme.color.accent },
-});
+  up: { backgroundColor: "#c9f5e2" },
+  down: { backgroundColor: "#ffd0e6" },
+  flat: { backgroundColor: colors.tint, color: colors.muted },
+}));

@@ -175,6 +175,7 @@
     "close": "Fermer",
     "delete": "Supprimer",
     "loading": "Chargement...",
+    "saveFailed": "Impossible d'enregistrer. Vérifie ta connexion et réessaie.",
     "retry": "Réessayer",
     "tagline": "Gamifie tes matchs de padel entre amis",
     "deletedPlayer": "[Joueur supprimé]"
@@ -476,15 +477,24 @@
       "refreshed": "Accueil actualisé",
       "refreshFailed": "Impossible d'actualiser. Réessaie.",
       "empty": "Aucun match pour l'instant.",
-      "createFirst": "Crée ton premier match\u00a0!"
+      "createFirst": "Crée ton premier match\u00a0!",
+      "viewAll": "Tout voir",
+      "mine": {
+        "season": "Saison",
+        "elo": "Niveau Elo",
+        "streak": "Série",
+        "winRate": "Victoires"
+      }
     },
     "list": {
       "empty": "Aucun match pour l'instant"
     },
     "card": {
-      "createdBy": "{date}. Créé par {name}",
       "court": "Piste {number}",
-      "setScore": "Set {number}\u00a0: {team1}-{team2}"
+      "setScore": "Set {number}\u00a0: {team1}-{team2}",
+      "teams": "Équipes",
+      "winners": "Gagnants",
+      "creator": "Créé par {name}"
     },
     "new": {
       "needPlayers": "Il te faut au moins 4 joueurs",
@@ -503,7 +513,7 @@
       "versus": "vs",
       "startLive": "Lancer le match en direct",
       "startLiveHint": "Passe directement au scorer en grand écran et ajoute les points pendant que vous jouez.",
-      "setUpWatch": "⌚ Configurer Apple Watch et Siri",
+      "setUpWatch": "Configurer Apple Watch et Siri",
       "setUpWatchHint": "Crée le match et t'emmène au scorekeeper, où tu pourras générer le token et copier l'URL pour ton raccourci.",
       "eventsOptional": "Facultatif\u00a0: note les temps forts du match",
       "eventsRecorded": "{count, plural, one {# événement noté} other {# événements notés}}",
@@ -560,7 +570,9 @@
       "needed": "Il faut {count} votes pour désigner un gagnant"
     },
     "events": {
-      "empty": "Aucun événement noté"
+      "empty": "Aucun événement noté",
+      "remove": "Retirer {event}",
+      "by": "{event} par <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Match nul",
@@ -598,6 +610,13 @@
         "toPlayer": "Tu domines toujours {rival}",
         "toRival": "{player} te domine toujours"
       }
+    },
+    "addEvent": {
+      "title": "Ajouter un événement",
+      "what": "Que s'est-il passé\u00a0?",
+      "hint": "Touche un joueur pour l'ajouter",
+      "change": "Changer",
+      "losers": "Perdants"
     }
   },
   "native": {
@@ -650,14 +669,9 @@
       "scoreStale": "Match terminé, mais impossible de mettre à jour le score\u00a0: il manque peut-être un set.",
       "live": "🔴 Match en cours.",
       "finish": "Terminer le match",
-      "finishing": "Fin du match…",
-      "finishFailed": "Impossible de terminer le match. Vérifie ta connexion et réessaie.",
       "eloAfterScore": "Tu verras la variation Elo une fois le score mis à jour.",
       "edit": "Modifier le match",
-      "deleting": "Suppression…",
-      "deleteFailed": "Impossible de supprimer le match. Vérifie ta connexion et réessaie.",
       "votesFailed": "Impossible de charger les votes.",
-      "voteFailed": "Impossible d'enregistrer ton vote. Vérifie ta connexion et réessaie.",
       "voteRetractHint": "Touche à nouveau pour retirer ton vote."
     },
     "matches": {
@@ -1023,8 +1037,6 @@
       "linked": "Compte associé",
       "itsMe": "C'est moi",
       "unlink": "Dissocier le compte",
-      "linkedToSomeoneElse": "Ce joueur a déjà un compte associé",
-      "alreadyLinked": "Tu es déjà associé à {name}",
       "matches": "Matchs",
       "wins": "Victoires",
       "losses": "Défaites",
@@ -1057,10 +1069,6 @@
     },
     "card": {
       "label": "Carte joueur de {name}",
-      "open": "Voir la carte joueur de {name}",
-      "openAt": "{place}, Voir la carte joueur de {name}",
-      "description": "Attributs et séries de {name}. {period}.",
-      "fullProfile": "Voir le profil complet",
       "sport": "PADEL",
       "matches": "{count, plural, one {# match} other {# matchs}}",
       "debut": "Pas encore débuté",
@@ -1089,6 +1097,7 @@
     },
     "invite": {
       "whatsapp": "Inviter {name} par WhatsApp",
+      "short": "Inviter",
       "failed": "Impossible de créer l'invitation. Réessaie."
     },
     "nameRequired": "Écris un nom pour le joueur.",
@@ -1101,15 +1110,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Tiens le score depuis le terrain : avec ton téléphone posé près du filet ou depuis ton Apple Watch.",
     "thisMatch": "Ce match",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Mode pinned",
+      "title": "Mode pinned",
       "description": "Pose ton téléphone près de la piste et appuie sur de grands boutons pour ajouter des points. Les spectateurs voient les changements en direct.",
       "open": "Ouvrir le scorer en grand écran"
     },
     "watch": {
-      "title": "⌚ Raccourci pour Apple Watch",
+      "title": "Raccourci pour Apple Watch",
       "description": "Ajoute des points et note des événements depuis ta montre, sans Siri ni dictée. Ajoute le raccourci tout prêt et connecte ton token une seule fois."
     },
     "loading": "Chargement…",
@@ -1141,11 +1151,11 @@
       "copyFailed": "Impossible de copier. Sélectionne le texte et copie-le à la main.",
       "readyToPaste": "Prêt à coller dans Raccourcis.",
       "copyUrl": "Copier l'URL",
-      "step1": "1 · Copie ton token",
+      "step1": "Copie ton token",
       "tokenHint": "C'est ta clé personnelle pour connecter le raccourci. Ne la partage pas.",
       "tokenLabel": "Token Padelaso",
       "copyToken": "Copier le token",
-      "step2": "2 · Ajoute le raccourci sur ton iPhone",
+      "step2": "Ajoute le raccourci sur ton iPhone",
       "add": "Ajouter le raccourci",
       "addHint": "Ouvre le fichier téléchargé et colle ton token quand Raccourcis le demande. Le menu, les URL et les alertes d'erreur sont déjà configurés.",
       "once": "Tu n'as besoin de le configurer qu'une fois. Le même token sert pour les prochains matchs et le raccourci est prêt pour l'Apple Watch.",
@@ -1300,6 +1310,12 @@
     }
   },
   "settings": {
+    "appearance": {
+      "dark": "Sombre",
+      "light": "Clair",
+      "system": "Système",
+      "title": "Apparence"
+    },
     "integrations": {
       "connectGuide": "Comment connecter un assistant",
       "disconnect": "Déconnecter",
@@ -1329,23 +1345,6 @@
       "systemSettings": "Ouvrir les réglages du téléphone",
       "title": "Langue"
     },
-    "theme": {
-      "change": "Changer de thème",
-      "families": {
-        "default": "Default",
-        "gameboy": "Gameboy",
-        "sega": "Sega",
-        "zelda": "Zelda"
-      },
-      "modes": {
-        "dark": "Dark",
-        "light": "Light"
-      },
-      "option": "{family} · {mode}",
-      "system": "System",
-      "systemHint": "Thème Default selon ton système",
-      "title": "Thème"
-    },
     "title": "Réglages",
     "deleteAccount": {
       "title": "Supprimer le compte",
@@ -1364,7 +1363,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Ouvrir le Wrapped",
       "bannerHidden": "Tu as fermé l'avis du Wrapped sur l'Accueil.",
       "showBanner": "Réafficher l'avis sur l'Accueil",
       "bannerShown": "L'avis réapparaît sur l'Accueil.",
@@ -1403,6 +1401,12 @@
     }
   },
   "stats": {
+    "sentence": {
+      "season": "{view} de <who>{player}</who> en <when>{period}</when>",
+      "allTime": "{view} de <who>{player}</who> sur <when>tout l’historique</when>",
+      "noPeriod": "{view} de <who>{player}</who>",
+      "everyone": "tous"
+    },
     "askAssistant": {
       "analyzeWith": "Analyser avec {assistant}",
       "copied": "Copiée",
@@ -1418,7 +1422,11 @@
     },
     "counters": {
       "events": "Événements",
-      "matches": "Matchs"
+      "matches": "Matchs",
+      "players": "Joueurs",
+      "daysLeft": "Jours restants",
+      "winRate": "Victoires",
+      "streak": "Série"
     },
     "elo": {
       "calibrating": "Niveau en calibrage",
@@ -1479,7 +1487,8 @@
     },
     "period": {
       "all": "Tout l'historique",
-      "lastDays": "{days} derniers jours"
+      "lastDays": "{days} derniers jours",
+      "title": "Période"
     },
     "playerFilter": {
       "all": "Tous",
@@ -1495,7 +1504,8 @@
       "events": "Événements",
       "general": "Général",
       "pairs": "Paires",
-      "season": "Saison"
+      "season": "Saison",
+      "ranking": "Classement"
     },
     "title": "Stats"
   },

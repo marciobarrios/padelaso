@@ -12,9 +12,12 @@ import { latestWrappedYear, wrappedBannerYear } from "@padelaso/domain/wrapped-d
 import { getServerAuth } from "@/lib/server-auth";
 import { groupTimeZone } from "@/lib/wrapped-data";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
-import { PageHeader } from "@/components/layout/page-header";
+import { BottomNav, SignOutButton } from "@/components/layout/mobile-shell";
+import { Ball } from "@/components/layout/ball";
+import { TabHeader } from "@/components/layout/page-header";
 import { resolveLocale } from "@/i18n/locale";
 import { getAccountLocale } from "@/i18n/request-locale";
+import { AppearanceSetting } from "./appearance";
 import { DeleteAccount } from "./delete-account";
 import { Integrations } from "./integrations";
 import { LanguageSetting } from "./language";
@@ -31,14 +34,19 @@ export default async function SettingsPage() {
     createServerSupabaseClient().then((supabase) => listGroupsOnlyMine(supabase, user.id)),
   ]);
   return (
-    <main className="min-h-dvh">
-      <PageHeader title={t("title")} backHref="/" />
-      <div className="max-w-lg mx-auto p-4 space-y-8">
+    <main className="min-h-dvh pb-28">
+      <TabHeader title={t("title")} />
+      {/* Each section's title sits above its box (data-box); the appearance toggle needs no box. */}
+      <div className="max-w-lg mx-auto p-4 space-y-8 [&>section>h2]:px-1 [&_[data-box]]:rounded-[18px] [&_[data-box]]:border-[3px] [&_[data-box]]:border-line [&_[data-box]]:bg-card [&_[data-box]]:p-4 [&_[data-box]]:shadow-print">
         <Wrapped userId={user.id} group={groups.find((group) => group.id === activeGroupId) ?? groups[0]} />
+        <AppearanceSetting />
         {languageChoices.length > 1 && <Language />}
         <Integrations />
+        <SignOutButton />
         <DeleteAccount groupsDeleted={groupsDeleted} />
+        <footer className="flex items-center justify-center py-4 font-heading text-xl"><span className="mr-2"><Ball size={28} /></span>Padelaso</footer>
       </div>
+      {groups.length > 0 && <BottomNav />}
     </main>
   );
 }

@@ -20,9 +20,9 @@ import {
   vacantPlaceNote,
 } from "@padelaso/domain/season-recap";
 import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
-import { Action, styles as ui } from "../components/ui";
+import { Action, useStyles as useUIStyles } from "../components/ui";
 import { webOrigin } from "../config/settings";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 
@@ -53,6 +53,8 @@ export function SeasonPodiumCard({
   /** «Compartir resumen», for a closed season. */
   share?: ReactNode;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native.season");
   const copy = useTranslations("awards");
   const locale = useLocale();
@@ -157,6 +159,8 @@ export function SeasonAwardsSection({
   correctedWeekNotes: ReadonlyMap<string, Message>;
   retroactiveNote: Message | null;
 }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("native.match");
   const copy = useTranslations("awards");
   const locale = useLocale();
@@ -256,6 +260,7 @@ export function SeasonAwardsSection({
 
 /** The viewer's way to the trophies with a match minimum («Tú», spec §4.2). */
 export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "matches"> }) {
+  const styles = useStyles();
   const t = useTranslations("native.season");
   const m = useMessage();
   const lines = awardProgressLines(standing);
@@ -273,6 +278,8 @@ export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "
 
 /** «Campeones y salón de la fama». */
 export function HallOfFameLink({ groupId }: { groupId: string }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   const copy = useTranslations("awards");
   return (
     <Pressable
@@ -285,7 +292,7 @@ export function HallOfFameLink({ groupId }: { groupId: string }) {
   );
 }
 
-export const styles = StyleSheet.create({
+export const useStyles = themedStyles((colors) => StyleSheet.create({
   titleRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -293,9 +300,9 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     columnGap: theme.space.sm,
   },
-  cardTitle: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 17, lineHeight: 24 },
+  cardTitle: { color: colors.text, fontFamily: theme.font.heading, fontSize: 17, lineHeight: 24 },
   champion: {
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.heading,
     fontSize: 20,
     lineHeight: 28,
@@ -308,19 +315,19 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.space.sm,
     borderRadius: theme.radius,
-    backgroundColor: theme.color.background,
+    backgroundColor: colors.background,
     paddingHorizontal: theme.space.md - 4,
     paddingVertical: theme.space.sm,
   },
   medal: { fontSize: 17 },
   placeRank: {
     minWidth: 32,
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.heading,
     fontSize: 15,
     fontVariant: ["tabular-nums"],
   },
-  placeName: { flex: 1, color: theme.color.text, fontFamily: theme.font.body, fontSize: 15 },
+  placeName: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 15 },
   section: { gap: theme.space.sm },
   sectionHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },
   caps: { textTransform: "uppercase", letterSpacing: 1 },
@@ -331,17 +338,17 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     padding: theme.space.md - 4,
   },
-  awardFinal: { backgroundColor: theme.color.surface, borderColor: theme.color.border },
-  awardLive: { borderColor: theme.color.border, borderStyle: "dashed" },
+  awardFinal: { backgroundColor: colors.surface, borderColor: colors.border },
+  awardLive: { borderColor: colors.border, borderStyle: "dashed" },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  iconFinal: { backgroundColor: "#2d3a1a" },
-  iconLive: { borderColor: theme.color.border, borderWidth: 1, borderStyle: "dashed" },
+  iconFinal: { backgroundColor: colors.tint },
+  iconLive: { borderColor: colors.border, borderWidth: 1, borderStyle: "dashed" },
   iconText: { fontSize: 18 },
   awardBody: { flex: 1, minWidth: 0, gap: theme.space.xs },
   awardTitleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },
-  awardName: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+  awardName: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
   holder: { gap: 2 },
-  holderName: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "500" },
+  holderName: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "500" },
   chip: {
     fontFamily: theme.font.body,
     fontSize: 12,
@@ -352,12 +359,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm,
     paddingVertical: 1,
   },
-  chipFilled: { color: theme.color.accent, backgroundColor: "#2d3a1a" },
-  chipDashed: { color: theme.color.muted, borderColor: theme.color.border, borderWidth: 1, borderStyle: "dashed" },
+  chipFilled: { color: colors.accent, backgroundColor: colors.tint },
+  chipDashed: { color: colors.muted, borderColor: colors.border, borderWidth: 1, borderStyle: "dashed" },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   centered: { alignSelf: "center" },
-  linkText: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
-  small: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  muted: { color: theme.color.muted },
+  linkText: { color: colors.accent, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+  small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  muted: { color: colors.muted },
   tabular: { fontVariant: ["tabular-nums"] },
-});
+}));

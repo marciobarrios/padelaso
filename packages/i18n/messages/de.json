@@ -175,6 +175,7 @@
     "close": "Schließen",
     "delete": "Löschen",
     "loading": "Lädt...",
+    "saveFailed": "Speichern fehlgeschlagen. Prüfe deine Verbindung und versuch es noch einmal.",
     "retry": "Erneut versuchen",
     "tagline": "Mach deine Padel-Matches mit Freunden zum Spiel",
     "deletedPlayer": "[Gelöschter Spieler]"
@@ -476,15 +477,24 @@
       "refreshed": "Start aktualisiert",
       "refreshFailed": "Aktualisieren fehlgeschlagen. Versuch es noch mal.",
       "empty": "Noch keine Matches.",
-      "createFirst": "Erstelle dein erstes Match!"
+      "createFirst": "Erstelle dein erstes Match!",
+      "viewAll": "Alle anzeigen",
+      "mine": {
+        "season": "Saison",
+        "elo": "Elo-Zahl",
+        "streak": "Serie",
+        "winRate": "Siegquote"
+      }
     },
     "list": {
       "empty": "Noch keine Matches"
     },
     "card": {
-      "createdBy": "{date}. Erstellt von {name}",
       "court": "Court {number}",
-      "setScore": "Satz {number}: {team1}-{team2}"
+      "setScore": "Satz {number}: {team1}-{team2}",
+      "teams": "Teams",
+      "winners": "Sieger",
+      "creator": "Erstellt von {name}"
     },
     "new": {
       "needPlayers": "Du brauchst mindestens 4 Spieler",
@@ -503,7 +513,7 @@
       "versus": "vs",
       "startLive": "Live-Match starten",
       "startLiveHint": "Spring direkt zum Scorer im Großbildmodus und trag die Punkte ein, während ihr spielt.",
-      "setUpWatch": "⌚ Apple Watch und Siri einrichten",
+      "setUpWatch": "Apple Watch und Siri einrichten",
       "setUpWatchHint": "Erstellt das Match und bringt dich zum Scorekeeper, wo du den Token erzeugen und die URL für deinen Kurzbefehl kopieren kannst.",
       "eventsOptional": "Optional: Highlights des Matches eintragen",
       "eventsRecorded": "{count, plural, one {# Event eingetragen} other {# Events eingetragen}}",
@@ -560,7 +570,9 @@
       "needed": "{count} Stimmen nötig, um einen Sieger zu küren"
     },
     "events": {
-      "empty": "Keine Events eingetragen"
+      "empty": "Keine Events eingetragen",
+      "remove": "{event} entfernen",
+      "by": "{event} von <player>{name}</player>"
     },
     "shareCard": {
       "draw": "Unentschieden",
@@ -598,6 +610,13 @@
         "toPlayer": "Du dominierst {rival} weiterhin",
         "toRival": "{player} dominiert dich weiterhin"
       }
+    },
+    "addEvent": {
+      "title": "Event hinzufügen",
+      "what": "Was ist passiert?",
+      "hint": "Tippe auf einen Spieler, um es hinzuzufügen",
+      "change": "Ändern",
+      "losers": "Verlierer"
     }
   },
   "native": {
@@ -650,14 +669,9 @@
       "scoreStale": "Match beendet, aber wir konnten das Ergebnis nicht aktualisieren: Vielleicht fehlt ein Satz.",
       "live": "🔴 Match läuft.",
       "finish": "Match beenden",
-      "finishing": "Wird beendet…",
-      "finishFailed": "Wir konnten das Match nicht beenden. Prüf die Verbindung und versuch es noch mal.",
       "eloAfterScore": "Die Elo-Veränderung siehst du, sobald wir das Ergebnis aktualisiert haben.",
       "edit": "Match bearbeiten",
-      "deleting": "Wird gelöscht…",
-      "deleteFailed": "Wir konnten das Match nicht löschen. Prüf die Verbindung und versuch es noch mal.",
       "votesFailed": "Wir konnten die Stimmen nicht laden.",
-      "voteFailed": "Wir konnten deine Stimme nicht speichern. Prüf die Verbindung und versuch es noch mal.",
       "voteRetractHint": "Tipp noch mal, um deine Stimme zurückzunehmen."
     },
     "matches": {
@@ -1023,8 +1037,6 @@
       "linked": "Konto verknüpft",
       "itsMe": "Das bin ich",
       "unlink": "Verknüpfung aufheben",
-      "linkedToSomeoneElse": "Dieser Spieler ist schon mit einem Konto verknüpft",
-      "alreadyLinked": "Du bist schon mit {name} verknüpft",
       "matches": "Matches",
       "wins": "Siege",
       "losses": "Niederlagen",
@@ -1057,10 +1069,6 @@
     },
     "card": {
       "label": "Spielerkarte von {name}",
-      "open": "Spielerkarte von {name} ansehen",
-      "openAt": "{place}, Spielerkarte von {name} ansehen",
-      "description": "Attribute und Serien von {name}. {period}.",
-      "fullProfile": "Ganzes Profil ansehen",
       "sport": "PADEL",
       "matches": "{count, plural, one {# Match} other {# Matches}}",
       "debut": "Debüt steht aus",
@@ -1089,6 +1097,7 @@
     },
     "invite": {
       "whatsapp": "{name} per WhatsApp einladen",
+      "short": "Einladen",
       "failed": "Wir konnten die Einladung nicht erstellen. Versuch es noch mal."
     },
     "nameRequired": "Gib einen Namen für den Spieler ein.",
@@ -1101,15 +1110,16 @@
   },
   "scorekeeper": {
     "title": "Scorekeeper",
+    "intro": "Zähl den Spielstand direkt am Platz: mit dem Handy am Netz oder über deine Apple Watch.",
     "thisMatch": "Dieses Match",
     "teams": "{team1} vs {team2}",
     "pinned": {
-      "title": "📟 Pinned-Modus",
+      "title": "Pinned-Modus",
       "description": "Stell dein Handy fest in die Nähe des Courts und tippe auf große Tasten, um Punkte zu zählen. Zuschauer sehen die Änderungen live.",
       "open": "Scorer im Großbildmodus öffnen"
     },
     "watch": {
-      "title": "⌚ Kurzbefehl für die Apple Watch",
+      "title": "Kurzbefehl für die Apple Watch",
       "description": "Zähle Punkte und trag Events von der Uhr aus ein, ohne Siri oder Diktat. Füg den fertigen Kurzbefehl hinzu und verbinde deinen Token ein einziges Mal."
     },
     "loading": "Lädt…",
@@ -1141,11 +1151,11 @@
       "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn von Hand.",
       "readyToPaste": "Bereit zum Einfügen in Kurzbefehle.",
       "copyUrl": "URL kopieren",
-      "step1": "1 · Kopiere deinen Token",
+      "step1": "Kopiere deinen Token",
       "tokenHint": "Das ist dein persönlicher Schlüssel, um den Kurzbefehl zu verbinden. Teil ihn mit niemandem.",
       "tokenLabel": "Padelaso-Token",
       "copyToken": "Token kopieren",
-      "step2": "2 · Füg den Kurzbefehl auf deinem iPhone hinzu",
+      "step2": "Füg den Kurzbefehl auf deinem iPhone hinzu",
       "add": "Kurzbefehl hinzufügen",
       "addHint": "Öffne die heruntergeladene Datei und füg deinen Token ein, wenn Kurzbefehle danach fragt. Menü, URLs und Fehlermeldungen sind schon eingerichtet.",
       "once": "Du musst ihn nur einmal einrichten. Derselbe Token gilt für die nächsten Matches, und der Kurzbefehl ist bereit für die Apple Watch.",
@@ -1300,6 +1310,12 @@
     }
   },
   "settings": {
+    "appearance": {
+      "dark": "Dunkel",
+      "light": "Hell",
+      "system": "System",
+      "title": "Darstellung"
+    },
     "integrations": {
       "connectGuide": "So verbindest du einen Assistenten",
       "disconnect": "Trennen",
@@ -1329,23 +1345,6 @@
       "systemSettings": "Handy-Einstellungen öffnen",
       "title": "Sprache"
     },
-    "theme": {
-      "change": "Theme ändern",
-      "families": {
-        "default": "Default",
-        "gameboy": "Gameboy",
-        "sega": "Sega",
-        "zelda": "Zelda"
-      },
-      "modes": {
-        "dark": "Dark",
-        "light": "Light"
-      },
-      "option": "{family} · {mode}",
-      "system": "System",
-      "systemHint": "Default-Theme passend zu deinem System",
-      "title": "Theme"
-    },
     "title": "Einstellungen",
     "deleteAccount": {
       "title": "Konto löschen",
@@ -1364,7 +1363,6 @@
     },
     "wrapped": {
       "title": "Wrapped {year}",
-      "open": "Wrapped öffnen",
       "bannerHidden": "Du hast den Wrapped-Hinweis auf der Startseite geschlossen.",
       "showBanner": "Hinweis auf der Startseite wieder anzeigen",
       "bannerShown": "Der Hinweis erscheint wieder auf der Startseite.",
@@ -1403,6 +1401,12 @@
     }
   },
   "stats": {
+    "sentence": {
+      "season": "{view} von <who>{player}</who> in <when>{period}</when>",
+      "allTime": "{view} von <who>{player}</who> <when>seit Beginn</when>",
+      "noPeriod": "{view} von <who>{player}</who>",
+      "everyone": "allen"
+    },
     "askAssistant": {
       "analyzeWith": "Mit {assistant} analysieren",
       "copied": "Kopiert",
@@ -1418,7 +1422,11 @@
     },
     "counters": {
       "events": "Events",
-      "matches": "Matches"
+      "matches": "Matches",
+      "players": "Spieler",
+      "daysLeft": "Tage übrig",
+      "winRate": "Siegquote",
+      "streak": "Serie"
     },
     "elo": {
       "calibrating": "Elo wird kalibriert",
@@ -1479,7 +1487,8 @@
     },
     "period": {
       "all": "Gesamter Verlauf",
-      "lastDays": "Letzte {days} Tage"
+      "lastDays": "Letzte {days} Tage",
+      "title": "Zeitraum"
     },
     "playerFilter": {
       "all": "Alle",
@@ -1495,7 +1504,8 @@
       "events": "Events",
       "general": "Allgemein",
       "pairs": "Duos",
-      "season": "Saison"
+      "season": "Saison",
+      "ranking": "Rangliste"
     },
     "title": "Stats"
   },

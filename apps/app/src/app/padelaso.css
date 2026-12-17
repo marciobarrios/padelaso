@@ -1,0 +1,323 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Only the document scrolls on home. Never add <main> here: it is an
+   overflow-y:auto box that doesn't overflow, and Chrome then stops the scroll
+   chain at it, so touch scrolling the page does nothing on Android. */
+html.home-pull-to-refresh,
+.home-pull-to-refresh body {
+  overscroll-behavior-y: none;
+}
+
+.home-refresh-indicator {
+  transition-property: transform, opacity;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-refresh-indicator {
+    transform: none !important;
+    transition-property: opacity;
+  }
+}
+
+/* Let short requests finish without flashing a loading indicator. */
+.loading-delay {
+  animation: show-loading 0s 200ms backwards;
+}
+
+@keyframes show-loading {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+/* The same override drives the palette and Tailwind dark: utilities. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system"], [data-theme="system"] *) { @slot; }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--bricolage, system-ui), sans-serif;
+  --font-mono: var(--jetbrains, ui-monospace), monospace;
+  --font-heading: var(--bricolage, system-ui), sans-serif;
+  --font-story: var(--bricolage, system-ui), sans-serif;
+  --color-court: var(--court);
+  --color-sun: #ffe14d;
+  --color-ink: #14163a;
+  --color-line: var(--line);
+  --color-pink: #ff6fb5;
+  --shadow-print: var(--print);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 14px;
+  --court: #2f57f5;
+  --background: #fffdf7;
+  --foreground: #14163a;
+  --line: #14163a;
+  --card: white;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #284be1;
+  --primary-foreground: white;
+  --secondary: #ddf4ff;
+  --secondary-foreground: var(--foreground);
+  --muted: #eff0fa;
+  --muted-foreground: #4a4e78;
+  --accent: #e5eaff;
+  --accent-foreground: var(--foreground);
+  --destructive: #be174e;
+  --border: #d9dbec;
+  --input: var(--line);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: #0a8864;
+  --chart-3: #c81e5b;
+  --chart-4: #854bc5;
+  --chart-5: #b55b17;
+  --print: 4px 4px 0 var(--line);
+
+  /* Tinta invertido: lighter indigo boxes on a darker page, black outlines and print shadows. */
+  @variant dark {
+    color-scheme: dark;
+    --background: #262c6c;
+    --foreground: #eef0ff;
+    --line: #05061a;
+    --card: #3d45ad;
+    --primary: #b4c2ff;
+    --primary-foreground: #14163a;
+    --secondary: #343b95;
+    --muted: #4b54c4;
+    --muted-foreground: #c6cbf2;
+    --accent: #4b54c4;
+    --destructive: #ff8cb0;
+    --border: #555ec8;
+    --chart-2: #3ddc97;
+    --chart-3: #ff8cb0;
+    --chart-4: #c9b6ff;
+    --chart-5: #ffbc83;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    font-weight: 500;
+    scroll-padding-block: 6rem 8rem;
+  }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  :is(h1, h2, h3, .font-heading) {
+    font-stretch: 80%;
+    letter-spacing: -.03em;
+    font-weight: 800;
+    line-height: 1.08;
+  }
+  .uppercase { font-family: var(--jetbrains), monospace; }
+  [data-slot="dialog-content"], [data-slot="drawer-content"], [data-slot="sheet-content"] {
+    border: 3px solid var(--line);
+    background: var(--card);
+  }
+  [data-slot="drawer-content"] { border-radius: 28px; }
+  button:enabled { cursor: pointer; }
+  [data-slot="card"] :where([data-slot="card"]) {
+    box-shadow: none;
+  }
+}
+
+/* Contain scroll gestures while a native confirmation is open. */
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+/* The Wrapped story (z-60) opens its share sheet over itself. */
+body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="drawer-content"]) {
+  z-index: 70;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A just-added event drops into the top of the list with a small bounce. */
+  .event-arrive { animation: event-arrive 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  @keyframes event-arrive {
+    from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  }
+  .brand-ball { animation: first-serve 820ms both; }
+  @keyframes first-serve {
+    0% { transform: translateY(-24px) rotate(-35deg); animation-timing-function: ease-in; }
+    38%, 75%, 100% { transform: none; animation-timing-function: ease-out; }
+    55% { transform: translateY(-11px) rotate(9deg); animation-timing-function: ease-in; }
+    87% { transform: translateY(-4px); }
+  }
+
+  .login-cover > .brand-ball {
+    /* Leave room for the first rebound above the logo on short screens. */
+    --rebound: clamp(36px, min(17svh, 50svh - 186px), 154px);
+    animation:
+      login-drop 1600ms cubic-bezier(.33, 0, .67, .33),
+      login-impact 1600ms linear,
+      login-spin 1450ms ease-out;
+  }
+  /* The ball keeps about 65% of its speed and 42% of its height per bounce.
+     Reverse the quadratic easing at contact to keep gravity constant. */
+  @keyframes login-drop {
+    from { translate: 0 min(-50svh, -160px); }
+    /* Lower the center as the 100px ball compresses to keep its base planted. */
+    25% { translate: 0 3px; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+    39.5% { translate: 0 calc(-1 * var(--rebound)); }
+    54% { translate: 0 1.75px; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+    63.5% { translate: 0 calc(-.42 * var(--rebound)); }
+    73% { translate: 0 .75px; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+    79.5% { translate: 0 calc(-.18 * var(--rebound)); }
+    86%, 94.5% { translate: 0 0; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+    90.25% { translate: 0 calc(-.075 * var(--rebound)); }
+    97.25% { translate: 0 calc(-.032 * var(--rebound)); }
+    to { translate: 0 0; }
+  }
+  @keyframes login-impact {
+    23.5%, 27%, 52.75%, 55.5%, 72%, 74% { scale: 1; }
+    25% { scale: 1.06 .94; }
+    54% { scale: 1.035 .965; }
+    73% { scale: 1.015 .985; }
+  }
+  @keyframes login-spin {
+    from { transform: rotate(-110deg); }
+    to { transform: rotate(0deg); }
+  }
+}
+
+.court-cover {
+  background: radial-gradient(circle, #ffffff24 1px, transparent 1.4px) 0 0 / 12px 12px, var(--court);
+  color: white;
+  padding-block: max(3rem, env(safe-area-inset-top)) max(3rem, env(safe-area-inset-bottom));
+}
+.court-cover h1 { font-size: clamp(36px, 10vw, 52px); }
+.court-cover .text-muted-foreground { color: #e6ecff; }
+.court-cover .group\/button { border-color: #14163a; }
+.court-cover .group\/button.text-white { border-color: transparent; }
+.court-cover [role="alert"] { color: #14163a; background: #ffd0e6; border-radius: 12px; padding: 12px; }
+
+/* Chromium can still anchor to body content when only html opts out.
+   Keep scrollY stable as the sticky header changes height. */
+:is(html, body):has(.tab-header) { overflow-anchor: none; }
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--court);
+  color: white;
+  padding: calc(env(safe-area-inset-top) + 14px) 16px 16px;
+  @variant dark { border-bottom: 3px solid var(--line); }
+}
+.ios-web-app .app-header { padding-top: calc(env(safe-area-inset-top) + 1.5rem); }
+.header-row, .header-summary { max-width: 30rem; margin-inline: auto; }
+.header-row { display: flex; gap: 10px; align-items: center; }
+.header-row h1 { font-size: 30px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.header-row .group\/button {
+  background: white;
+  color: #14163a;
+  border: 3px solid #14163a;
+  box-shadow: var(--print);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.header-row .group\/button:has(.text-destructive) { background: #be174e; }
+.header-row .group\/button .text-destructive { color: white; }
+.header-row .flex { gap: 8px; }
+/* Disclosure rows (Scorekeeper help, token management): a bold label after a turning triangle. */
+.disclosure { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 14px 2px; font-weight: 700; cursor: pointer; list-style: none; }
+.disclosure::-webkit-details-marker { display: none; }
+.disclosure::before { content: ""; flex: none; border-block: 5px solid transparent; border-inline-start: 8px solid currentColor; transition: rotate 150ms ease-out; }
+details[open] > .disclosure::before { rotate: 90deg; }
+.disclosure:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.header-intro { max-width: 30rem; margin: 8px auto 0; font-size: 14px; line-height: 1.4; color: #e6ecff; text-wrap: pretty; }
+.header-summary { margin-top: 6px; font: 500 12px var(--jetbrains), monospace; color: #e6ecff; }
+.tab-header h1 { font-size: clamp(32px, 9.5vw, 40px); }
+/* Collapsing on scroll: the title stays on the left and shrinks in place. */
+.tab-header { transition: padding 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tab-header h1 { transition: font-size 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tab-header :is(.group-pill, .header-summary) {
+  interpolate-size: allow-keywords;
+  transition: opacity 180ms ease-out, height 260ms cubic-bezier(0.32, 0.72, 0, 1), margin-top 260ms cubic-bezier(0.32, 0.72, 0, 1), display 260ms allow-discrete;
+}
+.tab-header .header-summary { overflow: hidden; }
+.tab-header[data-compact="true"] { padding-block: calc(env(safe-area-inset-top) + 8px) 8px; }
+.tab-header[data-compact="true"] h1 { font-size: 22px; }
+.tab-header[data-compact="true"] :is(.group-pill, .header-summary) { display: none; opacity: 0; }
+.tab-header[data-compact="true"] .header-summary { height: 0; margin-top: 0; }
+@starting-style { .tab-header[data-compact="false"] :is(.group-pill, .header-summary) { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tab-header, .tab-header h1, .tab-header :is(.group-pill, .header-summary) { transition: none; }
+}
+@media (width < 370px) {
+  .header-row { gap: 6px; }
+  .header-row h1 { font-size: 25px; }
+  .tab-header .header-row h1 { font-size: 29px; }
+  .tab-header[data-compact="true"] .header-row h1 { font-size: 22px; }
+  .header-row .group\/button { width: 38px; height: 38px; }
+}
+
+/* Bleed the controls to the edges while keeping them aligned with the rankings. */
+.stats-controls, .wizard-progress, .score-cover {
+  background: var(--court);
+  box-shadow: 0 0 0 100vmax var(--court);
+  clip-path: inset(0 -100vmax);
+  /* Like the header: no rule in light mode; in dark mode it parts the blue from the page. */
+  @variant dark {
+    border-bottom: 3px solid var(--line);
+    border-image: linear-gradient(var(--line), var(--line)) 1 / 0 0 3px / 0 100vmax;
+  }
+}
+.stats-controls [data-slot="card"] {
+  border: 2px solid #ffffff50;
+  border-radius: 14px;
+  color: white;
+  background: #ffffff20;
+  box-shadow: none;
+}
+.stats-controls [data-slot="card-content"] { text-align: left; padding: 8px 10px; }
+.stats-controls [data-slot="card-content"] .text-muted-foreground { color: white; }
+
+/* Inicio's group switch: an outlined circle at the header's right edge, smaller once the header compacts. */
+.group-switch { width: 44px; height: 44px; margin-left: auto; }
+.tab-header[data-compact="true"] .group-switch { width: 32px; height: 32px; }

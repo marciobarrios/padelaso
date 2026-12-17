@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { Alert, AppState, Text, View } from "react-native";
+import { useColors, theme } from "../theme";
 import { router } from "expo-router";
-import { deleteMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
+import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Card, ErrorText, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, Screen } from "../components/ui";
 import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
 import type { AuthController } from "./controller";
@@ -13,12 +14,15 @@ import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { MatchRivalryLines } from "../matches/match-rivalry-lines";
+import { MatchEvents } from "../matches/match-events";
 import { MatchVoting } from "../matches/match-voting";
 import { ShareCardButton } from "../cards/share-card";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { readMatch, readMatchDetail } from "../matches/read-match";
 import { LiveMatchChoice } from "../live/live-match-card";
+import { deleteInBackground, savedMatch, useUnsavedMatch } from "../matches/unsaved-matches";
+import { inBackground, reportWriteFailure } from "../writes/background";
 
 /** Back to the group's match list, read again: the match is gone (MAR-452, MAR-502). */
 export function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
@@ -41,17 +45,25 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   const common = useTranslations("common");
   const matchesT = useTranslations("matches");
   const format = useFormatter();
-  const [match, setMatch] = useState<Match | null>(null);
-  const [players, setPlayers] = useState<ReadonlyMap<string, PlayerSummary>>(new Map());
+  const record = useTranslations("native.record");
+  // A match saving from the form shows at once under its retry key (unsaved-matches); once
+  // saved, this screen moves to its ID and starts from what the form held while it reads it.
+  const unsaved = useUnsavedMatch(id);
+  const [seed] = useState(() => savedMatch(id));
+  const [loadedMatch, setMatch] = useState<Match | null>(seed?.match ? { ...seed.match, id } : null);
+  const [loadedPlayers, setPlayers] = useState<ReadonlyMap<string, PlayerSummary>>(seed?.players ?? new Map());
   const [status, setStatus] = useState<
     "loading" | "missing" | "failed" | "ready"
-  >("loading");
+  >(seed ? "ready" : "loading");
+  const saving = !!unsaved;
+  const match = unsaved?.match ?? loadedMatch;
+  const players = unsaved?.players ?? loadedPlayers;
   const [attempt, setAttempt] = useState(0);
   // After finishing, the re-read failed: the score shown may miss a set.
   const [scoreStale, setScoreStale] = useState(false);
   const [rereading, setRereading] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteFailed, setDeleteFailed] = useState(false);
+  // Finished on this screen, before the server stored it and the score was read again.
+  const [settling, setSettling] = useState(false);
   const mounted = useMounted();
   // The group of the match last shown: if a later read finds it gone, it was deleted elsewhere.
   const shownGroup = useRef<string | null>(listGroup && isUuid(listGroup) ? listGroup : null);
@@ -73,8 +85,15 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     return () => subscription.remove();
   }, []);
   useEffect(() => {
+    if (!unsaved) return;
+    if (unsaved.state.status === "saved") router.setParams({ id: unsaved.state.matchId });
+    // Refused or not saved: back to the form, as it was, saying why.
+    else if (unsaved.state.status === "failed")
+      router.replace({ pathname: "/groups/[id]/matches/new", params: { id: unsaved.match.groupId, retry: unsaved.key } });
+  }, [unsaved]);
+  useEffect(() => {
     const abort = new AbortController();
-    if (!supabase || !valid) return;
+    if (!supabase || !valid || saving) return;
     // No optimistic data: a valid UUID is not authorization. RLS decides access.
     readMatchDetail(id, abort.signal).then(
       (data) => {
@@ -97,40 +116,62 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
       },
     );
     return () => abort.abort();
-  }, [id, valid, state.session?.user.id, attempt, controller]);
-  const remove = async (target: Match) => {
-    if (!supabase) return;
-    setDeleting(true);
-    setDeleteFailed(false);
-    try {
-      await deleteMatch(supabase, target.id);
-    } catch {
-      if (mounted.current) {
-        setDeleting(false);
-        setDeleteFailed(true);
-      }
-      return;
-    }
-    if (mounted.current) backToMatchList(controller, target.id, target.groupId);
-    else announceGroupChange(target.groupId);
+  }, [id, valid, saving, state.session?.user.id, attempt, controller]);
+  // Back to the list at once; the match stays out of the lists while it's deleted,
+  // and comes back, with the notice, if the delete fails.
+  const remove = (target: Match) => {
+    const client = supabase;
+    if (!client) return;
+    void deleteInBackground(target.id, () => deleteMatch(client, target.id)).then(
+      () => announceGroupChange(target.groupId),
+      () => {
+        announceGroupChange(target.groupId);
+        reportWriteFailure();
+      },
+    );
+    backToMatchList(controller, target.id, target.groupId);
+  };
+  // Shown finished at once. The screen then reads the score again, as another scorer may
+  // have added a set, and Elo waits for that read (settleFinishedMatch).
+  const finish = (target: Match) => {
+    const client = supabase;
+    if (!client) return;
+    setMatch({ ...target, finishedAt: new Date().toISOString() });
+    setSettling(true);
+    void inBackground(() => finishMatch(client, target.id))
+      .then(async (finishedAt) => {
+        const settled = await settleFinishedMatch(target, finishedAt, (matchId) => readMatch(matchId));
+        if (!mounted.current) return;
+        setMatch((current) => (current?.id === settled.match.id ? settled.match : current));
+        setScoreStale(!settled.current);
+      })
+      .catch(() => {
+        if (mounted.current) setMatch((current) => (current?.id === target.id ? { ...current, finishedAt: null } : current));
+        reportWriteFailure();
+      })
+      .finally(() => {
+        if (mounted.current) setSettling(false);
+      });
   };
   // A second, explicit tap in the system dialog: one stray tap never deletes a match.
   const confirmDelete = (target: Match) =>
     Alert.alert(matchesT("detail.deleteTitle"), matchesT("detail.deleteDescription"), [
       { text: common("cancel"), style: "cancel" },
-      { text: common("delete"), style: "destructive", onPress: () => void remove(target) },
+      { text: common("delete"), style: "destructive", onPress: () => remove(target) },
     ]);
   const back = async () => {
     await controller?.dismissPending();
     router.replace("/");
   };
+  const colors = useColors();
+  const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
+  const date = match && format.dateTime(new Date(match.date), { weekday: "short", day: "numeric", month: "short" });
   return (
     <Screen>
-      <Heading>{t("titles.match")}</Heading>
-      {valid && status === "loading" && (
+      {valid && !saving && status === "loading" && (
         <Body>{t("match.checking")}</Body>
       )}
-      {(!valid || status === "missing") && (
+      {(!valid || (!saving && status === "missing")) && (
         <Body>{t("match.missing")}</Body>
       )}
       {status === "failed" && (
@@ -147,16 +188,20 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         </>
       )}
       {match && (
-        <Card>
-          <Body>
-            {format.dateTime(new Date(match.date), { dateStyle: "medium", timeStyle: "short" })}
+        <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line }}>
+          <Text style={{ color: "white", fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }}>
+            {/* Cape's kicker: the short day in yellow, then who logged it and the court. */}
+            <Text style={{ color: colors.sun }}>{date}</Text>
+            {creator ? ` · ${matchesT("card.creator", { name: creator.name })}` : ""}
             {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
-          </Body>
-          <MatchScoreboard match={match} players={players} stale={scoreStale} />
+          </Text>
+          <Card>
+          <MatchScoreboard match={match} players={players} stale={scoreStale} detail />
           {match.sets.length === 0 && (
             <Body>{t("match.noScore")}</Body>
           )}
           {!scoreStale && <MatchWinner match={match} players={players} />}
+          {!scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
           {scoreStale && (
             <>
               <Body muted>{t("match.scoreStale")}</Body>
@@ -177,11 +222,20 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
               />
             </>
           )}
-        </Card>
+          </Card>
+          {match.finishedAt !== null && !scoreStale && !saving && !settling && (
+            <ShareCardButton
+              card="match"
+              groupId={match.groupId}
+              params={{ match: match.id }}
+              link={{ kind: "match", groupId: match.groupId, matchId: match.id }}
+            />
+          )}
+        </View>
       )}
-      {match && !scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
-      {match && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
-      {match && (
+      {saving && <Body muted>{record("saving")}</Body>}
+      {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
+      {match && !saving && (
         <Action
           outline
           label={t("match.edit")}
@@ -193,39 +247,21 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           }
         />
       )}
-      {match && match.finishedAt !== null && !scoreStale && (
-        <ShareCardButton
-          card="match"
-          groupId={match.groupId}
-          params={{ match: match.id }}
-          link={{ kind: "match", groupId: match.groupId, matchId: match.id }}
-        />
-      )}
-      {match && (
+      {match && !saving && (
         <MatchCompetition
           key={match.id}
           match={match}
           ratingsRevision={ratingsRevision}
           scoreCurrent={!scoreStale}
-          onFinished={async (finishedAt) => {
-            // The screen stays on «Finalizando…» until the score is read again, so the
-            // Elo changes never sit next to a score that may be missing a set.
-            const settled = await settleFinishedMatch(match, finishedAt, (matchId) => readMatch(matchId));
-            setMatch((current) => (current?.id === settled.match.id ? settled.match : current));
-            setScoreStale(!settled.current);
-          }}
+          settling={settling}
+          onFinish={() => finish(match)}
         />
       )}
-      {match && <MatchVoting match={match} players={players} revision={attempt} />}
-      {match && (
-        <Action
-          destructive
-          label={deleting ? t("match.deleting") : matchesT("detail.deleteTitle")}
-          disabled={deleting}
-          onPress={() => confirmDelete(match)}
-        />
+      {match && !saving && <MatchVoting match={match} players={players} revision={attempt} />}
+      {match && !saving && <MatchEvents match={match} players={players} revision={attempt} />}
+      {match && !saving && (
+        <Action destructive label={matchesT("detail.deleteTitle")} onPress={() => confirmDelete(match)} />
       )}
-      {deleteFailed && <ErrorText>{t("match.deleteFailed")}</ErrorText>}
       <Action
         label={t("app.backToAccount")}
         onPress={() => {

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +33,7 @@ vi.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({ user: { id: "user-ana" } }),
 }));
 vi.mock("@/components/layout/page-header", () => ({
-  PageHeader: () => <h1>Stats</h1>,
+  TabHeader: () => <h1>Stats</h1>,
 }));
 vi.mock("@/lib/db-hooks", () => ({
   usePlayers: () => ({ players: state.players, loaded: true }),
@@ -63,11 +63,7 @@ function competitionFor(groupId: string): Competition {
   };
 }
 
-function attribute(card: HTMLElement, label: string) {
-  return within(card).getByText(label).closest("div")?.querySelector("dd")?.textContent;
-}
-
-describe("player cards in statistics", () => {
+describe("statistics", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(Date, "now").mockReturnValue(new Date("2026-11-05T12:00:00Z").getTime());
@@ -92,40 +88,21 @@ describe("player cards in statistics", () => {
     ];
   });
 
-  it("opens the selected player's card by keyboard, restores focus, and can open another player", async () => {
-    const user = userEvent.setup();
-    renderWithIntl(<StatsPageContent />);
-    const trigger = screen.getByRole("button", { name: "Ver cromo de Ana" });
-    trigger.focus();
-    await user.keyboard("{Enter}");
-    const dialog = await screen.findByRole("dialog", { name: "Cromo de Ana" });
-    expect(attribute(dialog, "Aciertos")).toBe("2");
-    expect(within(dialog).getByRole("link", { name: "Ver perfil completo" }).getAttribute("href")).toBe("/players/ana");
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
-    await user.click(screen.getByRole("button", { name: "Ver cromo de Bruno" }));
-    const bruno = await screen.findByRole("dialog", { name: "Cromo de Bruno" });
-    expect(attribute(bruno, "Fallos")).toBe("1");
-    expect(attribute(bruno, "Aciertos")).toBe("0");
-  });
-
-  it("opens cards from event leaders and pairs without nesting buttons", async () => {
+  it("links players to their profile from every tab, without nesting controls", async () => {
     const user = userEvent.setup();
     const { container } = renderWithIntl(<StatsPageContent />);
+    await user.click(screen.getByRole("radio", { name: "Resultados" }));
+    const results = screen.getByRole("region", { name: "Resultados" });
+    expect(within(results).getAllByRole("link").map((link) => link.getAttribute("href"))).toContain("/players/ana");
     await user.click(screen.getByRole("tab", { name: "Eventos" }));
-    await user.click(screen.getByRole("button", { name: "Ver cromo de Ana" }));
-    expect(await screen.findByRole("dialog", { name: "Cromo de Ana" })).toBeTruthy();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(screen.getByRole("button", { name: "Clasificación de Ace" }));
-    expect(container.querySelector("button button")).toBeNull();
+    expect(screen.getAllByRole("link", { name: /Ana/ }).some((link) => link.getAttribute("href") === "/players/ana")).toBe(true);
+    expect(container.querySelector("a a, a button, button a, button button")).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Parejas" }));
-    await user.click(screen.getAllByRole("button", { name: "Ver cromo de Carla" })[0]);
-    expect(await screen.findByRole("dialog", { name: "Cromo de Carla" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /Carla/ })[0].getAttribute("href")).toBe("/players/carla");
   });
 
-  it("keeps MVP and achievement sections collapsed while allowing cards after expansion", async () => {
+  it("keeps MVP and achievement sections collapsed, with profile links after expansion", async () => {
     const user = userEvent.setup();
     state.players.push({ id: "eva", name: "Eva", emoji: "🎾", groupId: "group", createdAt: "2026-11-04" });
     state.matches.push({ ...state.matches[1], id: "match-2", team2: ["carla", "eva"] });
@@ -135,15 +112,16 @@ describe("player cards in statistics", () => {
       votedForPlayerId: "ana", voteType: "mvp", createdAt: "2026-11-04",
     }];
     renderWithIntl(<StatsPageContent />);
+    await user.click(screen.getByRole("radio", { name: "Resultados" }));
 
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
-      "Stats", "Resultados", "🏆 MVP", "Logros", "Pregúntale a tu asistente",
+      "Stats", "Resultados", "MVP", "Logros", "Pregúntale a tu asistente",
     ]);
     // A player with few matches is listed with the rest, not set apart.
     expect(within(screen.getByRole("region", { name: "Resultados" }))
-      .getByRole("button", { name: "Ver cromo de Eva" })).toBeTruthy();
+      .getAllByRole("link").some((link) => link.getAttribute("href") === "/players/eva")).toBe(true);
     const sections = [
-      { element: screen.getByRole("heading", { name: "🏆 MVP" }), player: "Ana" },
+      { element: screen.getByRole("heading", { name: "MVP" }), player: "Ana" },
       { element: screen.getByRole("heading", { name: "Logros" }), player: "Ana" },
     ];
 
@@ -154,16 +132,15 @@ describe("player cards in statistics", () => {
       expect(section.open).toBe(false);
       await user.click(summary);
       expect(section.open).toBe(true);
-      await user.click(within(section).getByRole("button", { name: `Ver cromo de ${player}` }));
-      expect(await screen.findByRole("dialog", { name: `Cromo de ${player}` })).toBeTruthy();
-      await user.keyboard("{Escape}");
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(within(section).getByRole("link", { name: new RegExp(player) }).getAttribute("href"))
+        .toBe(`/players/${player.toLowerCase()}`);
       await user.click(summary);
       expect(section.open).toBe(false);
     }
   });
 
-  it("ranks only by Nivel Elo, above an unranked Resultados list of all time", async () => {
+  it("ranks only by Nivel Elo, with an unranked Resultados list of all time beside it", async () => {
+    const user = userEvent.setup();
     state.players.push({ id: "eva", name: "Eva", emoji: "🎾", groupId: "group", createdAt: "2026-01-01" });
     state.matches.push({
       ...state.matches[0], id: "match-2", date: "2026-01-02", createdAt: "2026-01-02",
@@ -172,51 +149,42 @@ describe("player cards in statistics", () => {
     state.elo = computeGroupElo("group", state.matches);
     renderWithIntl(<StatsPageContent />);
 
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings.indexOf("Nivel Elo")).toBeLessThan(headings.indexOf("Resultados"));
+    // Without seasons, Ranking opens on Nivel Elo; Resultados is the toggle's other part.
+    expect(screen.getAllByRole("radio").map((option) => option.textContent)).toEqual(["Nivel Elo", "Resultados"]);
+    const eloRows = within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("link");
+    expect(eloRows).toHaveLength(5);
     expect(screen.queryByText("Índice")).toBeNull();
 
+    await user.click(screen.getByRole("radio", { name: "Resultados" }));
+
     const results = screen.getByRole("region", { name: "Resultados" });
-    const rows = () => within(results).getAllByRole("button").map((row) => row.getAttribute("aria-label"));
+    const rows = within(results).getAllByRole("link");
     // Most matches first (Ana, Bruno and Diego 3, Carla 2, Eva 1), with no positions.
-    expect(rows()).toEqual(["Ana", "Bruno", "Diego", "Carla", "Eva"].map((name) => `Ver cromo de ${name}`));
-    const ana = within(results).getByRole("button", { name: "Ver cromo de Ana" });
+    expect(rows.map((row) => row.getAttribute("href"))).toEqual(["ana", "bruno", "diego", "carla", "eva"].map((id) => `/players/${id}`));
+    const ana = rows[0].closest<HTMLElement>("[data-slot=card]")!;
     expect(within(ana).getByText("67% de victorias")).toBeTruthy();
     expect(within(ana).queryByText("1")).toBeNull();
     expect(within(results).getByText(/^Todo el historial/)).toBeTruthy();
-
-    const eloRows = within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("button", { name: /Ver cromo de / });
-    expect(eloRows).toHaveLength(5);
   });
 
-  it("closes a previous group's card when switching groups", async () => {
-    const user = userEvent.setup();
-    const { rerender } = renderWithIntl(<StatsPageContent />);
-    await user.click(screen.getByRole("button", { name: "Ver cromo de Ana" }));
-    await screen.findByRole("dialog", { name: "Cromo de Ana" });
-    state.groupId = "another-group";
-    state.players = [];
-    state.matches = [];
-    state.events = [];
-    rerender(<StatsPageContent />);
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-
-  it("opens on Temporada when seasons are on, then General counts every match", async () => {
+  it("keeps the active quarter across tabs and includes earlier matches when clearing the period", async () => {
     const user = userEvent.setup();
     state.seasonsEnabled = true;
     state.competition = competitionFor("group");
     renderWithIntl(<StatsPageContent />);
 
-    expect(screen.getAllByRole("tab").slice(0, 2).map((tab) => tab.textContent)).toEqual(["Temporada", "General"]);
-    expect(screen.getByRole("tab", { name: "Temporada" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Ranking" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
     // Only this season's match counts.
     expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("1");
     // The viewer is linked to Ana, who shares 1st with Bruno.
     expect(screen.getByText(/Empatado con Bruno en cabeza/)).toBeTruthy();
 
-    await user.click(screen.getByRole("tab", { name: "General" }));
+    await user.click(screen.getByRole("tab", { name: "Parejas" }));
+    expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("1");
+    await user.click(screen.getByRole("button", { name: "Temporada T4 2026" }));
+    screen.getByRole("button", { name: "Todo el historial" }).focus();
+    await user.keyboard("{Enter}");
     expect(screen.getByText("Partidos").previousElementSibling?.textContent).toBe("2");
   });
 
@@ -224,7 +192,7 @@ describe("player cards in statistics", () => {
     state.competition = { ...competitionFor("group"), seasons: { ...competitionFor("group").seasons, seasonsEnabled: false } };
     renderWithIntl(<StatsPageContent />);
     expect(screen.queryByRole("tab", { name: "Temporada" })).toBeNull();
-    expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Ranking" }).getAttribute("aria-selected")).toBe("true");
   });
 
   describe("a shared season link", () => {
@@ -245,9 +213,9 @@ describe("player cards in statistics", () => {
       expect(screen.getByRole("heading", { name: "Temporada T4 2026" })).toBeTruthy();
       expect(screen.getByText(/Este resumen es de otro de tus grupos: 🍻 Amigos del jueves/)).toBeTruthy();
       // Whatever tab is open, the switch lands on the season.
-      await user.click(screen.getByRole("tab", { name: "General" }));
+      await user.click(screen.getByRole("tab", { name: "Eventos" }));
       await user.click(screen.getByRole("button", { name: "Ver en Amigos del jueves" }));
-      expect(screen.getByRole("tab", { name: "Temporada", selected: true })).toBeTruthy();
+      expect(screen.getByRole("tab", { name: "Ranking", selected: true })).toBeTruthy();
       expect(setActiveGroupId).toHaveBeenCalledWith("friends");
       expect(refresh).toHaveBeenCalled();
     });

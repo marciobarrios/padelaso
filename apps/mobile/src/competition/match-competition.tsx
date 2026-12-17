@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { finishMatch, getMemberGroupSettings } from "@padelaso/data/queries";
+import { getMemberGroupSettings } from "@padelaso/data/queries";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
-import { Action, Body, styles as ui } from "../components/ui";
-import { theme } from "../theme";
+import { Action, Body, useStyles as useUIStyles } from "../components/ui";
+import { theme, themedStyles } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { MatchRatingCard } from "./match-elo";
@@ -14,27 +14,33 @@ import { useGroupElo } from "./use-group-season";
 /**
  * What a match means for the competition: «Finalizar partido» while
  * live scoring is open, and once finished its season points and «Variación de
- * Elo». `onFinished` gets the finish time the server stored; «Finalizando…»
- * shows until it settles.
+ * Elo».
  */
 export function MatchCompetition({
   match,
   ratingsRevision,
   scoreCurrent,
-  onFinished,
+  settling,
+  onFinish,
 }: {
   match: Match;
   /** Changes when another of the group's matches was edited: replaying it can change this one's ratings. */
   ratingsRevision: number;
   /** False when the score couldn't be read again after finishing: Elo waits for it. */
   scoreCurrent: boolean;
-  onFinished: (finishedAt: string) => Promise<void>;
+  /** Shown finished before the server has stored it: Elo waits for the finish and the score read after it. */
+  settling: boolean;
+  /** Finishes in the background; the screen shows the match finished at once. */
+  onFinish: () => void;
 }) {
   const t = useTranslations("native.match");
+  const native = useTranslations("native");
   return (
     <>
       {match.finishedAt === null ? (
-        <LiveMatch match={match} onFinished={onFinished} />
+        <LiveMatch match={match} onFinish={onFinish} />
+      ) : settling ? (
+        <Body muted>{native("elo.loading")}</Body>
       ) : !scoreCurrent ? (
         // The ratings used the server's final score; don't show them beside one that may miss a set.
         <Body muted>{t("eloAfterScore")}</Body>
@@ -54,13 +60,9 @@ function ratingInputs(match: Match) {
 }
 
 /** Live scoring still open: it only counts for the season once finished. */
-function LiveMatch({
-  match,
-  onFinished,
-}: {
-  match: Match;
-  onFinished: (finishedAt: string) => Promise<void>;
-}) {
+function LiveMatch({ match, onFinish }: { match: Match; onFinish: () => void }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
   // Whether finishing also counts for the season; until known, say only what holds for every group.
   const [seasonsEnabled, setSeasonsEnabled] = useState(false);
   useEffect(() => {
@@ -76,38 +78,19 @@ function LiveMatch({
   }, [match.groupId]);
   const t = useTranslations("native.match");
   const m = useMessage();
-  const [finishing, setFinishing] = useState(false);
-  const [finishFailed, setFinishFailed] = useState(false);
-
-  const finish = async () => {
-    if (!supabase) return;
-    setFinishing(true);
-    setFinishFailed(false);
-    try {
-      await onFinished(await finishMatch(supabase, match.id));
-    } catch {
-      setFinishFailed(true);
-      setFinishing(false);
-    }
-  };
-
   return (
     <View style={[ui.card, styles.live]}>
       <Text style={styles.text}>
         <Text style={styles.strong}>{t("live")} </Text>
         <Text style={styles.muted}>{m(liveMatchNote(seasonsEnabled, match.sets))}</Text>
       </Text>
-      <Action label={finishing ? t("finishing") : t("finish")} onPress={() => void finish()} disabled={finishing} />
-      {finishFailed && (
-        <Text accessibilityRole="alert" style={styles.text}>
-          {t("finishFailed")}
-        </Text>
-      )}
+      <Action label={t("finish")} onPress={onFinish} />
     </View>
   );
 }
 
 function FinishedMatchElo({ match }: { match: Match }) {
+  const styles = useStyles();
   const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
   const t = useTranslations("native");
   const common = useTranslations("common");
@@ -134,10 +117,10 @@ function FinishedMatchElo({ match }: { match: Match }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   live: { gap: theme.space.md - 4 },
   retry: { gap: theme.space.sm },
-  text: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
+  text: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
   strong: { fontWeight: "600" },
-  muted: { color: theme.color.muted },
-});
+  muted: { color: colors.muted },
+}));

@@ -126,7 +126,7 @@ export function SeasonRecapCard({
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: gap * 0.5, minWidth: 0, maxWidth: "100%" }}>
       {champions.length > 0 && <span style={{ fontSize: text.title * 1.2, flexShrink: 0 }}>🏆</span>}
       {/* Long names are cut on the tall cards (the podium lists them in full); the wide one has room to wrap. */}
-      <div style={{ ...(format === "og" ? { display: "flex", minWidth: 0 } : oneLine), ...bold, fontSize: text.title, color: CARD_COLORS.gold }}>
+      <div style={{ ...(format === "og" ? { display: "flex", minWidth: 0 } : oneLine), ...bold, fontSize: text.title, color: CARD_COLORS.primary }}>
         {write(championLine(champions, season.status, nameOf, locale))}
       </div>
     </div>

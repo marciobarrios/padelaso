@@ -8,7 +8,7 @@ import type { MatchEventType } from "@padelaso/domain/types";
 import type { NativeSnapshot } from "@padelaso/data/contracts";
 import { Action, Body, Card } from "../components/ui";
 import { useMessage } from "../i18n/message";
-import { theme } from "../theme";
+import { theme, themedStyles } from "../theme";
 import type { EventType, PendingTap, ScoreIntent } from "./score-queue";
 
 type Player = NativeSnapshot["roster"][number];
@@ -36,6 +36,7 @@ export function Highlights({
   disabled: boolean;
   onTap: (intent: ScoreIntent) => boolean;
 }) {
+  const styles = useStyles();
   const t = useTranslations("native.scorer.highlights");
   const common = useTranslations("common");
   const m = useMessage();
@@ -153,29 +154,31 @@ export function Highlights({
   );
 }
 
-const styles = StyleSheet.create({
-  title: { color: theme.color.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
-  chip: {
-    minHeight: 44,
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-    backgroundColor: theme.color.background,
-    justifyContent: "center",
-  },
-  chipText: { color: theme.color.text, fontSize: 16, lineHeight: 22 },
-  row: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
-  what: { flex: 1 },
-  undo: {
-    minHeight: 44,
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-    justifyContent: "center",
-  },
-  undoText: { color: theme.color.accent, fontSize: 16, lineHeight: 22 },
-  pressed: { opacity: 0.5 },
-});
+const useStyles = themedStyles((colors) =>
+  StyleSheet.create({
+    title: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
+    chip: {
+      minHeight: 44,
+      paddingHorizontal: theme.space.md,
+      borderRadius: theme.radius,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      justifyContent: "center",
+    },
+    chipText: { color: colors.text, fontSize: 16, lineHeight: 22 },
+    row: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
+    what: { flex: 1 },
+    undo: {
+      minHeight: 44,
+      paddingHorizontal: theme.space.md,
+      borderRadius: theme.radius,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: "center",
+    },
+    undoText: { color: colors.accent, fontSize: 16, lineHeight: 22 },
+    pressed: { opacity: 0.5 },
+  }),
+);

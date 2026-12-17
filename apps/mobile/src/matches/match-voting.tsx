@@ -6,9 +6,10 @@ import { MIN_VOTES_FOR_WINNER, VOTE_CONFIGS, voteWinners } from "@padelaso/domai
 import type { Match, MatchVote, PlayerId, VoteType } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
-import { Action, Body, Card, ErrorText, styles as ui } from "../components/ui";
+import { Action, Body, Card, useStyles as useUIStyles } from "../components/ui";
 import { useMounted } from "../groups/use-mounted";
-import { theme } from "../theme";
+import { inBackground, reportWriteFailure, settled } from "../writes/background";
+import { theme, themedStyles } from "../theme";
 
 /** The only category the web's match page shows. */
 const MVP = VOTE_CONFIGS.find((config) => config.type === "mvp")!;
@@ -38,7 +39,9 @@ export function MatchVoting({
   useEffect(() => {
     if (!supabase) return;
     let current = true;
-    listMatchVotes(supabase, match.id).then(
+    const client = supabase;
+    // After the votes being saved, so a read never brings back the tally from before one.
+    settled().then(() => listMatchVotes(client, match.id)).then(
       (list) => {
         if (!current) return;
         setVotes({ matchId: match.id, list });
@@ -52,8 +55,8 @@ export function MatchVoting({
   }, [match.id, revision, reads]);
 
   const reread = () => setReads((value) => value + 1);
-  // A saved vote shows at once, so the next tap acts on it; the read that follows confirms the tally.
-  const saved = (voterPlayerId: PlayerId, voteType: VoteType, votedForPlayerId: PlayerId | null) => {
+  // A vote shows at once, so the next tap acts on it; the read after the write confirms the tally.
+  const show = (voterPlayerId: PlayerId, voteType: VoteType, votedForPlayerId: PlayerId | null) => {
     setVotes((current) => {
       if (current?.matchId !== match.id) return current;
       const others = current.list.filter((vote) => !(vote.voterPlayerId === voterPlayerId && vote.voteType === voteType));
@@ -62,7 +65,6 @@ export function MatchVoting({
         : [];
       return { matchId: match.id, list: [...others, ...mine] };
     });
-    reread();
   };
   const list = votes?.matchId === match.id ? votes.list : null;
   if (!list)
@@ -86,7 +88,8 @@ export function MatchVoting({
       votes={list.filter((vote) => vote.voteType === MVP.type)}
       players={matchPlayers}
       viewerPlayerId={viewerPlayerId}
-      onSaved={saved}
+      onShow={show}
+      onSettled={reread}
     />
   );
 }
@@ -96,21 +99,25 @@ function MvpVote({
   votes,
   players,
   viewerPlayerId,
-  onSaved,
+  onShow,
+  onSettled,
 }: {
   matchId: string;
   /** The MVP votes only. */
   votes: MatchVote[];
   players: PlayerSummary[];
   viewerPlayerId: PlayerId | null;
-  onSaved: (voterPlayerId: PlayerId, voteType: VoteType, votedForPlayerId: PlayerId | null) => void;
+  /** Shows a vote, or none, for the voter before it's saved. */
+  onShow: (voterPlayerId: PlayerId, voteType: VoteType, votedForPlayerId: PlayerId | null) => void;
+  /** The write finished, whether it worked or not: read the votes again. */
+  onSettled: () => void;
 }) {
+  const ui = useUIStyles();
+  const styles = useStyles();
   const config = MVP;
   const voting = useTranslations("matches.voting");
   const t = useTranslations("native.match");
   const mounted = useMounted();
-  const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
   const [changing, setChanging] = useState(false);
 
   const total = votes.length;
@@ -124,29 +131,29 @@ function MvpVote({
   const title = decided && winners.length > 0 ? voting("mvp") : voting("pickMvp");
   const winnerNames = winners.flatMap((id) => players.find((player) => player.id === id)?.name ?? []).join(", ");
 
-  const vote = async (playerId: PlayerId) => {
-    if (!supabase || !viewerPlayerId || saving) return;
-    setSaving(true);
-    setSaveFailed(false);
-    try {
-      // Tapping your own choice again takes the vote back, as on the web.
-      const retract = myVote?.votedForPlayerId === playerId;
-      if (retract)
-        await removeMatchVote(supabase, { matchId, voterPlayerId: viewerPlayerId, voteType: config.type });
-      else
-        await castMatchVote(supabase, {
-          matchId,
-          voterPlayerId: viewerPlayerId,
-          votedForPlayerId: playerId,
-          voteType: config.type,
-        });
-      if (mounted.current) setChanging(false);
-      onSaved(viewerPlayerId, config.type, retract ? null : playerId);
-    } catch {
-      if (mounted.current) setSaveFailed(true);
-    } finally {
-      if (mounted.current) setSaving(false);
-    }
+  const vote = (playerId: PlayerId) => {
+    const client = supabase;
+    if (!client || !viewerPlayerId) return;
+    const voterPlayerId = viewerPlayerId;
+    // Tapping your own choice again takes the vote back, as on the web.
+    const retract = myVote?.votedForPlayerId === playerId;
+    const before = myVote?.votedForPlayerId ?? null;
+    onShow(voterPlayerId, config.type, retract ? null : playerId);
+    setChanging(false);
+    void inBackground(() =>
+      retract
+        ? removeMatchVote(client, { matchId, voterPlayerId, voteType: config.type })
+        : castMatchVote(client, { matchId, voterPlayerId, votedForPlayerId: playerId, voteType: config.type }),
+    ).then(
+      () => mounted.current && onSettled(),
+      () => {
+        if (mounted.current) {
+          onShow(voterPlayerId, config.type, before);
+          onSettled();
+        }
+        reportWriteFailure();
+      },
+    );
   };
 
   return (
@@ -168,12 +175,11 @@ function MvpVote({
               <Pressable
                 key={player.id}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: mine, disabled: saving }}
+                accessibilityState={{ selected: mine }}
                 accessibilityLabel={`${player.name}, ${countLabel}`}
                 accessibilityHint={mine ? t("voteRetractHint") : undefined}
-                disabled={saving}
-                onPress={() => void vote(player.id)}
-                style={({ pressed }) => [styles.row, styles.choice, mine && styles.mine, (pressed || saving) && ui.pressed]}
+                onPress={() => vote(player.id)}
+                style={({ pressed }) => [styles.row, styles.choice, mine && styles.mine, pressed && ui.pressed]}
               >
                 <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
                   {player.emoji}
@@ -210,43 +216,43 @@ function MvpVote({
         <Action
           outline
           label={myVote ? voting("change") : voting("cast")}
-          disabled={saving}
           onPress={() => setChanging(true)}
         />
       )}
-      {saveFailed && <ErrorText>{t("voteFailed")}</ErrorText>}
     </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: theme.space.sm },
-  title: {
-    color: theme.color.muted,
-    fontFamily: theme.font.body,
-    fontSize: 15,
-    lineHeight: 22,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    flexShrink: 1,
-  },
-  winners: { color: theme.color.accent, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24, marginLeft: "auto" },
-  rows: { gap: theme.space.sm },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.sm,
-    minHeight: 48,
-    paddingHorizontal: theme.space.sm,
-    borderRadius: theme.radius,
-  },
-  choice: { borderWidth: 1, borderColor: theme.color.border, paddingVertical: theme.space.sm },
-  mine: { borderColor: theme.color.accent, backgroundColor: "rgba(163, 230, 53, 0.12)" },
-  emoji: { fontSize: 20, lineHeight: 26 },
-  text: { flex: 1 },
-  name: { color: theme.color.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
-  winnerName: { color: theme.color.accent },
-  count: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
-  tally: { color: theme.color.muted, fontFamily: theme.font.body, fontSize: 17, fontVariant: ["tabular-nums"] },
-  check: { color: theme.color.accent, fontSize: 18, width: 20, textAlign: "center" },
-});
+const useStyles = themedStyles((colors) =>
+  StyleSheet.create({
+    header: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: theme.space.sm },
+    title: {
+      color: colors.muted,
+      fontFamily: theme.font.body,
+      fontSize: 15,
+      lineHeight: 22,
+      textTransform: "uppercase",
+      letterSpacing: 1,
+      flexShrink: 1,
+    },
+    winners: { color: colors.accent, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24, marginLeft: "auto" },
+    rows: { gap: theme.space.sm },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.space.sm,
+      minHeight: 48,
+      paddingHorizontal: theme.space.sm,
+      borderRadius: theme.radius,
+    },
+    choice: { borderWidth: 1, borderColor: colors.border, paddingVertical: theme.space.sm },
+    mine: { borderColor: colors.accent, backgroundColor: "rgba(163, 230, 53, 0.12)" },
+    emoji: { fontSize: 20, lineHeight: 26 },
+    text: { flex: 1 },
+    name: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+    winnerName: { color: colors.accent },
+    count: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+    tally: { color: colors.muted, fontFamily: theme.font.body, fontSize: 17, fontVariant: ["tabular-nums"] },
+    check: { color: colors.accent, fontSize: 18, width: 20, textAlign: "center" },
+  }),
+);

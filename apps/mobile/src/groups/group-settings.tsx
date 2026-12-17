@@ -19,12 +19,12 @@ import {
 } from "@padelaso/data/queries";
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { invitePath, inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
-import { Action, Body, Card, ErrorText, Field, Heading, Screen, TextLink } from "../components/ui";
+import { Action, Body, LoadingStatus, Card, ErrorText, Field, Heading, Screen, TextLink } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { webOrigin } from "../config/settings";
 import { useMessage } from "../i18n/message";
-import { theme } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
 import { GroupEmojiPicker } from "./emoji-picker";
 import { announceGroupChange } from "./group-changes";
 import { useMounted } from "./use-mounted";
@@ -48,6 +48,8 @@ const failure = (error: unknown, otherwise: Failure): Failure =>
  * removal, MAR-396; deleting the group, MAR-397); it checks every change.
  */
 export function GroupSettingsScreen({ id }: { id: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   const t = useTranslations("native.groupSettings");
   const native = useTranslations("native");
   const groupsT = useTranslations("groups");
@@ -108,7 +110,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
   if (state.status === "loading") {
     return (
       <Screen>
-        <Body>{t("loading")}</Body>
+        <LoadingStatus label={t("loading")} />
       </Screen>
     );
   }
@@ -292,8 +294,8 @@ export function GroupSettingsScreen({ id }: { id: string }) {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={reload}
-          tintColor={theme.color.accent}
-          colors={[theme.color.accent]}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
         />
       }
     >
@@ -331,9 +333,6 @@ export function GroupSettingsScreen({ id }: { id: string }) {
         </Card>
       ) : (
         <View style={styles.header}>
-          <Text style={styles.headerEmoji} maxFontSizeMultiplier={1.5}>
-            {group.emoji}
-          </Text>
           <Heading>{group.name}</Heading>
           <Body muted>{m(memberCountLabel(members.length))}</Body>
           {isAdmin && (
@@ -450,11 +449,10 @@ export function GroupSettingsLink({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   header: { alignItems: "center", gap: theme.space.sm },
-  headerEmoji: { fontSize: 48 },
   code: {
-    color: theme.color.text,
+    color: colors.text,
     fontFamily: theme.font.heading,
     fontSize: 28,
     letterSpacing: 6,
@@ -463,8 +461,8 @@ const styles = StyleSheet.create({
   section: { gap: theme.space.sm },
   member: {
     gap: theme.space.md,
-    backgroundColor: theme.color.surface,
-    borderColor: theme.color.border,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: theme.radius,
     padding: theme.space.md,
@@ -475,10 +473,10 @@ const styles = StyleSheet.create({
   memberEmoji: { fontSize: 22 },
   memberName: { flex: 1, minWidth: 0 },
   badge: {
-    color: theme.color.accent,
+    color: colors.accent,
     fontFamily: theme.font.heading,
     fontSize: 13,
-    borderColor: theme.color.accent,
+    borderColor: colors.accent,
     borderWidth: 1,
     borderRadius: theme.radius,
     paddingHorizontal: theme.space.sm,
@@ -486,7 +484,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   leave: {
-    borderColor: theme.color.danger,
+    borderColor: colors.danger,
     borderWidth: 1,
     borderRadius: theme.radius,
     padding: theme.space.md,
@@ -494,6 +492,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  leaveText: { color: theme.color.danger, fontFamily: theme.font.body, fontSize: 17 },
+  leaveText: { color: colors.danger, fontFamily: theme.font.body, fontSize: 17 },
   pressed: { opacity: 0.75 },
-});
+}));

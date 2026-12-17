@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { Check, ChevronDown, Plus, UserPlus } from "lucide-react";
+import { Check, ChevronDown, Plus, Settings, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Drawer,
@@ -25,7 +25,7 @@ import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
 import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
 
-export function GroupSwitcher() {
+export function GroupSwitcher({ home = false }: { home?: boolean }) {
   const t = useTranslations("groups");
   const tInvites = useTranslations("invites");
   const { groups, activeGroup, setActiveGroup, setActiveGroupId } = useGroup();
@@ -98,13 +98,25 @@ export function GroupSwitcher() {
   return (
     <Drawer open={open} onOpenChange={(o) => { setOpen(o); if (!o) setMode("list"); }}>
       <DrawerTrigger asChild>
-        <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted/50 hover:bg-muted transition-colors text-sm font-medium">
-          <span>{activeGroup.emoji}</span>
-          <span className="max-w-[120px] truncate">{activeGroup.name}</span>
-          <ChevronDown className="size-3.5 text-muted-foreground" />
+        <button className={home
+          ? "flex w-full items-center gap-1.5 text-left"
+          : "group-pill flex max-w-[34%] min-w-0 items-center gap-1 rounded-full bg-white/20 px-3 py-2 text-sm font-extrabold hover:bg-white/30"}>
+          {home && (
+            <span aria-hidden="true" className="shrink-0 text-[0.85em] leading-none tracking-normal">
+              {activeGroup.emoji}
+            </span>
+          )}
+          <span className="truncate">{activeGroup.name}</span>
+          {home ? (
+            <span className="group-switch ml-auto grid shrink-0 place-items-center rounded-full border-[2.5px] border-white/60 transition-colors hover:bg-white/15">
+              <ChevronDown className="size-5" strokeWidth={2.75} />
+            </span>
+          ) : (
+            <ChevronDown className="size-4 shrink-0" />
+          )}
         </button>
       </DrawerTrigger>
-      <DrawerContent>
+      <DrawerContent aria-describedby={undefined}>
         <DrawerHeader>
           <DrawerTitle>
             {mode === "list" && t("yourGroups")}
@@ -113,21 +125,25 @@ export function GroupSwitcher() {
           </DrawerTitle>
         </DrawerHeader>
 
-        <div className="px-4 pb-6 space-y-3">
+        <div className="px-1 pb-6 space-y-3 overflow-y-auto">
           {mode === "list" && (
             <>
               {groups.map((group) => (
                 <DrawerClose key={group.id} asChild>
                   <button
-                    onClick={() => setActiveGroupId(group.id)}
+                    onClick={() => {
+                      setActiveGroupId(group.id);
+                      // Refresh the server-rendered empty Stats page and Wrapped banner too.
+                      router.refresh();
+                    }}
                     className={cn(
-                      "w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all",
+                      "w-full flex items-center gap-3 p-3 rounded-[13px] border-2 transition-all",
                       group.id === activeGroup.id
                         ? "border-primary bg-primary/10"
                         : "border-border hover:bg-muted/50"
                     )}
                   >
-                    <span className="text-2xl">{group.emoji}</span>
+                    <span aria-hidden="true" className="shrink-0 text-xl leading-none">{group.emoji}</span>
                     <span className="flex-1 text-left font-medium truncate">
                       {group.name}
                     </span>
@@ -141,7 +157,7 @@ export function GroupSwitcher() {
               <div className="flex gap-2 pt-2">
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 rounded-[13px]"
                   onClick={() => setMode("create")}
                 >
                   <Plus className="size-4 mr-1" />
@@ -149,7 +165,7 @@ export function GroupSwitcher() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 rounded-[13px]"
                   onClick={() => setMode("join")}
                 >
                   <UserPlus className="size-4 mr-1" />
@@ -157,16 +173,17 @@ export function GroupSwitcher() {
                 </Button>
               </div>
 
-              {/* Settings link for active group */}
-              <button
+              <Button
+                variant="outline"
+                className="w-full rounded-[13px]"
                 onClick={() => {
                   resetAndClose();
                   router.push(`/groups/${activeGroup.id}`);
                 }}
-                className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors pt-1"
               >
+                <Settings className="size-4 mr-1" />
                 {t("settings")}
-              </button>
+              </Button>
             </>
           )}
 

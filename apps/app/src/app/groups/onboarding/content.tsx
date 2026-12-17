@@ -1,5 +1,7 @@
 "use client";
 
+import { Ball } from "@/components/layout/ball";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
@@ -96,10 +98,10 @@ export function GroupOnboardingContent() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="min-h-dvh flex flex-col items-center justify-center px-4 py-8 bg-court">
+      <div className="w-full max-w-sm space-y-6 rounded-[24px] border-[3px] border-line bg-card p-5 shadow-print">
         <div className="text-center space-y-2">
-          <p className="text-5xl">🏸</p>
+          <Ball size={84} />
           <h1 className="text-2xl font-bold font-heading">{t("onboarding.welcome")}</h1>
           <p className="text-sm text-muted-foreground">
             {t("onboarding.intro")}
@@ -139,7 +141,7 @@ export function GroupOnboardingContent() {
             />
             <div>
               <p className="text-sm text-muted-foreground mb-2">{t("icon")}</p>
-              <div className="grid grid-cols-8 gap-1">
+              <div className="grid grid-cols-6 gap-1">
                 {GROUP_EMOJIS.map((e) => (
                   <button
                     key={e}
