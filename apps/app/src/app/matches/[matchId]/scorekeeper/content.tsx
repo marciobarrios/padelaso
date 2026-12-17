@@ -293,10 +293,10 @@ function SetupView({ matchId }: { matchId: string }) {
                         <RefreshCw aria-hidden="true" /> {t("rotate")}
                       </Button>
                       <Button
-                        variant="destructive"
+                        variant="outline"
                         onClick={revoke}
                         disabled={busy}
-                        className="min-h-11"
+                        className="min-h-11 text-destructive hover:text-destructive"
                       >
                         <Trash2 aria-hidden="true" /> {t("revoke")}
                       </Button>
@@ -337,7 +337,7 @@ const TOKEN_BANNER_CLASSES: Record<TokenStatus, string> = {
   here:
     "flex items-center gap-2 rounded-[14px] bg-[#c9f5e2] px-3 py-2.5 text-[13px] font-semibold text-ink dark:bg-[#1d5c56] dark:text-[#c9f5e2]",
   elsewhere:
-    "rounded-[14px] border-[2.5px] border-dashed border-amber-600/70 px-3 py-2.5 text-[13px] text-amber-800 dark:border-amber-300/70 dark:text-amber-200 [&_em]:text-foreground",
+    "rounded-[14px] bg-sun px-3 py-2.5 text-[13px] text-ink [&_em]:font-semibold [&_em]:text-ink",
   none: "rounded-[14px] border-[2.5px] border-dashed border-muted-foreground/70 px-3 py-2.5 text-[13px] text-muted-foreground [&_em]:text-foreground",
 };
 

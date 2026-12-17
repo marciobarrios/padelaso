@@ -1051,7 +1051,7 @@
       "matches": "Partits",
       "wins": "Victòries",
       "losses": "Derrotes",
-      "winRate": "Win rate",
+      "winRate": "% de victòries",
       "topPartner": "Parella preferida",
       "timesTogether": "{count}x",
       "events": "Esdeveniments",

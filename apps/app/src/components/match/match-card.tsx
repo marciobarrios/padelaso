@@ -85,7 +85,7 @@ export function Scoreboard({
       {detail ? (
         // Cape's kicker: the short day in yellow, then who logged it.
         <span className="min-w-0 break-words">
-          <b className="font-semibold text-sun">{format.dateTime(new Date(match.date), shortMatchDay)}</b>
+          <b className="font-semibold text-sun">{format.dateTime(new Date(match.date), shortMatchDay).replace(",", "")}</b>
           {creator && <> · {t("creator", { name: creator.name })}</>}
         </span>
       ) : (

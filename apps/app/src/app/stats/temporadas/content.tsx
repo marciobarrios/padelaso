@@ -96,7 +96,7 @@ function HallOfFame({
   const entries = buildHallOfFame(seasons, nameOf, useLocale());
   return (
     <section aria-labelledby="hall-of-fame-title" className="space-y-3">
-      <div>
+      <div className="px-1">
         <h2 id="hall-of-fame-title" className="text-2xl">{awardsCopy("hallOfFame")}</h2>
         <p className="text-xs text-muted-foreground">
           {t("history.closedSeasons", { count: seasons.length })}
@@ -165,10 +165,10 @@ function ChampionsBySeason({
   const years = [...new Set(seasons.map((s) => s.season.slice(0, 4)))];
   return (
     <section aria-labelledby="champions-title" className="space-y-3">
-      <h2 id="champions-title" className="text-2xl">{awardsCopy("championsBySeason")}</h2>
+      <h2 id="champions-title" className="px-1 text-2xl">{awardsCopy("championsBySeason")}</h2>
       {years.map((year) => (
         <div key={year} className="space-y-2">
-          <h3 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">{year}</h3>
+          <h3 className="px-1 text-sm font-medium uppercase tracking-wider text-muted-foreground">{year}</h3>
           <ul className="space-y-2">
             {seasons.filter((s) => s.season.startsWith(year)).map((snapshot) => {
               const name = m(seasonLabel(snapshot.season));

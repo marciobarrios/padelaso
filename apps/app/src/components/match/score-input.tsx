@@ -64,7 +64,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
               >
                 <Minus className="size-4" />
               </Button>
-              <span className="text-2xl font-heading font-bold tabular-nums w-8 text-center text-blue-500">
+              <span className="text-2xl font-heading font-bold tabular-nums w-8 text-center">
                 {set.team1Score}
               </span>
               <Button
@@ -93,7 +93,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
               >
                 <Minus className="size-4" />
               </Button>
-              <span className="text-2xl font-heading font-bold tabular-nums w-8 text-center text-orange-500">
+              <span className="text-2xl font-heading font-bold tabular-nums w-8 text-center">
                 {set.team2Score}
               </span>
               <Button

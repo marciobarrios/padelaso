@@ -19,7 +19,8 @@ import { useTranslations } from "use-intl";
 import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
 
-export const ScreenScroll = createContext<((compact: boolean) => void) | null>(null);
+/** A tab screen's header: the screen's scroll view shows it above the content, so it scrolls away. */
+export const TabHeader = createContext<ReactNode>(null);
 /** True on a detail screen drawn above the tab bar, which keeps the bottom safe area. */
 export const TabBarBelow = createContext(false);
 
@@ -55,7 +56,7 @@ export function Screen({
   refreshControl?: ReactElement<RefreshControlProps>;
 }) {
   const styles = useStyles();
-  const collapse = useContext(ScreenScroll);
+  const header = useContext(TabHeader);
   const tabBarBelow = useContext(TabBarBelow);
   const scroll = useRef<ScrollViewInstance>(null);
   const frame = useRef<HostInstance>(null);
@@ -70,24 +71,32 @@ export function Screen({
     );
   }, []);
   return (
-    <SafeAreaView style={styles.fill} edges={collapse || tabBarBelow ? ["left", "right"] : ["left", "right", "bottom"]}>
+    <SafeAreaView style={styles.fill} edges={header || tabBarBelow ? ["left", "right"] : ["left", "right", "bottom"]}>
       <View ref={frame} collapsable={false} style={styles.fill}>
         <ScrollIntoView.Provider value={scrollIntoView}>
           <ScrollView
             ref={scroll}
             onScroll={(event) => {
               offset.current = event.nativeEvent.contentOffset.y;
-              collapse?.(event.nativeEvent.contentOffset.y > 12);
             }}
             scrollEventThrottle={32}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={header ? styles.grow : styles.content}
             refreshControl={refreshControl}
             // A tap on a button submits even while the keyboard is open.
             keyboardShouldPersistTaps="handled"
             // iOS scrolls a focused field and the button under it above the keyboard.
             automaticallyAdjustKeyboardInsets
           >
-            {children}
+            {header ? (
+              <>
+                {header}
+                <View style={styles.content}>
+                  <TabHeader.Provider value={null}>{children}</TabHeader.Provider>
+                </View>
+              </>
+            ) : (
+              children
+            )}
           </ScrollView>
         </ScrollIntoView.Provider>
       </View>
@@ -335,6 +344,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 }
 export const useStyles = themedStyles((colors) => StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
+  grow: { flexGrow: 1 },
   content: {
     paddingHorizontal: theme.space.md,
     paddingVertical: 22,

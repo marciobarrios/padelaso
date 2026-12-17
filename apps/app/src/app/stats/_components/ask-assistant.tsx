@@ -37,7 +37,7 @@ export function AskAssistant() {
     <Card>
       <CardContent className="p-4 space-y-4">
         <div className="space-y-1">
-          <h2 className="font-heading font-bold">{t("title")}</h2>
+          <h2 className="text-xl">{t("title")}</h2>
           <p className="text-sm text-muted-foreground">
             {t("intro")}
           </p>
@@ -50,7 +50,7 @@ export function AskAssistant() {
                 href={`${assistant.prefill}${encodeURIComponent(prompt)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(buttonVariants({ variant: "secondary" }), "min-h-11 w-full touch-manipulation")}
+                className={cn(buttonVariants({ variant: "outline" }), "min-h-11 w-full touch-manipulation")}
               >
                 {t("analyzeWith", { assistant: assistant.name })}
                 <ExternalLink aria-hidden="true" />
@@ -72,7 +72,7 @@ export function AskAssistant() {
           <p className="text-xs text-muted-foreground">
             {t("copyHint")}
           </p>
-          <p className="rounded-md bg-muted p-3 text-sm select-all">{prompt}</p>
+          <p className="rounded-[14px] bg-muted p-3 text-sm select-all">{prompt}</p>
           <Button
             type="button"
             variant="outline"

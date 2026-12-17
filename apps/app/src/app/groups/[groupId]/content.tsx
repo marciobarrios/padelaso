@@ -250,7 +250,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
 
         {/* Members */}
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+          <h3 className="mb-3 px-1 text-2xl">
             {t("members")}
           </h3>
           <div className="space-y-2">

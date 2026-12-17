@@ -41,7 +41,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
       <div className="grid grid-cols-2 gap-4">
         {/* Team 1 */}
         <div className="space-y-2">
-          <h3 className="text-lg font-heading font-bold text-center text-blue-500">
+          <h3 className="text-lg font-heading font-bold text-center">
             {t("team1")}
           </h3>
           <div className="space-y-2">
@@ -54,7 +54,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                   type="button"
                   onClick={() => onToggle(id)}
                   className={cn(
-                    "w-full flex items-center gap-2 p-3 rounded-lg border-2 border-blue-500/30 bg-blue-500/10 transition-colors hover:bg-blue-500/20"
+                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left transition-colors hover:bg-muted"
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />
@@ -67,7 +67,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
 
         {/* Team 2 */}
         <div className="space-y-2">
-          <h3 className="text-lg font-heading font-bold text-center text-orange-500">
+          <h3 className="text-lg font-heading font-bold text-center">
             {t("team2")}
           </h3>
           <div className="space-y-2">
@@ -80,7 +80,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                   type="button"
                   onClick={() => onToggle(id)}
                   className={cn(
-                    "w-full flex items-center gap-2 p-3 rounded-lg border-2 border-orange-500/30 bg-orange-500/10 transition-colors hover:bg-orange-500/20"
+                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left transition-colors hover:bg-muted"
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />

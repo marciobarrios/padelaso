@@ -81,8 +81,8 @@ export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse
             team2: names(suggested.team2),
             team1Percent: suggestedPercent,
             team2Percent: 100 - suggestedPercent,
-            team1Names: (chunks) => <span className="font-medium text-blue-500">{chunks}</span>,
-            team2Names: (chunks) => <span className="font-medium text-orange-500">{chunks}</span>,
+            team1Names: (chunks) => <span className="font-bold">{chunks}</span>,
+            team2Names: (chunks) => <span className="font-bold">{chunks}</span>,
             percent: (chunks) => <span className="font-medium">{chunks}</span>,
             muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
           })}

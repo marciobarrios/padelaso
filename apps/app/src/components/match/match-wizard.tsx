@@ -321,8 +321,8 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                       team1Percent: currentPercent,
                       team2Percent: 100 - currentPercent,
                       muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
-                      team1: (chunks) => <span className="font-medium text-blue-500">{chunks}</span>,
-                      team2: (chunks) => <span className="font-medium text-orange-500">{chunks}</span>,
+                      team1: (chunks) => <span className="font-bold">{chunks}</span>,
+                      team2: (chunks) => <span className="font-bold">{chunks}</span>,
                     })}
                   </p>
                 )
@@ -335,9 +335,9 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {step === 2 && (
           <div className="space-y-4">
             <div className="flex justify-center gap-8 text-lg font-heading font-bold mb-4">
-              <span className="text-blue-500">{t("team1")}</span>
+              <span>{t("team1")}</span>
               <span className="text-muted-foreground">{t("wizard.versus")}</span>
-              <span className="text-orange-500">{t("team2")}</span>
+              <span>{t("team2")}</span>
             </div>
             <ScoreInput sets={sets} onChange={setSets} />
             {/* Apart from the score: these start live scoring instead of saving it. */}
