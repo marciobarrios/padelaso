@@ -1710,8 +1710,8 @@ body:has(.landing) {
 /* Wrapped slides, fanned: the front one, one peeking out on each side. */
 .l-slides {
   position: relative;
-  width: 150px;
-  height: 200px;
+  width: 212px;
+  height: 272px;
   /* Hang off the bottom edge, like the share card's phone. */
   margin-bottom: -24px;
 }
@@ -1744,7 +1744,7 @@ body:has(.landing) {
 
 .l-slide[data-slot="right"] {
   --r: 9deg;
-  --x: 58px;
+  --x: 92px;
   --z: 2;
   align-items: end;
   text-align: right;
@@ -1752,31 +1752,131 @@ body:has(.landing) {
 
 .l-slide[data-slot="left"] {
   --r: -10deg;
-  --x: -58px;
+  --x: -92px;
   --z: 1;
 }
 
 /* The side slides peek out from behind the front one, so their text is
    smaller and keeps to the outer edge. */
 .l-slide strong {
-  font-size: 38px;
+  font-size: 46px;
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 0.9;
 }
 
 .l-slide span {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.1;
 }
 
 .l-slide[data-slot="front"] strong {
-  font-size: 46px;
+  font-size: 60px;
 }
 
 .l-slide[data-slot="front"] span {
+  font-size: 18px;
+}
+
+/* Each slide's picture, between its title and its number. */
+.l-slide-art {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.l-slide .l-face {
+  --u: 1px;
+  width: 92px;
+  height: 92px;
+  border-width: 3px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--navy);
+}
+
+.l-slide-bars {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  width: 100%;
+  height: 72px;
+}
+
+.l-slide-bars i {
+  flex: 1;
+  height: calc(var(--h) * 100%);
+  border-radius: 3px 3px 0 0;
+  background: rgb(20 22 58 / 18%);
+  transform-origin: 50% 100%;
+}
+
+.l-slide-bars i.is-on {
+  background: var(--navy);
+}
+
+.l-slide-streak {
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  gap: 8px;
+}
+
+.l-slide-streak i {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+  color: transparent;
   font-size: 15px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.l-slide-streak i.is-on {
+  background: var(--navy);
+  color: var(--lime);
+}
+
+@media (max-width: 560px) {
+  .l-slides {
+    width: 176px;
+    height: 222px;
+  }
+
+  .l-slide[data-slot="right"] {
+    --x: 66px;
+  }
+
+  .l-slide[data-slot="left"] {
+    --x: -66px;
+  }
+
+  .l-slide[data-slot="front"] strong {
+    font-size: 50px;
+  }
+
+  .l-slide .l-face {
+    width: 68px;
+    height: 68px;
+  }
+
+  .l-slide-bars {
+    height: 50px;
+  }
+
+  .l-slide-streak {
+    grid-template-columns: repeat(3, 26px);
+    gap: 6px;
+  }
+
+  .l-slide-streak i {
+    height: 26px;
+    font-size: 12px;
+  }
 }
 
 /* Story progress, as on the real Wrapped: one segment per slide. */
@@ -2436,6 +2536,10 @@ body:has(.landing) {
       translate 650ms var(--ease-spring),
       rotate 650ms var(--ease-spring),
       inset 650ms var(--ease-spring);
+  }
+
+  .l-slides[data-live] .l-slide[data-slot="front"] :is(.l-slide-bars, .l-slide-streak) .is-on {
+    animation: l-pop 350ms var(--ease-spring) both;
   }
 
   .l-slides[data-live] .l-slide[data-slot="front"] .is-now::after {

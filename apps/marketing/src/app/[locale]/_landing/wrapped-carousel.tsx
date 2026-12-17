@@ -1,9 +1,49 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Mascot } from "./mascot";
 import { sleep, usePlaying } from "./use-playing";
 
-type Slide = { label: string; value: number; color: string };
+/** cover: the year and whose Wrapped it is. matches: the year month by month. streak: the wins in a row. */
+type Slide = { kind: "cover" | "matches" | "streak"; label: string; value: number; color: string };
+
+/** Matches each month, January to December: 48 in all. */
+const months = [3, 2, 4, 5, 6, 4, 1, 2, 5, 6, 5, 5];
+const runningTotals = months.map((_, index) => months.slice(0, index + 1).reduce((sum, count) => sum + count, 0));
+
+/** What a slide shows above its number. `count` is where its number is up to. */
+function SlideArt({ kind, count }: { kind: Slide["kind"]; count: number }) {
+  if (kind === "cover") {
+    return (
+      <span className="l-face">
+        <Mascot name="marta" mood="sparkle" />
+      </span>
+    );
+  }
+  if (kind === "matches") {
+    const tallest = Math.max(...months);
+    return (
+      <span className="l-slide-bars">
+        {months.map((matches, index) => (
+          <i
+            key={index}
+            className={runningTotals[index] <= count ? "is-on" : undefined}
+            style={{ "--h": matches / tallest } as CSSProperties}
+          />
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span className="l-slide-streak">
+      {Array.from({ length: 6 }, (_, index) => (
+        <i key={index} className={index < count ? "is-on" : undefined}>
+          ✓
+        </i>
+      ))}
+    </span>
+  );
+}
 
 /** Front, then the slide fanned out on the right, then the one on the left. */
 const slots = ["front", "right", "left"] as const;
@@ -14,7 +54,7 @@ const SEGMENTS = 5;
 /**
  * The yearly Wrapped as a fan of story slides. On screen the front slide's
  * progress bar fills, it slips to the back of the fan and the next one comes
- * forward, its number counting up.
+ * forward, its number counting up and its picture filling in with it.
  */
 export function WrappedCarousel({ slides }: { slides: Slide[] }) {
   const root = useRef<HTMLDivElement>(null);
@@ -65,6 +105,7 @@ export function WrappedCarousel({ slides }: { slides: Slide[] }) {
     <div className="l-slides" ref={root} data-live={playing || undefined}>
       {slides.map((slide, index) => {
         const slot = slots[(index - front + slides.length) % slides.length];
+        const value = slot === "front" && shown !== null ? shown : slide.value;
         return (
           <div className="l-slide" data-slot={slot} key={slide.label} style={{ "--c": slide.color } as CSSProperties}>
             <div>
@@ -75,7 +116,10 @@ export function WrappedCarousel({ slides }: { slides: Slide[] }) {
               </div>
               <span>{slide.label}</span>
             </div>
-            <strong>{slot === "front" && shown !== null ? shown : slide.value}</strong>
+            <div className="l-slide-art">
+              <SlideArt kind={slide.kind} count={value} />
+            </div>
+            <strong>{value}</strong>
           </div>
         );
       })}

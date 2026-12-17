@@ -153,9 +153,9 @@ export function WrappedSlides() {
     <div className="l-tile-art" style={vars({ "--c": "var(--lilac)" })} aria-hidden="true">
       <WrappedCarousel
         slides={[
-          { label: t("wrappedKicker"), value: 2026, color: "var(--sun)" },
-          { label: t("wrappedMatches"), value: 48, color: "var(--coral)" },
-          { label: t("wrappedStreak"), value: 6, color: "var(--lime)" },
+          { kind: "cover", label: t("wrappedKicker"), value: 2026, color: "var(--sun)" },
+          { kind: "matches", label: t("wrappedMatches"), value: 48, color: "var(--coral)" },
+          { kind: "streak", label: t("wrappedStreak"), value: 6, color: "var(--lime)" },
         ]}
       />
     </div>
