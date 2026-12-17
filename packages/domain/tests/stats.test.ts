@@ -5,8 +5,11 @@ import {
   filterEventsToMatches,
   filterMatchesFrom,
   getEventLeaderboards,
+  getCombosByMatch,
   getEventRecords,
   getGroupResults,
+  getMatchCombos,
+  getNewCombos,
   getMvpRankings,
   getPairRivalries,
   getPlayerVersusStats,
@@ -222,5 +225,24 @@ describe("event and MVP stats from stats-only rows", () => {
       { playerId: "ana", count: 2 },
       { playerId: "lucia", count: 1 },
     ]);
+  });
+});
+
+describe("match combos", () => {
+  const ace = (matchId: string, playerId: string) => ({ matchId, playerId, type: "ace" });
+  const ids = (combos: ReturnType<typeof getMatchCombos>) => combos.map((c) => `${c.award.id}:${c.playerId}`);
+
+  it("counts a combo once per player and match, and only celebrates what a change newly unlocked", () => {
+    // Four aces in one match: Francotirador (two aces) once, not twice.
+    const before = getMatchCombos([ace("m1", "ana"), ace("m1", "ana"), ace("m1", "ana"), ace("m1", "ana")]);
+    expect(ids(before)).toEqual(["francotirador:ana"]);
+
+    // Bruno's second ace unlocks his; Ana's, already there, isn't new.
+    const after = getMatchCombos([...Array(4)].map(() => ace("m1", "ana")).concat(ace("m1", "bruno"), ace("m1", "bruno")));
+    expect(ids(getNewCombos(before, after))).toEqual(["francotirador:bruno"]);
+    expect(getNewCombos(after, before)).toEqual([]);
+
+    // Events of different matches never add up to a combo.
+    expect([...getCombosByMatch([ace("m1", "ana"), ace("m2", "ana"), ace("m3", "ana"), ace("m3", "ana")]).keys()]).toEqual(["m3"]);
   });
 });

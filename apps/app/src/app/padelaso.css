@@ -176,6 +176,17 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 
 @media (prefers-reduced-motion: no-preference) {
   /* A just-added event drops into the top of the list with a small bounce. */
+  /* A combo just unlocked: confetti bursts up from the banner and falls (combo-celebration.tsx). */
+  .confetti-piece { animation: confetti-fall var(--duration) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay) both; }
+  @keyframes confetti-fall {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    30% { opacity: 1; transform: translate(calc(var(--x) * 0.6), var(--rise)) rotate(calc(var(--spin) * 0.4)); }
+    100% { opacity: 0; transform: translate(var(--x), 70vh) rotate(var(--spin)); }
+  }
+  .combo-pop { animation: combo-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  @keyframes combo-pop {
+    from { opacity: 0; transform: translateY(16px) scale(0.85); }
+  }
   .event-arrive { animation: event-arrive 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   @keyframes event-arrive {
     from { opacity: 0; transform: translateY(-10px) scale(0.96); }

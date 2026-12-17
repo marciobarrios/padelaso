@@ -8,7 +8,7 @@ import { TIME_ZONE } from "@padelaso/i18n";
 import { getMatchRatingSummary, type MatchRatingChange } from "@padelaso/domain/elo-display";
 import { getEventConfig, matchHighlights, voteWinners, type MatchHighlight } from "@padelaso/domain/events";
 import { getMatchTeamSlots, getSetWins } from "@padelaso/domain/matches";
-import { pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_EMOJI, type RivalryMoment } from "@padelaso/domain/stats";
+import { getMatchCombos, pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_EMOJI, type RivalryMoment } from "@padelaso/domain/stats";
 import type { Match, MatchEvent, MatchVote, PlayerId } from "@padelaso/domain/types";
 import { mapMatch, mapMatchEvent, mapMatchVote } from "@padelaso/data/mappers";
 import { getGroupElo, getMemberGroupSettings, listAllGroupMatches, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
@@ -117,6 +117,10 @@ export function MatchCardView({
   const wide = layout.direction === "row";
   const panel = wide ? { flex: 1 } : undefined;
   const highlights = wide ? [] : matchHighlights(events);
+  // «Combos: 🔫 Francotirador (Ana)»: the match's most fun line, under the MVP.
+  const combos = wide
+    ? []
+    : getMatchCombos(events).map(({ award, playerId }) => `${award.emoji} ${write(award.title)} (${firstName(playerMap.get(playerId))})`);
 
   return (
     <CardFrame layout={layout} group={group} subtitle={subtitle}>
@@ -141,6 +145,12 @@ export function MatchCardView({
           // Wraps rather than cut a name: on a tie, everyone tied is MVP.
           <div style={{ display: "flex", fontSize: layout.text.body }}>
             {`🏆 ${t("events.votes.mvp")} · ${mvpNames.join(", ")}`}
+          </div>
+        )}
+        {combos.length > 0 && (
+          // 1:1 keeps it to one line, cut with «…»; the story wraps it.
+          <div style={{ ...(layout.format === "square" ? oneLine : { display: "flex" }), fontSize: layout.text.body, fontWeight: 700 }}>
+            {t("matches.combos.cardLine", { combos: combos.join(" · ") })}
           </div>
         )}
         {!wide && rivalry && (

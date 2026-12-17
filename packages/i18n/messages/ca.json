@@ -619,6 +619,13 @@
       "hint": "Toca un jugador i s'afegeix",
       "change": "Canvia",
       "losers": "Perden"
+    },
+    "combos": {
+      "title": "Combos del partit",
+      "unlocked": "Combo desbloquejat!",
+      "more": "{count, plural, one {i # combo més} other {i # combos més}}",
+      "cardLabel": "{count, plural, one {# combo} other {# combos}}",
+      "cardLine": "Combos: {combos}"
     }
   },
   "native": {
@@ -1447,7 +1454,13 @@
       "total": "{count} en total"
     },
     "general": {
-      "achievements": "Assoliments",
+      "combos": "Combos",
+      "combosIntro": "Combinacions d'esdeveniments que algú ha fet en un mateix partit.",
+      "combosTop": "Millors combos",
+      "combosSeeAll": "Veure'ls tots ({count})",
+      "combosLeader": "{name} · {count, plural, one {# vegada} other {# vegades}}",
+      "combosUnlocked": "{unlocked} de {total}",
+      "combosYours": "Tu",
       "loadingElo": "Carregant el nivell Elo",
       "losses": "Derrotes",
       "matches": "Partits",

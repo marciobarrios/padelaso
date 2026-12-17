@@ -9,30 +9,16 @@ import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerLink } from "@/components/players/player-link";
 import { MatchCard } from "@/components/match/match-card";
-import { getEventConfig } from "@padelaso/domain/events";
 import {
   getRecentForm,
   type PlayerStats,
   type FunAwardResult,
 } from "@padelaso/domain/stats";
-import type { Player, PlayerId, Match, MatchEventType } from "@padelaso/domain/types";
+import type { Player, PlayerId, Match } from "@padelaso/domain/types";
 import type { GroupElo } from "@padelaso/domain/elo";
-import { useMessage, type WriteMessage } from "@/i18n/message";
 import { EloRanking } from "./elo-ranking";
 import { RankingRow } from "./ranking-row";
-
-function getAwardDescription(events: MatchEventType[], m: WriteMessage): string {
-  const counts = new Map<MatchEventType, number>();
-  for (const e of events) {
-    counts.set(e, (counts.get(e) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .map(([type, n]) => {
-      const label = m(getEventConfig(type).label);
-      return n > 1 ? `${n}× ${label}` : label;
-    })
-    .join(" + ");
-}
+import { CombosSection } from "./combos";
 
 interface GeneralTabProps {
   players: Player[];
@@ -50,8 +36,10 @@ interface GeneralTabProps {
   /** The group's Elo; undefined while loading. */
   elo?: GroupElo;
   seasonsEnabled: boolean;
-  /** Which part of Ranking shows: the Elo table, or the period's results with MVP and Logros. */
+  /** Which part of Ranking shows: the Elo table, or the period's results with MVP. */
   section: "elo" | "results";
+  /** Combos under the results; off when the Temporada section shows them instead. */
+  showCombos: boolean;
 }
 
 export function GeneralTab({
@@ -67,13 +55,12 @@ export function GeneralTab({
   elo,
   seasonsEnabled,
   section,
+  showCombos,
 }: GeneralTabProps) {
   const t = useTranslations("stats.general");
-  const m = useMessage();
   const selectedPlayerObj = selectedPlayer
     ? playerMap.get(selectedPlayer)
     : null;
-  const visibleAwards = funAwards.filter((award) => award.leaders.length > 0);
 
   // Not a ranking: no positions and no score, so it never competes with
   // «Nivel Elo». Win rate is a plain fact of the period.
@@ -252,64 +239,12 @@ export function GeneralTab({
         </details>
       )}
 
-      {/* Logros */}
-      {visibleAwards.length > 0 && (
-        <details className="group/awards rounded-[18px] border-[3px] border-line bg-card shadow-print">
-          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-[15px] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] text-xl bg-[#c9f5e2]">🏅</span>
-            <h2 className="text-base font-extrabold [font-stretch:100%] tracking-normal">{t("achievements")}</h2>
-            <span className="rounded-full bg-muted px-2 font-mono text-xs tabular-nums">{visibleAwards.length}</span>
-            <ChevronDown
-              aria-hidden="true"
-              className="ml-auto size-5 shrink-0 transition-transform group-open/awards:rotate-180"
-            />
-          </summary>
-          <div className="grid grid-cols-2 gap-3 border-t-2 border-dashed p-3">
-            {visibleAwards.map((award) => {
-              return (
-                <Card key={award.id} className="border-2 shadow-none!">
-                  <CardContent className="p-3 text-center space-y-1.5">
-                    <p className="text-2xl">{award.emoji}</p>
-                    <p className="text-xs font-medium">{m(award.title)}</p>
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {getAwardDescription(award.events, m)}
-                    </p>
-                    <div className="space-y-1">
-                      {award.leaders.map((leader) => {
-                        const player = playerMap.get(leader.playerId);
-                        if (!player) return null;
-                        return (
-                          <div
-                            key={leader.playerId}
-                            className="flex items-center justify-between"
-                          >
-                            {!selectedPlayer ? (
-                              <PlayerLink player={player} className="gap-1.5">
-                                <PlayerAvatar
-                                  emoji={player.emoji}
-                                  size="sm"
-                                  className="size-5 text-xs"
-                                />
-                                <span className="text-xs truncate underline-offset-2 group-hover/player:underline">
-                                  {player.name}
-                                </span>
-                              </PlayerLink>
-                            ) : (
-                              <span />
-                            )}
-                            <span className="text-xs text-muted-foreground">
-                              {t("times", { count: leader.count })}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </details>
+      {showCombos && (
+        <CombosSection
+          awards={funAwards}
+          playerMap={playerMap}
+          selectedPlayer={selectedPlayer}
+        />
       )}
       </div>
       </>)}

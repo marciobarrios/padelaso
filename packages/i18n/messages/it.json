@@ -619,6 +619,13 @@
       "hint": "Tocca un giocatore per aggiungerlo",
       "change": "Cambia",
       "losers": "Perdono"
+    },
+    "combos": {
+      "title": "Combo della partita",
+      "unlocked": "Combo sbloccata!",
+      "more": "{count, plural, one {e un'altra combo} other {e altre # combo}}",
+      "cardLabel": "{count, plural, one {# combo} other {# combo}}",
+      "cardLine": "Combo: {combos}"
     }
   },
   "native": {
@@ -1447,7 +1454,13 @@
       "total": "{count} in totale"
     },
     "general": {
-      "achievements": "Traguardi",
+      "combos": "Combo",
+      "combosIntro": "Combinazioni di eventi che qualcuno ha fatto in una stessa partita.",
+      "combosTop": "Combo migliori",
+      "combosSeeAll": "Vedi tutte ({count})",
+      "combosLeader": "{name} · {count, plural, one {# volta} other {# volte}}",
+      "combosUnlocked": "{unlocked} su {total}",
+      "combosYours": "Tu",
       "loadingElo": "Caricamento rating Elo",
       "losses": "Sconfitte",
       "matches": "Partite",

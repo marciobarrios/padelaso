@@ -94,6 +94,13 @@ describe("match card", () => {
     expect(english).toContain("Bea +3 points");
   });
 
+  it("names each combo pulled off in the match and who did it", async () => {
+    // Ana's three double faults make both Faltón (two) and Triple Castigo (three).
+    const combos = { ...played, events: [...played.events, event("ana", "doble_falta", 6), event("ana", "doble_falta", 7)] };
+    expect(await draw(combos, "es")).toContain("Combos: 🚫 Faltón (Ana) · 🛑 Triple Castigo (Ana)");
+    expect(await draw(played, "es")).not.toContain("Combos");
+  });
+
   it("tells the rivalry moment about both players, never as «you»: the image is for the group chat", async () => {
     const revenge = { playerId: "ana", code: "revenge" as const, rivalId: "carla", matches: 4, wins: 1, losses: 3 };
     expect(await draw({ ...played, rivalry: revenge }, "es", "square")).toContain("🔥 ¡Venganza! Ana por fin le gana a Carla, su bestia negra");

@@ -5,6 +5,8 @@ import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import type { Match } from "@padelaso/domain/types";
+import type { MatchCombo } from "@padelaso/domain/stats";
+import { useMessage } from "../i18n/message";
 import { Action, Body, LoadingStatus, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
@@ -249,7 +251,7 @@ export function MatchesScreen({ id }: { id: string }) {
       ) : (
         <View style={styles.list}>
           {data.matches.map((match) => (
-            <MatchRow key={match.id} groupId={id} match={match} players={players} />
+            <MatchRow key={match.id} groupId={id} match={match} players={players} combos={data.combos.get(match.id)} />
           ))}
         </View>
       )}
@@ -258,7 +260,18 @@ export function MatchesScreen({ id }: { id: string }) {
 }
 
 /** One match in a list: its day, court and scoreboard. Opens its detail. */
-export function MatchRow({ groupId, match, players }: { groupId: string; match: Match; players: Players }) {
+export function MatchRow({
+  groupId,
+  match,
+  players,
+  combos,
+}: {
+  groupId: string;
+  match: Match;
+  players: Players;
+  /** The match's combos, shown as their emojis under the score. */
+  combos?: readonly MatchCombo[];
+}) {
   const styles = useStyles();
   const ui = useUIStyles();
   const t = useTranslations("native");
@@ -275,7 +288,27 @@ export function MatchRow({ groupId, match, players }: { groupId: string; match: 
       style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
     >
       <MatchCardContent match={match} players={players} />
+      {combos && combos.length > 0 && <ComboEmojis combos={combos} />}
     </Pressable>
+  );
+}
+
+/** A list card's combos, as their emojis: the fun matches stand out before they're opened (as on the web). */
+function ComboEmojis({ combos }: { combos: readonly MatchCombo[] }) {
+  const styles = useStyles();
+  const t = useTranslations("matches.combos");
+  const m = useMessage();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${t("cardLabel", { count: combos.length })}: ${combos.map((combo) => m(combo.award.title)).join(", ")}`}
+      style={styles.combos}
+    >
+      <Text style={styles.comboCount}>{t("cardLabel", { count: combos.length })}</Text>
+      <Text style={styles.comboEmojis} numberOfLines={1}>
+        {combos.map((combo) => combo.award.emoji).join(" ")}
+      </Text>
+    </View>
   );
 }
 
@@ -313,6 +346,26 @@ export function MatchesLink({ groupId }: { groupId: string }) {
 const useStyles = themedStyles((colors) => StyleSheet.create({
   list: { gap: theme.space.md },
   row: { gap: theme.space.sm },
+  combos: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    borderTopWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colors.border,
+    paddingTop: 8,
+  },
+  comboCount: {
+    color: colors.ink,
+    fontFamily: theme.font.mono,
+    fontSize: 11,
+    backgroundColor: "#c9f5e2",
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: "hidden",
+  },
+  comboEmojis: { flexShrink: 1, fontSize: 18 },
   meta: { borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 8, flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   detail: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, lineHeight: 20 },
   board: { gap: theme.space.sm },

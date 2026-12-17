@@ -17,6 +17,7 @@ import {
   type GroupSummary,
 } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
+import { getCombosByMatch, type MatchCombo } from "@padelaso/domain/stats";
 import { supabase } from "../auth/client";
 import {
   readGroupElo,
@@ -121,6 +122,8 @@ async function loadRoster(groupId: string): Promise<GroupRosterData | null> {
 /** The match list's reads: the group, its players and its matches. */
 export interface GroupMatchesData extends GroupRosterData {
   matches: Match[];
+  /** Each match's combos, for the list's emojis; empty when the events couldn't be read. */
+  combos: ReadonlyMap<string, MatchCombo[]>;
 }
 
 async function loadMatches(groupId: string): Promise<GroupMatchesData | null> {
@@ -128,12 +131,14 @@ async function loadMatches(groupId: string): Promise<GroupMatchesData | null> {
   const client = supabase;
   // The web's order (MAR-449): newest recorded first.
   const rest = Promise.all([listGroupPlayers(client, groupId), listMatches(client, groupId)]);
+  // Only for the combo emojis: the list shows without them when the read fails.
+  const events = listGroupMatchEvents(client, groupId).catch(() => []);
   // A non-member reads nothing: membership decides «missing».
   rest.catch(() => {});
   const group = await getMemberGroup(client, groupId);
   if (!group) return null;
-  const [players, matches] = await rest;
-  return { group, players, matches };
+  const [[players, matches], matchEvents] = await Promise.all([rest, events]);
+  return { group, players, matches, combos: getCombosByMatch(matchEvents) };
 }
 
 /**

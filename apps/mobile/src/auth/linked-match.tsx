@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Text, View } from "react-native";
 import { useColors, theme } from "../theme";
 import { router } from "expo-router";
@@ -16,6 +16,7 @@ import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { MatchRivalryLines } from "../matches/match-rivalry-lines";
 import { MatchEvents } from "../matches/match-events";
 import { MatchVoting } from "../matches/match-voting";
+import { ComboCelebration, MatchCombos, useMatchCombos } from "../matches/match-combos";
 import { ShareCardButton } from "../cards/share-card";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
@@ -58,6 +59,17 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   const saving = !!unsaved;
   const match = unsaved?.match ?? loadedMatch;
   const players = unsaved?.players ?? loadedPlayers;
+  // The events the list below shows, for the match's combos and the celebration when one unlocks.
+  const [events, setEvents] = useState<{ matchId: string; list: readonly { playerId: string; type: string }[] } | null>(null);
+  const matchId = match?.id ?? id;
+  const onEvents = useCallback(
+    (list: readonly { playerId: string; type: string }[]) => setEvents({ matchId, list }),
+    [matchId],
+  );
+  const { combos, unlocked, end: endCelebration } = useMatchCombos(
+    matchId,
+    events?.matchId === matchId ? events.list : null,
+  );
   const [attempt, setAttempt] = useState(0);
   // After finishing, the re-read failed: the score shown may miss a set.
   const [scoreStale, setScoreStale] = useState(false);
@@ -235,6 +247,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
       )}
       {saving && <Body muted>{record("saving")}</Body>}
       {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
+      {match && !saving && <MatchCombos combos={combos} players={players} />}
       {match && !saving && (
         <Action
           outline
@@ -258,7 +271,10 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         />
       )}
       {match && !saving && <MatchVoting match={match} players={players} revision={attempt} />}
-      {match && !saving && <MatchEvents match={match} players={players} revision={attempt} />}
+      {match && !saving && <MatchEvents match={match} players={players} revision={attempt} onEvents={onEvents} />}
+      {unlocked && (
+        <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />
+      )}
       {match && !saving && (
         <Action destructive label={matchesT("detail.deleteTitle")} onPress={() => confirmDelete(match)} />
       )}

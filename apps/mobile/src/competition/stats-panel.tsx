@@ -19,7 +19,7 @@ import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 import { Sheet } from "../components/sheet";
 import { EloSection } from "./elo";
-import { MvpAndAwards } from "../stats/stats-screen";
+import { Combos, CombosPreview, MvpAndAwards } from "../stats/stats-screen";
 import type { GroupStatsData } from "./use-group-season";
 
 const tabs = ["ranking", "pairs", "events"] as const;
@@ -81,7 +81,7 @@ export function StatsPanel({
         : [],
     [matches, player, tab],
   );
-  // Resultados' MVP and Logros, for the period (and the chosen player's events), as on the web.
+  // Resultados' MVP, and Combos (in Temporada when there is one), for the period and the chosen player's events, as on the web.
   const mvp = useMemo(() => {
     if (section !== "results" || !data.votes) return [];
     const ids = new Set(matches.map((match) => match.id));
@@ -89,7 +89,7 @@ export function StatsPanel({
   }, [data.votes, matches, section]);
   const awards = useMemo(
     () =>
-      section === "results" && events
+      section !== "elo" && events
         ? computeFunAwards(events, FUN_AWARD_CONFIGS).filter((award) => award.leaders.length > 0)
         : [],
     [events, section],
@@ -180,7 +180,13 @@ export function StatsPanel({
               </Pressable>
             ))}
           </View>
-          {section === "season" && children}
+          {section === "season" && (
+            <>
+              <CombosPreview awards={awards} players={players} selectedPlayer={playerId} />
+              {children}
+              <Combos awards={awards} players={players} selectedPlayer={playerId} />
+            </>
+          )}
           {section === "elo" && <EloSection groupId={data.group.id} />}
           {section === "results" && (
             <>
@@ -192,7 +198,13 @@ export function StatsPanel({
                   <Body muted>{t("general.record", { wins: r.wins, losses: r.losses, matches: r.matches })}</Body>
                 </Card>
               ))}
-              <MvpAndAwards groupId={data.group.id} mvp={mvp} awards={awards} players={players} selectedPlayer={playerId} />
+              <MvpAndAwards
+                groupId={data.group.id}
+                mvp={mvp}
+                awards={season ? [] : awards}
+                players={players}
+                selectedPlayer={playerId}
+              />
             </>
           )}
         </>

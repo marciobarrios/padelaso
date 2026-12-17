@@ -2,12 +2,15 @@
 
 import { DetailLink } from "@/components/layout/detail-link";
 import { useFormatter, useTranslations } from "next-intl";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Player, Match, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { DeletedPlayerAvatar } from "@/components/players/deleted-player-avatar";
 import { Trophy } from "lucide-react";
+import { getMatchCombos, type MatchCombo } from "@padelaso/domain/stats";
+import { useAllMatchEvents } from "@/lib/db-hooks";
+import { useMessage } from "@/i18n/message";
 import { cn, getSetWins } from "@/lib/utils";
 
 const shortMatchDay = { weekday: "short", day: "numeric", month: "short" } as const;
@@ -20,10 +23,32 @@ interface MatchCardProps {
 }
 
 export function MatchCard(props: MatchCardProps) {
+  const { events } = useAllMatchEvents(props.match.groupId);
+  const combos = useMemo(
+    () => getMatchCombos(events.filter((event) => event.matchId === props.match.id)),
+    [events, props.match.id],
+  );
   return (
     <DetailLink href={`/matches/${props.match.id}`} className="block rounded-[18px]">
-      <Scoreboard {...props} />
+      <Scoreboard {...props} footer={combos.length > 0 && <ComboEmojis combos={combos} />} />
     </DetailLink>
+  );
+}
+
+/** A list card's combos, as their emojis: the fun matches stand out before they're opened. */
+function ComboEmojis({ combos }: { combos: readonly MatchCombo[] }) {
+  const t = useTranslations("matches.combos");
+  const m = useMessage();
+  return (
+    <div className="flex items-center gap-2 border-t-2 border-dashed px-3.5 py-2">
+      <span className="rounded-full bg-[#c9f5e2] px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
+        {t("cardLabel", { count: combos.length })}
+      </span>
+      <span aria-hidden="true" className="min-w-0 truncate text-lg leading-none tracking-[.12em]">
+        {combos.map((combo) => combo.award.emoji).join("")}
+      </span>
+      <span className="sr-only">{combos.map((combo) => m(combo.award.title)).join(", ")}</span>
+    </div>
   );
 }
 
