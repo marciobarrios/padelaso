@@ -1,6 +1,4 @@
-import { useCallback, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { shownElo } from "@padelaso/domain/elo-display";
 import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
@@ -8,27 +6,17 @@ import { ordinal } from "@padelaso/domain/season-copy";
 import { calculatePlayerStats } from "@padelaso/domain/stats";
 import { useMessage } from "../i18n/message";
 import { theme } from "../theme";
-import { useGroupSeason } from "./use-group-season";
+import type { GroupSeasonState } from "./use-group-season";
 
 /**
  * Inicio's header boxes, as on the web: the viewer's place this season, Elo
  * rating, winning streak and win rate. Nothing for a viewer without a player
  * in the group, or until the group's season data has loaded.
  */
-export function HomeStats({ groupId, userId }: { groupId: string; userId: string }) {
+export function HomeStats({ state, userId }: { state: GroupSeasonState; userId: string }) {
   const t = useTranslations("matches.home.mine");
   const format = useFormatter();
   const m = useMessage();
-  const { state, refresh } = useGroupSeason(groupId);
-  // Back on Inicio after a match or a vote: read again, so the boxes are current.
-  const shown = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (shown.current) refresh();
-      shown.current = true;
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- `refresh` is a new function every render; the load it runs is keyed by `groupId`.
-    }, [groupId]),
-  );
   if (state.status !== "ready") return null;
   const data = state.data;
   const me = data.players.find((player) => player.userId === userId);
