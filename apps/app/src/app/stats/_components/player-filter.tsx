@@ -69,7 +69,7 @@ export function PlayerFilter({
         <DrawerHeader>
           <DrawerTitle>{t("title")}</DrawerTitle>
         </DrawerHeader>
-        <div className="p-4 space-y-1">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-4">
           <DrawerClose asChild>
             <button
               className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${

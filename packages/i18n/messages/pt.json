@@ -478,6 +478,8 @@
       "refreshFailed": "Não foi possível atualizar. Tenta novamente.",
       "empty": "Ainda não há partidas.",
       "createFirst": "Cria a tua primeira partida!",
+      "addFirst": "Adiciona a tua primeira partida",
+      "addAnywhere": "Em qualquer ecrã podes criar uma partida com o botão +.",
       "viewAll": "Ver todos",
       "mine": {
         "season": "Temporada",
@@ -617,6 +619,13 @@
       "hint": "Toca num jogador para o adicionar",
       "change": "Mudar",
       "losers": "Perdem"
+    },
+    "combos": {
+      "title": "Combos da partida",
+      "unlocked": "Combo desbloqueado!",
+      "more": "{count, plural, one {e mais # combo} other {e mais # combos}}",
+      "cardLabel": "{count, plural, one {# combo} other {# combos}}",
+      "cardLine": "Combos: {combos}"
     }
   },
   "native": {
@@ -1445,7 +1454,14 @@
       "total": "{count} no total"
     },
     "general": {
-      "achievements": "Conquistas",
+      "combos": "Combos",
+      "combosIntro": "Combinações de eventos que alguém fez numa mesma partida.",
+      "combosTop": "Melhores combos",
+      "combosSeeAll": "Ver todos ({count})",
+      "combosLeader": "{name} · {count, plural, one {# vez} other {# vezes}}",
+      "combosOthers": "{count, plural, one {e mais # jogador} other {e mais # jogadores}}",
+      "combosUnlocked": "{unlocked} de {total}",
+      "combosYours": "Tu",
       "loadingElo": "A carregar nível Elo",
       "losses": "Derrotas",
       "matches": "Partidas",

@@ -8,7 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { type LocaleParams, resolveLocale } from "@/i18n/metadata";
 import { Faq, faqStructuredData } from "./_landing/faq";
 import { bricolage, jetbrainsMono } from "./_landing/fonts";
-import { AssistantChat, Badges, MatchList, Podium, ShareCards, WatchScore, WrappedSlides } from "./_landing/graphics";
+import { AssistantChat, Awards, MatchList, Podium, ShareCards, WatchScore, WrappedSlides } from "./_landing/graphics";
 import { PlayerCards } from "./_landing/player-cards";
 import { AppLink, appUrl, Closing, SiteNav } from "./_landing/site";
 import "./_landing/landing.css";
@@ -33,7 +33,7 @@ const steps = [
 const features = [
   { key: "group", id: "partidos", Art: MatchList },
   { key: "moments", id: "momentazos", Art: WatchScore },
-  { key: "stats", id: "estadisticas", Art: Badges },
+  { key: "stats", id: "estadisticas", Art: Awards },
 ] as const;
 
 const extras = [

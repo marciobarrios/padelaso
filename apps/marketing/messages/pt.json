@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Regista a partida",
-        "copy": "O resultado no fim, a partir do telemóvel, ou ponto a ponto e com grandes momentos a partir do Apple Watch."
+        "copy": "O resultado no fim, ou ponto a ponto e com grandes momentos em direto, a partir do telemóvel ou do Apple Watch."
       },
       "share": {
         "title": "Exibe-te no chat",
@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Muito mais do que o marcador",
         "title": "Que nenhum grande momento se perca.",
-        "copy": "Adiciona pontos e eventos em tempo real a partir do Apple Watch: ases, quedas épicas, reviravoltas e pancadas impossíveis."
+        "copy": "Adiciona pontos e eventos em tempo real a partir do telemóvel ou do Apple Watch: ases, quedas épicas, reviravoltas e pancadas impossíveis."
       },
       "stats": {
         "eyebrow": "Picardia saudável",
@@ -104,13 +104,36 @@
         "watchSet": "Set 3 · Campo 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Pontaço",
-        "badges": {
-          "streak": "Série de 4",
-          "pair": "Dupla invencível",
-          "comeback": "Reviravolta do ano",
-          "lob": "Rei do lob",
-          "wall": "Muralha",
-          "mvp": "MVP"
+        "phoneLive": "Em direto",
+        "phoneMoments": "Grandes momentos",
+        "phoneWho": "Quem?",
+        "chat": {
+          "ask": "Como acabou a partida de quinta?",
+          "guess": "6-4 e 7-5, acho eu",
+          "fix": "Nada disso, o segundo foi 7-6",
+          "who": "E quem jogava com {player}?",
+          "shrug": "Nem ideia 😅",
+          "logged": "Registado!"
+        },
+        "combos": {
+          "kicker": "Eventos da partida",
+          "hint": "{first} + {second} na mesma partida",
+          "events": {
+            "por3Metros": "Por 3 metros",
+            "por4Metros": "Por 4 metros",
+            "ace": "Ás",
+            "dejadaImposible": "Amorti impossível",
+            "gritoGuerra": "Grito de guerra",
+            "tomahawk": "Míssil no vidro",
+            "porDebajoPiernas": "Entre as pernas",
+            "cano": "Cueca"
+          },
+          "awards": {
+            "reyDelAire": "Rei do ar",
+            "sniper": "Sniper",
+            "vikingo": "Viking",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +159,17 @@
       },
       "art": {
         "points": "{points} pts",
+        "elo": "Nível Elo {rating}",
         "storyKicker": "Resultado",
+        "storyPodium": "Pódio da temporada",
         "squareWin": "Vitória!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Partidas",
         "wrappedStreak": "Série",
         "chatQuestion": "Quem vai em primeiro na temporada?",
         "chatAnswer": "A Marta, com 27 pontos. O Javi está a 3, com menos uma partida.",
-        "chatFollowUp": "Regista a de hoje: Marta e Javi 6-4 7-5."
+        "chatFollowUp": "Regista a de hoje: Marta e Javi 6-4 7-5.",
+        "chatDone": "Feito, está registado. A Marta já soma 30 pontos."
       }
     },
     "faq": {
@@ -176,7 +202,7 @@
         },
         "watch": {
           "q": "Preciso de um Apple Watch?",
-          "a": "Não. Podes registar o resultado a partir do telemóvel no fim. O relógio é para quem quiser levar o marcador e os grandes momentos em direto, ponto a ponto."
+          "a": "Não. Podes levar o marcador e os grandes momentos em direto a partir do telemóvel, ou registar só o resultado no fim. O relógio é mais um atalho para somar pontos sem tirar o telemóvel do bolso."
         },
         "groups": {
           "q": "Posso estar em vários grupos?",

@@ -218,7 +218,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
                   onPress={() => router.push(players.size < 4 ? `/groups/${group.id}/invite` : `/groups/${group.id}/matches/new`)} />
               </>
             )}
-            {data.matches.slice(0, 10).map((match) => <MatchRow key={match.id} groupId={group.id} match={match} players={players} />)}
+            {data.matches.slice(0, 10).map((match) => <MatchRow key={match.id} groupId={group.id} match={match} players={players} combos={data.combos.get(match.id)} />)}
             <Action outline label={t("matches.home.viewAll")} onPress={() => router.push(`/groups/${group.id}/matches`)} />
           </>
         ) : state.status === "loading" ? <LoadingStatus label={t("native.matches.loading")} /> : (

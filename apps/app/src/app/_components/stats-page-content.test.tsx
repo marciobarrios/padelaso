@@ -102,7 +102,7 @@ describe("statistics", () => {
     expect(screen.getAllByRole("link", { name: /Carla/ })[0].getAttribute("href")).toBe("/players/carla");
   });
 
-  it("keeps MVP and achievement sections collapsed, with profile links after expansion", async () => {
+  it("keeps MVP collapsed under Resultados, with Combos listed after it when there is no season", async () => {
     const user = userEvent.setup();
     state.players.push({ id: "eva", name: "Eva", emoji: "🎾", groupId: "group", createdAt: "2026-11-04" });
     state.matches.push({ ...state.matches[1], id: "match-2", team2: ["carla", "eva"] });
@@ -115,28 +115,43 @@ describe("statistics", () => {
     await user.click(screen.getByRole("radio", { name: "Resultados" }));
 
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
-      "Stats", "Resultados", "MVP", "Logros", "Pregúntale a tu asistente",
+      "Stats", "Resultados", "MVP", "Combos", "Francotirador", "Pregúntale a tu asistente",
     ]);
     // A player with few matches is listed with the rest, not set apart.
     expect(within(screen.getByRole("region", { name: "Resultados" }))
       .getAllByRole("link").some((link) => link.getAttribute("href") === "/players/eva")).toBe(true);
-    const sections = [
-      { element: screen.getByRole("heading", { name: "MVP" }), player: "Ana" },
-      { element: screen.getByRole("heading", { name: "Logros" }), player: "Ana" },
-    ];
 
-    for (const { element, player } of sections) {
-      const section = element.closest("details");
-      const summary = section?.querySelector("summary");
-      if (!section || !summary) throw new Error("Expected a collapsible statistics section");
-      expect(section.open).toBe(false);
-      await user.click(summary);
-      expect(section.open).toBe(true);
-      expect(within(section).getByRole("link", { name: new RegExp(player) }).getAttribute("href"))
-        .toBe(`/players/${player.toLowerCase()}`);
-      await user.click(summary);
-      expect(section.open).toBe(false);
-    }
+    const mvp = screen.getByRole("heading", { name: "MVP" }).closest("details");
+    const summary = mvp?.querySelector("summary");
+    if (!mvp || !summary) throw new Error("Expected MVP to be collapsible");
+    expect(mvp.open).toBe(false);
+    await user.click(summary);
+    expect(within(mvp).getByRole("link", { name: /Ana/ }).getAttribute("href")).toBe("/players/ana");
+
+    const combos = screen.getByRole("region", { name: "Combos" });
+    expect(within(combos).getByRole("link", { name: /Ana/ }).getAttribute("href")).toBe("/players/ana");
+  });
+
+  // The Temporada part used to repeat the whole Resultados part under the season.
+  it("shows the season's Combos in Temporada, and Resultados only in its own part", async () => {
+    const user = userEvent.setup();
+    state.seasonsEnabled = true;
+    state.competition = competitionFor("group");
+    state.events.push({ ...state.events[1], id: "another-ace" });
+    state.votes = [{
+      id: "mvp", matchId: "match-1", voterPlayerId: "bruno",
+      votedForPlayerId: "ana", voteType: "mvp", createdAt: "2026-11-04",
+    }];
+    renderWithIntl(<StatsPageContent />);
+
+    expect(screen.getByRole("region", { name: "Combos" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Resultados" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "MVP" })).toBeNull();
+
+    await user.click(screen.getByRole("radio", { name: "Resultados" }));
+    expect(screen.getByRole("region", { name: "Resultados" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "MVP" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Combos" })).toBeNull();
   });
 
   it("ranks only by Nivel Elo, with an unranked Resultados list of all time beside it", async () => {

@@ -9,7 +9,7 @@ import {
   Player,
 } from "./types";
 import { compareIds, getEligibleMatchResult, getSetWins, sortChronologically, toMicros } from "./matches";
-import { type FunAwardConfig } from "./events";
+import { FUN_AWARD_CONFIGS, type FunAwardConfig } from "./events";
 import { message, messageKeyOf, type Message } from "./message";
 
 export interface PlayerStats {
@@ -768,4 +768,71 @@ export function computeFunAwards(
       .sort((a, b) => b.count - a.count);
     return { ...award, leaders };
   });
+}
+
+/**
+ * The combos someone pulled off, most done first: by the top player's count,
+ * then by how many times the whole group did it. A tie keeps the catalog order.
+ */
+export function rankUnlockedCombos(awards: readonly FunAwardResult[]): FunAwardResult[] {
+  const total = (award: FunAwardResult) => award.leaders.reduce((sum, leader) => sum + leader.count, 0);
+  return awards
+    .filter((award) => award.leaders.length > 0)
+    .sort((a, b) => b.leaders[0].count - a.leaders[0].count || total(b) - total(a));
+}
+
+// ---------- Combos of one match ----------
+
+/** One combo a player pulled off in a match. A match counts each combo once per player. */
+export interface MatchCombo {
+  award: FunAwardConfig;
+  playerId: PlayerId;
+}
+
+/**
+ * The combos in one match's events, in the order of `awards` and then of the
+ * players' first event. The same rule as computeFunAwards, for one match.
+ */
+export function getMatchCombos(
+  events: readonly { playerId: PlayerId; type: string }[],
+  awards: readonly FunAwardConfig[] = FUN_AWARD_CONFIGS,
+): MatchCombo[] {
+  const byPlayer = new Map<PlayerId, Map<string, number>>();
+  for (const event of events) {
+    const counts = byPlayer.get(event.playerId) ?? new Map<string, number>();
+    counts.set(event.type, (counts.get(event.type) ?? 0) + 1);
+    byPlayer.set(event.playerId, counts);
+  }
+  return awards.flatMap((award) => {
+    const required = new Map<string, number>();
+    for (const type of award.events) required.set(type, (required.get(type) ?? 0) + 1);
+    return [...byPlayer]
+      .filter(([, counts]) => [...required].every(([type, need]) => (counts.get(type) ?? 0) >= need))
+      .map(([playerId]) => ({ award, playerId }));
+  });
+}
+
+/** The combos in `after` that `before` didn't have: what an added event just unlocked. */
+export function getNewCombos(before: readonly MatchCombo[], after: readonly MatchCombo[]): MatchCombo[] {
+  const had = new Set(before.map((combo) => `${combo.award.id}:${combo.playerId}`));
+  return after.filter((combo) => !had.has(`${combo.award.id}:${combo.playerId}`));
+}
+
+/** Each match's combos, by match ID, for the match lists. Matches without one are left out. */
+export function getCombosByMatch(
+  events: readonly { matchId: string; playerId: PlayerId; type: string }[],
+  awards: readonly FunAwardConfig[] = FUN_AWARD_CONFIGS,
+): Map<string, MatchCombo[]> {
+  const byMatch = new Map<string, { playerId: PlayerId; type: string }[]>();
+  for (const event of events) {
+    const list = byMatch.get(event.matchId) ?? [];
+    list.push(event);
+    byMatch.set(event.matchId, list);
+  }
+  const combos = new Map<string, MatchCombo[]>();
+  for (const [matchId, matchEvents] of byMatch) {
+    const found = getMatchCombos(matchEvents, awards);
+    if (found.length > 0) combos.set(matchId, found);
+  }
+  return combos;
 }

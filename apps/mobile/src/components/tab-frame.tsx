@@ -283,7 +283,7 @@ const useStyles = themedStyles((colors) =>
     add: {
       width: 64,
       height: 64,
-      marginTop: -30,
+      marginTop: -20,
       backgroundColor: colors.court,
       borderRadius: 19,
       transform: [{ rotate: "-4deg" }],

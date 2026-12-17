@@ -84,7 +84,7 @@ describe("match card", () => {
     expect(spanish).toContain("Ana +3 puntos · Nivel en calibración");
     expect(spanish).toContain("[Jugador eliminado] +1 punto ↓ −9");
     // Showtime first, then hits by count; the miss doesn't fit in three. A deleted player's event shows no name.
-    expect(spanish).toMatch(/Bendita red · Carla .*Víbora letal · Bea ×2 .*🎯 Ace 🎾/);
+    expect(spanish).toMatch(/Bendita red · Carla .*Víbora letal · Bea ×2 .*🎯 Ace Padelaso/);
     expect(spanish).not.toContain("Doble falta");
 
     const english = await draw(played, "en");
@@ -92,6 +92,17 @@ describe("match card", () => {
     expect(english).toContain("🏆 Ana and Bea");
     expect(english).toContain("🏆 MVP · Bea");
     expect(english).toContain("Bea +3 points");
+  });
+
+  it("names each combo pulled off in the match and who did it, in the rivalry line's place", async () => {
+    // Ana's three double faults make both Faltón (two) and Triple Castigo (three).
+    const revenge = { playerId: "ana", code: "revenge" as const, rivalId: "carla", matches: 4, wins: 1, losses: 3 };
+    const events = [...played.events, event("ana", "doble_falta", 6), event("ana", "doble_falta", 7)];
+    const combos = await draw({ ...played, events, rivalry: revenge }, "es");
+    expect(combos).toContain("Combos: 🚫 Faltón (Ana) · 🛑 Triple Castigo (Ana)");
+    // Both lines don't fit: the score card would be cut.
+    expect(combos).not.toContain("Venganza");
+    expect(await draw(played, "es")).not.toContain("Combos");
   });
 
   it("tells the rivalry moment about both players, never as «you»: the image is for the group chat", async () => {

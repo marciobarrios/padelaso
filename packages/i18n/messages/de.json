@@ -478,6 +478,8 @@
       "refreshFailed": "Aktualisieren fehlgeschlagen. Versuch es noch mal.",
       "empty": "Noch keine Matches.",
       "createFirst": "Erstelle dein erstes Match!",
+      "addFirst": "Füge dein erstes Match hinzu",
+      "addAnywhere": "Von jedem Bildschirm aus kannst du mit dem +-Button ein Match erstellen.",
       "viewAll": "Alle anzeigen",
       "mine": {
         "season": "Saison",
@@ -617,6 +619,13 @@
       "hint": "Tippe auf einen Spieler, um es hinzuzufügen",
       "change": "Ändern",
       "losers": "Verlierer"
+    },
+    "combos": {
+      "title": "Kombos des Matches",
+      "unlocked": "Kombo freigeschaltet!",
+      "more": "{count, plural, one {und # weitere Kombo} other {und # weitere Kombos}}",
+      "cardLabel": "{count, plural, one {# Kombo} other {# Kombos}}",
+      "cardLine": "Kombos: {combos}"
     }
   },
   "native": {
@@ -1445,7 +1454,14 @@
       "total": "{count} gesamt"
     },
     "general": {
-      "achievements": "Erfolge",
+      "combos": "Kombos",
+      "combosIntro": "Ereigniskombis, die jemand in einem einzigen Match geschafft hat.",
+      "combosTop": "Top-Kombos",
+      "combosSeeAll": "Alle ansehen ({count})",
+      "combosLeader": "{name} · {count, plural, one {# Mal} other {# Mal}}",
+      "combosOthers": "{count, plural, one {und # weiterer Spieler} other {und # weitere Spieler}}",
+      "combosUnlocked": "{unlocked} von {total}",
+      "combosYours": "Du",
       "loadingElo": "Elo-Zahl wird geladen",
       "losses": "Niederlagen",
       "matches": "Matches",

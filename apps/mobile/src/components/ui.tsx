@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Ball } from "./ball";
 import { isLoaded } from "expo-font";
 import {
@@ -9,6 +9,8 @@ import {
   Text,
   TextInput,
   View,
+  type HostInstance,
+  type ScrollViewInstance,
   type TextInputProps,
   type RefreshControlProps,
 } from "react-native";
@@ -20,6 +22,10 @@ import { theme, themedStyles, useColors } from "../theme";
 export const ScreenScroll = createContext<((compact: boolean) => void) | null>(null);
 /** True on a detail screen drawn above the tab bar, which keeps the bottom safe area. */
 export const TabBarBelow = createContext(false);
+
+/** Scrolls the screen so a view inside it sits at the top, as an in-page link does on the web. */
+const ScrollIntoView = createContext<((target: HostInstance | null) => void) | null>(null);
+export const useScrollIntoView = () => useContext(ScrollIntoView);
 
 /** Extends the stack header over the intro on screens outside the group tabs. */
 export function CoverHeading({
@@ -51,20 +57,40 @@ export function Screen({
   const styles = useStyles();
   const collapse = useContext(ScreenScroll);
   const tabBarBelow = useContext(TabBarBelow);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const frame = useRef<HostInstance>(null);
+  const offset = useRef(0);
+  // Both positions are on screen, so the target's place in the list is its distance from the
+  // list's top plus how far the list has scrolled.
+  const scrollIntoView = useCallback((target: HostInstance | null) => {
+    target?.measureInWindow((_x, targetY) =>
+      frame.current?.measureInWindow((_fx, frameY) =>
+        scroll.current?.scrollTo({ y: Math.max(0, offset.current + targetY - frameY - theme.space.md), animated: true }),
+      ),
+    );
+  }, []);
   return (
     <SafeAreaView style={styles.fill} edges={collapse || tabBarBelow ? ["left", "right"] : ["left", "right", "bottom"]}>
-      <ScrollView
-        onScroll={collapse ? (event) => collapse(event.nativeEvent.contentOffset.y > 12) : undefined}
-        scrollEventThrottle={32}
-        contentContainerStyle={styles.content}
-        refreshControl={refreshControl}
-        // A tap on a button submits even while the keyboard is open.
-        keyboardShouldPersistTaps="handled"
-        // iOS scrolls a focused field and the button under it above the keyboard.
-        automaticallyAdjustKeyboardInsets
-      >
-        {children}
-      </ScrollView>
+      <View ref={frame} collapsable={false} style={styles.fill}>
+        <ScrollIntoView.Provider value={scrollIntoView}>
+          <ScrollView
+            ref={scroll}
+            onScroll={(event) => {
+              offset.current = event.nativeEvent.contentOffset.y;
+              collapse?.(event.nativeEvent.contentOffset.y > 12);
+            }}
+            scrollEventThrottle={32}
+            contentContainerStyle={styles.content}
+            refreshControl={refreshControl}
+            // A tap on a button submits even while the keyboard is open.
+            keyboardShouldPersistTaps="handled"
+            // iOS scrolls a focused field and the button under it above the keyboard.
+            automaticallyAdjustKeyboardInsets
+          >
+            {children}
+          </ScrollView>
+        </ScrollIntoView.Provider>
+      </View>
     </SafeAreaView>
   );
 }

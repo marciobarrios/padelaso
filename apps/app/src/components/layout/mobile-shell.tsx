@@ -42,7 +42,7 @@ export function BottomNav() {
               href={href}
               prefetch={pathname !== href}
               aria-label={t("matches.newMatch")}
-              className="relative -mt-[30px] grid size-14 sm:size-16 self-start justify-self-center place-items-center -rotate-4 rounded-[20px] border-[3px] border-line bg-court text-white shadow-print transition-[rotate,scale,translate,box-shadow] duration-200 ease-out hover:rotate-0 hover:scale-105 active:translate-x-0.5 active:translate-y-0.5 active:scale-100 active:shadow-none motion-reduce:transition-none"
+              className="relative -mt-5 grid size-14 sm:size-16 self-start justify-self-center place-items-center -rotate-4 rounded-[20px] border-[3px] border-line bg-court text-white shadow-print transition-[rotate,scale,translate,box-shadow] duration-200 ease-out hover:rotate-0 hover:scale-105 active:translate-x-0.5 active:translate-y-0.5 active:scale-100 active:shadow-none motion-reduce:transition-none"
             >
               <Plus className="size-8" strokeWidth={3} />
               <PendingLink />

@@ -1,7 +1,7 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +26,8 @@ import { MatchEventType, MatchEventId } from "@padelaso/domain/types";
 import { buildPlayerMap, getSetWins } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
 import { MatchShareImage } from "@/components/match/match-share-image";
+import { ComboCelebration, MatchCombos } from "@/components/match/match-combos";
+import { getMatchCombos, getNewCombos, type MatchCombo } from "@padelaso/domain/stats";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
@@ -67,6 +69,19 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const [addMounted, setAddMounted] = useState(false);
   // The events on screen when the last one was added: the feed bounces in the new one.
   const [knownEvents, setKnownEvents] = useState<ReadonlySet<string> | null>(null);
+
+  // Combos: the match's, and the ones an event just unlocked (here or on another phone), celebrated.
+  const combos = useMemo(() => getMatchCombos(events), [events]);
+  const comboKey = `${matchId}|${combos.map((combo) => `${combo.award.id}:${combo.playerId}`).join(",")}`;
+  const [seenCombos, setSeenCombos] = useState<{ key: string; matchId: string; combos: MatchCombo[] } | null>(null);
+  const [unlocked, setUnlocked] = useState<{ id: number; combos: MatchCombo[] } | null>(null);
+  if (eventsLoaded && seenCombos?.key !== comboKey) {
+    // The first read and another match's events are only taken in, never celebrated.
+    const fresh = seenCombos?.matchId === matchId ? getNewCombos(seenCombos.combos, combos) : [];
+    setSeenCombos({ key: comboKey, matchId, combos });
+    if (fresh.length > 0) setUnlocked({ id: (unlocked?.id ?? 0) + 1, combos: fresh });
+  }
+  const endCelebration = useCallback(() => setUnlocked(null), []);
 
   useEffect(() => {
     const client = getBrowserClient();
@@ -249,6 +264,8 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         </div>
       </div>
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
+        <MatchCombos combos={combos} playerMap={playerMap} fresh={unlocked?.combos ?? []} />
+
         {/* Live scoring still open: it only counts for the season once finished. */}
         {match.finishedAt === null && (
           <Card>
@@ -328,6 +345,9 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         </section>
       </div>
 
+      {unlocked && (
+        <ComboCelebration key={unlocked.id} combos={unlocked.combos} playerMap={playerMap} onDone={endCelebration} />
+      )}
       {editMounted && (
         <EditMatchDialog
           key={editKey}

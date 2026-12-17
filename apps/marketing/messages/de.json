@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Trag das Match ein",
-        "copy": "Das Ergebnis nach dem Spiel am Handy oder Punkt für Punkt mit Highlights von der Apple Watch."
+        "copy": "Das Ergebnis nach dem Spiel oder Punkt für Punkt mit Live-Highlights, am Handy oder auf der Apple Watch."
       },
       "share": {
         "title": "Prahl im Chat",
@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Viel mehr als der Spielstand",
         "title": "Kein Highlight geht verloren.",
-        "copy": "Trag Punkte und Events in Echtzeit von der Apple Watch ein: Asse, epische Stürze, Aufholjagden und unmögliche Schläge."
+        "copy": "Trag Punkte und Events in Echtzeit am Handy oder auf der Apple Watch ein: Asse, epische Stürze, Aufholjagden und unmögliche Schläge."
       },
       "stats": {
         "eyebrow": "Gesunder Ehrgeiz",
@@ -104,13 +104,36 @@
         "watchSet": "Satz 3 · Court 2",
         "watchSetWon": "Satz!",
         "watchButton": "+ Traumpunkt",
-        "badges": {
-          "streak": "4er-Serie",
-          "pair": "Unschlagbares Duo",
-          "comeback": "Aufholjagd des Jahres",
-          "lob": "Lob-König",
-          "wall": "Die Wand",
-          "mvp": "MVP"
+        "phoneLive": "Live",
+        "phoneMoments": "Highlights",
+        "phoneWho": "Wer?",
+        "chat": {
+          "ask": "Wie ist das Match am Donnerstag ausgegangen?",
+          "guess": "6-4 und 7-5, glaube ich",
+          "fix": "Nee, der zweite Satz war 7-6",
+          "who": "Und wer hat mit {player} gespielt?",
+          "shrug": "Keine Ahnung 😅",
+          "logged": "Eingetragen!"
+        },
+        "combos": {
+          "kicker": "Events im Match",
+          "hint": "{first} + {second} im selben Match",
+          "events": {
+            "por3Metros": "Por 3",
+            "por4Metros": "Por 4",
+            "ace": "Ass",
+            "dejadaImposible": "Unmöglicher Stopp",
+            "gritoGuerra": "Kampfschrei",
+            "tomahawk": "Rakete ins Glas",
+            "porDebajoPiernas": "Zwischen den Beinen",
+            "cano": "Tunnel"
+          },
+          "awards": {
+            "reyDelAire": "König der Lüfte",
+            "sniper": "Sniper",
+            "vikingo": "Wikinger",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +159,17 @@
       },
       "art": {
         "points": "{points} Pkt.",
+        "elo": "Elo-Zahl {rating}",
         "storyKicker": "Ergebnis",
+        "storyPodium": "Saisonpodium",
         "squareWin": "Sieg!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Matches",
         "wrappedStreak": "Serie",
         "chatQuestion": "Wer führt die Saison an?",
         "chatAnswer": "Marta, mit 27 Punkten. Javi liegt 3 dahinter, mit einem Match weniger.",
-        "chatFollowUp": "Trag das von heute ein: Marta und Javi 6-4 7-5."
+        "chatFollowUp": "Trag das von heute ein: Marta und Javi 6-4 7-5.",
+        "chatDone": "Erledigt, eingetragen. Marta hat jetzt 30 Punkte."
       }
     },
     "faq": {
@@ -176,7 +202,7 @@
         },
         "watch": {
           "q": "Brauche ich eine Apple Watch?",
-          "a": "Nein. Du kannst das Ergebnis nach dem Match am Handy eintragen. Die Uhr ist für alle, die Spielstand und Highlights live mitführen wollen, Punkt für Punkt."
+          "a": "Nein. Du kannst Spielstand und Highlights live am Handy mitführen oder nach dem Match nur das Ergebnis eintragen. Die Uhr ist eine zusätzliche Abkürzung, um Punkte einzutragen, ohne das Handy rauszuholen."
         },
         "groups": {
           "q": "Kann ich in mehreren Gruppen sein?",

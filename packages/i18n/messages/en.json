@@ -478,6 +478,8 @@
       "refreshFailed": "Couldn't refresh. Try again.",
       "empty": "No matches yet.",
       "createFirst": "Log your first match!",
+      "addFirst": "Add your first match",
+      "addAnywhere": "You can create a match from any screen with the + button.",
       "viewAll": "View all",
       "mine": {
         "season": "Season",
@@ -617,6 +619,13 @@
       "hint": "Tap a player to add it",
       "change": "Change",
       "losers": "Losers"
+    },
+    "combos": {
+      "title": "Match combos",
+      "unlocked": "Combo unlocked!",
+      "more": "{count, plural, one {and # more combo} other {and # more combos}}",
+      "cardLabel": "{count, plural, one {# combo} other {# combos}}",
+      "cardLine": "Combos: {combos}"
     }
   },
   "native": {
@@ -1445,7 +1454,14 @@
       "total": "{count} total"
     },
     "general": {
-      "achievements": "Achievements",
+      "combos": "Combos",
+      "combosIntro": "Event combos someone pulled off in a single match.",
+      "combosTop": "Top combos",
+      "combosSeeAll": "See all ({count})",
+      "combosLeader": "{name} · {count, plural, one {# time} other {# times}}",
+      "combosOthers": "{count, plural, one {and # more player} other {and # more players}}",
+      "combosUnlocked": "{unlocked} of {total}",
+      "combosYours": "You",
       "loadingElo": "Loading Elo rating",
       "losses": "Losses",
       "matches": "Matches",
