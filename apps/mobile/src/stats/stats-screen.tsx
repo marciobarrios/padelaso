@@ -9,6 +9,7 @@ import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lif
 import { seasonKeyOf } from "@padelaso/domain/seasons";
 import { getRecentForm, rankUnlockedCombos, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
 import type { Match, MatchEventType } from "@padelaso/domain/types";
+import { Avatar } from "../components/avatar";
 import { Action, Body, GroupNotReady, GroupScreen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { EloLink } from "../competition/elo";
@@ -683,8 +684,9 @@ function AwardCard({
       </View>
       {top && (
         <View style={[styles.leader, selectedPlayer ? styles.leaderMine : null]}>
+          {!selectedPlayer && <Avatar emoji={top.emoji} size="sm" />}
           <Text style={[styles.name, styles.grow, !selectedPlayer && styles.onSun]} numberOfLines={2}>
-            {selectedPlayer ? t("combosYours") : `${top.emoji} ${top.name}`}
+            {selectedPlayer ? t("combosYours") : top.name}
           </Text>
           <Text style={[styles.figureSmall, !selectedPlayer && styles.onSun]}>{t("times", { count: leader.count })}</Text>
         </View>
@@ -695,13 +697,17 @@ function AwardCard({
             const player = players.get(other.playerId);
             if (!player) return null;
             return (
-              <Text
+              <View
                 key={other.playerId}
+                accessible
                 accessibilityLabel={`${player.name}. ${t("times", { count: other.count })}`}
-                style={[styles.small, styles.otherChip]}
+                style={styles.otherChip}
               >
-                {player.emoji} {player.name} · {other.count}
-              </Text>
+                <Avatar emoji={player.emoji} size="xs" />
+                <Text style={styles.small}>
+                  {player.name} · {other.count}
+                </Text>
+              </View>
             );
           })}
         </View>
@@ -1096,10 +1102,14 @@ const useStyles = themedStyles((colors) =>
     leaderMine: { backgroundColor: colors.border },
     onSun: { color: colors.ink },
     otherChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
       borderWidth: 2,
       borderColor: colors.line,
       borderRadius: 999,
-      paddingHorizontal: 10,
+      paddingLeft: 2,
+      paddingRight: 10,
       paddingVertical: 2,
       overflow: "hidden",
     },

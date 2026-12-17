@@ -6,6 +6,7 @@ import type { PlayerSummary } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
 import { getMatchCombos, getNewCombos, type MatchCombo } from "@padelaso/domain/stats";
 import type { MatchEventType } from "@padelaso/domain/types";
+import { Avatar } from "../components/avatar";
 import { useStyles as useUIStyles } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
@@ -63,9 +64,12 @@ export function MatchCombos({ combos, players }: { combos: readonly MatchCombo[]
             <View style={styles.text}>
               <Text style={styles.title}>{m(combo.award.title)}</Text>
               {player && (
-                <Text style={styles.player} numberOfLines={1}>
-                  {player.emoji} {player.name}
-                </Text>
+                <View style={styles.playerRow}>
+                  <Avatar emoji={player.emoji} size="xs" />
+                  <Text style={styles.player} numberOfLines={1}>
+                    {player.name}
+                  </Text>
+                </View>
               )}
               <Text style={styles.recipe}>{recipe}</Text>
             </View>
@@ -233,7 +237,8 @@ const useStyles = themedStyles((colors) =>
     tileEmoji: { fontSize: 24 },
     text: { flex: 1, minWidth: 0, gap: 2 },
     title: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
-    player: { color: colors.text, fontFamily: theme.font.bold, fontSize: 14 },
+    playerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    player: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 14 },
     recipe: { color: colors.muted, fontFamily: theme.font.body, fontSize: 12 },
     overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center", paddingHorizontal: 16, paddingBottom: 120 },
     burst: { position: "absolute", left: "50%", bottom: 160 },
