@@ -1,13 +1,13 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useRef, useState, type ReactNode, type Ref } from "react";
+import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import type { GroupPlayer, PlayerSummary } from "@padelaso/data/queries";
-import { getEventConfig } from "@padelaso/domain/events";
+import { FUN_AWARD_CONFIGS, getEventConfig } from "@padelaso/domain/events";
 import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { seasonKeyOf } from "@padelaso/domain/seasons";
-import { getRecentForm, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
+import { getRecentForm, rankUnlockedCombos, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
 import type { Match, MatchEventType } from "@padelaso/domain/types";
 import { Action, Body, GroupNotReady, GroupScreen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { Sheet } from "../components/sheet";
@@ -250,18 +250,16 @@ function PlayerFilter({
   );
 }
 
-/** A box that shows or hides its content, like the web's MVP and Logros: an icon tile, the title, a chevron. */
+/** A box that shows or hides its content, like the web's MVP: an icon tile, the title, a chevron. */
 function Collapsible({
   title,
   icon,
   tint,
-  count,
   children,
 }: {
   title: string;
   icon: string;
   tint: string;
-  count?: number;
   children: ReactNode;
 }) {
   const ui = useUIStyles();
@@ -271,7 +269,7 @@ function Collapsible({
     <View style={[ui.card, styles.box]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={count === undefined ? title : `${title} (${count})`}
+        accessibilityLabel={title}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((value) => !value)}
         style={({ pressed }) => [styles.boxHeader, pressed && ui.pressed]}
@@ -282,7 +280,6 @@ function Collapsible({
         <Text accessibilityRole="header" style={styles.boxTitle}>
           {title}
         </Text>
-        {count !== undefined && <Text style={styles.boxCount}>{count}</Text>}
         <Text style={[styles.grow, styles.boxChevron]}>{open ? "▴" : "▾"}</Text>
       </Pressable>
       {open && <View style={styles.boxBody}>{children}</View>}
@@ -290,7 +287,7 @@ function Collapsible({
   );
 }
 
-/** «MVP» and «Logros», each folded until tapped: on the Stats screen and in the Stats tab's Resultados. */
+/** «MVP», folded until tapped, then «Combos»: on the Stats screen and in the Stats tab's Resultados. */
 export function MvpAndAwards({
   groupId,
   mvp,
@@ -307,7 +304,6 @@ export function MvpAndAwards({
   const ui = useUIStyles();
   const styles = useStyles();
   const t = useTranslations("stats.general");
-  const m = useMessage();
   const colors = useColors();
   return (
     <>
@@ -336,13 +332,7 @@ export function MvpAndAwards({
         </Collapsible>
       )}
 
-      {awards.length > 0 && (
-        <Collapsible title={t("achievements")} icon="🏅" tint="#c9f5e2" count={awards.length}>
-          {awards.map((award) => (
-            <AwardCard key={award.id} award={award} players={players} selectedPlayer={selectedPlayer} m={m} />
-          ))}
-        </Collapsible>
-      )}
+      <Combos awards={awards} players={players} selectedPlayer={selectedPlayer} />
     </>
   );
 }
@@ -512,7 +502,14 @@ function ResultRow({
   );
 }
 
-/** «3× Bola fuera + Pelotazo», as the web's achievements describe themselves. */
+/** Each event type a combo needs, with how many times. */
+function comboParts(events: MatchEventType[]) {
+  const counts = new Map<MatchEventType, number>();
+  for (const event of events) counts.set(event, (counts.get(event) ?? 0) + 1);
+  return [...counts.entries()].map(([type, count]) => ({ type, count }));
+}
+
+/** «3× Bola fuera + Pelotazo», what a screen reader says for a combo. */
 function awardDescription(events: MatchEventType[], m: WriteMessage) {
   const counts = new Map<MatchEventType, number>();
   for (const event of events) counts.set(event, (counts.get(event) ?? 0) + 1);
@@ -522,6 +519,124 @@ function awardDescription(events: MatchEventType[], m: WriteMessage) {
       return count > 1 ? `${count}× ${label}` : label;
     })
     .join(" + ");
+}
+
+/**
+ * «Combos»: event combos a player pulled off in one match, as on the web.
+ * Only the unlocked ones, most-repeated first; each shows the combo it takes,
+ * who did it most (in yellow) and everyone else as chips.
+ */
+export function Combos({
+  awards,
+  players,
+  selectedPlayer,
+  anchor,
+}: {
+  awards: readonly FunAwardResult[];
+  players: Named;
+  selectedPlayer: string | null;
+  /** Where «Ver todos» in the top three scrolls to. */
+  anchor?: Ref<HostInstance>;
+}) {
+  const styles = useStyles();
+  const t = useTranslations("stats.general");
+  const m = useMessage();
+  const unlocked = rankUnlockedCombos(awards);
+  if (unlocked.length === 0) return null;
+  return (
+    <View ref={anchor} collapsable={false} style={styles.section}>
+      <View style={styles.between}>
+        <Text accessibilityRole="header" style={styles.sectionHeading}>
+          {t("combos")}
+        </Text>
+        <Text style={styles.unlocked}>
+          {t("combosUnlocked", { unlocked: unlocked.length, total: FUN_AWARD_CONFIGS.length })}
+        </Text>
+      </View>
+      <Text style={[styles.small, styles.muted]}>{t("combosIntro")}</Text>
+      {unlocked.map((award) => (
+        <AwardCard key={award.id} award={award} players={players} selectedPlayer={selectedPlayer} m={m} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The season's top three combos, at the top of Temporada (as on the web): small
+ * cards side by side. The full list follows the season below.
+ */
+export function CombosPreview({
+  awards,
+  players,
+  selectedPlayer,
+  onSeeAll,
+}: {
+  awards: readonly FunAwardResult[];
+  players: Named;
+  selectedPlayer: string | null;
+  /** «Ver todos (N)»: jumps to the full list below. */
+  onSeeAll?: () => void;
+}) {
+  const ui = useUIStyles();
+  const styles = useStyles();
+  const t = useTranslations("stats.general");
+  const m = useMessage();
+  const unlocked = rankUnlockedCombos(awards);
+  const top = unlocked.slice(0, 3);
+  if (top.length === 0) return null;
+  return (
+    <View style={styles.section}>
+      <View style={styles.between}>
+        <Text accessibilityRole="header" style={styles.sectionHeading}>
+          {t("combosTop")}
+        </Text>
+        {onSeeAll && (
+          <Pressable accessibilityRole="link" hitSlop={12} onPress={onSeeAll}>
+            <Text style={styles.seeAll}>{t("combosSeeAll", { count: unlocked.length }).toUpperCase()}</Text>
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.previewRow}>
+        {top.map((award) => {
+          const leader = award.leaders[0];
+          const player = players.get(leader.playerId);
+          const who =
+            selectedPlayer || !player
+              ? t("times", { count: leader.count })
+              : t("combosLeader", { name: player.name, count: leader.count });
+          // Others who pulled it off too: «+1», read out as «y 1 jugador más».
+          const others = selectedPlayer ? 0 : award.leaders.length - 1;
+          return (
+            <View
+              key={award.id}
+              accessible
+              accessibilityLabel={[m(award.title), who, others > 0 ? t("combosOthers", { count: others }) : null]
+                .filter(Boolean)
+                .join(". ")}
+              style={[ui.card, styles.previewCard]}
+            >
+              <View style={styles.awardIcon}>
+                <Text style={styles.boxEmoji}>{award.emoji}</Text>
+              </View>
+              {/* A one-word name too long for the narrow card shrinks rather than break mid-word. */}
+              <Text
+                style={[styles.boxTitle, styles.centered]}
+                numberOfLines={m(award.title).includes(" ") ? 2 : 1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {m(award.title)}
+              </Text>
+              <Text style={[styles.small, styles.muted, styles.centered]} numberOfLines={2}>
+                {who}
+              </Text>
+              {others > 0 && <Text style={styles.othersChip}>{`+${others}`}</Text>}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
 }
 
 function AwardCard({
@@ -538,28 +653,59 @@ function AwardCard({
   const ui = useUIStyles();
   const styles = useStyles();
   const t = useTranslations("stats.general");
+  const [leader, ...rest] = award.leaders;
+  const top = players.get(leader.playerId);
   return (
     <View style={[ui.card, styles.award]}>
-      <View style={styles.rowStart}>
-        <Text style={styles.emoji}>{award.emoji}</Text>
-        <View style={styles.grow}>
-          <Text style={styles.name}>{m(award.title)}</Text>
-          <Text style={[styles.small, styles.muted]}>{awardDescription(award.events, m)}</Text>
+      <View style={styles.awardHead}>
+        <View style={styles.awardIcon}>
+          <Text style={styles.boxEmoji}>{award.emoji}</Text>
+        </View>
+        <View style={[styles.grow, styles.awardText]}>
+          <Text accessibilityRole="header" style={styles.boxTitle}>
+            {m(award.title)}
+          </Text>
+          <View accessible accessibilityLabel={awardDescription(award.events, m)} style={styles.combo}>
+            {comboParts(award.events).map(({ type, count }, index) => {
+              const config = getEventConfig(type);
+              return (
+                <View key={type} style={styles.comboItem}>
+                  {index > 0 && <Text style={[styles.small, styles.muted, styles.strong]}>+</Text>}
+                  <Text style={[styles.small, styles.chip]}>
+                    {config.emoji} {count > 1 ? `${count}× ` : ""}
+                    {m(config.label)}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
         </View>
       </View>
-      {award.leaders.map((leader) => {
-        const player = players.get(leader.playerId);
-        if (!player) return null;
-        return (
-          <View key={leader.playerId} style={styles.between}>
-            {/* Filtered by one player, the leader is always them. */}
-            <Text style={[styles.small, styles.grow]} numberOfLines={2}>
-              {selectedPlayer ? "" : `${player.emoji} ${player.name}`}
-            </Text>
-            <Text style={[styles.small, styles.muted]}>{t("times", { count: leader.count })}</Text>
-          </View>
-        );
-      })}
+      {top && (
+        <View style={[styles.leader, selectedPlayer ? styles.leaderMine : null]}>
+          <Text style={[styles.name, styles.grow, !selectedPlayer && styles.onSun]} numberOfLines={2}>
+            {selectedPlayer ? t("combosYours") : `${top.emoji} ${top.name}`}
+          </Text>
+          <Text style={[styles.figureSmall, !selectedPlayer && styles.onSun]}>{t("times", { count: leader.count })}</Text>
+        </View>
+      )}
+      {!selectedPlayer && rest.length > 0 && (
+        <View style={styles.combo}>
+          {rest.map((other) => {
+            const player = players.get(other.playerId);
+            if (!player) return null;
+            return (
+              <Text
+                key={other.playerId}
+                accessibilityLabel={`${player.name}. ${t("times", { count: other.count })}`}
+                style={[styles.small, styles.otherChip]}
+              >
+                {player.emoji} {player.name} · {other.count}
+              </Text>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
@@ -875,15 +1021,6 @@ const useStyles = themedStyles((colors) =>
     boxIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
     boxEmoji: { fontSize: 20 },
     boxTitle: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
-    boxCount: {
-      color: colors.text,
-      fontFamily: theme.font.mono,
-      fontSize: 12,
-      backgroundColor: colors.border,
-      borderRadius: 999,
-      paddingHorizontal: 8,
-      overflow: "hidden",
-    },
     boxChevron: { color: colors.text, fontSize: 16, textAlign: "right" },
     boxBody: {
       gap: theme.space.sm,
@@ -924,7 +1061,72 @@ const useStyles = themedStyles((colors) =>
     dot: { width: 6, height: 6, borderRadius: 3 },
     dotWin: { backgroundColor: colors.accent },
     dotLoss: { backgroundColor: colors.danger },
-    award: { gap: theme.space.sm },
+    award: { gap: theme.space.sm + 4, padding: 12 },
+    awardHead: { flexDirection: "row", gap: 12 },
+    previewRow: { flexDirection: "row", gap: theme.space.sm },
+    previewCard: { flex: 1, minWidth: 0, alignItems: "center", gap: 4, padding: 10 },
+    awardText: { gap: 6 },
+    awardIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.line,
+      backgroundColor: "#c9f5e2",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    combo: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
+    comboItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+    chip: {
+      backgroundColor: colors.border,
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      overflow: "hidden",
+    },
+    leader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.space.sm,
+      minHeight: 44,
+      paddingHorizontal: 10,
+      borderRadius: 12,
+      backgroundColor: colors.sun,
+    },
+    leaderMine: { backgroundColor: colors.border },
+    onSun: { color: colors.ink },
+    otherChip: {
+      borderWidth: 2,
+      borderColor: colors.line,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 2,
+      overflow: "hidden",
+    },
+    sectionHeading: { color: colors.text, fontFamily: theme.font.heading, fontSize: 22 },
+    othersChip: {
+      color: colors.text,
+      fontFamily: theme.font.mono,
+      fontSize: 11,
+      borderWidth: 2,
+      borderColor: colors.line,
+      borderRadius: 999,
+      paddingHorizontal: 6,
+      overflow: "hidden",
+    },
+    seeAll: { color: colors.accent, fontFamily: theme.font.mono, fontSize: 12, letterSpacing: 1 },
+    unlocked: {
+      color: colors.ink,
+      fontFamily: theme.font.mono,
+      fontSize: 12,
+      fontWeight: "600",
+      backgroundColor: "#c9f5e2",
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      overflow: "hidden",
+    },
     best: { borderColor: colors.accent, borderWidth: 2 },
     worst: { borderColor: colors.danger, borderWidth: 2 },
     rivalry: { gap: theme.space.sm },

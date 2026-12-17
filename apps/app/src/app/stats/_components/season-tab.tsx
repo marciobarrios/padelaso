@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   getLocalDate,
@@ -111,7 +112,7 @@ function Points({ points }: { points: number }) {
 
 /**
  * The Temporada tab (MAR-236 §4): selector, season card, podium, the viewer's
- * place, the standings and the season's awards. `options` come from
+ * place, the standings, the season's awards and the period's Combos. `options` come from
  * buildSeasonOptions; `seasonMatches` are the selected season's counted
  * matches (for rank movement and the recap). A closed season renders from its
  * latest snapshot (MAR-240): final table, champion, podium and trophies.
@@ -129,6 +130,8 @@ export function SeasonTab({
   onSelectSeason,
   myPlayerId,
   highlightedPlayerId,
+  combos,
+  combosPreview,
 }: {
   groupId: string;
   options: SeasonOption[];
@@ -144,6 +147,10 @@ export function SeasonTab({
   onSelectSeason: (seasonId: string) => void;
   myPlayerId: PlayerId | null;
   highlightedPlayerId: PlayerId | null;
+  /** The period's Combos, after the season's own awards. */
+  combos?: ReactNode;
+  /** The season's top combos, under the viewer's place. */
+  combosPreview?: ReactNode;
 }) {
   const t = useTranslations("seasons");
   const awardsCopy = useTranslations("awards");
@@ -253,6 +260,8 @@ export function SeasonTab({
         </Card>
       )}
 
+      {combosPreview}
+
       {standings.length === 0 ? (
         <EmptySeason players={[...playerMap.values()]} />
       ) : (
@@ -292,6 +301,8 @@ export function SeasonTab({
           retroactiveNote={retroactiveNote}
         />
       )}
+
+      {combos}
 
       <HallOfFameLink />
     </div>

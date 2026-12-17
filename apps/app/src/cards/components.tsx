@@ -26,17 +26,46 @@ export const kicker: CSSProperties = { fontFamily: CARD_MONO_FONT, fontWeight: 6
 
 /** The app's ink outline and hard shadow, sized for the card's format. */
 export function inkBox(layout: CardLayout, shadow = true): CSSProperties {
-  const line = layout.format === "story" ? 6 : 5;
+  const line = inkLine(layout);
   return {
     border: `${line}px solid ${CARD_COLORS.border}`,
-    ...(shadow && { boxShadow: `${line * 1.6}px ${line * 1.6}px 0 ${CARD_COLORS.border}` }),
+    ...(shadow && { boxShadow: `${inkShadow(layout)}px ${inkShadow(layout)}px 0 ${CARD_COLORS.border}` }),
   };
 }
+
+const inkLine = (layout: CardLayout) => (layout.format === "story" ? 6 : 5);
+/** How far the hard shadow reaches right and down. */
+const inkShadow = (layout: CardLayout) => inkLine(layout) * 1.6;
+
+/**
+ * The Padelaso ball, as `public/brand/ball.svg` draws it on the web. Inlined so the card
+ * needs no file or request to draw it; keep the two in step.
+ */
+const LOGO = `data:image/svg+xml;base64,${Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 80 80" width="80" height="80">
+  <defs>
+    <clipPath id="ball"><circle cx="50" cy="50" r="40"/></clipPath>
+    <mask id="crescent" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <circle cx="50" cy="50" r="40" fill="#fff"/>
+      <circle cx="45" cy="45" r="40" fill="#000"/>
+    </mask>
+    <path id="seam" d="M41 96C32 85 27 67 28.5 48C30 35 40.5 26 52.5 25.5C64.5 25 72.5 31.5 72.5 40C72.5 49 64.5 54 54 54C44 54 35.5 55 29.5 60"/>
+  </defs>
+  <g clip-path="url(#ball)">
+    <circle cx="50" cy="50" r="40" fill="#b4d41f"/>
+    <circle cx="45" cy="45" r="40" fill="#d5f03a"/>
+    <g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#seam" stroke="#fff"/>
+      <use href="#seam" stroke="#e2e9c2" mask="url(#crescent)"/>
+    </g>
+  </g>
+</svg>`,
+).toString("base64")}`;
 
 /**
  * The base every card shares: dark background, a header with the group and
  * what the card is about (a date, a season), the card's content, and a footer
- * with «Padelaso» and `padelaso.com`. `colors` swaps the dark theme for
+ * with the Padelaso ball, «Padelaso» and `padelaso.com`. `colors` swaps the dark theme for
  * another (the Wrapped's bright slides).
  */
 export function CardFrame({
@@ -101,6 +130,9 @@ export function CardFrame({
           minHeight: 0,
           // Content taller than the card is cut here instead of covering the header and footer.
           overflow: "hidden",
+          // Room for the panels' hard shadow, which the cut above would otherwise clip on the right.
+          paddingRight: inkShadow(layout),
+          paddingBottom: inkShadow(layout),
           display: "flex",
           flexDirection: layout.direction,
           justifyContent: "center",
@@ -120,7 +152,8 @@ export function CardFrame({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: text.small * 0.4 }}>
-          <span>🎾</span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws the card: next/image doesn't apply */}
+          <img src={LOGO} width={text.small * 1.25} height={text.small * 1.25} alt="" />
           <span style={{ ...display, color: colors.text }}>Padelaso</span>
         </div>
         {/* eslint-disable-next-line padelaso/no-literal-copy -- the domain, the same in every language */}

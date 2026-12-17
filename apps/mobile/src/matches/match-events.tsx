@@ -21,7 +21,18 @@ type Players = ReadonlyMap<string, PlayerSummary>;
  * «Eventos del partido» on the match screen: the list, newest first, and
  * «+ Añadir», which picks what happened and then who in one sheet (as the web).
  */
-export function MatchEvents({ match, players, revision }: { match: Match; players: Players; revision: number }) {
+export function MatchEvents({
+  match,
+  players,
+  revision,
+  onEvents,
+}: {
+  match: Match;
+  players: Players;
+  revision: number;
+  /** The events shown, each time they change (for the match's combos); not called before they're read. */
+  onEvents?: (events: readonly Event[]) => void;
+}) {
   const styles = useStyles();
   const t = useTranslations("matches");
   const m = useMessage();
@@ -125,6 +136,12 @@ export function MatchEvents({ match, players, revision }: { match: Match; player
         .filter((event) => !removing.has(event.id) && !removing.has(shownIdOf(event.id) ?? ""))
         .reverse()
     : [];
+  const eventsKey = detail ? events.map((event) => `${event.playerId}:${event.type}`).join(",") : null;
+  const latestEvents = useRef(events);
+  latestEvents.current = events;
+  useEffect(() => {
+    if (eventsKey !== null) onEvents?.(latestEvents.current);
+  }, [eventsKey, onEvents]);
   return (
     <View style={styles.section}>
       <View style={styles.header}>

@@ -44,6 +44,7 @@ import { ParejasTab } from "@/app/stats/_components/parejas-tab";
 import { EventosTab } from "@/app/stats/_components/eventos-tab";
 import { AskAssistant } from "@/app/stats/_components/ask-assistant";
 import { SeasonTab } from "@/app/stats/_components/season-tab";
+import { CombosPreview, CombosSection } from "@/app/stats/_components/combos";
 import { SeasonNotice } from "@/app/stats/_components/season-notice";
 import { useSeasonNotice } from "@/lib/season-notices";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
@@ -170,7 +171,7 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
   const selectedSeason = seasonOptions.find((o) => o.season.id === selectedSeasonId)?.season;
   const selectedKey = selectedSeason ? seasonKeyOf(selectedSeason) : null;
   const showSeason = seasonsEnabled && rawSeasonId !== "all";
-  // Ranking's parts, one at a time: the season (card, standings, its Logros), the Elo table, the period's results.
+  // Ranking's parts, one at a time: the season (card, standings, awards, Combos), the Elo table, the period's results (and MVP).
   const [rawSection, setSection] = useState<"season" | "elo" | "results">("season");
   const sections = showSeason ? (["season", "elo", "results"] as const) : (["elo", "results"] as const);
   const section = (sections as readonly string[]).includes(rawSection) ? rawSection : sections[0];
@@ -215,6 +216,10 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
   const h2hStats = getHeadToHeadStats(countedMatches);
   const mvpRankings = getMvpRankings(matchIds ? votes.filter((vote) => matchIds.has(vote.matchId)) : votes);
   const funAwards = computeFunAwards(filteredEvents, FUN_AWARD_CONFIGS);
+  // Combos live in Temporada when there is one, otherwise under Resultados.
+  const combos = (
+    <CombosSection awards={funAwards} playerMap={playerMap} selectedPlayer={selectedPlayer} />
+  );
 
   const filteredPairStats = selectedPlayer
     ? pairStats.filter((p) => p.player1Id === selectedPlayer || p.player2Id === selectedPlayer)
@@ -379,11 +384,16 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
                       onSelectSeason={setSeasonId}
                       myPlayerId={myPlayerId}
                       highlightedPlayerId={selectedPlayer}
+                      combos={combos}
+                      combosPreview={
+                        <CombosPreview awards={funAwards} playerMap={playerMap} selectedPlayer={selectedPlayer} />
+                      }
                     />
                   )
                 )}
               </>
             )}
+            {section !== "season" && (
             <GeneralTab
               players={players}
               matches={countedMatches}
@@ -397,8 +407,10 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
               playerMatches={playerMatches}
               elo={elo}
               seasonsEnabled={seasonsEnabled}
-              section={section === "elo" ? "elo" : "results"}
+              section={section}
+              showCombos={!showSeason}
             />
+            )}
           </TabsContent>
 
           <TabsContent value="parejas">

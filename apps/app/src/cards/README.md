@@ -184,7 +184,7 @@ All take `layout` and finished text (translate first with `t` or `write`).
 
 | Component | What it draws |
 | --- | --- |
-| `CardFrame` | Background, header (group emoji and name, `subtitle`), footer (🎾 Padelaso · padelaso.com). The card's body goes inside. `colors` swaps the dark theme and `backdrop` draws an image over it (the Wrapped's slides). |
+| `CardFrame` | Background, header (group emoji and name, `subtitle`), footer (the Padelaso ball, «Padelaso» · padelaso.com). The card's body goes inside. `colors` swaps the dark theme and `backdrop` draws an image over it (the Wrapped's slides). |
 | `CardPanel` | A rounded block on the surface colour. |
 | `PlayerRow` | Optional `leading` emoji or medal, name (cut with «…»), optional `detail`, optional `eloChange`, `highlight` for the protagonist. |
 | `EloChange` | «↑ +11» green, «↓ −22» red, «= 0» grey (`formatEloChange`). |
