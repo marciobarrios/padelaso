@@ -1275,7 +1275,7 @@ body:has(.landing) {
 
 .l-combo:is([data-phase="build"], [data-phase="merge"]) :is(.l-combo-burst, .l-combo-award, .l-combo-hint),
 .l-combo :is(.l-combo-chip, .l-combo-plus):not([data-in]),
-.l-combo[data-phase="award"] :is(.l-combo-chip, .l-combo-plus),
+.l-combo:is([data-phase="award"], [data-phase="out"]) :is(.l-combo-chip, .l-combo-plus),
 .l-combo[data-phase="out"] > :not(.l-combo-kicker) {
   opacity: 0;
 }
@@ -2385,18 +2385,20 @@ body:has(.landing) {
     transition: opacity 200ms;
   }
 
-  .l-combo[data-phase="award"] .l-combo-award {
+  /* The award keeps its animations through the fade, so nothing jumps back. */
+  .l-combo:is([data-phase="award"], [data-phase="out"]) .l-combo-award {
     animation: l-award-in 700ms var(--ease-spring) both;
   }
 
-  .l-combo[data-phase="award"] .l-combo-burst {
+  .l-combo:is([data-phase="award"], [data-phase="out"]) .l-combo-burst {
     animation:
       l-pop 600ms var(--ease-spring) both,
       l-spin 14s linear infinite;
   }
 
   .l-combo[data-phase="award"] .l-combo-hint,
-  .l-combo[data-phase="out"] > * {
+  .l-combo[data-phase="out"] > *,
+  .l-combo[data-phase="out"] :is(.l-combo-chip, .l-combo-plus) {
     transition: opacity 300ms;
   }
 
