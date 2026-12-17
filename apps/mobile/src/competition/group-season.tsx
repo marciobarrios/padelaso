@@ -1,4 +1,5 @@
 import { TabFrame } from "../components/tab-frame";
+import { Avatar } from "../components/avatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useFocusEffect, useNavigation } from "expo-router";
@@ -423,7 +424,7 @@ function StandingRow({
         <Text style={styles.rankText}>{standing.rank}</Text>
         {medal && <Text style={styles.small}>{medal}</Text>}
       </View>
-      <Text style={styles.emoji}>{player?.emoji ?? "👤"}</Text>
+      <Avatar emoji={player?.emoji ?? null} size="sm" />
       <View style={styles.middle}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={2}>
@@ -466,7 +467,7 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
           <View style={styles.rank}>
             <Text style={styles.rankText}>—</Text>
           </View>
-          <Text style={styles.emoji}>{player.emoji}</Text>
+          <Avatar emoji={player.emoji} size="sm" />
           <View style={styles.middle}>
             <Text style={styles.name} numberOfLines={1}>
               {player.name}
@@ -497,7 +498,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     gap: theme.space.sm,
   },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  linkText: { color: colors.accent, fontFamily: theme.font.body, fontSize: 17, fontWeight: "600" },
+  linkText: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 17 },
   pressed: { opacity: 0.75 },
   list: { gap: theme.space.sm },
   section: { textTransform: "uppercase", letterSpacing: 1 },
@@ -514,29 +515,25 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontSize: 18,
     fontVariant: ["tabular-nums"],
   },
-  emoji: { fontSize: 22 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
   nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.xs + 2 },
   name: {
     flexShrink: 1,
     color: colors.text,
-    fontFamily: theme.font.body,
+    fontFamily: theme.font.bold,
     fontSize: 16,
-    fontWeight: "600",
   },
   you: {
     color: colors.accent,
-    fontFamily: theme.font.body,
+    fontFamily: theme.font.bold,
     fontSize: 12,
-    fontWeight: "700",
     textTransform: "uppercase",
   },
   up: { color: colors.accent },
   points: {
     color: colors.text,
-    fontFamily: theme.font.body,
+    fontFamily: theme.font.bold,
     fontSize: 17,
-    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },

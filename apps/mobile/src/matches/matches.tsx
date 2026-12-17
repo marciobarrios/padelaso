@@ -1,4 +1,5 @@
 import { Ball } from "../components/ball";
+import { AvatarStack } from "../components/avatar";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -105,13 +106,12 @@ export function MatchScoreboard({
               setWidths((current) => (current.cell === cell ? current : { ...current, cell }));
             } : undefined}
           >
-            <Text
-              style={[styles.avatars, !beside && styles.stacked]}
-              maxFontSizeMultiplier={1.5}
+            <View
+              style={!beside && styles.stacked}
               onLayout={(event) => measure("avatars", index, event.nativeEvent.layout.width)}
             >
-              {slots.map(({ player }) => player?.emoji ?? "👤").join("")}
-            </Text>
+              <AvatarStack emojis={slots.map(({ player }) => player?.emoji ?? null)} />
+            </View>
             <Text style={[styles.name, beside && styles.besideName, winner === team && styles.won]}>{teamLabel(slots)}</Text>
             {/* The name's width on one line, unseen, to decide where the avatars go. */}
             <Text
@@ -374,7 +374,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   beside: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   besideName: { flexShrink: 1 },
   measure: { position: "absolute", left: 0, top: 0, opacity: 0, alignSelf: "flex-start" },
-  avatars: { fontSize: 20 },
   stacked: { alignSelf: "flex-start" },
   name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16, lineHeight: 22 },
   games: { flexDirection: "row", gap: 3, maxWidth: "60%", flexWrap: "wrap" },

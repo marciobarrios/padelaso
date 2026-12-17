@@ -282,7 +282,7 @@ const useStyles = themedStyles((colors) =>
       paddingHorizontal: 16,
       paddingTop: 8,
       paddingBottom: 22,
-      borderBottomWidth: 3,
+      borderBottomWidth: colors.headerRule,
       borderColor: colors.line,
     },
     row: { flexDirection: "row", alignItems: "stretch", gap: 12 },

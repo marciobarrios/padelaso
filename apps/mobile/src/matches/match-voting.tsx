@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Avatar } from "../components/avatar";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 import { castMatchVote, listMatchVotes, removeMatchVote, type PlayerSummary } from "@padelaso/data/queries";
@@ -181,9 +182,7 @@ function MvpVote({
                 onPress={() => vote(player.id)}
                 style={({ pressed }) => [styles.row, styles.choice, mine && styles.mine, pressed && ui.pressed]}
               >
-                <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
-                  {player.emoji}
-                </Text>
+                <Avatar emoji={player.emoji} size="sm" />
                 <View style={styles.text}>
                   <Text style={styles.name}>{player.name}</Text>
                   {count > 0 && <Text style={styles.count}>{countLabel}</Text>}
@@ -200,9 +199,7 @@ function MvpVote({
               accessibilityLabel={`${player.name}, ${countLabel}`}
               style={[styles.row, winner && styles.mine]}
             >
-              <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
-                {player.emoji}
-              </Text>
+              <Avatar emoji={player.emoji} size="sm" />
               <Text style={[styles.name, styles.text, winner && styles.winnerName]}>{player.name}</Text>
               {winner && <Text style={styles.emoji}>{config.emoji}</Text>}
               <Text style={styles.tally}>{count}</Text>

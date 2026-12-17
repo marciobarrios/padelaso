@@ -24,8 +24,21 @@ Rules:
 - Inicio has no «Padelaso» title and no refresh button. Pull to refresh replaces the button (MAR-561).
 - A long group name ends with «…»; the pill has a maximum width.
 - Details about one item go in a small line below the header, not in the title. Partido shows «Lun 16 nov · Creado por Marta» above the scoreboard.
-- On tab screens, the large title collapses to a one-line bar when you scroll: the title is centred, the actions stay on the right, and the group pill hides until you scroll back to the top. Detail headers don't change on scroll.
-- Ajustes is an account tab. It has no back button or group switcher. Group settings remain a detail screen.
+- On tab screens, the large title collapses to a one-line bar when you scroll: the title stays on the left and shrinks in place over 260 ms (instantly with reduced motion), the actions stay on the right, and the group pill and the summary line hide until you scroll back to the top. Detail headers don't change on scroll.
+- Ajustes is a tab: no back button, and the group pill switches groups as on Jugadores and Stats. Group settings remain a detail screen.
+
+## Tab bar
+
+The tab bar stays on every screen a tab leads to, as iOS and Material recommend for bottom navigation, so Inicio is one tap away from any match or player. On those detail screens the tab you came from stays marked, and tapping it returns to that tab's first screen.
+
+| Tab marked | Detail screens |
+| --- | --- |
+| Inicio | Partidos, Partido |
+| Jugadores | Jugador |
+| Stats | Campeones, Nivel Elo |
+| Ajustes | Ajustes del grupo |
+
+Tasks that end in saving or leaving hide it: Nuevo partido, editing a match or a player, the scorer, sign-in, invites and joining a group. The web keeps it on Nuevo partido too; the pinned scorer takes the whole screen on both.
 
 ## Stats
 
@@ -49,17 +62,20 @@ The app's screens use a flat version of the ball from the app icon. Its files ar
 
 The Cape frames «Inicio · Oscuro», «Partido · Oscuro», «Nuevo partido · Oscuro» and «Jugador · Oscuro» show dark mode.
 
+Both apps use «Tinta invertido»: lighter indigo boxes on a darker page, with near-black outlines and print shadows.
+
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page background | `#fffdf7` | `#121433` |
-| Card | white | `#1e2250` |
-| Raised card | — | `#2a2f66` |
+| Page background | `#fffdf7` | `#262c6c` |
+| Card | white | `#3d45ad` |
+| Raised card, tint | `#e5eaff` | `#4b54c4` |
 | Text | `#14163a` | `#eef0ff` |
-| Secondary text | `#4a4e78` | `#a6acd8` |
-| Divider | `#d9dbec` | `#30356b` |
-| Header | `#2f57f5` | `#1f3fd0` |
-| Outlines | `#14163a` | `#c3cbff` |
+| Secondary text | `#4a4e78` | `#c6cbf2` |
+| Divider | `#d9dbec` | `#555ec8` |
+| Header | `#2f57f5` | `#2f57f5` |
+| Outlines | `#14163a` | `#05061a` |
+| Print shadow | `4px 4px 0 #14163a` | `4px 4px 0 #05061a` |
 
-- Outlines turn light, so cards and buttons keep their thick border on a dark page.
-- No offset shadows in dark mode. A dark shadow on a dark page adds noise and no depth, for example under the + button in the tab bar.
+- Outlines and print shadows turn near-black, so cards and buttons keep their thick border and shadow on the dark page.
+- In dark mode a 3 px rule parts the blue header (or the blue band under it) from the page. Light mode has no rule.
 - Yellow, pink and the ball keep their light-mode colours. Text, icons and outlines on them stay dark (`#14163a`).

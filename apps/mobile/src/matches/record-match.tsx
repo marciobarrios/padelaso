@@ -1,4 +1,5 @@
 import { Ball } from "../components/ball";
+import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -491,9 +492,7 @@ export function RecordMatchForm({
                 onPress={() => togglePlayer(player.id)}
                 style={({ pressed }) => [ui.card, styles.row, picked && styles.chosen, (pressed || full) && ui.pressed]}
               >
-                <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
-                  {player.emoji}
-                </Text>
+                <Avatar emoji={player.emoji} size="md" />
                 <Text style={styles.name}>{player.name}</Text>
                 <Text style={styles.check}>{picked ? "✓" : ""}</Text>
               </Pressable>
@@ -524,9 +523,7 @@ export function RecordMatchForm({
                     onPress={() => switchTeam(playerId)}
                     style={({ pressed }) => [styles.row, styles.teamRow, pressed && ui.pressed]}
                   >
-                    <Text style={styles.emoji} maxFontSizeMultiplier={1.5}>
-                      {player?.emoji}
-                    </Text>
+                    <Avatar emoji={player?.emoji ?? null} size="md" />
                     <Text style={styles.name}>{player?.name}</Text>
                     <Text style={styles.check}>⇅</Text>
                   </Pressable>
@@ -673,12 +670,11 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
-  progress: { backgroundColor: colors.court, flexDirection: "row", gap: 6, marginTop: -22, marginHorizontal: -16, padding: 16, borderBottomWidth: 3, borderBottomColor: colors.line },
+  progress: { backgroundColor: colors.court, flexDirection: "row", gap: 6, marginTop: -22, marginHorizontal: -16, padding: 16, borderBottomWidth: colors.headerRule, borderBottomColor: colors.line },
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
   complete: { backgroundColor: colors.sun },
   chosen: { borderColor: colors.accent, backgroundColor: colors.tint },
   teamRow: { minHeight: 48 },
-  emoji: { fontSize: 28 },
   name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
   teamLabel: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },

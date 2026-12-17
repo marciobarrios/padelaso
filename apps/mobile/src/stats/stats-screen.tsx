@@ -9,6 +9,7 @@ import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lif
 import { seasonKeyOf } from "@padelaso/domain/seasons";
 import { getRecentForm, rankUnlockedCombos, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
 import type { Match, MatchEventType } from "@padelaso/domain/types";
+import { Avatar } from "../components/avatar";
 import { Action, Body, GroupNotReady, GroupScreen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { EloLink } from "../competition/elo";
@@ -683,8 +684,9 @@ function AwardCard({
       </View>
       {top && (
         <View style={[styles.leader, selectedPlayer ? styles.leaderMine : null]}>
+          {!selectedPlayer && <Avatar emoji={top.emoji} size="sm" />}
           <Text style={[styles.name, styles.grow, !selectedPlayer && styles.onSun]} numberOfLines={2}>
-            {selectedPlayer ? t("combosYours") : `${top.emoji} ${top.name}`}
+            {selectedPlayer ? t("combosYours") : top.name}
           </Text>
           <Text style={[styles.figureSmall, !selectedPlayer && styles.onSun]}>{t("times", { count: leader.count })}</Text>
         </View>
@@ -695,13 +697,17 @@ function AwardCard({
             const player = players.get(other.playerId);
             if (!player) return null;
             return (
-              <Text
+              <View
                 key={other.playerId}
+                accessible
                 accessibilityLabel={`${player.name}. ${t("times", { count: other.count })}`}
-                style={[styles.small, styles.otherChip]}
+                style={styles.otherChip}
               >
-                {player.emoji} {player.name} · {other.count}
-              </Text>
+                <Avatar emoji={player.emoji} size="xs" />
+                <Text style={styles.small}>
+                  {player.name} · {other.count}
+                </Text>
+              </View>
             );
           })}
         </View>
@@ -989,7 +995,7 @@ const useStyles = themedStyles((colors) =>
       borderColor: colors.border,
       borderWidth: 1,
     },
-    filterText: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, fontWeight: "600" },
+    filterText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 15 },
     // Toggles as on the web: the box's radius, the choice concentric inside its border and padding.
     segments: {
       flexDirection: "row",
@@ -1010,7 +1016,7 @@ const useStyles = themedStyles((colors) =>
     },
     segmentSelected: { backgroundColor: colors.text },
     segmentText: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
-    segmentTextSelected: { color: colors.background, fontWeight: "600" },
+    segmentTextSelected: { color: colors.background, fontFamily: theme.font.bold },
     counters: { flexDirection: "row", gap: theme.space.sm },
     counter: { flex: 1, minWidth: 0, alignItems: "center", gap: 2, paddingHorizontal: 6 },
     counterValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, fontVariant: ["tabular-nums"] },
@@ -1034,9 +1040,8 @@ const useStyles = themedStyles((colors) =>
     figureValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 26, fontVariant: ["tabular-nums"] },
     figureSmall: {
       color: colors.text,
-      fontFamily: theme.font.body,
+      fontFamily: theme.font.bold,
       fontSize: 16,
-      fontWeight: "600",
       fontVariant: ["tabular-nums"],
     },
     row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, padding: theme.space.sm + 4 },
@@ -1055,7 +1060,7 @@ const useStyles = themedStyles((colors) =>
     emoji: { fontSize: 22 },
     grow: { flex: 1, minWidth: 0 },
     shrink: { flexShrink: 1 },
-    name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, fontWeight: "600" },
+    name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
     value: { alignItems: "flex-end", flexShrink: 0 },
     dots: { flexDirection: "row", gap: 3 },
     dot: { width: 6, height: 6, borderRadius: 3 },
@@ -1097,10 +1102,14 @@ const useStyles = themedStyles((colors) =>
     leaderMine: { backgroundColor: colors.border },
     onSun: { color: colors.ink },
     otherChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
       borderWidth: 2,
       borderColor: colors.line,
       borderRadius: 999,
-      paddingHorizontal: 10,
+      paddingLeft: 2,
+      paddingRight: 10,
       paddingVertical: 2,
       overflow: "hidden",
     },
@@ -1120,7 +1129,6 @@ const useStyles = themedStyles((colors) =>
       color: colors.ink,
       fontFamily: theme.font.mono,
       fontSize: 12,
-      fontWeight: "600",
       backgroundColor: "#c9f5e2",
       borderRadius: 999,
       paddingHorizontal: 8,
@@ -1145,10 +1153,10 @@ const useStyles = themedStyles((colors) =>
       borderRadius: theme.radius,
     },
     optionSelected: { backgroundColor: colors.surface, borderColor: colors.accent, borderWidth: 1 },
-    optionText: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, fontWeight: "500" },
+    optionText: { color: colors.text, fontFamily: theme.font.body, fontSize: 17 },
     optionTextSelected: { color: colors.accent },
     small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-    strong: { color: colors.text, fontWeight: "600" },
+    strong: { color: colors.text, fontFamily: theme.font.bold },
     muted: { color: colors.muted },
     caps: { textTransform: "uppercase", letterSpacing: 1 },
     centered: { textAlign: "center" },

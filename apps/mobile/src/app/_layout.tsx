@@ -98,7 +98,7 @@ function Navigation() {
           contentStyle: { backgroundColor: colors.background },
           headerTitleStyle: {
             fontFamily: loaded ? theme.font.heading : undefined,
-            fontSize: 27,
+            fontSize: 30,
           },
         }}
       >

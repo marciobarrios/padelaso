@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "../components/avatar";
 import { AccessibilityInfo, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Crypto from "expo-crypto";
@@ -315,7 +316,7 @@ function AddEventSheet({
                     onPress={() => add(player.id)}
                     style={({ pressed }) => [styles.player, pressed && styles.pressed]}
                   >
-                    <Text style={styles.playerEmoji}>{player.emoji}</Text>
+                    <Avatar emoji={player.emoji} size="sm" />
                     <Text style={styles.label} numberOfLines={1}>{player.name}</Text>
                   </Pressable>
                 ))}
@@ -381,7 +382,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12,
     borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, boxShadow: colors.shadow,
   },
-  playerEmoji: { fontSize: 22 },
   close: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: theme.space.md, marginTop: theme.space.sm },
   closeLabel: { color: colors.muted, fontFamily: theme.font.bold, fontSize: 15 },
 }));

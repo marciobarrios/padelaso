@@ -20,6 +20,8 @@ import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
 
 export const ScreenScroll = createContext<((compact: boolean) => void) | null>(null);
+/** True on a detail screen drawn above the tab bar, which keeps the bottom safe area. */
+export const TabBarBelow = createContext(false);
 
 /** Scrolls the screen so a view inside it sits at the top, as an in-page link does on the web. */
 const ScrollIntoView = createContext<((target: HostInstance | null) => void) | null>(null);
@@ -54,6 +56,7 @@ export function Screen({
 }) {
   const styles = useStyles();
   const collapse = useContext(ScreenScroll);
+  const tabBarBelow = useContext(TabBarBelow);
   const scroll = useRef<ScrollViewInstance>(null);
   const frame = useRef<HostInstance>(null);
   const offset = useRef(0);
@@ -67,7 +70,7 @@ export function Screen({
     );
   }, []);
   return (
-    <SafeAreaView style={styles.fill} edges={collapse ? ["left", "right"] : ["left", "right", "bottom"]}>
+    <SafeAreaView style={styles.fill} edges={collapse || tabBarBelow ? ["left", "right"] : ["left", "right", "bottom"]}>
       <View ref={frame} collapsable={false} style={styles.fill}>
         <ScrollIntoView.Provider value={scrollIntoView}>
           <ScrollView
@@ -341,7 +344,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     maxWidth: 640,
     alignSelf: "center",
   },
-  cover: { alignItems: "center", padding: 28, gap: 16, marginTop: -22, marginHorizontal: -16, backgroundColor: colors.court, borderBottomWidth: 3, borderColor: colors.line },
+  cover: { alignItems: "center", padding: 28, gap: 16, marginTop: -22, marginHorizontal: -16, backgroundColor: colors.court, borderBottomWidth: colors.headerRule, borderColor: colors.line },
   // The 92-point sign-in ball rebounds 48 points on its first impact.
   signInCover: { paddingTop: 50 },
   coverTitle: { fontFamily: theme.font.heading, fontSize: 38, letterSpacing: -1, color: "white", textAlign: "center" },
@@ -371,7 +374,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderColor: colors.line,
     borderWidth: 2,
-    borderRadius: theme.radius,
+    borderRadius: theme.control,
     backgroundColor: colors.surface,
   },
   section: { gap: 12 },
@@ -390,7 +393,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.ink,
     boxShadow: colors.shadow,
-    borderRadius: theme.radius,
+    borderRadius: theme.control,
     paddingVertical: 12,
     paddingHorizontal: theme.space.md,
     minHeight: 52,
@@ -405,7 +408,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
   },
   outline: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 2 },
   outlineText: { color: colors.text },
-  destructive: { backgroundColor: colors.surface, borderColor: colors.danger, borderWidth: 2, boxShadow: "none" },
+  destructive: { backgroundColor: colors.dangerTint, borderColor: colors.danger, borderWidth: 2, boxShadow: "none" },
   destructiveText: { color: colors.danger },
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   pressed: { opacity: 0.7, boxShadow: "none" },

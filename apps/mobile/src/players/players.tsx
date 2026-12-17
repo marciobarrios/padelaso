@@ -1,4 +1,5 @@
 import { TabFrame } from "../components/tab-frame";
+import { Avatar } from "../components/avatar";
 import { Ball } from "../components/ball";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -82,9 +83,7 @@ export function PlayersScreen({ id }: { id: string }) {
               }
               style={({ pressed }) => [ui.card, styles.row, player.userId === userId && styles.mine, pressed && ui.pressed]}
             >
-              <Text style={[styles.emoji, { backgroundColor: avatarColors[(player.emoji.codePointAt(0) ?? 0) % avatarColors.length] }]} maxFontSizeMultiplier={1.5}>
-                {player.emoji}
-              </Text>
+              <Avatar emoji={player.emoji} size="md" />
               <View style={styles.middle}>
                 <Text style={[styles.name, player.userId === userId && styles.onSun]}>{player.name}</Text>
                 <Text style={[styles.detail, player.userId === userId && styles.onSun]}>{accountLine(player)}</Text>
@@ -293,14 +292,11 @@ export function PlayersLink({ groupId }: { groupId: string }) {
   );
 }
 
-const avatarColors = ["#c9f5e2", "#ffd0e6", "#ffe14d", "#c9b6ff", "#b9c8ff", "#ffbc83"];
-
 const useStyles = themedStyles((colors) => StyleSheet.create({
   list: { gap: 12 },
   mine: { backgroundColor: colors.sun, borderColor: colors.ink, boxShadow: colors.shadow },
   onSun: { color: colors.ink },
   row: { borderWidth: 2, boxShadow: "none", paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
-  emoji: { fontSize: 22, lineHeight: 40, width: 40, textAlign: "center", borderRadius: 20, overflow: "hidden" },
   middle: { flex: 1, minWidth: 0, gap: 2 },
   invite: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   invitePressed: { opacity: 0.5 },

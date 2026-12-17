@@ -121,6 +121,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   live: { gap: theme.space.md - 4 },
   retry: { gap: theme.space.sm },
   text: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },
-  strong: { fontWeight: "600" },
+  strong: { fontFamily: theme.font.bold },
   muted: { color: colors.muted },
 }));
