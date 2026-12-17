@@ -478,6 +478,8 @@
       "refreshFailed": "Couldn't refresh. Try again.",
       "empty": "No matches yet.",
       "createFirst": "Log your first match!",
+      "addFirst": "Add your first match",
+      "addAnywhere": "You can create a match from any screen with the + button.",
       "viewAll": "View all",
       "mine": {
         "season": "Season",

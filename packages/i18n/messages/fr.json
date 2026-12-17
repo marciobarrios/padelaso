@@ -478,6 +478,8 @@
       "refreshFailed": "Impossible d'actualiser. Réessaie.",
       "empty": "Aucun match pour l'instant.",
       "createFirst": "Crée ton premier match\u00a0!",
+      "addFirst": "Ajoute ton premier match",
+      "addAnywhere": "Depuis n'importe quel écran, tu peux créer un match avec le bouton +.",
       "viewAll": "Tout voir",
       "mine": {
         "season": "Saison",

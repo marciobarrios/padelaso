@@ -45,7 +45,7 @@ export function InvitePrompt({ group }: { group: Group }) {
       <CardContent className="p-4 space-y-3">
         <div className="flex items-start gap-2">
           <div className="flex-1 space-y-1">
-            <h2 className="font-heading font-bold">{t("title")}</h2>
+            <h2 className="font-heading text-[22px] font-extrabold">{t("title")}</h2>
             <p className="text-sm text-muted-foreground">{t("prompt")}</p>
           </div>
           <Button

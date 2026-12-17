@@ -478,6 +478,8 @@
       "refreshFailed": "Impossibile aggiornare. Riprova.",
       "empty": "Non ci sono ancora partite.",
       "createFirst": "Crea la tua prima partita!",
+      "addFirst": "Aggiungi la tua prima partita",
+      "addAnywhere": "Da qualsiasi schermata puoi creare una partita con il pulsante +.",
       "viewAll": "Vedi tutti",
       "mine": {
         "season": "Stagione",

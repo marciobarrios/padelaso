@@ -478,6 +478,8 @@
       "refreshFailed": "No s'ha pogut actualitzar. Torna-ho a provar.",
       "empty": "Encara no hi ha partits.",
       "createFirst": "Crea el teu primer partit!",
+      "addFirst": "Afegeix el teu primer partit",
+      "addAnywhere": "Des de qualsevol pantalla pots crear un partit amb el botó +.",
       "viewAll": "Veure tots",
       "mine": {
         "season": "Temporada",
