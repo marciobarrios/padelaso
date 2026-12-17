@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
 import { FUN_AWARD_CONFIGS, getEventConfig } from "@padelaso/domain/events";
 import {
@@ -14,7 +14,7 @@ import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
 import { daysLeft } from "@padelaso/domain/season-copy";
 import { Ball } from "../components/ball";
-import { Action, Body, Card, Heading } from "../components/ui";
+import { Action, Body, Card, Heading, useScrollIntoView } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 import { Sheet } from "../components/sheet";
@@ -37,6 +37,8 @@ export function StatsPanel({
 }) {
   const t = useTranslations("stats");
   const common = useTranslations("common");
+  const combosList = useRef<HostInstance>(null);
+  const scrollIntoView = useScrollIntoView();
   const native = useTranslations("native.season");
   const format = useFormatter();
   const styles = useStyles();
@@ -182,9 +184,14 @@ export function StatsPanel({
           </View>
           {section === "season" && (
             <>
-              <CombosPreview awards={awards} players={players} selectedPlayer={playerId} />
+              <CombosPreview
+                awards={awards}
+                players={players}
+                selectedPlayer={playerId}
+                onSeeAll={scrollIntoView ? () => scrollIntoView(combosList.current) : undefined}
+              />
               {children}
-              <Combos awards={awards} players={players} selectedPlayer={playerId} />
+              <Combos awards={awards} players={players} selectedPlayer={playerId} anchor={combosList} />
             </>
           )}
           {section === "elo" && <EloSection groupId={data.group.id} />}

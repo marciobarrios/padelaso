@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useRef, useState, type ReactNode, type Ref } from "react";
+import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import type { GroupPlayer, PlayerSummary } from "@padelaso/data/queries";
@@ -530,10 +530,13 @@ export function Combos({
   awards,
   players,
   selectedPlayer,
+  anchor,
 }: {
   awards: readonly FunAwardResult[];
   players: Named;
   selectedPlayer: string | null;
+  /** Where «Ver todos» in the top three scrolls to. */
+  anchor?: Ref<HostInstance>;
 }) {
   const styles = useStyles();
   const t = useTranslations("stats.general");
@@ -541,7 +544,7 @@ export function Combos({
   const unlocked = rankUnlockedCombos(awards);
   if (unlocked.length === 0) return null;
   return (
-    <View style={styles.section}>
+    <View ref={anchor} collapsable={false} style={styles.section}>
       <View style={styles.between}>
         <Text accessibilityRole="header" style={styles.sectionHeading}>
           {t("combos")}
@@ -566,23 +569,33 @@ export function CombosPreview({
   awards,
   players,
   selectedPlayer,
+  onSeeAll,
 }: {
   awards: readonly FunAwardResult[];
   players: Named;
   selectedPlayer: string | null;
+  /** «Ver todos (N)»: jumps to the full list below. */
+  onSeeAll?: () => void;
 }) {
   const ui = useUIStyles();
   const styles = useStyles();
   const t = useTranslations("stats.general");
   const m = useMessage();
-  const top = rankUnlockedCombos(awards)
-    .slice(0, 3);
+  const unlocked = rankUnlockedCombos(awards);
+  const top = unlocked.slice(0, 3);
   if (top.length === 0) return null;
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionHeading}>
-        {t("combosTop")}
-      </Text>
+      <View style={styles.between}>
+        <Text accessibilityRole="header" style={styles.sectionHeading}>
+          {t("combosTop")}
+        </Text>
+        {onSeeAll && (
+          <Pressable accessibilityRole="link" hitSlop={12} onPress={onSeeAll}>
+            <Text style={styles.seeAll}>{t("combosSeeAll", { count: unlocked.length }).toUpperCase()}</Text>
+          </Pressable>
+        )}
+      </View>
       <View style={styles.previewRow}>
         {top.map((award) => {
           const leader = award.leaders[0];
@@ -1081,6 +1094,7 @@ const useStyles = themedStyles((colors) =>
       overflow: "hidden",
     },
     sectionHeading: { color: colors.text, fontFamily: theme.font.heading, fontSize: 22 },
+    seeAll: { color: colors.accent, fontFamily: theme.font.mono, fontSize: 12, letterSpacing: 1 },
     unlocked: {
       color: colors.ink,
       fontFamily: theme.font.mono,
