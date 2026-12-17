@@ -111,7 +111,7 @@ export function SeasonRace({ labels, elo }: { labels: Record<number, string>; el
           </div>
         );
       })}
-      {state.crowned && <span className="l-elo">▲ {elo}</span>}
+      {state.crowned && <span className="l-podium-elo">▲ {elo}</span>}
     </div>
   );
 }
