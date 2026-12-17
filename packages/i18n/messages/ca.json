@@ -175,6 +175,7 @@
     "close": "Tanca",
     "delete": "Elimina",
     "loading": "Carregant...",
+    "saveFailed": "No s'ha pogut desar. Revisa la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
     "tagline": "Gamifica els teus partits de pàdel amb amics",
     "deletedPlayer": "[Jugador eliminat]"

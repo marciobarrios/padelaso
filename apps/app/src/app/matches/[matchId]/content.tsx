@@ -19,8 +19,7 @@ import { useMatch, useMatches, useMatchEvents, useMatchVotes, usePlayers, useGro
 import { MatchRatingChanges } from "@/components/elo/match-rating-changes";
 import { MatchRivalryLines } from "@/components/match/match-rivalry-lines";
 import { useGroup } from "@/components/group/group-provider";
-import { addMatchEvent, removeMatchEvent, deleteMatch, finishMatch } from "@/lib/supabase-mutations";
-import { revalidateGroupData } from "@/lib/server-actions";
+import { addEvent, finishLiveMatch, removeEvent, removeMatch } from "@/lib/match-writes";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getBrowserClient } from "@/lib/supabase";
 import { MatchEventType, MatchEventId } from "@padelaso/domain/types";
@@ -68,7 +67,6 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
   const [addMounted, setAddMounted] = useState(false);
   // The events on screen when the last one was added: the feed bounces in the new one.
   const [knownEvents, setKnownEvents] = useState<ReadonlySet<string> | null>(null);
-  const [finishing, setFinishing] = useState(false);
 
   useEffect(() => {
     const client = getBrowserClient();
@@ -137,38 +135,24 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
     };
   }, [matchId, activeGroup?.id]);
 
-  async function handleAddEvent(type: MatchEventType, playerId: string) {
+  function handleAddEvent(type: MatchEventType, playerId: string) {
     if (!user) return;
     setKnownEvents(new Set(events.map((event) => event.id)));
-    await addMatchEvent(matchId, playerId, type, user.id);
-    invalidate(keys.matchEvents(matchId));
-    if (activeGroup?.id) invalidate(keys.allMatchEvents(activeGroup.id));
+    void addEvent({ matchId, groupId: activeGroup?.id, playerId, type, userId: user.id });
   }
 
-  async function handleRemoveEvent(eventId: MatchEventId) {
-    await removeMatchEvent(eventId);
-    invalidate(keys.matchEvents(matchId));
-    if (activeGroup?.id) invalidate(keys.allMatchEvents(activeGroup.id));
+  function handleRemoveEvent(eventId: MatchEventId) {
+    void removeEvent({ matchId, groupId: activeGroup?.id, eventId });
   }
 
-  async function handleFinish() {
-    setFinishing(true);
-    try {
-      await finishMatch(matchId);
-      posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "match_detail" });
-      invalidate(keys.match(matchId));
-      if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
-    } finally {
-      setFinishing(false);
-    }
+  function handleFinish() {
+    void finishLiveMatch({ matchId, groupId: activeGroup?.id });
+    posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "match_detail" });
   }
 
-  async function handleDelete() {
-    await deleteMatch(matchId);
+  function handleDelete() {
+    void removeMatch({ matchId, groupId: activeGroup?.id });
     posthog.capture("match_deleted", { match_id: matchId, group_id: activeGroup?.id });
-    invalidate(keys.match(matchId));
-    if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
-    await revalidateGroupData();
     router.replace("/");
   }
 
@@ -275,7 +259,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
                   {m(liveMatchNote(activeGroup?.seasonsEnabled !== false, match.sets))}
                 </span>
               </p>
-              <Button onClick={handleFinish} disabled={finishing} className="min-h-11 w-full">
+              <Button onClick={handleFinish} className="min-h-11 w-full">
                 <Flag className="size-4 mr-1.5" />
                 {t("detail.finish")}
               </Button>

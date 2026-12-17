@@ -175,6 +175,7 @@
     "close": "Close",
     "delete": "Delete",
     "loading": "Loading…",
+    "saveFailed": "Couldn't save. Check your connection and try again.",
     "retry": "Try again",
     "tagline": "Gamify your padel matches with friends",
     "deletedPlayer": "[Deleted player]"

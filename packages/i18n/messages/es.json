@@ -175,6 +175,7 @@
     "close": "Cerrar",
     "delete": "Eliminar",
     "loading": "Cargando...",
+    "saveFailed": "No se ha podido guardar. Revisa la conexión e inténtalo de nuevo.",
     "retry": "Reintentar",
     "tagline": "Gamifica tus partidos de pádel con amigos",
     "deletedPlayer": "[Jugador eliminado]"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
@@ -14,9 +14,8 @@ import { suggestPairings } from "@padelaso/domain/pairings";
 import { ScoreInput } from "./score-input";
 import { EventGrid } from "@/components/events/event-grid";
 import { PlayerEventPicker } from "@/components/events/player-event-picker";
-import { createMatch, repointScoreToken } from "@/lib/supabase-mutations";
+import { recordMatch } from "@/lib/match-writes";
 import { useAuth } from "@/components/auth/auth-provider";
-import { invalidate, keys } from "@/lib/supabase-hooks";
 import { cn } from "@/lib/utils";
 import { Check, ChevronLeft, ChevronRight, Radio, Watch } from "lucide-react";
 import { Scoreboard } from "@/components/match/match-card";
@@ -35,6 +34,16 @@ interface PendingEvent {
   type: MatchEventType;
   playerId: PlayerId;
 }
+
+/** What was entered, kept when saving fails so the wizard can come back with it. */
+interface Draft {
+  selectedIds: PlayerId[];
+  team1: PlayerId[];
+  team2: PlayerId[];
+  sets: MatchSet[];
+  pendingEvents: PendingEvent[];
+}
+const DRAFT_KEY = "padelaso:unsaved-match";
 
 interface MatchWizardProps {
   players: Player[];
@@ -67,6 +76,21 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
   const [pendingEvents, setPendingEvents] = useState<PendingEvent[]>([]);
   // The confirm step's preview is dated now, as the saved match will be.
   const [previewDate] = useState(() => new Date());
+  // A save that failed after the wizard closed brings its draft back, on the confirm step.
+  useEffect(() => {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(DRAFT_KEY);
+    const draft = JSON.parse(saved) as Draft;
+    // sessionStorage exists only after hydration, so the draft can't seed the first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedIds(draft.selectedIds);
+    setTeam1(draft.team1);
+    setTeam2(draft.team2);
+    setSets(draft.sets);
+    setPendingEvents(draft.pendingEvents);
+    setStep(4);
+  }, []);
   const [pickerEventType, setPickerEventType] =
     useState<MatchEventType | null>(null);
 
@@ -133,54 +157,48 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
     eventCounts.set(e.type, (eventCounts.get(e.type) ?? 0) + 1);
   }
 
-  // Save match
-  async function handleSave() {
-    if (!user) return;
-    const matchId = await createMatch(
+  // Save match: the match page opens at once with the new match, and the
+  // insert follows. If it fails, the wizard comes back with what was entered.
+  function save({ live = false }: { live?: boolean } = {}) {
+    if (!user) return null;
+    const draft: Draft = { selectedIds, team1, team2, sets, pendingEvents };
+    return recordMatch({
+      userId: user.id,
+      groupId,
       team1,
       team2,
-      sets,
-      user.id,
-      pendingEvents,
-      groupId
-    );
+      sets: live ? [{ team1Score: 0, team2Score: 0 }] : sets,
+      events: pendingEvents,
+      live,
+      onError: () => {
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        router.push("/matches/new");
+      },
+    });
+  }
+
+  function handleSave() {
+    const matchId = save();
+    if (!matchId) return;
     posthog.capture("match_recorded", {
       match_id: matchId,
       group_id: groupId,
       set_count: sets.length,
       event_count: pendingEvents.length,
     });
-    if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
-    }
     router.replace(`/matches/${matchId}`);
   }
 
   // Create the match with an empty scoreboard. The "pinned" variant jumps
   // into the big-button scorer; the "watch" variant goes to the setup page
   // so the user can mint a token and copy the Shortcut URLs before the
-  // first point.
+  // first point. An existing Shortcut token is repointed at the new match.
   const canStartLive = team1.length === 2 && team2.length === 2;
-  async function startLiveMatch(destination: "pinned" | "watch") {
-    if (!user || !canStartLive) return;
-    const matchId = await createMatch(
-      team1,
-      team2,
-      [{ team1Score: 0, team2Score: 0 }],
-      user.id,
-      pendingEvents,
-      groupId,
-      { live: true }
-    );
-    // If the user already has a Shortcut token, repoint it at this fresh
-    // live match so Siri/Watch flows automatically target it. No-op when
-    // no token row exists — minting stays an explicit decision in the
-    // scorekeeper SetupView.
+  function startLiveMatch(destination: "pinned" | "watch") {
+    if (!canStartLive) return;
+    const matchId = save({ live: true });
+    if (!matchId) return;
     posthog.capture("live_match_started", { match_id: matchId, group_id: groupId, destination });
-    await repointScoreToken(user.id, matchId);
-    if (groupId) {
-      invalidate(keys.matches(groupId), keys.allMatchEvents(groupId), keys.allMatchVotes(groupId));
-    }
     router.replace(
       destination === "pinned"
         ? `/matches/${matchId}/scorekeeper?pinned=1`

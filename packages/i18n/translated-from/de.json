@@ -112,6 +112,7 @@
   "common.close": "Cerrar",
   "common.delete": "Eliminar",
   "common.loading": "Cargando...",
+  "common.saveFailed": "No se ha podido guardar. Revisa la conexión e inténtalo de nuevo.",
   "common.retry": "Reintentar",
   "common.tagline": "Gamifica tus partidos de pádel con amigos",
   "common.deletedPlayer": "[Jugador eliminado]",

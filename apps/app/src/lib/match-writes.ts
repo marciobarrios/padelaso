@@ -1,0 +1,253 @@
+"use client";
+
+import type {
+  GroupId,
+  Match,
+  MatchEvent,
+  MatchEventId,
+  MatchEventType,
+  MatchId,
+  MatchSet,
+  MatchVote,
+  PlayerId,
+  VoteType,
+} from "@padelaso/domain/types";
+import { keys } from "./supabase-hooks";
+import { change, optimistic } from "./optimistic";
+import {
+  addMatchEvent,
+  castMatchVote,
+  createMatch,
+  deleteMatch,
+  finishMatch,
+  incrementMatchScore,
+  removeMatchEvent,
+  removeMatchVote,
+  repointScoreToken,
+} from "./supabase-mutations";
+import { revalidateGroupData } from "./server-actions";
+
+/*
+ * Every match write the app makes, done optimistically (lib/optimistic): the
+ * cached lists change first, the write follows, and a failure puts them back.
+ * Ids are made here, so a new match or event can be shown, linked to and
+ * removed before the database has it.
+ */
+
+/** Elo and season standings are replayed by the database on each match change. */
+function projections(groupId: GroupId | undefined) {
+  return groupId ? [keys.groupElo(groupId), keys.competition(groupId)] : [];
+}
+
+/** The match on its own page and in its group's list. */
+function editMatch(matchId: MatchId, groupId: GroupId | undefined, edit: (match: Match) => Match) {
+  return [
+    change<Match | undefined>(keys.match(matchId), (m) => (m ? edit(m) : m)),
+    ...(groupId
+      ? [change<Match[] | undefined>(keys.matches(groupId), (list) => list?.map((m) => (m.id === matchId ? edit(m) : m)))]
+      : []),
+  ];
+}
+
+function now() {
+  return new Date().toISOString();
+}
+
+export function recordMatch({
+  userId,
+  groupId,
+  team1,
+  team2,
+  sets,
+  events,
+  live = false,
+  onError,
+}: {
+  userId: string;
+  groupId?: GroupId;
+  team1: PlayerId[];
+  team2: PlayerId[];
+  sets: MatchSet[];
+  events: { playerId: PlayerId; type: MatchEventType }[];
+  live?: boolean;
+  onError?: () => void;
+}): MatchId {
+  const id = crypto.randomUUID();
+  const at = now();
+  const match: Match = {
+    id,
+    date: at,
+    team1,
+    team2,
+    sets,
+    groupId: groupId ?? "",
+    createdBy: userId,
+    createdAt: at,
+    finishedAt: live ? null : at,
+    resultsCorrectedAt: null,
+  };
+  const newEvents: MatchEvent[] = events.map((e) => ({
+    id: crypto.randomUUID(),
+    matchId: id,
+    playerId: e.playerId,
+    type: e.type,
+    createdBy: userId,
+    createdAt: at,
+  }));
+  void optimistic({
+    changes: [
+      change(keys.match(id), () => match),
+      change(keys.matchEvents(id), () => newEvents),
+      change(keys.matchVotes(id), () => []),
+      ...(groupId
+        ? [
+            change<Match[] | undefined>(keys.matches(groupId), (list) => list && [match, ...list]),
+            change<MatchEvent[] | undefined>(keys.allMatchEvents(groupId), (list) => list && [...list, ...newEvents]),
+          ]
+        : []),
+    ],
+    write: async () => {
+      await createMatch(team1, team2, sets, userId, newEvents, groupId, { live, id });
+      // A Shortcut token follows the newest live match; no-op without one.
+      if (live) await repointScoreToken(userId, id);
+    },
+    revalidate: projections(groupId),
+    onError,
+  });
+  return id;
+}
+
+export function addEvent({
+  matchId,
+  groupId,
+  playerId,
+  type,
+  userId,
+}: {
+  matchId: MatchId;
+  groupId?: GroupId;
+  playerId: PlayerId;
+  type: MatchEventType;
+  userId: string;
+}) {
+  const event: MatchEvent = {
+    id: crypto.randomUUID(),
+    matchId,
+    playerId,
+    type,
+    createdBy: userId,
+    createdAt: now(),
+  };
+  return optimistic({
+    changes: [
+      change<MatchEvent[] | undefined>(keys.matchEvents(matchId), (list) => [...(list ?? []), event]),
+      ...(groupId
+        ? [change<MatchEvent[] | undefined>(keys.allMatchEvents(groupId), (list) => list && [...list, event])]
+        : []),
+    ],
+    write: () => addMatchEvent(matchId, playerId, type, userId, event.id),
+  });
+}
+
+export function removeEvent({ matchId, groupId, eventId }: { matchId: MatchId; groupId?: GroupId; eventId: MatchEventId }) {
+  const without = (list: MatchEvent[] | undefined) => list?.filter((e) => e.id !== eventId);
+  return optimistic({
+    changes: [
+      change(keys.matchEvents(matchId), without),
+      ...(groupId ? [change(keys.allMatchEvents(groupId), without)] : []),
+    ],
+    write: () => removeMatchEvent(eventId),
+  });
+}
+
+export function finishLiveMatch({ matchId, groupId }: { matchId: MatchId; groupId?: GroupId }) {
+  const at = now();
+  return optimistic({
+    changes: editMatch(matchId, groupId, (m) => ({ ...m, finishedAt: at })),
+    write: () => finishMatch(matchId),
+    revalidate: projections(groupId),
+  });
+}
+
+export function removeMatch({ matchId, groupId }: { matchId: MatchId; groupId?: GroupId }) {
+  return optimistic({
+    changes: groupId
+      ? [
+          change<Match[] | undefined>(keys.matches(groupId), (list) => list?.filter((m) => m.id !== matchId)),
+          change<MatchEvent[] | undefined>(keys.allMatchEvents(groupId), (list) => list?.filter((e) => e.matchId !== matchId)),
+          change<MatchVote[] | undefined>(keys.allMatchVotes(groupId), (list) => list?.filter((v) => v.matchId !== matchId)),
+        ]
+      : [],
+    write: async () => {
+      await deleteMatch(matchId);
+      await revalidateGroupData();
+    },
+    revalidate: projections(groupId),
+  });
+}
+
+/**
+ * One tap on the scorer: `delta` on the current set's score, or a new set.
+ * Mirrors increment_match_score (no score under 0); a tap past its cap of 99
+ * does nothing. Taps queue in order, and the server applies each as a delta,
+ * so a Watch tap in between is never overwritten.
+ */
+export function adjustScore({
+  match,
+  team,
+  delta,
+  newSet = false,
+}: {
+  match: Match;
+  team: 1 | 2;
+  delta: number;
+  newSet?: boolean;
+}) {
+  const field = team === 1 ? "team1Score" : "team2Score";
+  const next = (sets: MatchSet[]) => {
+    const all = [...(sets.length ? sets : [{ team1Score: 0, team2Score: 0 }]), ...(newSet ? [{ team1Score: 0, team2Score: 0 }] : [])];
+    const last = all[all.length - 1];
+    all[all.length - 1] = { ...last, [field]: Math.max(0, last[field] + delta) };
+    return all;
+  };
+  const current = match.sets.length ? match.sets[match.sets.length - 1] : { team1Score: 0, team2Score: 0 };
+  if (!newSet && current[field] + delta > 99) return Promise.resolve(false);
+  return optimistic({
+    changes: editMatch(match.id, match.groupId || undefined, (m) => ({ ...m, sets: next(m.sets) })),
+    write: () => incrementMatchScore(match.id, team, delta, newSet),
+  });
+}
+
+export function setVote({
+  matchId,
+  groupId,
+  voterPlayerId,
+  votedForPlayerId,
+  voteType,
+}: {
+  matchId: MatchId;
+  groupId?: GroupId;
+  voterPlayerId: PlayerId;
+  /** Null takes the vote back. */
+  votedForPlayerId: PlayerId | null;
+  voteType: VoteType;
+}) {
+  const vote: MatchVote | null = votedForPlayerId
+    ? { id: crypto.randomUUID(), matchId, voterPlayerId, votedForPlayerId, voteType, createdAt: now() }
+    : null;
+  const replace = (list: MatchVote[] | undefined) =>
+    list && [
+      ...list.filter((v) => !(v.matchId === matchId && v.voterPlayerId === voterPlayerId && v.voteType === voteType)),
+      ...(vote ? [vote] : []),
+    ];
+  return optimistic({
+    changes: [
+      change<MatchVote[] | undefined>(keys.matchVotes(matchId), (list) => replace(list ?? [])),
+      ...(groupId ? [change(keys.allMatchVotes(groupId), replace)] : []),
+    ],
+    write: () =>
+      votedForPlayerId
+        ? castMatchVote(matchId, voterPlayerId, votedForPlayerId, voteType)
+        : removeMatchVote(matchId, voterPlayerId, voteType),
+  });
+}

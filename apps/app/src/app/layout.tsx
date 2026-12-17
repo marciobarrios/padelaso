@@ -6,6 +6,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { OptimisticProvider } from "@/components/optimistic-provider";
 import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { getAccountLocale } from "@/i18n/request-locale";
@@ -70,7 +71,7 @@ export default async function RootLayout({
               initialGroups={auth.user ? auth.groups : undefined}
               initialActiveGroupId={auth.groups.find((group) => group.id === auth.activeGroupId)?.id ?? auth.groups[0]?.id}
             >
-              {children}
+              <OptimisticProvider>{children}</OptimisticProvider>
             </AuthProvider>
             {account !== undefined && <LocaleCookieSync account={account} />}
           </IntlClientProvider>

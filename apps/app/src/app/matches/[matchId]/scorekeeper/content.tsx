@@ -16,15 +16,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMatch, usePlayers, useAllMatchEvents, invalidate, keys } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
+import { addEvent, adjustScore, finishLiveMatch } from "@/lib/match-writes";
+import { settled } from "@/lib/optimistic";
 import {
   createScoreToken,
   rotateScoreToken,
   revokeScoreToken,
   repointScoreToken,
   fetchUserScoreToken,
-  incrementMatchScore,
-  addMatchEvent,
-  finishMatch,
 } from "@/lib/supabase-mutations";
 import { buildPlayerMap, cn } from "@/lib/utils";
 import { matchDay } from "@/i18n/config";
@@ -97,7 +96,9 @@ function SetupView({ matchId }: { matchId: string }) {
   useEffect(() => {
     if (!userId) return;
     let ignore = false;
-    fetchUserScoreToken(userId)
+    // After the writes in flight: a match just started repoints the token.
+    settled()
+      .then(() => fetchUserScoreToken(userId))
       .then((t) => {
         if (!ignore) setToken(t);
       })
@@ -155,19 +156,11 @@ function SetupView({ matchId }: { matchId: string }) {
     }
   }
 
-  async function finishLiveMatch() {
-    if (!userId) return;
-    setBusy(true);
-    try {
-      // Also stops this user's token from pointing at the match.
-      await finishMatch(matchId);
-      posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "scorekeeper" });
-      invalidate(keys.match(matchId));
-      if (activeGroup?.id) invalidate(keys.matches(activeGroup.id));
-      setToken((t) => (t?.currentMatchId === matchId ? { ...t, currentMatchId: null } : t));
-    } finally {
-      setBusy(false);
-    }
+  function finishMatchNow() {
+    void finishLiveMatch({ matchId, groupId: activeGroup?.id });
+    posthog.capture("match_finished", { match_id: matchId, group_id: activeGroup?.id, source: "scorekeeper" });
+    // finish_match also stops this user's token from pointing at the match.
+    setToken((t) => (t?.currentMatchId === matchId ? { ...t, currentMatchId: null } : t));
   }
 
   const playerMap = useMemo(() => buildPlayerMap(players), [players]);
@@ -266,7 +259,7 @@ function SetupView({ matchId }: { matchId: string }) {
                 {tokenStatus === "here" && (
                   <Button
                     variant="outline"
-                    onClick={finishLiveMatch}
+                    onClick={finishMatchNow}
                     disabled={busy}
                     className="min-h-11 w-full"
                   >
@@ -374,11 +367,6 @@ function PinnedScorer({ matchId }: { matchId: string }) {
   const { match } = useMatch(matchId);
   const { activeGroup } = useGroup();
   const { players } = usePlayers(activeGroup?.id);
-  const [busy, setBusy] = useState(false);
-  // Optimistic override: seeded from RPC responses so the UI reflects the
-  // new score immediately. Cleared whenever the fetched match.sets changes,
-  // so the server stays source of truth after Realtime/refresh round-trips.
-  const [optimisticSets, setOptimisticSets] = useState<MatchSet[] | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
   // Wake Lock: auto-released whenever the document hides (tab switch,
@@ -467,44 +455,20 @@ function PinnedScorer({ matchId }: { matchId: string }) {
     };
   }, [matchId]);
 
-  // Reconcile optimistic state back to the server's view whenever the
-  // fetched match changes.
-  useEffect(() => {
-    if (match?.sets) setOptimisticSets(null);
-  }, [match?.sets]);
-
   const playerMap = buildPlayerMap(players);
 
   if (!match) return null;
 
-  const effectiveSets: MatchSet[] =
-    optimisticSets ??
-    (match.sets.length ? match.sets : [{ team1Score: 0, team2Score: 0 }]);
+  // Taps change the cached match at once and queue in order (lib/match-writes).
+  const effectiveSets: MatchSet[] = match.sets.length ? match.sets : [{ team1Score: 0, team2Score: 0 }];
   const currentSet = effectiveSets[effectiveSets.length - 1];
 
-  async function adjust(team: 1 | 2, delta: number) {
-    if (!match || busy) return;
-    setBusy(true);
-    try {
-      const updated = await incrementMatchScore(match.id, team, delta);
-      setOptimisticSets(updated);
-      invalidate(keys.match(matchId));
-    } finally {
-      setBusy(false);
-    }
+  function adjust(team: 1 | 2, delta: number) {
+    if (match) void adjustScore({ match, team, delta });
   }
 
-  async function addSet() {
-    if (!match || busy) return;
-    setBusy(true);
-    try {
-      // Append an empty set by passing newSet=true with a no-op delta.
-      const updated = await incrementMatchScore(match.id, 1, 0, true);
-      setOptimisticSets(updated);
-      invalidate(keys.match(matchId));
-    } finally {
-      setBusy(false);
-    }
+  function addSet() {
+    if (match) void adjustScore({ match, team: 1, delta: 0, newSet: true });
   }
 
   const team1Players = match.team1.map((id) => playerMap.get(id));
@@ -517,7 +481,7 @@ function PinnedScorer({ matchId }: { matchId: string }) {
           {t("set", { number: effectiveSets.length })}
         </span>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={addSet} disabled={busy}>
+          <Button variant="ghost" size="sm" onClick={addSet}>
             {t("addSet")}
           </Button>
           <Button
@@ -537,7 +501,6 @@ function PinnedScorer({ matchId }: { matchId: string }) {
             name: p!.name,
           }))}
           score={currentSet.team1Score}
-          busy={busy}
           onIncrement={() => adjust(1, 1)}
           onDecrement={() => adjust(1, -1)}
         />
@@ -548,7 +511,6 @@ function PinnedScorer({ matchId }: { matchId: string }) {
             name: p!.name,
           }))}
           score={currentSet.team2Score}
-          busy={busy}
           onIncrement={() => adjust(2, 1)}
           onDecrement={() => adjust(2, -1)}
         />
@@ -571,14 +533,12 @@ function TeamPanel({
   color,
   players,
   score,
-  busy,
   onIncrement,
   onDecrement,
 }: {
   color: "blue" | "rose";
   players: { emoji: string; name: string }[];
   score: number;
-  busy: boolean;
   onIncrement: () => void;
   onDecrement: () => void;
 }) {
@@ -600,7 +560,7 @@ function TeamPanel({
       </div>
       <button
         onClick={onIncrement}
-        disabled={busy || score >= MAX_SET_SCORE}
+        disabled={score >= MAX_SET_SCORE}
         className="flex-1 flex items-center justify-center text-[clamp(4rem,19vw,12rem)] leading-none font-heading font-black tabular-nums active:scale-95 transition-transform disabled:opacity-50"
         aria-label={t("addPoint")}
       >
@@ -612,7 +572,7 @@ function TeamPanel({
           size="icon"
           className="size-11 border-2 border-ink bg-white text-ink"
           onClick={onDecrement}
-          disabled={busy || score === 0}
+          disabled={score === 0}
           aria-label={t("removePoint")}
         >
           <Minus className="size-4" />
@@ -622,7 +582,7 @@ function TeamPanel({
           size="icon"
           className="size-11 border-2 border-ink bg-white text-ink"
           onClick={onIncrement}
-          disabled={busy || score >= MAX_SET_SCORE}
+          disabled={score >= MAX_SET_SCORE}
           aria-label={t("addPoint")}
         >
           <Plus className="size-4" />
@@ -677,11 +637,9 @@ function QuickEventRow({ matchId }: { matchId: string }) {
       .filter(Boolean) as typeof players;
   }, [match, players]);
 
-  async function handleSelect(type: MatchEventType, playerId: string) {
+  function handleSelect(type: MatchEventType, playerId: string) {
     if (!user) return;
-    await addMatchEvent(matchId, playerId, type, user.id);
-    invalidate(keys.matchEvents(matchId));
-    if (activeGroup?.id) invalidate(keys.allMatchEvents(activeGroup.id));
+    void addEvent({ matchId, groupId: activeGroup?.id, playerId, type, userId: user.id });
     setLastAdded(type);
     setSelecting(null);
     if (lastAddedTimerRef.current) clearTimeout(lastAddedTimerRef.current);

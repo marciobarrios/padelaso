@@ -7,8 +7,7 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Check, ChevronDown } from "lucide-react";
-import { invalidate, keys } from "@/lib/db-hooks";
-import { castMatchVote, removeMatchVote } from "@/lib/supabase-mutations";
+import { setVote } from "@/lib/match-writes";
 import { Match, MatchVote, Player, PlayerId } from "@padelaso/domain/types";
 import { MIN_VOTES_FOR_WINNER, VoteConfig, voteWinners } from "@padelaso/domain/events";
 import { cn } from "@/lib/utils";
@@ -31,7 +30,6 @@ export function MatchVoting({
 }: MatchVotingProps) {
   const t = useTranslations("matches.voting");
   const m = useMessage();
-  const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [isChangingVote, setIsChangingVote] = useState(false);
 
@@ -64,27 +62,19 @@ export function MatchVoting({
   const hasEnoughVotes = totalVotes >= MIN_VOTES_FOR_WINNER;
   const winnerIds = voteWinners(categoryVotes, config.type);
 
-  async function handleVote(playerId: PlayerId) {
-    if (!currentUserPlayerId || loading) return;
-    setLoading(true);
-    try {
-      if (myVote && myVote.votedForPlayerId === playerId) {
-        // Tapping the same player retracts the vote
-        await removeMatchVote(match.id, currentUserPlayerId, config.type);
-      } else {
-        await castMatchVote(
-          match.id,
-          currentUserPlayerId,
-          playerId,
-          config.type,
-        );
-        posthog.capture("match_vote_cast", { match_id: match.id, vote_type: config.type });
-      }
-      invalidate(keys.matchVotes(match.id));
-      setIsChangingVote(false);
-    } finally {
-      setLoading(false);
-    }
+  function handleVote(playerId: PlayerId) {
+    if (!currentUserPlayerId) return;
+    // Tapping the same player takes the vote back.
+    const retract = myVote?.votedForPlayerId === playerId;
+    void setVote({
+      matchId: match.id,
+      groupId: match.groupId || undefined,
+      voterPlayerId: currentUserPlayerId,
+      votedForPlayerId: retract ? null : playerId,
+      voteType: config.type,
+    });
+    if (!retract) posthog.capture("match_vote_cast", { match_id: match.id, vote_type: config.type });
+    setIsChangingVote(false);
   }
 
   return (
@@ -135,7 +125,6 @@ export function MatchVoting({
                   return (
                     <button
                       key={player.id}
-                      disabled={loading}
                       onClick={() => handleVote(player.id)}
                       className={cn(
                         "flex items-center gap-2 rounded-lg border p-3 transition-colors text-left",
@@ -214,7 +203,6 @@ export function MatchVoting({
                 size="sm"
                 className="mt-2 w-full"
                 onClick={() => setIsChangingVote(true)}
-                disabled={loading}
               >
                 {myVote ? t("change") : t("cast")}
               </Button>

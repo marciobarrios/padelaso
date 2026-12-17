@@ -175,6 +175,7 @@
     "close": "Schließen",
     "delete": "Löschen",
     "loading": "Lädt...",
+    "saveFailed": "Speichern fehlgeschlagen. Prüfe deine Verbindung und versuch es noch einmal.",
     "retry": "Erneut versuchen",
     "tagline": "Mach deine Padel-Matches mit Freunden zum Spiel",
     "deletedPlayer": "[Gelöschter Spieler]"
