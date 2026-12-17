@@ -1,5 +1,5 @@
 import { Ball } from "../components/ball";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
@@ -60,6 +60,20 @@ export function MatchScoreboard({
     { team: 1 as const, slots: getMatchTeamSlots(match.team1, players) },
     { team: 2 as const, slots: getMatchTeamSlots(match.team2, players) },
   ];
+  // As on the web: with one set the avatars sit beside the names; with two or three, only
+  // when both names fit on one line there; with more they stack above, leaving the games room.
+  const [widths, setWidths] = useState<{ cell: number; avatars: number[]; names: number[] }>({ cell: 0, avatars: [], names: [] });
+  const measure = (part: "avatars" | "names", index: number, width: number) =>
+    setWidths((current) => {
+      if (current[part][index] === width) return current;
+      const next = [...current[part]];
+      next[index] = width;
+      return { ...current, [part]: next };
+    });
+  const fits =
+    widths.cell > 0 &&
+    [0, 1].every((i) => widths.avatars[i] !== undefined && widths.names[i] !== undefined && widths.avatars[i] + theme.space.sm + widths.names[i] <= widths.cell - 1);
+  const beside = match.sets.length <= 1 || (match.sets.length <= 3 && fits);
   return (
     <View
       style={styles.board}
@@ -82,11 +96,31 @@ export function MatchScoreboard({
       {teams.map(({ team, slots }, index) => (
         <View key={team} style={[styles.team, detail && styles.detailTeam, detail && index > 0 && styles.rule]}>
           {/* Avatars above the names, so five sets still leave the names room on a narrow phone. */}
-          <View style={styles.players}>
-            <Text style={styles.avatars} maxFontSizeMultiplier={1.5}>
+          <View
+            style={[styles.players, beside && styles.beside]}
+            onLayout={index === 0 ? (event) => {
+              const cell = event.nativeEvent.layout.width;
+              setWidths((current) => (current.cell === cell ? current : { ...current, cell }));
+            } : undefined}
+          >
+            <Text
+              style={[styles.avatars, !beside && styles.stacked]}
+              maxFontSizeMultiplier={1.5}
+              onLayout={(event) => measure("avatars", index, event.nativeEvent.layout.width)}
+            >
               {slots.map(({ player }) => player?.emoji ?? "👤").join("")}
             </Text>
-            <Text style={[styles.name, winner === team && styles.won]}>{teamLabel(slots)}</Text>
+            <Text style={[styles.name, beside && styles.besideName, winner === team && styles.won]}>{teamLabel(slots)}</Text>
+            {/* The name's width on one line, unseen, to decide where the avatars go. */}
+            <Text
+              style={[styles.name, styles.measure]}
+              numberOfLines={1}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              onLayout={(event) => measure("names", index, event.nativeEvent.layout.width)}
+            >
+              {teamLabel(slots)}
+            </Text>
           </View>
           <View style={styles.games}>
             {match.sets.map((set, index) => {
@@ -228,7 +262,6 @@ export function MatchRow({ groupId, match, players }: { groupId: string; match: 
   const styles = useStyles();
   const ui = useUIStyles();
   const t = useTranslations("native");
-  const format = useFormatter();
   const summary = useMatchSummary();
   // Deleted on this phone: gone from every list at once, before the list is read again.
   const deleting = useDeletingMatches();
@@ -241,6 +274,18 @@ export function MatchRow({ groupId, match, players }: { groupId: string; match: 
       onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: groupId } })}
       style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
     >
+      <MatchCardContent match={match} players={players} />
+    </Pressable>
+  );
+}
+
+/** A list card's day, court and scoreboard: also the new match's summary before it's saved. */
+export function MatchCardContent({ match, players }: { match: Match; players: Players }) {
+  const styles = useStyles();
+  const t = useTranslations("native");
+  const format = useFormatter();
+  return (
+    <>
       <View style={styles.meta}>
         <Text style={styles.detail}>{format.dateTime(new Date(match.date), MATCH_DAY)}</Text>
         {match.courtNumber ? (
@@ -249,7 +294,7 @@ export function MatchRow({ groupId, match, players }: { groupId: string; match: 
       </View>
       <MatchScoreboard match={match} players={players} spoken={false} />
       {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
-    </Pressable>
+    </>
   );
 }
 
@@ -273,7 +318,11 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   board: { gap: theme.space.sm },
   team: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   players: { flex: 1, minWidth: 0 },
+  beside: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  besideName: { flexShrink: 1 },
+  measure: { position: "absolute", left: 0, top: 0, opacity: 0, alignSelf: "flex-start" },
   avatars: { fontSize: 20 },
+  stacked: { alignSelf: "flex-start" },
   name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16, lineHeight: 22 },
   games: { flexDirection: "row", gap: 3, maxWidth: "60%", flexWrap: "wrap" },
   game: {

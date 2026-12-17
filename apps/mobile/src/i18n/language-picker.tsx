@@ -4,7 +4,7 @@ import { isLoaded } from "expo-font";
 import { useTranslations } from "use-intl";
 import { localeNames } from "@padelaso/i18n";
 import type { LocalePreference } from "@padelaso/data/contracts";
-import { Action, Body, Card } from "../components/ui";
+import { Action, Body, Section } from "../components/ui";
 import { theme, themedStyles } from "../theme";
 import { languageChoices } from "./catalogs";
 import { useLanguageSetting } from "./provider";
@@ -40,10 +40,7 @@ export function LanguagePicker() {
   }
 
   return (
-    <Card>
-      <Text accessibilityRole="header" style={[styles.title, !isLoaded(theme.font.body) && { fontFamily: undefined }]}>
-        {t("title")}
-      </Text>
+    <Section title={t("title")}>
       <Body muted>{t("deviceHint")}</Body>
       <View accessibilityRole="radiogroup" accessibilityLabel={t("title")} style={styles.group}>
         {options.map(({ value, label }) => {
@@ -70,12 +67,11 @@ export function LanguagePicker() {
         </Text>
       )}
       <Action outline label={t("systemSettings")} onPress={() => void Linking.openSettings()} />
-    </Card>
+    </Section>
   );
 }
 
 const useStyles = themedStyles((colors) => StyleSheet.create({
-  title: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26, fontWeight: "600" },
   group: { gap: theme.space.sm },
   option: {
     flexDirection: "row",

@@ -185,6 +185,21 @@ export function Card({ children }: { children: ReactNode }) {
   const styles = useStyles();
   return <View style={styles.card}>{children}</View>;
 }
+/** A settings-style section, as on the web: its title above, then its box (or, with `bare`, what it holds as is). */
+export function Section({ title, children, bare = false }: { title: string; children: ReactNode; bare?: boolean }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.section}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.sectionTitle, !isLoaded(theme.font.heading) && { fontFamily: undefined }]}
+      >
+        {title}
+      </Text>
+      {bare ? children : <Card>{children}</Card>}
+    </View>
+  );
+}
 export function Action({
   label,
   onPress,
@@ -333,6 +348,8 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     borderRadius: theme.radius,
     backgroundColor: colors.surface,
   },
+  section: { gap: 12 },
+  sectionTitle: { paddingHorizontal: 4, color: colors.text, fontFamily: theme.font.heading, fontSize: 22, lineHeight: 28 },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.line,

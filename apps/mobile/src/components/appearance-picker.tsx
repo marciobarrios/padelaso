@@ -5,7 +5,7 @@ import Svg, { Path } from "react-native-svg";
 import { useTranslations } from "use-intl";
 import { useAppearance } from "../appearance";
 import { theme, themedStyles, useColors } from "../theme";
-import { Card } from "./ui";
+import { Section } from "./ui";
 
 const icons = {
   system: "M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM12 17v4M8 21h8",
@@ -51,15 +51,13 @@ export function AppearancePicker() {
   const [slot, setSlot] = useState(0);
   const x = useSlide(modes.indexOf(mode), slot);
   return (
-    <Card>
-      <Text accessibilityRole="header" style={{ fontFamily: font, fontSize: 20, color: colors.text }}>
-        {t("title")}
-      </Text>
+    // The toggle is its own box, with the title above it, as on the web's Settings.
+    <Section title={t("title")} bare>
       <View accessibilityRole="radiogroup" accessibilityLabel={t("title")} style={styles.group}>
         {slot > 0 && <Animated.View pointerEvents="none" style={[styles.pill, { width: slot, transform: [{ translateX: x }] }]} />}
         {modes.map((value, index) => {
           const checked = mode === value;
-          const color = checked ? colors.ink : colors.muted;
+          const color = checked ? colors.background : colors.muted;
           return (
             <Pressable
               key={value}
@@ -78,14 +76,14 @@ export function AppearancePicker() {
           );
         })}
       </View>
-    </Card>
+    </Section>
   );
 }
 
 const useStyles = themedStyles((colors) => StyleSheet.create({
   group: {
-    flexDirection: "row", padding: theme.space.xs, backgroundColor: colors.background,
-    borderWidth: 2, borderRadius: theme.radius, borderColor: colors.line,
+    flexDirection: "row", padding: theme.space.xs, backgroundColor: colors.surface,
+    borderWidth: 3, borderRadius: theme.radius, borderColor: colors.line, boxShadow: colors.shadow,
   },
   option: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: theme.space.xs,
@@ -93,7 +91,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   },
   pill: {
     position: "absolute", top: theme.space.xs, bottom: theme.space.xs, left: theme.space.xs,
-    backgroundColor: colors.sun, borderWidth: 2, borderRadius: 12, borderColor: colors.ink,
+    backgroundColor: colors.text, borderRadius: theme.radius - 3 - theme.space.xs,
   },
   inline: { flexDirection: "row", gap: theme.space.sm },
   pressed: { opacity: 0.75 },

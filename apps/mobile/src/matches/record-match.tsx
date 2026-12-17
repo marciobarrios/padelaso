@@ -20,7 +20,7 @@ import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles, useColors } from "../theme";
-import { MatchScoreboard } from "./matches";
+import { MatchCardContent } from "./matches";
 import { saveMatch, type RecordDraft } from "./unsaved-matches";
 import { useAuth } from "../auth/provider";
 
@@ -542,7 +542,7 @@ export function RecordMatchForm({
           {sets.map((set, setIndex) => (
             <Card key={setIndex}>
               <View style={styles.setHeader}>
-                <Text style={styles.teamLabel} accessibilityRole="header">
+                <Text style={styles.setLabel} accessibilityRole="header">
                   {copy("set", { number: setIndex + 1 })}
                 </Text>
                 {(sets.length > 1 || scoreless) && (
@@ -593,13 +593,10 @@ export function RecordMatchForm({
       )}
 
       {step === "confirm" && (
-        <Card>
-          <View style={styles.meta}>
-            <Text style={[styles.detail, styles.date]}>{format.dateTime(matchDate(), MATCH_DAY)}</Text>
-            {courtNumber ? <Text style={styles.detail}>{native("match.court", { number: courtNumber })}</Text> : null}
-          </View>
-          <MatchScoreboard match={preview} players={byId} />
-        </Card>
+        // The match as the lists will show it.
+        <View style={[ui.card, styles.summary]}>
+          <MatchCardContent match={preview} players={byId} />
+        </View>
       )}
 
       {error && (
@@ -684,7 +681,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   emoji: { fontSize: 28 },
   name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
-  teamLabel: { color: colors.muted, fontFamily: theme.font.heading, fontSize: 15, lineHeight: 20 },
+  teamLabel: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
+  summary: { gap: theme.space.sm },
   stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   stepperButton: {
     width: 48,
@@ -705,14 +703,13 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontSize: 17,
     lineHeight: 24,
   },
-  setHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
-  remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  // The set's name centred over its scores; removing it sits at the right.
+  setHeader: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 44 },
+  setLabel: { color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 22, textAlign: "center" },
+  remove: { position: "absolute", right: -8, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   removeText: { color: colors.muted, fontSize: 18 },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   scoreName: { minWidth: 0 },
   scoreInput: { width: 72, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
-  meta: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
-  detail: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
-  date: { flex: 1 },
   actions: { gap: theme.space.sm },
 }));

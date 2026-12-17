@@ -1,7 +1,7 @@
 import { TabFrame } from "../components/tab-frame";
 import { Ball } from "../components/ball";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
@@ -11,7 +11,7 @@ import {
   type GroupSummary,
   type PlayerSaveFailure,
 } from "@padelaso/data/queries";
-import { personalInviteShareText } from "@padelaso/domain/invites";
+import { personalInviteShareText, whatsAppShareUrl } from "@padelaso/domain/invites";
 import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH, canEditPlayer } from "@padelaso/domain/players";
 import {
   Action,
@@ -89,6 +89,8 @@ export function PlayersScreen({ id }: { id: string }) {
                 <Text style={[styles.name, player.userId === userId && styles.onSun]}>{player.name}</Text>
                 <Text style={[styles.detail, player.userId === userId && styles.onSun]}>{accountLine(player)}</Text>
               </View>
+              {/* Players nobody has linked yet: send their owner a personal invite, as on the web. */}
+              {player.userId === null && <PlayerInviteLink group={data.group} player={player} />}
             </Pressable>
           ))}
         </View>
@@ -239,6 +241,46 @@ function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPla
   );
 }
 
+/**
+ * «INVITAR ↗» in a player's row: opens WhatsApp with their personal invite. The
+ * row has no room for an error line, so the link says it in red instead.
+ */
+function PlayerInviteLink({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
+  const styles = useStyles();
+  const t = useTranslations("players.invite");
+  const m = useMessage();
+  const mounted = useMounted();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function invite() {
+    if (busy || !supabase) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { token, inviteCode } = await createPlayerInvite(supabase, player.id);
+      await Linking.openURL(whatsAppShareUrl(m(personalInviteShareText(group, player.name)), inviteUrl(inviteCode, token)));
+    } catch {
+      if (mounted.current) setFailed(true);
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  const label = failed ? t("failed") : t("whatsapp", { name: player.name });
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: busy }}
+      disabled={busy}
+      onPress={() => void invite()}
+      hitSlop={8}
+      style={({ pressed }) => [styles.invite, (pressed || busy) && styles.invitePressed]}
+    >
+      <Text style={[styles.inviteText, failed && styles.inviteFailed]}>{t("short").toUpperCase()} ↗</Text>
+    </Pressable>
+  );
+}
+
 /** The group screen's way in to its players. */
 export function PlayersLink({ groupId }: { groupId: string }) {
   const t = useTranslations("native.players");
@@ -260,6 +302,10 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   row: { borderWidth: 2, boxShadow: "none", paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
   emoji: { fontSize: 22, lineHeight: 40, width: 40, textAlign: "center", borderRadius: 20, overflow: "hidden" },
   middle: { flex: 1, minWidth: 0, gap: 2 },
+  invite: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
+  invitePressed: { opacity: 0.5 },
+  inviteText: { color: colors.accent, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9 },
+  inviteFailed: { color: colors.danger },
   name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 24 },
   detail: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
   account: { gap: theme.space.sm },

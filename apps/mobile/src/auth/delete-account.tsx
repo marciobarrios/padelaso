@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert } from "react-native";
 import { useTranslations } from "use-intl";
 import { listGroupsOnlyMine, type GroupSummary } from "@padelaso/data/queries";
-import { Action, Body, Card, ErrorText } from "../components/ui";
+import { Action, Body, ErrorText, Section } from "../components/ui";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 
@@ -62,8 +62,7 @@ export function DeleteAccount({ serverOrigin }: { serverOrigin: string }) {
 
   const working = loading || deleting || state.busy;
   return (
-    <Card>
-      <Body>{t("title")}</Body>
+    <Section title={t("title")}>
       <Body muted>{t("intro")}</Body>
       {problem && <ErrorText>{t(problem)}</ErrorText>}
       <Action
@@ -72,6 +71,6 @@ export function DeleteAccount({ serverOrigin }: { serverOrigin: string }) {
         disabled={working || !controller}
         onPress={() => void confirm()}
       />
-    </Card>
+    </Section>
   );
 }
