@@ -1,8 +1,15 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
-import { getEventConfig } from "@padelaso/domain/events";
-import { filterEventsToMatches, getEventLeaderboards, getGroupResults, getPairStats } from "@padelaso/domain/stats";
+import { FUN_AWARD_CONFIGS, getEventConfig } from "@padelaso/domain/events";
+import {
+  computeFunAwards,
+  filterEventsToMatches,
+  getEventLeaderboards,
+  getGroupResults,
+  getMvpRankings,
+  getPairStats,
+} from "@padelaso/domain/stats";
 import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
 import { daysLeft } from "@padelaso/domain/season-copy";
@@ -12,6 +19,7 @@ import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 import { Sheet } from "../components/sheet";
 import { EloSection } from "./elo";
+import { MvpAndAwards } from "../stats/stats-screen";
 import type { GroupStatsData } from "./use-group-season";
 
 const tabs = ["ranking", "pairs", "events"] as const;
@@ -72,6 +80,19 @@ export function StatsPanel({
         ? getPairStats(matches).filter((p) => !player || p.player1Id === player.id || p.player2Id === player.id)
         : [],
     [matches, player, tab],
+  );
+  // Resultados' MVP and Logros, for the period (and the chosen player's events), as on the web.
+  const mvp = useMemo(() => {
+    if (section !== "results" || !data.votes) return [];
+    const ids = new Set(matches.map((match) => match.id));
+    return getMvpRankings(data.votes.filter((vote) => ids.has(vote.matchId)));
+  }, [data.votes, matches, section]);
+  const awards = useMemo(
+    () =>
+      section === "results" && events
+        ? computeFunAwards(events, FUN_AWARD_CONFIGS).filter((award) => award.leaders.length > 0)
+        : [],
+    [events, section],
   );
   const boards = useMemo(
     () => (tab === "events" && events ? getEventLeaderboards(events, matches) : []),
@@ -171,6 +192,7 @@ export function StatsPanel({
                   <Body muted>{t("general.record", { wins: r.wins, losses: r.losses, matches: r.matches })}</Body>
                 </Card>
               ))}
+              <MvpAndAwards groupId={data.group.id} mvp={mvp} awards={awards} players={players} selectedPlayer={playerId} />
             </>
           )}
         </>

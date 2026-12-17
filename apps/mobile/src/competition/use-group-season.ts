@@ -39,6 +39,8 @@ export type GroupSeasonState = GroupLoadState<GroupSeasonData>;
 
 export interface GroupStatsData extends GroupSeasonData {
   events: Awaited<ReturnType<typeof listGroupMatchEvents>> | null;
+  /** MVP votes, for Resultados' MVP box; null when they couldn't be read. */
+  votes: Awaited<ReturnType<typeof listGroupMatchVotes>> | null;
 }
 
 async function load(groupId: string, onMember?: (groupId: string) => void): Promise<GroupStatsData | null> {
@@ -48,6 +50,7 @@ async function load(groupId: string, onMember?: (groupId: string) => void): Prom
   const players = listGroupPlayers(client, groupId);
   const matches = listAllGroupMatches(client, groupId);
   const events = listGroupMatchEvents(client, groupId).catch(() => null);
+  const votes = listGroupMatchVotes(client, groupId).catch(() => null);
   const data = await readGroupSeason({
     member: () =>
       getMemberGroup(client, groupId).then((group) => {
@@ -63,7 +66,7 @@ async function load(groupId: string, onMember?: (groupId: string) => void): Prom
     matches: () => matches,
   });
   if (!data) return null;
-  return { ...data, players: await players, matches: await matches, events: await events };
+  return { ...data, players: await players, matches: await matches, events: await events, votes: await votes };
 }
 
 async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {

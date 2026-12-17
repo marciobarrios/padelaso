@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
-import type { GroupPlayer } from "@padelaso/data/queries";
+import type { GroupPlayer, PlayerSummary } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
 import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
@@ -18,12 +18,13 @@ import { useMessage } from "../i18n/message";
 import type { WriteMessage } from "@padelaso/i18n/message";
 import { useTeamName } from "../i18n/team";
 import { MatchRow } from "../matches/matches";
-import { theme, themedStyles } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
 import { buildStatsView, type StatsView } from "./stats-view";
 
 type Tab = "general" | "pairs" | "events";
 const TABS: Tab[] = ["general", "pairs", "events"];
 type Players = ReadonlyMap<string, GroupPlayer>;
+type Named = ReadonlyMap<string, PlayerSummary>;
 
 /**
  * The web's Stats page on the phone (MAR-613): General, Parejas and Eventos,
@@ -249,26 +250,100 @@ function PlayerFilter({
   );
 }
 
-/** A section heading that shows or hides its content, like the web's MVP and Logros. */
-function Collapsible({ title, children }: { title: string; children: ReactNode }) {
+/** A box that shows or hides its content, like the web's MVP and Logros: an icon tile, the title, a chevron. */
+function Collapsible({
+  title,
+  icon,
+  tint,
+  count,
+  children,
+}: {
+  title: string;
+  icon: string;
+  tint: string;
+  count?: number;
+  children: ReactNode;
+}) {
   const ui = useUIStyles();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   return (
-    <View style={styles.section}>
+    <View style={[ui.card, styles.box]}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={count === undefined ? title : `${title} (${count})`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((value) => !value)}
-        style={({ pressed }) => [styles.collapsible, pressed && ui.pressed]}
+        style={({ pressed }) => [styles.boxHeader, pressed && ui.pressed]}
       >
-        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps, styles.grow]}>
+        <View style={[styles.boxIcon, { backgroundColor: tint }]}>
+          <Text style={styles.boxEmoji}>{icon}</Text>
+        </View>
+        <Text accessibilityRole="header" style={styles.boxTitle}>
           {title}
         </Text>
-        <Text style={[styles.small, styles.muted]}>{open ? "▴" : "▾"}</Text>
+        {count !== undefined && <Text style={styles.boxCount}>{count}</Text>}
+        <Text style={[styles.grow, styles.boxChevron]}>{open ? "▴" : "▾"}</Text>
       </Pressable>
-      {open && children}
+      {open && <View style={styles.boxBody}>{children}</View>}
     </View>
+  );
+}
+
+/** «MVP» and «Logros», each folded until tapped: on the Stats screen and in the Stats tab's Resultados. */
+export function MvpAndAwards({
+  groupId,
+  mvp,
+  awards,
+  players,
+  selectedPlayer,
+}: {
+  groupId: string;
+  mvp: readonly { playerId: string; count: number }[];
+  awards: readonly FunAwardResult[];
+  players: Named;
+  selectedPlayer: string | null;
+}) {
+  const ui = useUIStyles();
+  const styles = useStyles();
+  const t = useTranslations("stats.general");
+  const m = useMessage();
+  const colors = useColors();
+  return (
+    <>
+      {mvp.length > 0 && (
+        <Collapsible title="MVP" icon="🏆" tint={colors.sun}>
+          {mvp.slice(0, 3).map((entry, index) => {
+            const voted = players.get(entry.playerId);
+            if (!voted) return null;
+            return (
+              <Pressable
+                key={entry.playerId}
+                accessibilityRole="button"
+                accessibilityLabel={`${index + 1}. ${voted.name}. ${t("votes", { count: entry.count })}`}
+                onPress={() => openPlayer(groupId, voted.id)}
+                style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
+              >
+                <Text style={styles.rank}>{index + 1}</Text>
+                <Text style={styles.emoji}>{voted.emoji}</Text>
+                <Text style={[styles.name, styles.grow]} numberOfLines={2}>
+                  {voted.name}
+                </Text>
+                <Text style={[styles.small, styles.muted]}>{t("votes", { count: entry.count })}</Text>
+              </Pressable>
+            );
+          })}
+        </Collapsible>
+      )}
+
+      {awards.length > 0 && (
+        <Collapsible title={t("achievements")} icon="🏅" tint="#c9f5e2" count={awards.length}>
+          {awards.map((award) => (
+            <AwardCard key={award.id} award={award} players={players} selectedPlayer={selectedPlayer} m={m} />
+          ))}
+        </Collapsible>
+      )}
+    </>
   );
 }
 
@@ -298,7 +373,6 @@ function GeneralTab({
   const styles = useStyles();
   const t = useTranslations("stats.general");
   const hint = useTranslations("native.players");
-  const m = useMessage();
   const player = selectedPlayer ? players.get(selectedPlayer) : undefined;
   return (
     <View style={styles.tab}>
@@ -364,38 +438,7 @@ function GeneralTab({
         </View>
       )}
 
-      {view.mvp.length > 0 && (
-        <Collapsible title="🏆 MVP">
-          {view.mvp.slice(0, 3).map((entry, index) => {
-            const mvp = players.get(entry.playerId);
-            if (!mvp) return null;
-            return (
-              <Pressable
-                key={entry.playerId}
-                accessibilityRole="button"
-                accessibilityLabel={`${index + 1}. ${mvp.name}. ${t("votes", { count: entry.count })}`}
-                onPress={() => openPlayer(groupId, mvp.id)}
-                style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
-              >
-                <Text style={styles.rank}>{index + 1}</Text>
-                <Text style={styles.emoji}>{mvp.emoji}</Text>
-                <Text style={[styles.name, styles.grow]} numberOfLines={2}>
-                  {mvp.name}
-                </Text>
-                <Text style={[styles.small, styles.muted]}>{t("votes", { count: entry.count })}</Text>
-              </Pressable>
-            );
-          })}
-        </Collapsible>
-      )}
-
-      {view.awards.length > 0 && (
-        <Collapsible title={`${t("achievements")} (${view.awards.length})`}>
-          {view.awards.map((award) => (
-            <AwardCard key={award.id} award={award} players={players} selectedPlayer={selectedPlayer} m={m} />
-          ))}
-        </Collapsible>
-      )}
+      <MvpAndAwards groupId={groupId} mvp={view.mvp} awards={view.awards} players={players} selectedPlayer={selectedPlayer} />
     </View>
   );
 }
@@ -488,7 +531,7 @@ function AwardCard({
   m,
 }: {
   award: FunAwardResult;
-  players: Players;
+  players: Named;
   selectedPlayer: string | null;
   m: WriteMessage;
 }) {
@@ -827,7 +870,28 @@ const useStyles = themedStyles((colors) =>
     counterValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, fontVariant: ["tabular-nums"] },
     tab: { gap: theme.space.lg },
     section: { gap: theme.space.sm },
-    collapsible: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44 },
+    box: { padding: 0, gap: 0 },
+    boxHeader: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 12 },
+    boxIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+    boxEmoji: { fontSize: 20 },
+    boxTitle: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
+    boxCount: {
+      color: colors.text,
+      fontFamily: theme.font.mono,
+      fontSize: 12,
+      backgroundColor: colors.border,
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      overflow: "hidden",
+    },
+    boxChevron: { color: colors.text, fontSize: 16, textAlign: "right" },
+    boxBody: {
+      gap: theme.space.sm,
+      padding: 12,
+      borderTopWidth: 2,
+      borderTopColor: colors.border,
+      borderStyle: "dashed",
+    },
     personal: { gap: theme.space.md },
     figure: { flex: 1, alignItems: "center" },
     figureValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 26, fontVariant: ["tabular-nums"] },
