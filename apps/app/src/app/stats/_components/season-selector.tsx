@@ -34,7 +34,7 @@ export function SeasonStatusChip({ season }: { season: GroupSeason }) {
 
 /** A yellow word of the Stats sentence («Ranking de [todos] en [T4 2026]») that opens its picker. */
 export const sentenceToken =
-  "mx-0.5 inline-flex items-center gap-0.5 rounded-[10px] border-[2.5px] border-ink bg-sun py-0 pr-1.5 pl-2.5 align-baseline leading-[1.15] text-ink shadow-[3px_3px_0_var(--color-ink)] -rotate-2 [&:nth-of-type(2)]:rotate-[1.5deg] transition-transform hover:rotate-0 active:rotate-0 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none";
+  "mx-0.5 inline-flex items-center gap-0.5 rounded-[10px] border-[2.5px] border-ink bg-sun py-0 pr-1.5 pl-2.5 align-baseline leading-[1.15] text-ink shadow-[3px_3px_0_var(--color-ink)] -rotate-2 [&:nth-of-type(2):not(:hover,:active)]:rotate-[1.5deg] transition-transform hover:rotate-0 active:rotate-0 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none";
 
 /** Step through selectable quarters without reopening the period drawer. */
 export function SeasonSteps({

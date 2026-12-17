@@ -15,6 +15,7 @@ import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { HomeSeasonCard } from "@/components/season/home-season-card";
 import { usePullToRefresh } from "./use-pull-to-refresh";
 import { InvitePrompt } from "./invite-prompt";
+import { HomeStats } from "./home-stats";
 
 const REFRESH_MESSAGES = {
   pulling: "pulling",
@@ -69,7 +70,12 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
         {refreshMessage}
       </p>
       <TabHeader
-        summary={t("home.summary", { matches: matches.length, players: players.length })}
+        summary={
+          <>
+            {t("home.summary", { matches: matches.length, players: players.length })}
+            {groupId && <HomeStats groupId={groupId} matches={matches} players={players} competition={competition} />}
+          </>
+        }
         action={
           <button
             className="sr-only focus:not-sr-only focus:p-2"

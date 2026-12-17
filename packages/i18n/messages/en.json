@@ -478,7 +478,13 @@
       "refreshFailed": "Couldn't refresh. Try again.",
       "empty": "No matches yet.",
       "createFirst": "Log your first match!",
-      "viewAll": "View all"
+      "viewAll": "View all",
+      "mine": {
+        "season": "Season",
+        "elo": "Elo rating",
+        "streak": "Streak",
+        "winRate": "Win rate"
+      }
     },
     "list": {
       "empty": "No matches yet"
@@ -1416,7 +1422,11 @@
     },
     "counters": {
       "events": "Events",
-      "matches": "Matches"
+      "matches": "Matches",
+      "players": "Players",
+      "daysLeft": "Days left",
+      "winRate": "Win rate",
+      "streak": "Streak"
     },
     "elo": {
       "calibrating": "Rating still calibrating",

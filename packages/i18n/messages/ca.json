@@ -478,7 +478,13 @@
       "refreshFailed": "No s'ha pogut actualitzar. Torna-ho a provar.",
       "empty": "Encara no hi ha partits.",
       "createFirst": "Crea el teu primer partit!",
-      "viewAll": "Veure tots"
+      "viewAll": "Veure tots",
+      "mine": {
+        "season": "Temporada",
+        "elo": "Nivell Elo",
+        "streak": "Ratxa",
+        "winRate": "Victòries"
+      }
     },
     "list": {
       "empty": "Encara no hi ha partits"
@@ -1416,7 +1422,11 @@
     },
     "counters": {
       "events": "Esdeveniments",
-      "matches": "Partits"
+      "matches": "Partits",
+      "players": "Jugadors",
+      "daysLeft": "Dies restants",
+      "winRate": "Victòries",
+      "streak": "Ratxa"
     },
     "elo": {
       "calibrating": "Nivell en calibratge",

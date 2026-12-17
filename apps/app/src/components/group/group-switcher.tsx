@@ -107,7 +107,13 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
             </span>
           )}
           <span className="truncate">{activeGroup.name}</span>
-          <ChevronDown className={home ? "size-6 shrink-0" : "size-4 shrink-0"} />
+          {home ? (
+            <span className="group-switch ml-auto grid shrink-0 place-items-center rounded-full border-[2.5px] border-white/60 transition-colors hover:bg-white/15">
+              <ChevronDown className="size-5" strokeWidth={2.75} />
+            </span>
+          ) : (
+            <ChevronDown className="size-4 shrink-0" />
+          )}
         </button>
       </DrawerTrigger>
       <DrawerContent aria-describedby={undefined}>

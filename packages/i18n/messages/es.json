@@ -478,7 +478,13 @@
       "refreshFailed": "No se pudo actualizar. Inténtalo de nuevo.",
       "empty": "No hay partidos todavía.",
       "createFirst": "¡Crea tu primer partido!",
-      "viewAll": "Ver todos"
+      "viewAll": "Ver todos",
+      "mine": {
+        "season": "Temporada",
+        "elo": "Nivel Elo",
+        "streak": "Racha",
+        "winRate": "Victorias"
+      }
     },
     "list": {
       "empty": "No hay partidos todavía"
@@ -1416,7 +1422,11 @@
     },
     "counters": {
       "events": "Eventos",
-      "matches": "Partidos"
+      "matches": "Partidos",
+      "players": "Jugadores",
+      "daysLeft": "Días restantes",
+      "winRate": "Victorias",
+      "streak": "Racha"
     },
     "elo": {
       "calibrating": "Nivel en calibración",

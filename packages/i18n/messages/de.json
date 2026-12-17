@@ -478,7 +478,13 @@
       "refreshFailed": "Aktualisieren fehlgeschlagen. Versuch es noch mal.",
       "empty": "Noch keine Matches.",
       "createFirst": "Erstelle dein erstes Match!",
-      "viewAll": "Alle anzeigen"
+      "viewAll": "Alle anzeigen",
+      "mine": {
+        "season": "Saison",
+        "elo": "Elo-Zahl",
+        "streak": "Serie",
+        "winRate": "Siegquote"
+      }
     },
     "list": {
       "empty": "Noch keine Matches"
@@ -1416,7 +1422,11 @@
     },
     "counters": {
       "events": "Events",
-      "matches": "Matches"
+      "matches": "Matches",
+      "players": "Spieler",
+      "daysLeft": "Tage übrig",
+      "winRate": "Siegquote",
+      "streak": "Serie"
     },
     "elo": {
       "calibrating": "Elo wird kalibriert",

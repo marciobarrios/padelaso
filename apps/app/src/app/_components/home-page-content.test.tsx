@@ -18,6 +18,7 @@ vi.mock("@/components/group/group-provider", () => ({
 }));
 // The season card has its own data; these tests cover the matches and players refresh.
 vi.mock("@/components/season/home-season-card", () => ({ HomeSeasonCard: () => null }));
+vi.mock("./home-stats", () => ({ HomeStats: () => null }));
 vi.mock("@/lib/db-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db-hooks")>()),
   useCompetition: () => ({ competition: undefined, error: undefined, retry: () => {}, refresh: async () => {} }),

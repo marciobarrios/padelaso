@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Ball } from "@/components/layout/ball";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { TabHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,7 +35,7 @@ import { FUN_AWARD_CONFIGS } from "@padelaso/domain/events";
 import { buildPlayerMap, cn } from "@/lib/utils";
 import type { Match, PlayerId } from "@padelaso/domain/types";
 
-import { seasonName } from "@padelaso/domain/season-copy";
+import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
 import { PeriodSelector } from "@/app/stats/_components/season-selector";
 import { PlayerFilter } from "@/app/stats/_components/player-filter";
@@ -129,6 +129,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
 
 function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }) {
   const t = useTranslations("stats");
+  const format = useFormatter();
   const message = useMessage();
   const tCommon = useTranslations("common");
   const { activeGroup } = useGroup();
@@ -229,6 +230,32 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
     : [];
 
   const selectedPlayerName = selectedPlayer ? playerMap.get(selectedPlayer)?.name : undefined;
+  // Two boxes about the period, two more about the chosen player or, for everyone, the group.
+  const remaining = inSeason && selectedSeason?.status === "active" ? daysLeft(selectedSeason) : null;
+  const counters = [
+    {
+      label: t("counters.matches"),
+      value: selectedPlayer
+        ? countedMatches.filter((m) => m.team1.includes(selectedPlayer) || m.team2.includes(selectedPlayer)).length
+        : countedMatches.length,
+    },
+    {
+      label: t("counters.events"),
+      value: selectedPlayer ? countedEvents.filter((e) => e.playerId === selectedPlayer).length : countedEvents.length,
+    },
+    ...(selectedPlayer
+      ? [
+          {
+            label: t("counters.winRate"),
+            value: selectedPlayerStats ? format.number(selectedPlayerStats.winRate, { style: "percent" }) : "—",
+          },
+          { label: t("counters.streak"), value: Math.max(selectedPlayerStats?.currentStreak ?? 0, 0) },
+        ]
+      : [
+          { label: t("counters.players"), value: results.length },
+          ...(remaining != null ? [{ label: t("counters.daysLeft"), value: remaining }] : []),
+        ]),
+  ];
   const period = inSeason && selectedSeason ? message(seasonName(selectedSeason)) : t("period.all");
 
   if (!pageLoaded || (showSeason && !competition && !competitionError)) {
@@ -281,28 +308,14 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
             </p>
 
             <div className="grid grid-cols-2 gap-3">
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <p className="text-3xl font-heading font-bold">
-                    {selectedPlayer
-                      ? countedMatches.filter(
-                          (m) => m.team1.includes(selectedPlayer) || m.team2.includes(selectedPlayer),
-                        ).length
-                      : countedMatches.length}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{t("counters.matches")}</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <p className="text-3xl font-heading font-bold">
-                    {selectedPlayer
-                      ? countedEvents.filter((e) => e.playerId === selectedPlayer).length
-                      : countedEvents.length}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{t("counters.events")}</p>
-                </CardContent>
-              </Card>
+              {counters.map(({ label, value }) => (
+                <Card key={label} className="odd:last:col-span-2">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-3xl font-heading font-bold tabular-nums">{value}</p>
+                    <p className="text-xs text-muted-foreground">{label}</p>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           </div>
           <SeasonLinkNotice

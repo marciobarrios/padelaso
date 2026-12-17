@@ -478,7 +478,13 @@
       "refreshFailed": "Impossible d'actualiser. Réessaie.",
       "empty": "Aucun match pour l'instant.",
       "createFirst": "Crée ton premier match\u00a0!",
-      "viewAll": "Tout voir"
+      "viewAll": "Tout voir",
+      "mine": {
+        "season": "Saison",
+        "elo": "Niveau Elo",
+        "streak": "Série",
+        "winRate": "Victoires"
+      }
     },
     "list": {
       "empty": "Aucun match pour l'instant"
@@ -1416,7 +1422,11 @@
     },
     "counters": {
       "events": "Événements",
-      "matches": "Matchs"
+      "matches": "Matchs",
+      "players": "Joueurs",
+      "daysLeft": "Jours restants",
+      "winRate": "Victoires",
+      "streak": "Série"
     },
     "elo": {
       "calibrating": "Niveau en calibrage",

@@ -478,7 +478,13 @@
       "refreshFailed": "Impossibile aggiornare. Riprova.",
       "empty": "Non ci sono ancora partite.",
       "createFirst": "Crea la tua prima partita!",
-      "viewAll": "Vedi tutti"
+      "viewAll": "Vedi tutti",
+      "mine": {
+        "season": "Stagione",
+        "elo": "Rating Elo",
+        "streak": "Serie",
+        "winRate": "Vittorie"
+      }
     },
     "list": {
       "empty": "Non ci sono ancora partite"
@@ -1416,7 +1422,11 @@
     },
     "counters": {
       "events": "Eventi",
-      "matches": "Partite"
+      "matches": "Partite",
+      "players": "Giocatori",
+      "daysLeft": "Giorni rimasti",
+      "winRate": "Vittorie",
+      "streak": "Serie"
     },
     "elo": {
       "calibrating": "Rating in calibrazione",

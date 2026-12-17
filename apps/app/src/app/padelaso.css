@@ -317,3 +317,7 @@ details[open] > .disclosure::before { rotate: 90deg; }
 }
 .stats-controls [data-slot="card-content"] { text-align: left; padding: 10px 14px; }
 .stats-controls [data-slot="card-content"] .text-muted-foreground { color: white; }
+
+/* Inicio's group switch: an outlined circle at the header's right edge, smaller once the header compacts. */
+.group-switch { width: 44px; height: 44px; margin-left: auto; }
+.tab-header[data-compact="true"] .group-switch { width: 32px; height: 32px; }
