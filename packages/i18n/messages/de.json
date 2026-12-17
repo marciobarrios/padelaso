@@ -478,6 +478,7 @@
       "refreshFailed": "Aktualisieren fehlgeschlagen. Versuch es noch mal.",
       "empty": "Noch keine Matches.",
       "createFirst": "Erstelle dein erstes Match!",
+      "addFirst": "Füge dein erstes Match hinzu",
       "viewAll": "Alle anzeigen",
       "mine": {
         "season": "Saison",

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { ArrowDown, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Group } from "@padelaso/domain/types";
 import { TabHeader } from "@/components/layout/page-header";
@@ -113,10 +113,18 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
           <div className="text-center py-16 text-muted-foreground">
             <Ball />
             <p className="mt-4">{t("home.empty")}</p>
-            <Link href={players.length < 4 && group ? `/groups/${group.id}/invite` : "/matches/new"}
-              className="mt-4 inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print">
-              {players.length < 4 && group ? invite("title") : t("home.createFirst")}
-            </Link>
+            {players.length < 4 && group ? (
+              <Link href={`/groups/${group.id}/invite`}
+                className="mt-4 inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print">
+                {invite("title")}
+              </Link>
+            ) : (
+              // Points at the tab bar's + button, which sits straight below in the middle.
+              <Link href="/matches/new" className="mt-6 inline-flex flex-col items-center gap-3 text-lg font-bold text-ink">
+                {t("home.addFirst")}
+                <ArrowDown aria-hidden="true" className="size-8 motion-safe:animate-bounce" strokeWidth={3} />
+              </Link>
+            )}
           </div>
         )}
       </div>

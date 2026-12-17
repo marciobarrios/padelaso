@@ -478,6 +478,7 @@
       "refreshFailed": "Couldn't refresh. Try again.",
       "empty": "No matches yet.",
       "createFirst": "Log your first match!",
+      "addFirst": "Add your first match",
       "viewAll": "View all",
       "mine": {
         "season": "Season",
