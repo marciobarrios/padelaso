@@ -240,6 +240,9 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
   color: white;
   padding-block: max(3rem, env(safe-area-inset-top)) max(3rem, env(safe-area-inset-bottom));
 }
+/* iOS Safari tints its status bar and toolbar from the page background, so
+   cover pages paint it blue too instead of showing the navy behind them. */
+:is(html, body):has(.court-cover) { background: var(--court); }
 .court-cover h1 { font-size: clamp(36px, 10vw, 52px); }
 .court-cover .text-muted-foreground { color: #e6ecff; }
 .court-cover .group\/button { border-color: #14163a; }
