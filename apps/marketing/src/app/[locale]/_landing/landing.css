@@ -699,44 +699,391 @@ body:has(.landing) {
   }
 }
 
-/* Phone with the group's matches. */
-.l-phone {
-  align-self: start;
-  width: 250px;
-  height: 470px;
-  margin-top: 70px;
-  padding: 18px 16px;
+/* Court lines behind a picture. */
+.l-court {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgb(255 255 255 / 55%);
+  stroke-width: 4;
+}
+
+.l-court * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* The group chat arguing about a result, and the result logged in the list. */
+.l-chat-art {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
+
+.l-chat-phone {
+  position: absolute;
+  top: 44px;
+  right: 24px;
+  bottom: -60px;
+  width: 232px;
+  padding: 16px 14px;
   border: 4px solid var(--forest);
-  border-radius: 40px;
+  border-radius: 38px;
   background: #fff;
+  box-shadow: 6px 6px 0 var(--forest);
 }
 
-.l-phone .l-kicker {
-  margin-bottom: 12px;
+.l-chat-phone .l-kicker {
+  margin-bottom: 4px;
   color: var(--forest);
-  font-size: 11px;
+  font-size: 10px;
 }
 
-.l-mrow {
+.l-chat-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 9px 10px;
+  overflow: hidden;
   border: 3px solid var(--forest);
-  border-radius: 18px;
+  border-radius: 16px;
   background: #fff;
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
-.l-mrow:first-of-type {
+.l-chat-row b {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.l-chat-row-new {
+  background: var(--lime);
+}
+
+.l-chat-bubble,
+.l-chat-typing {
+  position: absolute;
+  z-index: 2;
+  top: var(--y);
+  left: var(--x);
+  border: 3px solid var(--forest);
+  background: #fff;
+  rotate: var(--r);
+}
+
+.l-chat-bubble {
+  max-width: 210px;
+  padding: 8px 11px;
+  border-radius: 16px 16px 16px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0;
+}
+
+.l-chat-bubble small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--forest-soft);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9.5px;
+}
+
+.l-chat-bubble.is-alt {
+  border-radius: 16px 16px 4px 16px;
   background: var(--sprout);
 }
 
-.l-mrow b {
-  font-size: 22px;
+.l-chat-bubble.is-shown {
+  opacity: 1;
+}
+
+.l-chat-typing {
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 16px;
+}
+
+.l-chat-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--forest);
+}
+
+.l-chat-stamp {
+  position: absolute;
+  z-index: 3;
+  top: 20px;
+  right: 140px;
+  padding: 5px 10px;
+  border: 3px solid var(--forest);
+  border-radius: 12px;
+  background: var(--sun);
+  box-shadow: 3px 3px 0 var(--forest);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  rotate: -8deg;
+}
+
+@container (max-width: 480px) {
+  .l-chat-phone {
+    right: 14px;
+    width: 190px;
+    padding: 14px 12px;
+    border-radius: 32px;
+  }
+
+  .l-chat-row {
+    padding: 8px;
+    font-size: 11px;
+  }
+
+  .l-chat-row b {
+    font-size: 15px;
+  }
+
+  .l-chat-bubble,
+  .l-chat-typing {
+    top: var(--y-narrow);
+    left: calc(var(--x) * 0.4);
+  }
+
+  .l-chat-bubble {
+    max-width: 140px;
+    font-size: 12px;
+  }
+
+  .l-chat-art .is-extra {
+    display: none;
+  }
+
+  .l-chat-stamp {
+    right: 100px;
+  }
+}
+
+/* One match scored live from the phone and the watch. */
+.l-live {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
+
+.l-live-phone {
+  position: absolute;
+  top: 34px;
+  bottom: -60px;
+  left: 40px;
+  width: 244px;
+  padding: 16px 14px;
+  border: 4px solid var(--forest);
+  border-radius: 38px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--forest);
+}
+
+.l-live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.l-live-phone .l-kicker {
+  color: var(--forest);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.l-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--coral);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.l-live-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--forest);
+}
+
+.l-live-team {
+  display: flex;
+  align-items: center;
+  margin-top: 9px;
+  padding: 7px 10px;
+  border: 3px solid var(--forest);
+  border-radius: 16px;
+}
+
+.l-live-team.is-blue {
+  background: color-mix(in oklab, var(--sky) 45%, #fff);
+}
+
+.l-live-team.is-red {
+  background: color-mix(in oklab, var(--coral) 40%, #fff);
+}
+
+.l-live .l-face {
+  --u: 1px;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-width: 2px;
+  background: var(--c);
+}
+
+.l-live-pair {
+  display: flex;
+}
+
+.l-live-pair .l-face + .l-face {
+  margin-left: -8px;
+}
+
+.l-live-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.l-live-ctrl i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--forest);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l-live-ctrl b {
+  min-width: 28px;
+  border-radius: 8px;
+  font-size: 26px;
+  font-weight: 800;
   letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.l-live-phone .l-live-label {
+  margin-top: 14px;
+}
+
+.l-live-pick {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  margin-top: 6px;
+}
+
+.l-live-chips,
+.l-live-who {
+  display: flex;
+  gap: 7px;
+}
+
+.l-live-chip {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--forest);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 20px;
+}
+
+.l-live-chip.is-pressed {
+  scale: 0.88;
+  background: var(--sun);
+}
+
+.l-live-who .l-face {
+  width: 40px;
+  height: 40px;
+  border-width: 3px;
+}
+
+.l-live-who > .is-pressed {
+  scale: 0.88;
+}
+
+.l-live-who > .is-pressed .l-face {
+  box-shadow: 0 0 0 3px var(--lime), 0 0 0 5px var(--forest);
+}
+
+.l-live-feed {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.l-live-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  overflow: hidden;
+  border: 2px solid var(--forest);
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.l-live-event .l-face {
+  width: 24px;
+  height: 24px;
+}
+
+.l-live-event.is-new {
+  background: var(--lime);
+}
+
+.l-live .l-watch {
+  position: absolute;
+  top: 80px;
+  right: 40px;
+  rotate: 5deg;
+}
+
+@container (max-width: 480px) {
+  .l-live-phone {
+    left: 14px;
+    width: 220px;
+  }
+
+  .l-live .l-watch {
+    top: 112px;
+    right: 4px;
+    scale: 0.6;
+    transform-origin: 100% 0;
+  }
 }
 
 /* Watch scoring live. */
@@ -766,7 +1113,15 @@ body:has(.landing) {
 }
 
 .l-swap > span + span {
-  visibility: hidden;
+  translate: 0 110%;
+}
+
+.l-swap[data-on] > span:first-child {
+  translate: 0 -110%;
+}
+
+.l-swap[data-on] > span + span {
+  translate: 0 0;
 }
 
 .l-score {
@@ -797,6 +1152,10 @@ body:has(.landing) {
   font-weight: 800;
 }
 
+.l-wbtn[data-pressed] {
+  scale: 0.92;
+}
+
 .l-plus-one {
   position: absolute;
   top: -6px;
@@ -807,45 +1166,151 @@ body:has(.landing) {
   background: var(--sun);
   color: var(--forest);
   font-size: 13px;
-  opacity: 0;
 }
 
-/* Achievement badges. */
-.l-badges {
-  display: grid;
-  grid-template-columns: repeat(3, 150px);
-  gap: 18px;
+/* Two events in one match combining into a fun award. */
+.l-combo {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
 }
 
-.l-badge {
+.l-combo-kicker {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  left: 0;
+  color: var(--forest);
+  font-size: 11px;
+  text-align: center;
+}
+
+.l-combo-chips {
+  position: absolute;
+  top: 58px;
+  right: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.l-combo-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px 8px 9px;
+  border: 3px solid var(--forest);
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--forest);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.l-combo-chip i {
+  font-size: 20px;
+  font-style: normal;
+  line-height: 1;
+}
+
+.l-combo-plus {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.l-combo-burst,
+.l-combo-award {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.l-combo-burst {
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 255 255 / 85%) 0 9deg, transparent 9deg 22.5deg);
+  mask: radial-gradient(circle, #000 30%, transparent 70%);
+}
+
+.l-combo-award {
   display: grid;
   place-items: center;
-  width: 150px;
-  height: 150px;
-  padding: 18px;
+  align-content: center;
+  gap: 4px;
+  width: 160px;
+  height: 160px;
+  padding: 14px;
   border: 4px solid var(--forest);
   border-radius: 50%;
   background: var(--c);
-  font-size: 18px;
+  box-shadow: 4px 4px 0 var(--forest);
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.05;
   text-align: center;
-  rotate: var(--r, 0deg);
-  box-shadow: 4px 4px 0 var(--forest);
 }
 
-@media (max-width: 560px) {
-  .l-badges {
-    grid-template-columns: repeat(3, 96px);
-    gap: 10px;
+.l-combo-award span {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.l-combo-hint {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  left: 20px;
+  margin: 0;
+  color: var(--forest-soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.l-combo:is([data-phase="build"], [data-phase="merge"]) :is(.l-combo-burst, .l-combo-award, .l-combo-hint),
+.l-combo :is(.l-combo-chip, .l-combo-plus):not([data-in]),
+.l-combo:is([data-phase="award"], [data-phase="out"]) :is(.l-combo-chip, .l-combo-plus),
+.l-combo[data-phase="out"] > :not(.l-combo-kicker) {
+  opacity: 0;
+}
+
+@container (max-width: 480px) {
+  .l-combo-chips {
+    gap: 6px;
   }
 
-  .l-badge {
-    width: 96px;
-    height: 96px;
-    padding: 10px;
+  .l-combo-chip {
+    padding: 6px 11px 6px 7px;
     font-size: 13px;
-    border-width: 3px;
+  }
+
+  .l-combo-chip i {
+    font-size: 17px;
+  }
+
+  .l-combo-burst {
+    width: 290px;
+    height: 290px;
+  }
+
+  .l-combo-award {
+    width: 130px;
+    height: 130px;
+    font-size: 16px;
+  }
+
+  .l-combo-award span {
+    font-size: 32px;
+  }
+
+  .l-combo-hint {
+    font-size: 12px;
   }
 }
 
@@ -941,8 +1406,9 @@ body:has(.landing) {
   }
 }
 
-/* Season podium. The winner's face keeps clear of the tile's top edge; on a
-   phone the bars are shorter so it still fits. */
+/* Season podium. Each player's column moves to the slot of their place, so
+   the race can swap them. The winner's face keeps clear of the tile's top
+   edge; on a phone the bars are shorter so it still fits. */
 .l-tile-art:has(.l-podium) {
   padding-top: 24px;
 }
@@ -951,22 +1417,28 @@ body:has(.landing) {
   .l-podium {
     --k: 0.8;
   }
+
+  /* Below the winner's trophy, above third place. */
+  .l-podium-elo {
+    top: 30px;
+  }
 }
 
 .l-podium {
-  display: flex;
-  align-items: end;
-  gap: 12px;
-  /* Keep the faces and bars off the tile's sides on narrow screens. */
+  position: relative;
   width: min(100% - 40px, 340px);
+  height: calc(150px * var(--k, 1) + 90px);
 }
 
 .l-step-col {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--slot) * (100% + 12px) / 3);
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  width: calc((100% - 24px) / 3);
 }
 
 .l-step-col .l-face {
@@ -996,39 +1468,195 @@ body:has(.landing) {
   background: #fff;
   font-size: 34px;
   font-weight: 800;
-  transform-origin: 50% 100%;
 }
 
-/* Share card (story format). */
+.l-trophy {
+  position: absolute;
+  z-index: 1;
+  top: -18px;
+  left: calc(50% + 10px);
+  width: 42px;
+  height: 42px;
+  fill: #fff;
+  stroke: var(--navy);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  rotate: 12deg;
+}
+
+.l-gain {
+  position: absolute;
+  z-index: 2;
+  top: -24px;
+  padding: 1px 7px;
+  border: 2px solid var(--navy);
+  border-radius: 99px;
+  background: #fff;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+}
+
+.l-gain.is-win {
+  background: var(--lime);
+}
+
+/* The leader's Elo rating, on the rise. */
+.l-podium-elo {
+  position: absolute;
+  top: 8px;
+  right: -8px;
+  padding: 4px 10px;
+  border: 2px solid var(--navy);
+  border-radius: 99px;
+  background: var(--navy);
+  color: var(--lime);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  rotate: 4deg;
+  box-shadow: 3px 3px 0 rgb(20 22 58 / 35%);
+}
+
+/* Share cards, story and square. Each flips to another picture the app
+   shares. */
+.l-share {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  align-self: stretch;
+  justify-self: stretch;
+}
+
 .l-story {
-  width: 170px;
-  height: 250px;
-  margin-bottom: -30px;
+  position: relative;
+  width: 196px;
+  height: 300px;
+  margin-bottom: -44px;
+  rotate: -4deg;
+  perspective: 800px;
+}
+
+/* The player card, shared to the chat as it is. */
+.l-share-cromo {
+  position: absolute;
+  bottom: 30px;
+  left: 3%;
+  display: flex;
+  flex-direction: column;
+  width: 136px;
+  height: 188px;
+  padding: 7px 7px 9px;
+  border: 3px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--navy);
+  rotate: -9deg;
+}
+
+/* The story card covers the player card's right corner. */
+.l-share-cromo .l-reactions {
+  right: auto;
+  left: -10px;
+}
+
+.l-share-photo {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  border: 2.5px solid var(--navy);
+  border-radius: 11px;
+  background: var(--sky);
+}
+
+.l-share-photo .l-face {
+  --u: 1px;
+  width: 74px;
+  height: 74px;
+  border-width: 3px;
+  background: #fff;
+}
+
+.l-share-elo {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.l-share-cromo b {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.l-share-cromo small {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  color: var(--navy-soft);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9px;
+}
+
+.l-flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.l-flip[data-flipped] {
+  transform: rotateY(180deg);
+}
+
+.l-flip-side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.l-flip-back {
+  transform: rotateY(180deg);
+}
+
+.l-story .l-flip-side {
   padding: 14px;
   border: 3px solid var(--navy);
   border-radius: 20px;
   background: var(--navy);
   color: #fff;
-  rotate: -6deg;
   box-shadow: 6px 6px 0 rgb(20 22 58 / 35%);
 }
 
 .l-story .l-kicker {
   color: var(--sun-text);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .l-story-score {
-  margin: 14px 0 6px;
+  margin: 16px 0 8px;
   color: var(--sun);
-  font-size: 40px;
+  font-size: 50px;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 0.95;
 }
 
 .l-story-team {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -1044,33 +1672,97 @@ body:has(.landing) {
   font-weight: 800;
 }
 
+.l-story-podium {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l-story-podium li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.l-story-podium b {
+  width: 14px;
+  color: var(--sun);
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.l-story-podium .l-face {
+  --u: 1px;
+  width: 40px;
+  height: 40px;
+  border-width: 2px;
+  color: var(--navy);
+  font-size: 13px;
+}
+
 .l-story-square {
   position: absolute;
-  right: 18%;
-  bottom: 36px;
+  right: 6%;
+  bottom: 40px;
+  width: 140px;
+  height: 140px;
+  rotate: 8deg;
+  perspective: 600px;
+}
+
+.l-story-square .l-flip-side {
   display: grid;
   place-items: center;
-  width: 120px;
-  height: 120px;
+  align-content: center;
   border: 3px solid var(--navy);
   border-radius: 18px;
   background: var(--sun);
-  rotate: 8deg;
   box-shadow: 5px 5px 0 var(--navy);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
   text-align: center;
   line-height: 1.1;
 }
 
+.l-story-square .l-flip-back {
+  background: var(--lime);
+}
+
 .l-story-square .l-face {
   --u: 1px;
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   margin-bottom: 6px;
   border-width: 3px;
   font-size: 20px;
   background: var(--coral);
+}
+
+.l-story-square .l-flip-back .l-face {
+  background: var(--butter);
+}
+
+/* The group chat reacting to a shared picture. */
+.l-reactions {
+  position: absolute;
+  z-index: 2;
+  top: -8px;
+  right: -12px;
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.l-reactions i {
+  font-size: 22px;
+  font-style: normal;
+  opacity: 0;
 }
 
 /* On a phone the pair sits side by side, centred as one picture: the result
@@ -1078,32 +1770,109 @@ body:has(.landing) {
    it wins over them. */
 @media (max-width: 560px) {
   .l-story {
-    width: 160px;
-    margin-right: 84px;
+    width: 140px;
+    height: 236px;
+    margin-bottom: -40px;
+    translate: 34px 0;
+  }
+
+  .l-share-cromo .l-reactions {
+    left: 0;
+  }
+
+  .l-story .l-flip-side {
+    padding: 12px;
+  }
+
+  .l-story-score {
+    font-size: 38px;
+  }
+
+  .l-story-team {
+    font-size: 14px;
+  }
+
+  .l-story .l-kicker {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .l-story-podium {
+    gap: 8px;
+  }
+
+  .l-story-podium li {
+    gap: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .l-story-podium b {
+    font-size: 18px;
+  }
+
+  .l-story-podium .l-face {
+    width: 28px;
+    height: 28px;
+  }
+
+  .l-share-cromo {
+    bottom: 34px;
+    left: 2%;
+    width: 96px;
+    height: 140px;
+    padding: 5px 5px 7px;
+    border-radius: 13px;
+  }
+
+  .l-share-photo .l-face {
+    width: 52px;
+    height: 52px;
+  }
+
+  .l-share-cromo b {
+    font-size: 13px;
+  }
+
+  .l-share-cromo small {
+    font-size: 7.5px;
   }
 
   .l-story-square {
-    right: 26px;
+    right: 1%;
+    bottom: 30px;
+    width: 100px;
+    height: 100px;
+  }
+
+  .l-story-square .l-flip-side {
+    font-size: 14px;
+  }
+
+  .l-story-square .l-face {
+    width: 44px;
+    height: 44px;
   }
 }
 
-/* Wrapped slides. */
+/* Wrapped slides, fanned: the front one, one peeking out on each side. */
 .l-slides {
   position: relative;
-  width: 150px;
-  height: 200px;
+  width: 212px;
+  height: 272px;
   /* Hang off the bottom edge, like the share card's phone. */
   margin-bottom: -24px;
 }
 
 .l-slide {
   position: absolute;
+  z-index: var(--z);
   inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   /* The bottom 24px hang off the tile. */
-  padding: 16px 16px 40px;
+  padding: 16px 12px 40px;
   border: 3px solid var(--navy);
   border-radius: 20px;
   background: var(--c);
@@ -1113,79 +1882,204 @@ body:has(.landing) {
   box-shadow: 5px 5px 0 var(--navy);
 }
 
+.l-slide[data-slot="front"] {
+  --r: -2deg;
+  --x: 0px;
+  --z: 3;
+  inset: 0 8px;
+  padding-inline: 14px;
+}
+
+.l-slide[data-slot="right"] {
+  --r: 9deg;
+  --x: 92px;
+  --z: 2;
+  align-items: end;
+  text-align: right;
+}
+
+.l-slide[data-slot="left"] {
+  --r: -10deg;
+  --x: -92px;
+  --z: 1;
+}
+
+/* The side slides peek out from behind the front one, so their text is
+   smaller and keeps to the outer edge. */
 .l-slide strong {
-  font-size: 50px;
+  font-size: 46px;
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 0.9;
 }
 
 .l-slide span {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.1;
 }
 
-/* The side slides peek out from behind the middle one: their text is
-   smaller and keeps to the outer edge, and the middle slide is a little
-   narrower to leave them room. */
-.l-slide:not(.l-slide-year) {
-  padding-inline: 12px;
+.l-slide[data-slot="front"] strong {
+  font-size: 60px;
 }
 
-.l-slide:not(.l-slide-year) span {
-  font-size: 12px;
+.l-slide[data-slot="front"] span {
+  font-size: 18px;
 }
 
-.l-slide:not(.l-slide-year) strong {
-  font-size: 38px;
+/* Each slide's picture, between its title and its number. */
+.l-slide-art {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
 }
 
-.l-slide-end {
+.l-slide .l-face {
+  --u: 1px;
+  width: 92px;
+  height: 92px;
+  border-width: 3px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--navy);
+}
+
+.l-slide-bars {
+  display: flex;
   align-items: end;
-  text-align: right;
+  gap: 3px;
+  width: 100%;
+  height: 72px;
 }
 
-.l-slide-year {
-  inset: 0 8px;
-  padding-inline: 14px;
+.l-slide-bars i {
+  flex: 1;
+  height: calc(var(--h) * 100%);
+  border-radius: 3px 3px 0 0;
+  background: rgb(20 22 58 / 18%);
+  transform-origin: 50% 100%;
 }
 
-.l-slide-year strong {
-  font-size: 46px;
+.l-slide-bars i.is-on {
+  background: var(--navy);
 }
 
-/* Story progress, as on the real Wrapped: two slides seen, three to go. */
+.l-slide-streak {
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  gap: 8px;
+}
+
+.l-slide-streak i {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.l-slide-streak i.is-on {
+  background: var(--navy);
+  color: var(--lime);
+}
+
+@media (max-width: 560px) {
+  .l-slides {
+    width: 176px;
+    height: 222px;
+  }
+
+  .l-slide[data-slot="right"] {
+    --x: 66px;
+  }
+
+  .l-slide[data-slot="left"] {
+    --x: -66px;
+  }
+
+  .l-slide[data-slot="front"] strong {
+    font-size: 50px;
+  }
+
+  .l-slide .l-face {
+    width: 68px;
+    height: 68px;
+  }
+
+  .l-slide-bars {
+    height: 50px;
+  }
+
+  .l-slide-streak {
+    grid-template-columns: repeat(3, 26px);
+    gap: 6px;
+  }
+
+  .l-slide-streak i {
+    height: 26px;
+    font-size: 12px;
+  }
+}
+
+/* Story progress, as on the real Wrapped: one segment per slide. */
 .l-slide-progress {
   display: flex;
   gap: 4px;
   margin-bottom: 12px;
+  opacity: 0;
+}
+
+.l-slide[data-slot="front"] .l-slide-progress {
+  opacity: 1;
 }
 
 .l-slide-progress i {
+  position: relative;
   flex: 1;
   height: 5px;
+  overflow: hidden;
   border-radius: 99px;
   background: rgb(20 22 58 / 22%);
 }
 
-.l-slide-progress i:nth-child(-n + 2) {
+.l-slide-progress i.is-done,
+.l-slide-progress i.is-now::after {
   background: var(--navy);
 }
 
-/* Assistant chat. */
+.l-slide-progress i.is-now::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+}
+
+/* Assistant chat, anchored to the bottom like a chat app: older messages
+   scroll off the top. */
 .l-tile-art:has(.l-chat) {
-  place-items: center;
+  place-items: stretch;
 }
 
 .l-chat {
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   gap: 10px;
+  justify-self: center;
   width: min(100% - 36px, 340px);
+  padding-bottom: 24px;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 28px);
 }
 
 .l-bubble {
+  flex: none;
   max-width: 88%;
   padding: 10px 14px;
   border: 3px solid var(--navy);
@@ -1207,6 +2101,31 @@ body:has(.landing) {
   border-bottom-left-radius: 6px;
   background: #fff;
   box-shadow: 4px 4px 0 var(--navy);
+}
+
+@media (max-width: 560px) {
+  .l-chat {
+    gap: 8px;
+    padding-bottom: 16px;
+  }
+
+  .l-bubble {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+.l-bubble-thinking {
+  display: flex;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.l-bubble-thinking i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--navy);
 }
 
 /* FAQ ---------------------------------------------------------------------- */
@@ -1422,64 +2341,37 @@ body:has(.landing) {
   }
 }
 
-@keyframes l-swap-out {
-  0%,
-  42% {
-    translate: 0 0;
-  }
-  50%,
-  92% {
-    translate: 0 -110%;
-  }
-  100% {
-    translate: 0 0;
-  }
-}
-
-@keyframes l-swap-in {
-  0%,
-  42% {
-    translate: 0 110%;
-  }
-  50%,
-  92% {
-    translate: 0 0;
-  }
-  100% {
-    translate: 0 110%;
-  }
-}
-
-@keyframes l-press {
-  0%,
-  38%,
-  50%,
-  100% {
-    scale: 1;
-  }
-  44% {
-    scale: 0.92;
-  }
-}
-
 @keyframes l-plus-one {
-  0%,
-  42% {
+  0% {
     opacity: 0;
     translate: 0 6px;
   }
-  50% {
+  20% {
     opacity: 1;
     translate: 0 -8px;
   }
-  70% {
+  65% {
     opacity: 1;
     translate: 0 -14px;
   }
-  80%,
   100% {
     opacity: 0;
     translate: 0 -20px;
+  }
+}
+
+@keyframes l-score-bump {
+  0% {
+    scale: 1;
+    background: transparent;
+  }
+  35% {
+    scale: 1.35;
+    background: var(--lime);
+  }
+  100% {
+    scale: 1;
+    background: transparent;
   }
 }
 
@@ -1490,31 +2382,126 @@ body:has(.landing) {
   }
 }
 
-@keyframes l-slide-in {
-  from {
-    opacity: 0;
-    translate: 60px 0;
-  }
-}
-
-@keyframes l-grow {
-  from {
-    scale: 1 0;
-  }
-}
-
-@keyframes l-fan-out {
-  from {
-    rotate: 0deg;
+@keyframes l-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
     translate: 0 0;
   }
+  30% {
+    opacity: 1;
+    translate: 0 -4px;
+  }
 }
 
-@keyframes l-tilt-in {
+@keyframes l-row-drop {
   from {
     opacity: 0;
-    rotate: 12deg;
-    translate: 0 120px;
+    translate: 0 -24px;
+    scale: 0.85;
+  }
+}
+
+@keyframes l-row-out {
+  from {
+    max-height: 60px;
+  }
+  to {
+    max-height: 0;
+    margin-top: 0;
+    padding-block: 0;
+    border-width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes l-slap {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+
+@keyframes l-chip-in {
+  from {
+    opacity: 0;
+    translate: 0 -30px;
+    scale: 0.6;
+  }
+}
+
+@keyframes l-award-in {
+  from {
+    scale: 0;
+    rotate: -40deg;
+  }
+}
+
+@keyframes l-gain {
+  0% {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.6;
+  }
+  25%,
+  65% {
+    opacity: 1;
+    translate: 0 -4px;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+}
+
+@keyframes l-trophy-drop {
+  from {
+    opacity: 0;
+    translate: 0 -60px;
+    rotate: -30deg;
+  }
+}
+
+@keyframes l-react {
+  0% {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.4;
+  }
+  20% {
+    opacity: 1;
+    translate: 0 -6px;
+    scale: 1.15;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 -18px;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -30px;
+  }
+}
+
+@keyframes l-progress {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes l-bubble-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes l-spin {
+  to {
+    rotate: 360deg;
   }
 }
 
@@ -1557,22 +2544,178 @@ body:has(.landing) {
     animation-play-state: paused;
   }
 
-  .l-score > span:first-child,
-  .l-points > span:first-child {
-    animation: l-swap-out 5s var(--ease-out) infinite;
-  }
-
-  .l-swap > span + span {
-    visibility: visible;
-    animation: l-swap-in 5s var(--ease-out) infinite;
+  /* The live scoring plays from script while on screen. */
+  .l-swap > span {
+    transition: translate 450ms var(--ease-out);
   }
 
   .l-wbtn {
-    animation: l-press 5s var(--ease-out) infinite;
+    transition: scale 160ms var(--ease-out);
   }
 
   .l-plus-one {
-    animation: l-plus-one 5s var(--ease-out) infinite;
+    animation: l-plus-one 1.2s var(--ease-out) both;
+  }
+
+  .l-live-ctrl b.is-fresh {
+    animation: l-score-bump 600ms var(--ease-spring);
+  }
+
+  .l-live-chip,
+  .l-live-who > span {
+    transition: scale 160ms var(--ease-out), background-color 160ms;
+  }
+
+  .l-live-who {
+    animation: l-pop 350ms var(--ease-spring) both;
+  }
+
+  .l-live-event.is-new {
+    animation: l-row-drop 500ms var(--ease-spring) both;
+  }
+
+  /* The chat and the award combos play from script while on screen. */
+  .l-chat-bubble.is-fresh {
+    animation: l-pop 450ms var(--ease-spring) both;
+  }
+
+  .l-chat-bubble.is-gone {
+    opacity: 0;
+    scale: 0.15;
+    translate: var(--tx) var(--ty);
+    transition:
+      translate 650ms cubic-bezier(0.6, 0, 0.8, 0.4),
+      scale 650ms cubic-bezier(0.6, 0, 0.8, 0.4),
+      opacity 450ms;
+    transition-delay: calc(var(--i) * 70ms), calc(var(--i) * 70ms), calc(var(--i) * 70ms + 200ms);
+  }
+
+  .l-chat-typing i {
+    animation: l-typing 900ms infinite;
+  }
+
+  .l-chat-typing i:nth-child(2) {
+    animation-delay: 150ms;
+  }
+
+  .l-chat-typing i:nth-child(3) {
+    animation-delay: 300ms;
+  }
+
+  .l-chat-row-new.is-in {
+    animation: l-row-drop 650ms var(--ease-spring) both;
+  }
+
+  .l-chat-row-new.is-out {
+    animation: l-row-out 450ms var(--ease-out) both;
+  }
+
+  .l-chat-stamp {
+    animation: l-slap 500ms var(--ease-spring) both;
+  }
+
+  .l-combo[data-phase="build"] :is(.l-combo-chip, .l-combo-plus)[data-in] {
+    animation: l-chip-in 550ms var(--ease-spring) both;
+  }
+
+  .l-combo[data-phase="merge"] .l-combo-chip {
+    opacity: 0;
+    scale: 0.3;
+    translate: var(--tx) var(--ty);
+    transition:
+      translate 400ms cubic-bezier(0.6, 0, 0.8, 0.4),
+      scale 400ms cubic-bezier(0.6, 0, 0.8, 0.4),
+      opacity 250ms 150ms;
+  }
+
+  .l-combo[data-phase="merge"] .l-combo-plus {
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+
+  /* The award keeps its animations through the fade, so nothing jumps back. */
+  .l-combo:is([data-phase="award"], [data-phase="out"]) .l-combo-award {
+    animation: l-award-in 700ms var(--ease-spring) both;
+  }
+
+  .l-combo:is([data-phase="award"], [data-phase="out"]) .l-combo-burst {
+    animation:
+      l-pop 600ms var(--ease-spring) both,
+      l-spin 14s linear infinite;
+  }
+
+  .l-combo[data-phase="award"] .l-combo-hint,
+  .l-combo[data-phase="out"] > *,
+  .l-combo[data-phase="out"] :is(.l-combo-chip, .l-combo-plus) {
+    transition: opacity 300ms;
+  }
+
+  /* The bento pictures play from script while on screen. */
+  .l-step-col {
+    transition: left 550ms var(--ease-spring);
+  }
+
+  .l-bar {
+    transition: height 550ms var(--ease-spring);
+  }
+
+  .l-gain {
+    animation: l-gain 900ms var(--ease-out) both;
+  }
+
+  .l-podium[data-crowned] .l-trophy {
+    animation: l-trophy-drop 700ms var(--ease-spring) both;
+  }
+
+  .l-podium[data-crowned] .l-podium-elo {
+    animation: l-slap 500ms 350ms var(--ease-spring) both;
+  }
+
+  .l-flip {
+    transition: transform 650ms var(--ease-spring);
+  }
+
+  .l-reactions i {
+    animation: l-react 1400ms var(--ease-out) both;
+  }
+
+  .l-slide {
+    transition:
+      translate 650ms var(--ease-spring),
+      rotate 650ms var(--ease-spring),
+      inset 650ms var(--ease-spring);
+  }
+
+  .l-slides[data-live] .l-slide[data-slot="front"] :is(.l-slide-bars, .l-slide-streak) .is-on {
+    animation: l-pop 350ms var(--ease-spring) both;
+  }
+
+  .l-slides[data-live] .l-slide[data-slot="front"] .is-now::after {
+    animation: l-progress 2.6s linear both;
+  }
+
+  .l-chat[data-live] > .l-bubble:last-child {
+    animation: l-bubble-in 350ms var(--ease-spring) both;
+  }
+
+  .l-bubble-me {
+    transform-origin: 100% 100%;
+  }
+
+  .l-bubble-ai {
+    transform-origin: 0 100%;
+  }
+
+  .l-bubble-thinking i {
+    animation: l-typing 900ms infinite;
+  }
+
+  .l-bubble-thinking i:nth-child(2) {
+    animation-delay: 150ms;
+  }
+
+  .l-bubble-thinking i:nth-child(3) {
+    animation-delay: 300ms;
   }
 
   /* Everything below the fold plays as it scrolls into view. */
@@ -1589,51 +2732,10 @@ body:has(.landing) {
       animation-range: entry 20% cover 40%;
     }
 
-    .l-mrow {
-      animation: l-slide-in var(--ease-out) both;
-      animation-timeline: --panel;
-      animation-range: entry calc(30% + var(--i) * 12%) cover calc(42% + var(--i) * 6%);
-    }
-
     .l-watch {
       animation: l-pop var(--ease-spring) both;
       animation-timeline: --panel;
       animation-range: entry 30% cover 45%;
-    }
-
-    .l-badge {
-      animation: l-pop var(--ease-spring) both;
-      animation-timeline: --panel;
-      animation-range: entry calc(25% + var(--i) * 10%) cover calc(35% + var(--i) * 5%);
-    }
-
-    .l-bar {
-      animation: l-grow var(--ease-out) both;
-      animation-timeline: --tile;
-      animation-range: entry calc(40% + var(--i) * 12%) cover calc(50% + var(--i) * 5%);
-    }
-
-    .l-story,
-    .l-story-square {
-      animation: l-tilt-in var(--ease-out) both;
-      animation-timeline: --tile;
-      animation-range: entry 40% cover 50%;
-    }
-
-    .l-story-square {
-      animation-range: entry 60% cover 55%;
-    }
-
-    .l-slide {
-      animation: l-fan-out var(--ease-out) both;
-      animation-timeline: --tile;
-      animation-range: entry 50% cover 55%;
-    }
-
-    .l-chat > * {
-      animation: l-fade-up var(--ease-out) both;
-      animation-timeline: --tile;
-      animation-range: entry calc(40% + var(--i) * 15%) cover calc(48% + var(--i) * 6%);
     }
   }
 }
@@ -2233,4 +3335,40 @@ body:has(.landing) {
   to {
     translate: 0 -14px;
   }
+}
+
+/* The players' faces fill their round frame, which crops the shoulders. */
+.l-face:has(> .l-mascot) {
+  overflow: hidden;
+}
+
+/* The drawings leave room around the head: zoom in so it fills the frame. */
+.l-face > .l-mascot {
+  scale: 1.4;
+  translate: 0 11%;
+}
+
+.l-mascot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.l-mascot-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 78%;
+}
+
+.l-mascot-sheet {
+  position: absolute;
+  inset: 0;
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
 }

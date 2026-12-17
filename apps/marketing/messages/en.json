@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Log the match",
-        "copy": "The score from your phone when you're done, or point by point with highlights from your Apple Watch."
+        "copy": "The score when you're done, or point by point with live highlights, from your phone or Apple Watch."
       },
       "share": {
         "title": "Brag in the chat",
@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Way more than the score",
         "title": "Never miss a highlight.",
-        "copy": "Log points and events live from your Apple Watch: aces, epic falls, comebacks and impossible shots."
+        "copy": "Log points and events live from your phone or Apple Watch: aces, epic falls, comebacks and impossible shots."
       },
       "stats": {
         "eyebrow": "Friendly rivalry",
@@ -104,13 +104,36 @@
         "watchSet": "Set 3 · Court 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Winner",
-        "badges": {
-          "streak": "4 in a row",
-          "pair": "Unbeatable pair",
-          "comeback": "Comeback of the year",
-          "lob": "King of the lob",
-          "wall": "The wall",
-          "mvp": "MVP"
+        "phoneLive": "Live",
+        "phoneMoments": "Highlights",
+        "phoneWho": "Who?",
+        "chat": {
+          "ask": "How did Thursday's match end?",
+          "guess": "6-4, 7-5 I think",
+          "fix": "Nope, the second set was 7-6",
+          "who": "And who was {player} playing with?",
+          "shrug": "No idea 😅",
+          "logged": "Logged!"
+        },
+        "combos": {
+          "kicker": "Match events",
+          "hint": "{first} + {second} in the same match",
+          "events": {
+            "por3Metros": "Out for 3",
+            "por4Metros": "Out for 4",
+            "ace": "Ace",
+            "dejadaImposible": "Impossible drop shot",
+            "gritoGuerra": "Battle cry",
+            "tomahawk": "Missile into the glass",
+            "porDebajoPiernas": "Between the legs",
+            "cano": "Nutmeg"
+          },
+          "awards": {
+            "reyDelAire": "King of the Air",
+            "sniper": "Sniper",
+            "vikingo": "Viking",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +159,17 @@
       },
       "art": {
         "points": "{points} pts",
+        "elo": "Elo rating {rating}",
         "storyKicker": "Score",
+        "storyPodium": "Season podium",
         "squareWin": "Win!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Matches",
         "wrappedStreak": "Streak",
         "chatQuestion": "Who's leading the season?",
         "chatAnswer": "Marta, with 27 points. Javi is 3 behind, with a match in hand.",
-        "chatFollowUp": "Log today's: Marta and Javi 6-4 7-5."
+        "chatFollowUp": "Log today's: Marta and Javi 6-4 7-5.",
+        "chatDone": "Done, it's logged. Marta's up to 30 points."
       }
     },
     "faq": {
@@ -176,7 +202,7 @@
         },
         "watch": {
           "q": "Do I need an Apple Watch?",
-          "a": "No. You can log the score from your phone when you're done. The watch is for anyone who wants to keep the score and the highlights live, point by point."
+          "a": "No. You can keep the score and the highlights live from your phone, or just log the result when you're done. The watch is one more way to add points without reaching for your phone."
         },
         "groups": {
           "q": "Can I be in more than one group?",

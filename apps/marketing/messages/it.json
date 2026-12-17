@@ -74,7 +74,7 @@
       },
       "log": {
         "title": "Segna la partita",
-        "copy": "Il risultato a fine partita dallo smartphone, o punto per punto con i momenti epici da Apple Watch."
+        "copy": "Il risultato a fine partita, o punto per punto con i momenti epici in diretta, dallo smartphone o da Apple Watch."
       },
       "share": {
         "title": "Vantati in chat",
@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Molto più del punteggio",
         "title": "Non perderti nessun momento epico.",
-        "copy": "Aggiungi punti ed eventi in tempo reale da Apple Watch: ace, cadute epiche, rimonte e colpi impossibili."
+        "copy": "Aggiungi punti ed eventi in tempo reale dallo smartphone o da Apple Watch: ace, cadute epiche, rimonte e colpi impossibili."
       },
       "stats": {
         "eyebrow": "Sana rivalità",
@@ -104,13 +104,36 @@
         "watchSet": "Set 3 · Campo 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Puntone",
-        "badges": {
-          "streak": "Serie di 4",
-          "pair": "Coppia imbattibile",
-          "comeback": "Rimonta dell'anno",
-          "lob": "Re del pallonetto",
-          "wall": "Il muro",
-          "mvp": "MVP"
+        "phoneLive": "In diretta",
+        "phoneMoments": "Momenti epici",
+        "phoneWho": "Chi?",
+        "chat": {
+          "ask": "Com'è finita la partita di giovedì?",
+          "guess": "6-4 e 7-5, credo",
+          "fix": "Macché, il secondo è finito 7-6",
+          "who": "E chi giocava con {player}?",
+          "shrug": "Boh 😅",
+          "logged": "Segnata!"
+        },
+        "combos": {
+          "kicker": "Eventi della partita",
+          "hint": "{first} + {second} nella stessa partita",
+          "events": {
+            "por3Metros": "Por tres",
+            "por4Metros": "Por cuatro",
+            "ace": "Ace",
+            "dejadaImposible": "Smorzata impossibile",
+            "gritoGuerra": "Grido di guerra",
+            "tomahawk": "Missile sul vetro",
+            "porDebajoPiernas": "Tra le gambe",
+            "cano": "Tunnel"
+          },
+          "awards": {
+            "reyDelAire": "Re dell'aria",
+            "sniper": "Sniper",
+            "vikingo": "Vichingo",
+            "ronaldinho": "Ronaldinho"
+          }
         }
       }
     },
@@ -136,14 +159,17 @@
       },
       "art": {
         "points": "{points} pt",
+        "elo": "Rating Elo {rating}",
         "storyKicker": "Risultato",
+        "storyPodium": "Podio della stagione",
         "squareWin": "Vittoria!",
         "wrappedKicker": "Wrapped",
         "wrappedMatches": "Partite",
         "wrappedStreak": "Serie",
         "chatQuestion": "Chi è primo nella stagione?",
         "chatAnswer": "Marta, con 27 punti. Javi è a 3, con una partita in meno.",
-        "chatFollowUp": "Segna quella di oggi: Marta e Javi 6-4 7-5."
+        "chatFollowUp": "Segna quella di oggi: Marta e Javi 6-4 7-5.",
+        "chatDone": "Fatto, segnata. Marta sale a 30 punti."
       }
     },
     "faq": {
@@ -176,7 +202,7 @@
         },
         "watch": {
           "q": "Mi serve un Apple Watch?",
-          "a": "No. Puoi segnare il risultato dallo smartphone a fine partita. L'orologio è per chi vuole tenere il punteggio e i momenti epici in diretta, punto per punto."
+          "a": "No. Puoi tenere il punteggio e i momenti epici in diretta dallo smartphone, o segnare solo il risultato a fine partita. L'orologio è una scorciatoia in più per aggiungere punti senza tirare fuori lo smartphone."
         },
         "groups": {
           "q": "Posso stare in più gruppi?",
