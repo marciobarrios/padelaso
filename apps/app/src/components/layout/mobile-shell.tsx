@@ -9,6 +9,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
 import { Button } from "@/components/ui/button";
 import { LoadingFallback } from "./loading-fallback";
+import { PullToRefresh } from "./pull-to-refresh";
 
 const NAV_ITEMS = [
   { href: "/", label: "home", icon: Home },
@@ -77,7 +78,11 @@ export function SignOutButton() {
   );
 }
 
-export function MobileShell({ children }: { children: React.ReactNode }) {
+/**
+ * `refreshable`: pulling down refreshes the page (default). The scorekeeper
+ * turns it off so a pull while scoring court-side never refetches the match.
+ */
+export function MobileShell({ children, refreshable = true }: { children: React.ReactNode; refreshable?: boolean }) {
   const { user } = useAuth();
   const { groups, loading } = useGroup();
   if (!user || loading || groups.length === 0) return <LoadingFallback />;
@@ -85,7 +90,9 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
   // player. The pinned scorer skips the shell to take the whole screen.
   return (
     <div className="flex flex-col min-h-dvh">
-      <main className="flex-1 pb-28">{children}</main>
+      <main className="flex-1 pb-28">
+        {refreshable ? <PullToRefresh>{children}</PullToRefresh> : children}
+      </main>
       <BottomNav />
     </div>
   );

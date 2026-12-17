@@ -45,7 +45,7 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled: boo
     let pulling = false;
     let ready = false;
 
-    // The home uses document scrolling today; also respect scrollable ancestors.
+    // Pages scroll the document; also respect scrollable ancestors.
     function atTop() {
       if (window.scrollY > 0) return false;
       for (let node: HTMLElement | null = container; node; node = node.parentElement) {
@@ -103,13 +103,13 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled: boo
       if (shouldRefresh) refreshFromGesture();
     }
 
-    document.documentElement.classList.add("home-pull-to-refresh");
+    document.documentElement.classList.add("pull-to-refresh");
     container.addEventListener("touchstart", onStart, { passive: true });
     container.addEventListener("touchmove", onMove, { passive: false });
     container.addEventListener("touchend", onEnd);
     container.addEventListener("touchcancel", cancel);
     return () => {
-      document.documentElement.classList.remove("home-pull-to-refresh");
+      document.documentElement.classList.remove("pull-to-refresh");
       container.removeEventListener("touchstart", onStart);
       container.removeEventListener("touchmove", onMove);
       container.removeEventListener("touchend", onEnd);

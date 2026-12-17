@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Text, View } from "react-native";
+import { Alert, AppState, RefreshControl, Text, View } from "react-native";
 import { useColors, theme } from "../theme";
 import { router } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
@@ -72,6 +72,8 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     events?.matchId === matchId ? events.list : null,
   );
   const [attempt, setAttempt] = useState(0);
+  // Pulled down to read the match, its votes, events and Elo again.
+  const [refreshing, setRefreshing] = useState(false);
   // After finishing, the re-read failed: the score shown may miss a set.
   const [scoreStale, setScoreStale] = useState(false);
   const [rereading, setRereading] = useState(false);
@@ -111,6 +113,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     readMatchDetail(id, abort.signal).then(
       (data) => {
         if (abort.signal.aborted) return;
+        setRefreshing(false);
         if (!data && shownGroup.current) {
           backToMatchList(controller, id, shownGroup.current);
           return;
@@ -125,7 +128,9 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         setStatus(data ? "ready" : "missing");
       },
       () => {
-        if (!abort.signal.aborted) setStatus("failed");
+        if (abort.signal.aborted) return;
+        setRefreshing(false);
+        setStatus("failed");
       },
     );
     return () => abort.abort();
@@ -179,9 +184,21 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   const colors = useColors();
   const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
   const date = match && format.dateTime(new Date(match.date), { weekday: "short", day: "numeric", month: "short" });
+  const refresh = () => {
+    // Elo too: another device may have changed the group's matches.
+    groupChanged.current = true;
+    setRefreshing(true);
+    setAttempt((value) => value + 1);
+  };
   return (
     <WithTabBar tab="home" id={match?.groupId ?? (listGroup && isUuid(listGroup) ? listGroup : undefined)}>
-      <Screen>
+      <Screen
+        refreshControl={
+          valid && !saving ? (
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} colors={[colors.accent]} />
+          ) : undefined
+        }
+      >
         {valid && !saving && status === "loading" && (
           <Body>{t("match.checking")}</Body>
         )}

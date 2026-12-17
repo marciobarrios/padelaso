@@ -30,7 +30,7 @@ function end() {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("home pull to refresh", () => {
+describe("pull to refresh", () => {
   it("arms at the threshold, refreshes only on release, and blocks duplicate requests", async () => {
     let finish!: () => void;
     const refresh = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
@@ -95,15 +95,15 @@ describe("home pull to refresh", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("success"));
   });
 
-  it("only suppresses native overscroll while the home gesture is enabled", () => {
+  it("only suppresses native overscroll while the gesture is enabled", () => {
     const refresh = vi.fn().mockResolvedValue(undefined);
     const { rerender, unmount } = render(<Harness onRefresh={refresh} enabled={false} />);
-    expect(document.documentElement.classList.contains("home-pull-to-refresh")).toBe(false);
+    expect(document.documentElement.classList.contains("pull-to-refresh")).toBe(false);
     start(); move(100, 220); end();
     expect(refresh).not.toHaveBeenCalled();
     rerender(<Harness onRefresh={refresh} />);
-    expect(document.documentElement.classList.contains("home-pull-to-refresh")).toBe(true);
+    expect(document.documentElement.classList.contains("pull-to-refresh")).toBe(true);
     unmount();
-    expect(document.documentElement.classList.contains("home-pull-to-refresh")).toBe(false);
+    expect(document.documentElement.classList.contains("pull-to-refresh")).toBe(false);
   });
 });

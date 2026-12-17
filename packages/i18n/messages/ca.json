@@ -178,7 +178,15 @@
     "saveFailed": "No s'ha pogut desar. Revisa la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
     "tagline": "Gamifica els teus partits de pàdel amb amics",
-    "deletedPlayer": "[Jugador eliminat]"
+    "deletedPlayer": "[Jugador eliminat]",
+    "refresh": {
+      "action": "Actualitza",
+      "pulling": "Llisca per actualitzar",
+      "ready": "Deixa anar per actualitzar",
+      "refreshing": "Actualitzant…",
+      "done": "Actualitzat",
+      "failed": "No s'ha pogut actualitzar. Torna-ho a provar."
+    }
   },
   "elo": {
     "title": "Nivell Elo",
@@ -470,12 +478,6 @@
     "who": "Qui?",
     "home": {
       "summary": "{matches, plural, one {# partit} other {# partits}} · {players, plural, one {# jugador} other {# jugadors}}",
-      "refresh": "Actualitza l'inici",
-      "pulling": "Llisca per actualitzar",
-      "ready": "Deixa anar per actualitzar",
-      "refreshing": "Actualitzant…",
-      "refreshed": "Inici actualitzat",
-      "refreshFailed": "No s'ha pogut actualitzar. Torna-ho a provar.",
       "empty": "Encara no hi ha partits.",
       "createFirst": "Crea el teu primer partit!",
       "addFirst": "Afegeix el teu primer partit",

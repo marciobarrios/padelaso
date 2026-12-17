@@ -186,7 +186,7 @@ function SetupView({ matchId }: { matchId: string }) {
         : "none";
 
   return (
-    <MobileShell>
+    <MobileShell refreshable={false}>
       <PageHeader title={t("title")} backHref={`/matches/${matchId}`} intro={t("intro")} />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
         {match && (

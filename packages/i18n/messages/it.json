@@ -178,7 +178,15 @@
     "saveFailed": "Impossibile salvare. Controlla la connessione e riprova.",
     "retry": "Riprova",
     "tagline": "Gamifica le tue partite di padel con gli amici",
-    "deletedPlayer": "[Giocatore eliminato]"
+    "deletedPlayer": "[Giocatore eliminato]",
+    "refresh": {
+      "action": "Aggiorna",
+      "pulling": "Trascina per aggiornare",
+      "ready": "Rilascia per aggiornare",
+      "refreshing": "Aggiornamento…",
+      "done": "Aggiornato",
+      "failed": "Impossibile aggiornare. Riprova."
+    }
   },
   "elo": {
     "title": "Rating Elo",
@@ -470,12 +478,6 @@
     "who": "Chi?",
     "home": {
       "summary": "{matches, plural, one {# partita} other {# partite}} · {players, plural, one {# giocatore} other {# giocatori}}",
-      "refresh": "Aggiorna home",
-      "pulling": "Trascina per aggiornare",
-      "ready": "Rilascia per aggiornare",
-      "refreshing": "Aggiornamento…",
-      "refreshed": "Home aggiornata",
-      "refreshFailed": "Impossibile aggiornare. Riprova.",
       "empty": "Non ci sono ancora partite.",
       "createFirst": "Crea la tua prima partita!",
       "addFirst": "Aggiungi la tua prima partita",

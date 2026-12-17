@@ -178,7 +178,15 @@
     "saveFailed": "No se ha podido guardar. Revisa la conexión e inténtalo de nuevo.",
     "retry": "Reintentar",
     "tagline": "Gamifica tus partidos de pádel con amigos",
-    "deletedPlayer": "[Jugador eliminado]"
+    "deletedPlayer": "[Jugador eliminado]",
+    "refresh": {
+      "action": "Actualizar",
+      "pulling": "Desliza para actualizar",
+      "ready": "Suelta para actualizar",
+      "refreshing": "Actualizando…",
+      "done": "Actualizado",
+      "failed": "No se pudo actualizar. Inténtalo de nuevo."
+    }
   },
   "elo": {
     "title": "Nivel Elo",
@@ -470,12 +478,6 @@
     "who": "¿Quién?",
     "home": {
       "summary": "{matches, plural, one {# partido} other {# partidos}} · {players, plural, one {# jugador} other {# jugadores}}",
-      "refresh": "Actualizar inicio",
-      "pulling": "Desliza para actualizar",
-      "ready": "Suelta para actualizar",
-      "refreshing": "Actualizando…",
-      "refreshed": "Inicio actualizado",
-      "refreshFailed": "No se pudo actualizar. Inténtalo de nuevo.",
       "empty": "No hay partidos todavía.",
       "createFirst": "¡Crea tu primer partido!",
       "addFirst": "Añade tu primer partido",
