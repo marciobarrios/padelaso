@@ -178,7 +178,15 @@
     "saveFailed": "Impossible d'enregistrer. Vérifie ta connexion et réessaie.",
     "retry": "Réessayer",
     "tagline": "Gamifie tes matchs de padel entre amis",
-    "deletedPlayer": "[Joueur supprimé]"
+    "deletedPlayer": "[Joueur supprimé]",
+    "refresh": {
+      "action": "Actualiser",
+      "pulling": "Tire pour actualiser",
+      "ready": "Relâche pour actualiser",
+      "refreshing": "Actualisation…",
+      "done": "Actualisé",
+      "failed": "Impossible d'actualiser. Réessaie."
+    }
   },
   "elo": {
     "title": "Niveau Elo",
@@ -470,12 +478,6 @@
     "who": "Qui\u00a0?",
     "home": {
       "summary": "{matches, plural, one {# match} other {# matchs}} · {players, plural, one {# joueur} other {# joueurs}}",
-      "refresh": "Actualiser l'accueil",
-      "pulling": "Tire pour actualiser",
-      "ready": "Relâche pour actualiser",
-      "refreshing": "Actualisation…",
-      "refreshed": "Accueil actualisé",
-      "refreshFailed": "Impossible d'actualiser. Réessaie.",
       "empty": "Aucun match pour l'instant.",
       "createFirst": "Crée ton premier match\u00a0!",
       "addFirst": "Ajoute ton premier match",

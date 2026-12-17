@@ -15,6 +15,7 @@ export {
   useGroupElo,
   useGroupRatingsBefore,
   useCompetition,
+  useRefreshScreen,
   invalidate,
   keys,
   matchAll,

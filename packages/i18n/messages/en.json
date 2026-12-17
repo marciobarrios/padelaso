@@ -178,7 +178,15 @@
     "saveFailed": "Couldn't save. Check your connection and try again.",
     "retry": "Try again",
     "tagline": "Gamify your padel matches with friends",
-    "deletedPlayer": "[Deleted player]"
+    "deletedPlayer": "[Deleted player]",
+    "refresh": {
+      "action": "Refresh",
+      "pulling": "Pull to refresh",
+      "ready": "Release to refresh",
+      "refreshing": "Refreshing…",
+      "done": "Refreshed",
+      "failed": "Couldn't refresh. Try again."
+    }
   },
   "elo": {
     "title": "Elo rating",
@@ -470,12 +478,6 @@
     "who": "Who?",
     "home": {
       "summary": "{matches, plural, one {# match} other {# matches}} · {players, plural, one {# player} other {# players}}",
-      "refresh": "Refresh home",
-      "pulling": "Pull to refresh",
-      "ready": "Release to refresh",
-      "refreshing": "Refreshing…",
-      "refreshed": "Home refreshed",
-      "refreshFailed": "Couldn't refresh. Try again.",
       "empty": "No matches yet.",
       "createFirst": "Log your first match!",
       "addFirst": "Add your first match",

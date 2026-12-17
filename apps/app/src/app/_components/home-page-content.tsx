@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, RefreshCw } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Group } from "@padelaso/domain/types";
 import { TabHeader } from "@/components/layout/page-header";
@@ -13,17 +13,8 @@ import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { HomeSeasonCard } from "@/components/season/home-season-card";
-import { usePullToRefresh } from "./use-pull-to-refresh";
 import { InvitePrompt } from "./invite-prompt";
 import { HomeStats } from "./home-stats";
-
-const REFRESH_MESSAGES = {
-  pulling: "pulling",
-  ready: "ready",
-  refreshing: "refreshing",
-  success: "refreshed",
-  error: "refreshFailed",
-} as const;
 
 /** `wrappedBanner`: the yearly Wrapped's banner (MAR-496), when the server decided to show it. */
 export function HomePageContent({ wrappedBanner }: { wrappedBanner?: ReactNode }) {
@@ -35,59 +26,25 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
   const groupId = group?.id;
   const t = useTranslations("matches");
   const invite = useTranslations("groups.invite");
-  const { matches, loaded: matchesLoaded, refresh: refreshMatches } = useMatches(groupId);
-  const { players, loaded: playersLoaded, refresh: refreshPlayers } = usePlayers(groupId);
-  const { competition, refresh: refreshCompetition } = useCompetition(groupId);
-  const { containerRef, indicatorRef, status, refresh, refreshing } = usePullToRefresh(
-    async () => {
-      const results = await Promise.allSettled([refreshMatches(), refreshPlayers(), refreshCompetition()]);
-      if (results.some((result) => result.status === "rejected")) throw new Error("Refresh failed");
-    },
-    !!groupId && matchesLoaded && playersLoaded,
-  );
+  const { matches, loaded: matchesLoaded } = useMatches(groupId);
+  const { players, loaded: playersLoaded } = usePlayers(groupId);
+  const { competition } = useCompetition(groupId);
   const playerMap = buildPlayerMap(players);
   // A match needs four players: until then the empty home asks to invite them.
   const needsPlayers = !!group && players.length < 4;
-  const refreshMessage = status === "idle" ? "" : t(`home.${REFRESH_MESSAGES[status]}`);
 
   if (!matchesLoaded || !playersLoaded) {
     return <><TabHeader /><LoadingStatus /></>;
   }
 
   return (
-    <div ref={containerRef} className="relative flex min-h-[calc(100dvh-6rem)] flex-col">
-      <div
-        ref={indicatorRef}
-        aria-hidden="true"
-        className="home-refresh-indicator pointer-events-none absolute top-0 inset-x-0 z-40 flex justify-center opacity-0"
-      >
-        <div className="flex h-11 items-center gap-2 rounded-full border border-border bg-background px-4 text-xs text-primary shadow-sm">
-          <span className={refreshing ? "motion-safe:animate-spin" : undefined}>
-            <Ball size={26} />
-          </span>
-          {refreshMessage}
-        </div>
-      </div>
-      <p role="status" className={status === "error" ? "mb-3 text-sm text-destructive" : "sr-only"}>
-        {refreshMessage}
-      </p>
+    <div className="flex min-h-[calc(100dvh-6rem)] flex-col">
       <TabHeader
         summary={
           <>
             {t("home.summary", { matches: matches.length, players: players.length })}
             {groupId && <HomeStats groupId={groupId} matches={matches} players={players} competition={competition} />}
           </>
-        }
-        action={
-          <button
-            className="sr-only focus:not-sr-only focus:p-2"
-            aria-label={t("home.refresh")}
-            aria-busy={refreshing}
-            disabled={refreshing}
-            onClick={() => void refresh()}
-          >
-            <RefreshCw aria-hidden="true" />
-          </button>
         }
       />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-5">

@@ -176,7 +176,7 @@ export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
 
 export function usePlayers(
   groupId?: GroupId
-): { players: Player[]; loaded: boolean; refresh: () => Promise<unknown> } {
+): { players: Player[]; loaded: boolean } {
   const fetchPlayers = async () => {
     const { data, error } = await getSupabase()
       .from("players")
@@ -186,24 +186,21 @@ export function usePlayers(
     if (error) throw error;
     return data?.map(mapPlayer) ?? [];
   };
-  const { data, isLoading, mutate } = useSWR(
+  const { data, isLoading } = useSWR(
     groupId ? keys.players(groupId) : null,
     fetchPlayers,
     // Keep a shared list for details and New Match after leaving the server page.
     { revalidateIfStale: true, dedupingInterval: 2_000 },
   );
 
-  return {
-    players: data ?? [], loaded: data !== undefined || !isLoading,
-    refresh: () => groupId ? mutate(fetchPlayers(), { revalidate: false }) : Promise.resolve(),
-  };
+  return { players: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
 export function useMatches(
   groupId?: GroupId
-): { matches: Match[]; loaded: boolean; refresh: () => Promise<unknown> } {
+): { matches: Match[]; loaded: boolean } {
   const fetchMatches = () => listMatches(getSupabase(), groupId!);
-  const { data, isLoading, mutate } = useSWR(
+  const { data, isLoading } = useSWR(
     groupId ? keys.matches(groupId) : null,
     fetchMatches,
     {
@@ -212,9 +209,25 @@ export function useMatches(
     }
   );
 
-  return {
-    matches: data ?? [], loaded: data !== undefined || !isLoading,
-    refresh: () => groupId ? mutate(fetchMatches(), { revalidate: false }) : Promise.resolve(),
+  return { matches: data ?? [], loaded: data !== undefined || !isLoading };
+}
+
+/**
+ * Fetches every query a mounted component reads again, past any deduping
+ * interval, keeping the shown data until the new data arrives. Rejects when one
+ * of those fetches fails; a query nobody shows is left alone, along with any
+ * error it kept from before.
+ */
+export function useRefreshScreen(): () => Promise<void> {
+  const { cache, mutate } = useSWRConfig();
+  return async () => {
+    const before = new Map(Array.from(cache.keys(), (key) => [key, cache.get(key)?.error]));
+    // Without data, mutate only revalidates, and only keys a hook still watches.
+    await mutate(() => true);
+    for (const key of cache.keys()) {
+      const error = cache.get(key)?.error;
+      if (error && error !== before.get(key)) throw error;
+    }
   };
 }
 
@@ -369,8 +382,6 @@ export function useCompetition(groupId: GroupId | undefined): {
   competition: Competition | undefined;
   error: unknown;
   retry: () => void;
-  /** Fetches again; rejects when the fetch fails (for pull-to-refresh). */
-  refresh: () => Promise<unknown>;
 } {
   const fetchCompetition = async (): Promise<Competition> => {
     const client = getSupabase();
@@ -396,6 +407,5 @@ export function useCompetition(groupId: GroupId | undefined): {
     competition: data,
     error,
     retry: () => void mutate(),
-    refresh: () => groupId ? mutate(fetchCompetition(), { revalidate: false }) : Promise.resolve(),
   };
 }

@@ -2,21 +2,21 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Only the document scrolls on home. Never add <main> here: it is an
-   overflow-y:auto box that doesn't overflow, and Chrome then stops the scroll
-   chain at it, so touch scrolling the page does nothing on Android. */
-html.home-pull-to-refresh,
-.home-pull-to-refresh body {
+/* Pages in the shell scroll the document, never <main>: an overflow-y:auto box
+   that doesn't overflow stops Chrome's scroll chain, so touch scrolling the page
+   does nothing on Android. The shell's pull to refresh replaces the browser's. */
+html.pull-to-refresh,
+.pull-to-refresh body {
   overscroll-behavior-y: none;
 }
 
-.home-refresh-indicator {
+.refresh-indicator {
   transition-property: transform, opacity;
   transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-refresh-indicator {
+  .refresh-indicator {
     transform: none !important;
     transition-property: opacity;
   }

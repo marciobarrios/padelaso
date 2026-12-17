@@ -178,7 +178,15 @@
     "saveFailed": "Speichern fehlgeschlagen. Prüfe deine Verbindung und versuch es noch einmal.",
     "retry": "Erneut versuchen",
     "tagline": "Mach deine Padel-Matches mit Freunden zum Spiel",
-    "deletedPlayer": "[Gelöschter Spieler]"
+    "deletedPlayer": "[Gelöschter Spieler]",
+    "refresh": {
+      "action": "Aktualisieren",
+      "pulling": "Zum Aktualisieren ziehen",
+      "ready": "Zum Aktualisieren loslassen",
+      "refreshing": "Wird aktualisiert…",
+      "done": "Aktualisiert",
+      "failed": "Aktualisieren fehlgeschlagen. Versuch es noch mal."
+    }
   },
   "elo": {
     "title": "Elo-Zahl",
@@ -470,12 +478,6 @@
     "who": "Wer?",
     "home": {
       "summary": "{matches, plural, one {# Match} other {# Matches}} · {players, plural, one {# Spieler} other {# Spieler}}",
-      "refresh": "Start aktualisieren",
-      "pulling": "Zum Aktualisieren ziehen",
-      "ready": "Zum Aktualisieren loslassen",
-      "refreshing": "Wird aktualisiert…",
-      "refreshed": "Start aktualisiert",
-      "refreshFailed": "Aktualisieren fehlgeschlagen. Versuch es noch mal.",
       "empty": "Noch keine Matches.",
       "createFirst": "Erstelle dein erstes Match!",
       "addFirst": "Füge dein erstes Match hinzu",
