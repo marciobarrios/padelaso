@@ -203,17 +203,11 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
   const styles = useStyles();
   const ui = useUIStyles();
   const { state, refresh, refreshing, retry } = useGroupMatches(group.id);
-  // The header's boxes and the season card share one read of the season.
+  // The header's boxes and the season card share one read of the season. Leaving Inicio
+  // unmounts this screen, so coming back reads everything again.
   const season = useGroupSeason(group.id);
-  // Back on Inicio after a match or a vote: read the season again, so both are current.
-  const shown = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (shown.current) season.refresh();
-      shown.current = true;
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- `refresh` is a new function every render; the load it runs is keyed by the group.
-    }, [group.id]),
-  );
+  // Pull to refresh reads the invite prompt's members again too.
+  const [pulls, setPulls] = useState(0);
   const t = useTranslations();
   const data = state.status === "ready" ? state.data : null;
   const players = new Map(data?.players.map((player) => [player.id, player]));
@@ -229,10 +223,11 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
         refresh={() => {
           refresh();
           season.refresh();
+          setPulls((value) => value + 1);
         }}
       >
         <LiveMatchCard userId={userId} groups={groups} />
-        <InvitePrompt group={group} />
+        <InvitePrompt group={group} revision={pulls} />
         {data ? (
           <>
             {data.matches.length === 0 && (

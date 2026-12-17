@@ -19,7 +19,7 @@ const keyFor = (groupId: string) => `${storageKey}.invite-prompt-dismissed.${gro
  * joined the group, until dismissed. Hidden until the keychain and the members
  * have been read, so it never flashes.
  */
-export function InvitePrompt({ group }: { group: GroupSummary }) {
+export function InvitePrompt({ group, revision }: { group: GroupSummary; /** A new value reads the members again. */ revision: number }) {
   const styles = useStyles();
   const ui = useUIStyles();
   const colors = useColors();
@@ -39,14 +39,14 @@ export function InvitePrompt({ group }: { group: GroupSummary }) {
         if (stored === "1" || !active) return;
         const membership = await getGroupMembership(client, group.id);
         // Only alone in the group: once someone joins, it has done its job.
-        if (active && membership?.members.length === 1) setInviteCode(membership.group.inviteCode);
+        if (active) setInviteCode(membership?.members.length === 1 ? membership.group.inviteCode : null);
       })
       // Without the members it stays hidden: Inicio shows the rest.
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [group.id]);
+  }, [group.id, revision]);
 
   if (!inviteCode || dismissed) return null;
 

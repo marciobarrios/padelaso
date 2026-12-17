@@ -181,14 +181,20 @@ function useScoreSummary() {
     ].join(". ");
 }
 
-/** What a screen reader says for a match row: its day, court, teams and every set. */
+/** Whoever recorded the match, among the group's players; undefined when unknown. */
+const creatorOf = (match: Match, players: Players) =>
+  match.createdBy ? [...players.values()].find((player) => player.userId === match.createdBy) : undefined;
+
+/** What a screen reader says for a match row: its day, who recorded it, its court, teams and every set. */
 function useMatchSummary() {
   const t = useTranslations("native.match");
+  const card = useTranslations("matches.card");
   const format = useFormatter();
   const score = useScoreSummary();
   return (match: Match, players: Players) =>
     [
       format.dateTime(new Date(match.date), MATCH_DAY),
+      creatorOf(match, players) && card("creator", { name: creatorOf(match, players)!.name }),
       match.courtNumber ? t("court", { number: match.courtNumber }) : null,
       score(match, players),
     ]
@@ -330,7 +336,7 @@ export function MatchCardContent({ match, players }: { match: Match; players: Pl
   const t = useTranslations("native");
   const card = useTranslations("matches.card");
   const format = useFormatter();
-  const creator = match.createdBy ? [...players.values()].find((player) => player.userId === match.createdBy) : undefined;
+  const creator = creatorOf(match, players);
   const day = format.dateTime(new Date(match.date), SHORT_MATCH_DAY).replace(",", "");
   const by = [
     creator && card("creator", { name: creator.name }),
