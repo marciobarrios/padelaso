@@ -170,6 +170,11 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
   const selectedSeason = seasonOptions.find((o) => o.season.id === selectedSeasonId)?.season;
   const selectedKey = selectedSeason ? seasonKeyOf(selectedSeason) : null;
   const showSeason = seasonsEnabled && rawSeasonId !== "all";
+  // Ranking's parts, one at a time: the season (card, standings, its Logros), the Elo table, the period's results.
+  const [rawSection, setSection] = useState<"season" | "elo" | "results">("season");
+  const sections = showSeason ? (["season", "elo", "results"] as const) : (["elo", "results"] as const);
+  const section = (sections as readonly string[]).includes(rawSection) ? rawSection : sections[0];
+  const sectionLabel = { season: t("tabs.season"), elo: t("elo.title"), results: t("general.results") };
   const inSeason = showSeason && Boolean(selectedSeason);
   const seasonMatches =
     inSeason && selectedSeason
@@ -327,7 +332,24 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
           />
 
           <TabsContent value="ranking" className="space-y-6">
-            {showSeason && (
+            <div role="radiogroup" aria-label={t("tabs.ranking")} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full border-[3px] border-line bg-card p-1">
+              {sections.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={section === value}
+                  onClick={() => setSection(value)}
+                  className={cn(
+                    "min-h-11 truncate rounded-full px-2 text-[13px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    section === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {sectionLabel[value]}
+                </button>
+              ))}
+            </div>
+            {section === "season" && (
               <>
                 {seasonNotice.notice && (
                   <div className="mb-4">
@@ -375,6 +397,7 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
               playerMatches={playerMatches}
               elo={elo}
               seasonsEnabled={seasonsEnabled}
+              section={section === "elo" ? "elo" : "results"}
             />
           </TabsContent>
 

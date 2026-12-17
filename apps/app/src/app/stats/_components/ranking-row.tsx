@@ -53,7 +53,7 @@ export function RankingRow({
       {rank && (
         <span className="flex w-7 flex-col items-center text-center sm:w-8">
           <span
-            className={cn("font-heading grid size-7 place-items-center rounded-full text-lg tabular-nums",
+            className={cn("font-heading grid size-7 place-items-center rounded-full text-lg leading-none tabular-nums [text-box:trim-both_cap_alphabetic]",
               rank.shown === 1 && "border-2 border-ink bg-sun text-ink",
               rank.shown === 2 && "border-2 border-ink bg-[#e2e4f2] text-ink",
               rank.shown === 3 && "border-2 border-ink bg-[#ffb783] text-ink")}

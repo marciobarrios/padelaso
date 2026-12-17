@@ -50,6 +50,8 @@ interface GeneralTabProps {
   /** The group's Elo; undefined while loading. */
   elo?: GroupElo;
   seasonsEnabled: boolean;
+  /** Which part of Ranking shows: the Elo table, or the period's results with MVP and Logros. */
+  section: "elo" | "results";
 }
 
 export function GeneralTab({
@@ -64,6 +66,7 @@ export function GeneralTab({
   playerMatches,
   elo,
   seasonsEnabled,
+  section,
 }: GeneralTabProps) {
   const t = useTranslations("stats.general");
   const m = useMessage();
@@ -126,7 +129,7 @@ export function GeneralTab({
   return (
     <div className="space-y-10">
       {/* Personal stats when filtered */}
-      {selectedPlayer && selectedPlayerStats && selectedPlayerObj && (
+      {section === "results" && selectedPlayer && selectedPlayerStats && selectedPlayerObj && (
         <Card>
           <CardContent className="p-4">
             <PlayerLink player={selectedPlayerObj} className="mb-3 w-full gap-3">
@@ -162,9 +165,8 @@ export function GeneralTab({
         </Card>
       )}
 
-      {/* The group's one ranking; always all history. Held in place while it
-          loads so «Resultados» below doesn't jump. */}
-      {elo ? (
+      {/* The group's one ranking; always all history. */}
+      {section === "elo" && (elo ? (
         <EloRanking
           elo={elo}
           playerMap={playerMap}
@@ -173,7 +175,9 @@ export function GeneralTab({
         />
       ) : (
         <div className="min-h-60"><LoadingStatus label={t("loadingElo")} /></div>
-      )}
+      ))}
+
+      {section === "results" && (<>
 
       {/* Results of the period OR the selected player's matches */}
       {selectedPlayer ? (
@@ -308,6 +312,7 @@ export function GeneralTab({
         </details>
       )}
       </div>
+      </>)}
     </div>
   );
 }

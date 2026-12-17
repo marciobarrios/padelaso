@@ -91,6 +91,7 @@ describe("statistics", () => {
   it("links players to their profile from every tab, without nesting controls", async () => {
     const user = userEvent.setup();
     const { container } = renderWithIntl(<StatsPageContent />);
+    await user.click(screen.getByRole("radio", { name: "Resultados" }));
     const results = screen.getByRole("region", { name: "Resultados" });
     expect(within(results).getAllByRole("link").map((link) => link.getAttribute("href"))).toContain("/players/ana");
     await user.click(screen.getByRole("tab", { name: "Eventos" }));
@@ -111,6 +112,7 @@ describe("statistics", () => {
       votedForPlayerId: "ana", voteType: "mvp", createdAt: "2026-11-04",
     }];
     renderWithIntl(<StatsPageContent />);
+    await user.click(screen.getByRole("radio", { name: "Resultados" }));
 
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
       "Stats", "Resultados", "MVP", "Logros", "Pregúntale a tu asistente",
@@ -137,7 +139,8 @@ describe("statistics", () => {
     }
   });
 
-  it("ranks only by Nivel Elo, above an unranked Resultados list of all time", async () => {
+  it("ranks only by Nivel Elo, with an unranked Resultados list of all time beside it", async () => {
+    const user = userEvent.setup();
     state.players.push({ id: "eva", name: "Eva", emoji: "🎾", groupId: "group", createdAt: "2026-01-01" });
     state.matches.push({
       ...state.matches[0], id: "match-2", date: "2026-01-02", createdAt: "2026-01-02",
@@ -146,9 +149,13 @@ describe("statistics", () => {
     state.elo = computeGroupElo("group", state.matches);
     renderWithIntl(<StatsPageContent />);
 
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings.indexOf("Nivel Elo")).toBeLessThan(headings.indexOf("Resultados"));
+    // Without seasons, Ranking opens on Nivel Elo; Resultados is the toggle's other part.
+    expect(screen.getAllByRole("radio").map((option) => option.textContent)).toEqual(["Nivel Elo", "Resultados"]);
+    const eloRows = within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("link");
+    expect(eloRows).toHaveLength(5);
     expect(screen.queryByText("Índice")).toBeNull();
+
+    await user.click(screen.getByRole("radio", { name: "Resultados" }));
 
     const results = screen.getByRole("region", { name: "Resultados" });
     const rows = within(results).getAllByRole("link");
@@ -158,9 +165,6 @@ describe("statistics", () => {
     expect(within(ana).getByText("67% de victorias")).toBeTruthy();
     expect(within(ana).queryByText("1")).toBeNull();
     expect(within(results).getByText(/^Todo el historial/)).toBeTruthy();
-
-    const eloRows = within(screen.getByRole("region", { name: "Nivel Elo" })).getAllByRole("link");
-    expect(eloRows).toHaveLength(5);
   });
 
   it("keeps the active quarter across tabs and includes earlier matches when clearing the period", async () => {
