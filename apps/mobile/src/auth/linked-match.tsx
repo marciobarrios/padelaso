@@ -227,7 +227,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
               {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
             </Text>
             <Card>
-            <MatchScoreboard match={match} players={players} stale={scoreStale} detail />
+            <MatchScoreboard match={match} players={players} detail />
             {match.sets.length === 0 && (
               <Body>{t("match.noScore")}</Body>
             )}

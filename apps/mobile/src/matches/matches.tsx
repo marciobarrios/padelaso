@@ -2,7 +2,7 @@ import { Ball } from "../components/ball";
 import { AvatarStack } from "../components/avatar";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import type { Match } from "@padelaso/domain/types";
@@ -13,12 +13,16 @@ import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useDeletingMatches } from "./unsaved-matches";
 import { useTeamName } from "../i18n/team";
+import { HeaderAction } from "../components/header-action";
 import { theme, themedStyles } from "../theme";
 
-type Players = ReadonlyMap<string, TeamSlotPlayer>;
+/** `userId` names who recorded a match, as «Creado por Ana». */
+type Players = ReadonlyMap<string, TeamSlotPlayer & { userId?: string | null }>;
 
-/** A match's day, «jueves, 3 de diciembre», as the web's match cards show it. */
+/** A match's day, «jueves, 3 de diciembre», for screen readers. */
 const MATCH_DAY = { weekday: "long", day: "numeric", month: "long" } as const;
+/** The list card's short day, «Lun 16 nov», as the web's match cards show it. */
+const SHORT_MATCH_DAY = { weekday: "short", day: "numeric", month: "short" } as const;
 
 /** A team's names, «Ana y Luis», with «Jugador eliminado» for a deleted player. */
 function useTeamLabel() {
@@ -36,19 +40,17 @@ export function winnerOf(match: Match): 1 | 2 | null {
 
 /**
  * Both teams with their avatars and names, each followed by its games in
- * every set, like a padel scoreboard. The winning team shows in the accent colour,
- * unless `stale` says the score may be missing a set.
+ * every set, like a padel scoreboard. Names stay in ink, as on the web: the
+ * yellow games say who won each set.
  */
 export function MatchScoreboard({
   match,
   players,
-  stale = false,
   spoken = true,
   detail = false,
 }: {
   match: Match;
   players: Players;
-  stale?: boolean;
   /** False inside a list row whose own label already says the score, so TalkBack doesn't stop on it twice. */
   spoken?: boolean;
   /** The match screen's board: column captions, a rule between teams and bigger games, as Cape. */
@@ -58,7 +60,6 @@ export function MatchScoreboard({
   const matchesT = useTranslations("matches");
   const teamLabel = useTeamLabel();
   const score = useScoreSummary();
-  const winner = stale ? null : winnerOf(match);
   const teams = [
     { team: 1 as const, slots: getMatchTeamSlots(match.team1, players) },
     { team: 2 as const, slots: getMatchTeamSlots(match.team2, players) },
@@ -112,7 +113,7 @@ export function MatchScoreboard({
             >
               <AvatarStack emojis={slots.map(({ player }) => player?.emoji ?? null)} />
             </View>
-            <Text style={[styles.name, beside && styles.besideName, winner === team && styles.won]}>{teamLabel(slots)}</Text>
+            <Text style={[styles.name, beside && styles.besideName]}>{teamLabel(slots)}</Text>
             {/* The name's width on one line, unseen, to decide where the avatars go. */}
             <Text
               style={[styles.name, styles.measure]}
@@ -242,9 +243,16 @@ export function MatchesScreen({ id }: { id: string }) {
   const players: Players = new Map(data.players.map((player) => [player.id, player]));
   return (
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
-      <Action
-        label={matches("newMatch")}
-        onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
+      {/* The web's header action: the round white «+» beside the title. */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderAction
+              label={matches("newMatch")}
+              onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
+            />
+          ),
+        }}
       />
       {data.matches.length === 0 ? (
         <><Ball /><Body muted>{matches("list.empty")}</Body></>
@@ -285,7 +293,7 @@ export function MatchRow({
       accessibilityLabel={summary(match, players)}
       accessibilityHint={t("matches.rowHint")}
       onPress={() => router.push({ pathname: "/matches/[id]", params: { id: match.id, group: groupId } })}
-      style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
+      style={({ pressed }) => [ui.card, styles.card, pressed && ui.pressed]}
     >
       <MatchCardContent match={match} players={players} />
       {combos && combos.length > 0 && <ComboEmojis combos={combos} />}
@@ -312,21 +320,36 @@ function ComboEmojis({ combos }: { combos: readonly MatchCombo[] }) {
   );
 }
 
-/** A list card's day, court and scoreboard: also the new match's summary before it's saved. */
+/**
+ * A list card's short day, who recorded it and its court, over a dashed rule, then the
+ * scoreboard: also the new match's summary before it's saved. Its card has no padding
+ * (`MATCH_CARD`), so the rules run edge to edge, as on the web.
+ */
 export function MatchCardContent({ match, players }: { match: Match; players: Players }) {
   const styles = useStyles();
   const t = useTranslations("native");
+  const card = useTranslations("matches.card");
   const format = useFormatter();
+  const creator = match.createdBy ? [...players.values()].find((player) => player.userId === match.createdBy) : undefined;
+  const day = format.dateTime(new Date(match.date), SHORT_MATCH_DAY).replace(",", "");
+  const by = [
+    creator && card("creator", { name: creator.name }),
+    match.courtNumber && card("court", { number: match.courtNumber }),
+  ].filter(Boolean);
   return (
     <>
       <View style={styles.meta}>
-        <Text style={styles.detail}>{format.dateTime(new Date(match.date), MATCH_DAY)}</Text>
-        {match.courtNumber ? (
-          <Text style={styles.detail}>{t("match.court", { number: match.courtNumber })}</Text>
-        ) : null}
+        <Text style={styles.day}>{day.charAt(0).toLocaleUpperCase() + day.slice(1)}</Text>
+        {by.length > 0 && (
+          <Text style={styles.by} numberOfLines={1}>
+            {by.join(" · ")}
+          </Text>
+        )}
       </View>
-      <MatchScoreboard match={match} players={players} spoken={false} />
-      {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
+      <View style={styles.body}>
+        <MatchScoreboard match={match} players={players} spoken={false} />
+        {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
+      </View>
     </>
   );
 }
@@ -343,9 +366,12 @@ export function MatchesLink({ groupId }: { groupId: string }) {
   );
 }
 
+/** A match card's own box: no padding or gap, so its dashed rules reach both edges. */
+export const MATCH_CARD = { padding: 0, gap: 0 } as const;
+
 const useStyles = themedStyles((colors) => StyleSheet.create({
   list: { gap: theme.space.md },
-  row: { gap: theme.space.sm },
+  card: MATCH_CARD,
   combos: {
     flexDirection: "row",
     alignItems: "center",
@@ -353,7 +379,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     borderTopWidth: 2,
     borderStyle: "dashed",
     borderColor: colors.border,
-    paddingTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   comboCount: {
     color: colors.ink,
@@ -366,7 +393,13 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     overflow: "hidden",
   },
   comboEmojis: { flexShrink: 1, fontSize: 18 },
-  meta: { borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 8, flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
+  meta: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm,
+    paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: 2, borderStyle: "dashed", borderColor: colors.border,
+  },
+  day: { flexShrink: 0, color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, lineHeight: 18 },
+  by: { flexShrink: 1, textAlign: "right", color: colors.muted, fontFamily: theme.font.body, fontSize: 11.5, lineHeight: 18 },
+  body: { gap: theme.space.sm, paddingHorizontal: 14, paddingVertical: 12 },
   detail: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, lineHeight: 20 },
   board: { gap: theme.space.sm },
   team: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
@@ -408,5 +441,4 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     backgroundColor: "#3ddc97", color: colors.ink, fontFamily: theme.font.mono, fontSize: 12,
   },
   winnerName: { flexShrink: 1, fontFamily: theme.font.bold },
-  won: { color: colors.accent },
 }));

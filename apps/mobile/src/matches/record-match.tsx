@@ -21,7 +21,7 @@ import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles, useColors } from "../theme";
-import { MatchCardContent } from "./matches";
+import { MATCH_CARD, MatchCardContent } from "./matches";
 import { saveMatch, type RecordDraft } from "./unsaved-matches";
 import { useAuth } from "../auth/provider";
 
@@ -411,6 +411,8 @@ export function RecordMatchForm({
     groupId,
     date: matchDate().toISOString(),
     createdAt: new Date().toISOString(),
+    // An edit keeps who recorded it; a new match is the viewer's.
+    createdBy: original ? original.createdBy : userId,
     courtNumber,
     team1,
     team2,
@@ -591,7 +593,7 @@ export function RecordMatchForm({
 
       {step === "confirm" && (
         // The match as the lists will show it.
-        <View style={[ui.card, styles.summary]}>
+        <View style={[ui.card, MATCH_CARD]}>
           <MatchCardContent match={preview} players={byId} />
         </View>
       )}
@@ -678,7 +680,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
   teamLabel: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
-  summary: { gap: theme.space.sm },
   stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   stepperButton: {
     width: 48,
