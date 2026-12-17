@@ -82,7 +82,7 @@ export function MatchRatingCard({
               <Text style={[styles.caption, styles.playerCell]}>{changes("player").toUpperCase()}</Text>
               {seasonsEnabled && <Text style={[styles.caption, styles.cell, styles.pointsCell]}>{changes("points").toUpperCase()}</Text>}
               <Text style={[styles.caption, styles.cell, styles.moveCell]}>{changes("rating").toUpperCase()}</Text>
-              <Text style={[styles.caption, styles.cell, styles.lastCell]}>{changes("change").toUpperCase()}</Text>
+              <Text numberOfLines={1} style={[styles.caption, styles.cell, styles.lastCell]}>{changes("change").toUpperCase()}</Text>
             </View>
             {view.changes.map((change, index) => {
               const name = nameOf(change.playerId);
@@ -101,7 +101,7 @@ export function MatchRatingCard({
                     <Avatar emoji={player?.emoji ?? null} size="sm" />
                     <View style={styles.nameText}>
                       <Text numberOfLines={1} style={styles.name}>{name}</Text>
-                      {change.provisional && <Text style={[styles.small, styles.muted]}>{changes("calibrating")}</Text>}
+                      {change.provisional && <Text numberOfLines={1} style={[styles.small, styles.muted]}>{changes("calibrating")}</Text>}
                     </View>
                   </View>
                   {seasonsEnabled && <Text style={[styles.cell, styles.pointsCell, styles.points]}>+{change.points}</Text>}
@@ -189,7 +189,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   cell: { textAlign: "right" },
   pointsCell: { width: 48 },
   moveCell: { width: 84 },
-  lastCell: { width: 56, alignItems: "flex-end" },
+  // Wide enough for «VARIACIÓN» on one line.
+  lastCell: { width: 70, alignItems: "flex-end" },
   name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 14 },
   points: { color: colors.text, fontFamily: theme.font.bold, fontSize: 15, fontVariant: ["tabular-nums"] },
   move: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, fontVariant: ["tabular-nums"] },
