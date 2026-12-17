@@ -7,7 +7,7 @@ import { FUN_AWARD_CONFIGS, getEventConfig } from "@padelaso/domain/events";
 import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { seasonKeyOf } from "@padelaso/domain/seasons";
-import { getRecentForm, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
+import { getRecentForm, rankUnlockedCombos, type EventLeaderboardEntry, type FunAwardResult } from "@padelaso/domain/stats";
 import type { Match, MatchEventType } from "@padelaso/domain/types";
 import { Action, Body, GroupNotReady, GroupScreen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { Sheet } from "../components/sheet";
@@ -538,9 +538,7 @@ export function Combos({
   const styles = useStyles();
   const t = useTranslations("stats.general");
   const m = useMessage();
-  const unlocked = awards
-    .filter((award) => award.leaders.length > 0)
-    .sort((a, b) => b.leaders[0].count - a.leaders[0].count);
+  const unlocked = rankUnlockedCombos(awards);
   if (unlocked.length === 0) return null;
   return (
     <View style={styles.section}>
@@ -577,9 +575,7 @@ export function CombosPreview({
   const styles = useStyles();
   const t = useTranslations("stats.general");
   const m = useMessage();
-  const top = awards
-    .filter((award) => award.leaders.length > 0)
-    .sort((a, b) => b.leaders[0].count - a.leaders[0].count)
+  const top = rankUnlockedCombos(awards)
     .slice(0, 3);
   if (top.length === 0) return null;
   return (

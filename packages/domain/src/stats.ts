@@ -770,6 +770,17 @@ export function computeFunAwards(
   });
 }
 
+/**
+ * The combos someone pulled off, most done first: by the top player's count,
+ * then by how many times the whole group did it. A tie keeps the catalog order.
+ */
+export function rankUnlockedCombos(awards: readonly FunAwardResult[]): FunAwardResult[] {
+  const total = (award: FunAwardResult) => award.leaders.reduce((sum, leader) => sum + leader.count, 0);
+  return awards
+    .filter((award) => award.leaders.length > 0)
+    .sort((a, b) => b.leaders[0].count - a.leaders[0].count || total(b) - total(a));
+}
+
 // ---------- Combos of one match ----------
 
 /** One combo a player pulled off in a match. A match counts each combo once per player. */

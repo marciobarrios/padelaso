@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { getEventConfig } from "@padelaso/domain/events";
-import type { FunAwardResult } from "@padelaso/domain/stats";
+import { rankUnlockedCombos, type FunAwardResult } from "@padelaso/domain/stats";
 import type { MatchEventType, Player, PlayerId } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
@@ -34,9 +34,7 @@ export function CombosSection({
 }) {
   const t = useTranslations("stats.general");
   const m = useMessage();
-  const unlocked = awards
-    .filter((award) => award.leaders.length > 0)
-    .sort((a, b) => b.leaders[0].count - a.leaders[0].count);
+  const unlocked = rankUnlockedCombos(awards);
   if (unlocked.length === 0) return null;
   return (
     <section aria-labelledby="combos-title" className="space-y-3 pt-6">
@@ -147,9 +145,7 @@ export function CombosPreview({
 }) {
   const t = useTranslations("stats.general");
   const m = useMessage();
-  const unlocked = awards
-    .filter((award) => award.leaders.length > 0)
-    .sort((a, b) => b.leaders[0].count - a.leaders[0].count);
+  const unlocked = rankUnlockedCombos(awards);
   if (unlocked.length === 0) return null;
   return (
     <section aria-labelledby="combos-preview-title" className="space-y-2 pt-2">

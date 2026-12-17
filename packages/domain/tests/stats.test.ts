@@ -15,7 +15,9 @@ import {
   getPlayerVersusStats,
   getTimeRangeCutoff,
   MIN_MATCHES_FOR_RATE,
+  rankUnlockedCombos,
   sortPairStats,
+  type FunAwardResult,
   type PairStats,
 } from "../src/stats";
 import type { Match, MatchSet, StatsEvent, StatsVote } from "../src/types";
@@ -244,5 +246,12 @@ describe("match combos", () => {
 
     // Events of different matches never add up to a combo.
     expect([...getCombosByMatch([ace("m1", "ana"), ace("m2", "ana"), ace("m3", "ana"), ace("m3", "ana")]).keys()]).toEqual(["m3"]);
+  });
+
+  it("ranks the season's combos by the top player's count, then by how often the group did it", () => {
+    const award = (id: string, ...counts: number[]) =>
+      ({ id, leaders: counts.map((count, i) => ({ playerId: `p${i}`, count })) }) as FunAwardResult;
+    const ranked = rankUnlockedCombos([award("muro", 1), award("none"), award("francotirador", 1, 1), award("sniper", 2)]);
+    expect(ranked.map((a) => a.id)).toEqual(["sniper", "francotirador", "muro"]);
   });
 });
