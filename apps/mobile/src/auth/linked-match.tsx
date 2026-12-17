@@ -179,6 +179,11 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
       { text: common("cancel"), style: "cancel" },
       { text: common("delete"), style: "destructive", onPress: () => remove(target) },
     ]);
+  // Without a match there's no tab bar: this is the way back.
+  const back = async () => {
+    await controller?.dismissPending();
+    router.replace("/");
+  };
   const colors = useColors();
   const styles = useStyles();
   const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
@@ -191,13 +196,12 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   };
   return (
     <WithTabBar tab="home" id={match?.groupId ?? (listGroup && isUuid(listGroup) ? listGroup : undefined)}>
-      {match && !saving && (
-        <MatchHeaderActions
-          match={match}
-          userId={state.session?.user.id}
-          onDelete={() => confirmDelete(match)}
-        />
-      )}
+      {/* Always rendered: the header keeps the last options it was given, so without a match they're cleared. */}
+      <MatchHeaderActions
+        match={match && !saving ? match : null}
+        userId={state.session?.user.id}
+        onDelete={() => match && confirmDelete(match)}
+      />
       <Screen
         refreshControl={
           valid && !saving ? (
@@ -295,6 +299,14 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         {unlocked && (
           <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />
         )}
+        {!match && !saving && (!valid || status === "missing" || status === "failed") && (
+          <Action
+            label={t("app.backToAccount")}
+            onPress={() => {
+              void back();
+            }}
+          />
+        )}
       </Screen>
     </WithTabBar>
   );
@@ -310,7 +322,7 @@ function MatchHeaderActions({
   userId,
   onDelete,
 }: {
-  match: Match;
+  match: Match | null;
   userId: string | undefined;
   onDelete: () => void;
 }) {
@@ -321,6 +333,8 @@ function MatchHeaderActions({
   const common = useTranslations("common");
   const matchesT = useTranslations("matches");
   const live = useLiveMatch(userId);
+  if (!match)
+    return <Stack.Screen options={{ headerRight: () => null, unstable_headerRightItems: () => [] }} />;
   const score = () => {
     if (!userId) return;
     const open = () => {
@@ -348,11 +362,13 @@ function MatchHeaderActions({
   );
   const buttons = (
     <View style={styles.headerActions}>
-      {match.finishedAt === null && userId && button("radio", t("titles.scorer"), score)}
+      {/* Shown once the saved live match is read, so it never replaces one unasked. */}
+      {match.finishedAt === null && userId && live !== undefined && button("radio", t("titles.scorer"), score)}
       {button("pencil", t("match.edit"), () =>
         router.push({ pathname: "/groups/[id]/matches/[matchId]/edit", params: { id: match.groupId, matchId: match.id } }),
       )}
-      {button("trash", matchesT("detail.deleteTitle"), onDelete, colors.danger)}
+      {/* The light theme's red in both: dark mode's lighter red is too faint on the white button. */}
+      {button("trash", matchesT("detail.deleteTitle"), onDelete, "#be174e")}
     </View>
   );
   return (

@@ -105,7 +105,7 @@ export function MatchRatingCard({
                     </View>
                   </View>
                   {seasonsEnabled && <Text style={[styles.cell, styles.pointsCell, styles.points]}>+{change.points}</Text>}
-                  <Text style={[styles.cell, styles.moveCell, styles.move]} numberOfLines={1}>
+                  <Text style={[styles.cell, styles.moveCell, styles.move]}>
                     {change.before} → {change.after}
                   </Text>
                   <View style={styles.lastCell}>
@@ -198,7 +198,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     minWidth: 44, overflow: "hidden", borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2,
     textAlign: "center", color: colors.ink, fontFamily: theme.font.mono, fontSize: 13, fontVariant: ["tabular-nums"],
   },
-  notes: { gap: theme.space.sm, paddingHorizontal: 14, paddingVertical: 12, borderTopColor: colors.border, borderTopWidth: 2, borderStyle: "dashed" },
+  // borderColor, not borderTopColor: iOS drops a dashed border whose edges differ in colour.
+  notes: { gap: theme.space.sm, paddingHorizontal: 14, paddingVertical: 12, borderColor: colors.border, borderTopWidth: 2, borderStyle: "dashed" },
   footer: { flexDirection: "row", alignItems: "flex-start", gap: theme.space.sm, paddingHorizontal: 4 },
   footerText: { flex: 1 },
   body: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },

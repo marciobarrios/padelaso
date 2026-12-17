@@ -67,7 +67,7 @@ export function MatchRivalryLines({
 
   return (
     // The score card's last row: these lines are about this result.
-    <View style={[styles.lines, { borderTopColor: colors.border }]}>
+    <View style={[styles.lines, { borderColor: colors.border }]}>
         {moments.map((moment) => (
           <View key={`${moment.playerId}-${moment.rivalId}`} style={styles.line}>
             <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emoji}>
