@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Mucho más que el marcador",
         "title": "Que no se pierda ningún momentazo.",
-        "copy": "Añade puntos y eventos en tiempo real desde el Apple Watch: aces, caídas épicas, remontadas y golpes imposibles."
+        "copy": "Añade puntos y eventos en tiempo real desde el móvil o el Apple Watch: aces, caídas épicas, remontadas y golpes imposibles."
       },
       "stats": {
         "eyebrow": "Pique sano",
@@ -104,6 +104,9 @@
         "watchSet": "Set 3 · Pista 2",
         "watchSetWon": "¡Set!",
         "watchButton": "+ Puntazo",
+        "phoneLive": "En directo",
+        "phoneMoments": "Momentazos",
+        "phoneWho": "¿Quién?",
         "chat": {
           "ask": "¿Cómo quedó el partido del jueves?",
           "guess": "6-4 y 7-5, creo",

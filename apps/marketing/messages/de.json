@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Viel mehr als der Spielstand",
         "title": "Kein Highlight geht verloren.",
-        "copy": "Trag Punkte und Events in Echtzeit von der Apple Watch ein: Asse, epische Stürze, Aufholjagden und unmögliche Schläge."
+        "copy": "Trag Punkte und Events in Echtzeit am Handy oder auf der Apple Watch ein: Asse, epische Stürze, Aufholjagden und unmögliche Schläge."
       },
       "stats": {
         "eyebrow": "Gesunder Ehrgeiz",
@@ -104,6 +104,9 @@
         "watchSet": "Satz 3 · Court 2",
         "watchSetWon": "Satz!",
         "watchButton": "+ Traumpunkt",
+        "phoneLive": "Live",
+        "phoneMoments": "Highlights",
+        "phoneWho": "Wer?",
         "chat": {
           "ask": "Wie ist das Match am Donnerstag ausgegangen?",
           "guess": "6-4 und 7-5, glaube ich",

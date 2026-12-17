@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Way more than the score",
         "title": "Never miss a highlight.",
-        "copy": "Log points and events live from your Apple Watch: aces, epic falls, comebacks and impossible shots."
+        "copy": "Log points and events live from your phone or Apple Watch: aces, epic falls, comebacks and impossible shots."
       },
       "stats": {
         "eyebrow": "Friendly rivalry",
@@ -104,6 +104,9 @@
         "watchSet": "Set 3 · Court 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Winner",
+        "phoneLive": "Live",
+        "phoneMoments": "Highlights",
+        "phoneWho": "Who?",
         "chat": {
           "ask": "How did Thursday's match end?",
           "guess": "6-4, 7-5 I think",

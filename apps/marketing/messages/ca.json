@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Molt més que el marcador",
         "title": "Que no es perdi cap moment èpic.",
-        "copy": "Afegeix punts i esdeveniments en temps real des de l'Apple Watch: aces, caigudes èpiques, remuntades i cops impossibles."
+        "copy": "Afegeix punts i esdeveniments en temps real des del mòbil o l'Apple Watch: aces, caigudes èpiques, remuntades i cops impossibles."
       },
       "stats": {
         "eyebrow": "Pique sa",
@@ -104,6 +104,9 @@
         "watchSet": "Set 3 · Pista 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Puntàs",
+        "phoneLive": "En directe",
+        "phoneMoments": "Moments èpics",
+        "phoneWho": "Qui?",
         "chat": {
           "ask": "Com va acabar el partit de dijous?",
           "guess": "6-4 i 7-5, crec",

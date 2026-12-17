@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Muito mais do que o marcador",
         "title": "Que nenhum grande momento se perca.",
-        "copy": "Adiciona pontos e eventos em tempo real a partir do Apple Watch: ases, quedas épicas, reviravoltas e pancadas impossíveis."
+        "copy": "Adiciona pontos e eventos em tempo real a partir do telemóvel ou do Apple Watch: ases, quedas épicas, reviravoltas e pancadas impossíveis."
       },
       "stats": {
         "eyebrow": "Picardia saudável",
@@ -104,6 +104,9 @@
         "watchSet": "Set 3 · Campo 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Pontaço",
+        "phoneLive": "Em direto",
+        "phoneMoments": "Grandes momentos",
+        "phoneWho": "Quem?",
         "chat": {
           "ask": "Como acabou a partida de quinta?",
           "guess": "6-4 e 7-5, acho eu",

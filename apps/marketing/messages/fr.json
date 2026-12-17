@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Bien plus que le score",
         "title": "Ne rate plus aucun temps fort.",
-        "copy": "Ajoute des points et des événements en temps réel depuis l'Apple Watch\u00a0: aces, chutes épiques, remontadas et coups impossibles."
+        "copy": "Ajoute des points et des événements en temps réel depuis ton mobile ou l'Apple Watch\u00a0: aces, chutes épiques, remontadas et coups impossibles."
       },
       "stats": {
         "eyebrow": "Rivalité saine",
@@ -104,6 +104,9 @@
         "watchSet": "Set 3 · Piste 2",
         "watchSetWon": "Set\u00a0!",
         "watchButton": "+ Point de folie",
+        "phoneLive": "En direct",
+        "phoneMoments": "Temps forts",
+        "phoneWho": "Qui\u00a0?",
         "chat": {
           "ask": "Le match de jeudi, ça a fini comment\u00a0?",
           "guess": "6-4, 7-5 je crois",

@@ -91,7 +91,7 @@
       "moments": {
         "eyebrow": "Molto più del punteggio",
         "title": "Non perderti nessun momento epico.",
-        "copy": "Aggiungi punti ed eventi in tempo reale da Apple Watch: ace, cadute epiche, rimonte e colpi impossibili."
+        "copy": "Aggiungi punti ed eventi in tempo reale dallo smartphone o da Apple Watch: ace, cadute epiche, rimonte e colpi impossibili."
       },
       "stats": {
         "eyebrow": "Sana rivalità",
@@ -104,6 +104,9 @@
         "watchSet": "Set 3 · Campo 2",
         "watchSetWon": "Set!",
         "watchButton": "+ Puntone",
+        "phoneLive": "In diretta",
+        "phoneMoments": "Momenti epici",
+        "phoneWho": "Chi?",
         "chat": {
           "ask": "Com'è finita la partita di giovedì?",
           "guess": "6-4 e 7-5, credo",

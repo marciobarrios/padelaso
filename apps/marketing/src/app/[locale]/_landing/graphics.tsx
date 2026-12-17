@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { AwardCombos } from "./award-combos";
 import { AssistantThread } from "./assistant-thread";
 import { ChatToList } from "./chat-to-list";
+import { LiveScore } from "./live-score";
 import { SeasonRace } from "./season-race";
 import { ShareFlip } from "./share-flip";
 import { WrappedCarousel } from "./wrapped-carousel";
@@ -56,26 +57,34 @@ export function MatchList() {
   );
 }
 
-/** A watch keeping score: a point goes in and the set is won. */
+/** The highlights the phone offers, and the one already logged, as in the app. */
+const liveEvents = [
+  ["🎯", "ace"],
+  ["🤯", "por3Metros"],
+  ["🗣️", "gritoGuerra"],
+  ["☄️", "tomahawk"],
+] as const;
+
+/** One match scored live from the phone and the watch: a point on the watch, a highlight on the phone. */
 export function WatchScore() {
   const t = useTranslations("home.features.art");
+  const event = ([emoji, key]: readonly [string, (typeof liveEvents)[number][1] | "por4Metros" | "dejadaImposible"]) => ({ emoji, label: t(`combos.events.${key}`) });
   return (
     <div className="l-panel" style={vars({ "--c": "var(--coral)" })} aria-hidden="true">
-      <div className="l-watch">
-        <div className="l-kicker">{t("watchSet")}</div>
-        <div className="l-score l-swap">
-          <span>5-4</span>
-          <span>6-4</span>
-        </div>
-        <div className="l-points l-swap">
-          <span>40 · 30</span>
-          <span>{t("watchSetWon")}</span>
-        </div>
-        <div className="l-wbtn">
-          {t("watchButton")}
-          <span className="l-plus-one">+1</span>
-        </div>
-      </div>
+      <LiveScore
+        kicker={t("watchSet")}
+        live={t("phoneLive")}
+        moments={t("phoneMoments")}
+        who={t("phoneWho")}
+        watchPoints="40 · 30"
+        setWon={t("watchSetWon")}
+        button={t("watchButton")}
+        events={liveEvents.map(event)}
+        earlier={[
+          { event: event(["🦅", "por4Metros"]), player: "javi" },
+          { event: event(["🪦", "dejadaImposible"]), player: "lucia" },
+        ]}
+      />
     </div>
   );
 }
