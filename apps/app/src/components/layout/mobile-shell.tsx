@@ -28,7 +28,7 @@ export function BottomNav() {
   const t = useTranslations();
   const pathname = usePathname();
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-line bg-card pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-line bg-card pb-[max(0px,calc(env(safe-area-inset-bottom)-0.5rem))]">
       <div className="grid grid-cols-5 items-center max-w-lg mx-auto p-2 gap-1">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) =>
           label === "newMatch" ? (
