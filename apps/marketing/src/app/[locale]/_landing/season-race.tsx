@@ -1,13 +1,14 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Avatar } from "./avatars";
 import { sleep, usePlaying } from "./use-playing";
 
 const players = [
-  { initials: "JA", color: "var(--coral)", start: 15, end: 24 },
-  { initials: "MA", color: "var(--butter)", start: 14, end: 27 },
-  { initials: "LU", color: "var(--lilac)", start: 12, end: 21 },
-];
+  { initials: "JA", avatar: "javi", color: "var(--coral)", start: 15, end: 24 },
+  { initials: "MA", avatar: "marta", color: "var(--butter)", start: 14, end: 27 },
+  { initials: "LU", avatar: "lucia", color: "var(--lilac)", start: 12, end: 21 },
+] as const;
 
 /**
  * The season match by match: who scores and how much. Season points are 3 for
@@ -105,7 +106,9 @@ export function SeasonRace({ labels, elo }: { labels: Record<number, string>; el
                 +{state.gain.amount}
               </span>
             )}
-            <div className="l-face">{player.initials}</div>
+            <div className="l-face">
+              <Avatar name={player.avatar} />
+            </div>
             <small>{labels[state.points[index]]}</small>
             <div className="l-bar">{place + 1}</div>
           </div>

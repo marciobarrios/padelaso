@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "./avatars";
 import { sleep, usePlaying } from "./use-playing";
 
-const story = { pair: "Marta & Javi", mvp: "Marta", player: "JA", star: "MA" } as const;
+const story = { pair: "Marta & Javi", mvp: "Marta", player: "javi", star: "marta" } as const;
 const standings = [
-  { initials: "MA", color: "var(--butter)", points: 27 },
-  { initials: "JA", color: "var(--coral)", points: 24 },
-  { initials: "LU", color: "var(--lilac)", points: 21 },
+  { initials: "MA", avatar: "marta", color: "var(--butter)", points: 27 },
+  { initials: "JA", avatar: "javi", color: "var(--coral)", points: 24 },
+  { initials: "LU", avatar: "lucia", color: "var(--lilac)", points: 21 },
 ] as const;
 
 /** The group's reactions to a shared picture. */
@@ -101,7 +102,7 @@ export function ShareFlip({
                 <li key={row.initials}>
                   <b>{index + 1}</b>
                   <span className="l-face" style={{ background: row.color }}>
-                    {row.initials}
+                    <Avatar name={row.avatar} />
                   </span>
                   {labels[row.points]}
                 </li>
@@ -114,11 +115,15 @@ export function ShareFlip({
       <div className="l-story-square">
         <div className="l-flip" data-flipped={state.square || undefined}>
           <div className="l-flip-side">
-            <div className="l-face">{story.player}</div>
+            <div className="l-face">
+              <Avatar name={story.player} />
+            </div>
             {win}
           </div>
           <div className="l-flip-side l-flip-back">
-            <div className="l-face">{story.star}</div>
+            <div className="l-face">
+              <Avatar name={story.star} />
+            </div>
             MVP
           </div>
         </div>

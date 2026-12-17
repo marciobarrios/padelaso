@@ -2869,3 +2869,33 @@ body:has(.landing) {
     translate: 0 -14px;
   }
 }
+
+/* Illustrated faces fill their round frame, which crops the shoulders. */
+.l-face:has(> .l-avatar) {
+  overflow: hidden;
+}
+
+.l-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .l-avatar-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: l-blink 4.2s var(--blink-delay, 0s) infinite;
+  }
+
+  @keyframes l-blink {
+    0%,
+    94%,
+    100% {
+      scale: 1 1;
+    }
+    97% {
+      scale: 1 0.1;
+    }
+  }
+}
