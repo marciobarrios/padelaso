@@ -33,6 +33,9 @@ function useCanShare(): boolean {
 export function InviteActions({ group, compact = false }: { group: InviteGroup; compact?: boolean }) {
   const t = useTranslations("groups.invite");
   const m = useMessage();
+  // Home's two buttons share a phone-wide row: smaller text keeps each label on one line,
+  // and a label that still doesn't fit moves its button to a row of its own.
+  const compactButton = "grow basis-36 px-3 text-sm whitespace-nowrap";
   const url = useInviteUrl(group.inviteCode);
   const canShare = useCanShare();
   const [copied, setCopied] = useState(false);
@@ -61,7 +64,7 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
       rel="noopener noreferrer"
       className={
         compact
-          ? cn(buttonVariants({ variant: "secondary", size: "lg" }), "grow basis-36")
+          ? cn(buttonVariants({ variant: "secondary", size: "lg" }), compactButton)
           : cn(buttonVariants({ size: "lg" }), "w-full h-12 text-base")
       }
     >
@@ -70,7 +73,7 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
     </a>
   );
   const copy = (
-    <Button variant="outline" size="lg" className="grow basis-36" onClick={copyLink} disabled={!url}>
+    <Button variant="outline" size="lg" className={compact ? compactButton : "grow basis-36"} onClick={copyLink} disabled={!url}>
       {copied ? <Check className="text-primary" aria-hidden="true" /> : <Link2 aria-hidden="true" />}
       <span aria-live="polite">{copied ? t("linkCopied") : t("copyLink")}</span>
     </Button>
