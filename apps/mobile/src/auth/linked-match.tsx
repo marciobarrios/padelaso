@@ -90,7 +90,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   const [ratingsRevision, setRatingsRevision] = useState(0);
   const groupChanged = useRef(false);
   // Corrected on the edit screen, or found changed by someone else there: read the match again.
-  useGroupChange(match?.groupId ?? "", () => {
+  const announceToOthers = useGroupChange(match?.groupId ?? "", () => {
     groupChanged.current = true;
     setAttempt((value) => value + 1);
   });
@@ -160,6 +160,8 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     setSettling(true);
     void inBackground(() => finishMatch(client, target.id))
       .then(async (finishedAt) => {
+        // As soon as it's stored, even if this screen was left meanwhile. This one reads the score itself, below.
+        announceToOthers(target.groupId);
         const settled = await settleFinishedMatch(target, finishedAt, (matchId) => readMatch(matchId));
         if (!mounted.current) return;
         setMatch((current) => (current?.id === settled.match.id ? settled.match : current));
@@ -294,7 +296,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           />
         )}
         {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
-        {match && !saving && <MatchVoting match={match} players={players} revision={attempt} />}
+        {match && !saving && <MatchVoting match={match} players={players} revision={attempt} onVoted={() => announceToOthers(match.groupId)} />}
         {match && !saving && <MatchEvents match={match} players={players} revision={attempt} onEvents={onEvents} />}
         {unlocked && (
           <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />
