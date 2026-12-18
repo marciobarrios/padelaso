@@ -6,7 +6,8 @@ import { calibrationBadge, shownElo } from "@padelaso/domain/elo-display";
 import { pairWinProbability, type PairingPlayer, type PairingSuggestion } from "@padelaso/domain/pairings";
 import { Button } from "@/components/ui/button";
 import { useMessage } from "@/i18n/message";
-import { buildPlayerMap } from "@/lib/utils";
+import { buildPlayerMap, cn } from "@/lib/utils";
+import { teamTint } from "./team-colors";
 import { Check, Scale } from "lucide-react";
 
 /** Short Elo label for a player in the team picker, in the visitor's language. */
@@ -81,8 +82,8 @@ export function PairingSuggestionCard({ suggestion, players, team1, team2, onUse
             team2: names(suggested.team2),
             team1Percent: suggestedPercent,
             team2Percent: 100 - suggestedPercent,
-            team1Names: (chunks) => <span className="font-medium text-blue-500">{chunks}</span>,
-            team2Names: (chunks) => <span className="font-medium text-orange-500">{chunks}</span>,
+            team1Names: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[1])}>{chunks}</span>,
+            team2Names: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[2])}>{chunks}</span>,
             percent: (chunks) => <span className="font-medium">{chunks}</span>,
             muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
           })}

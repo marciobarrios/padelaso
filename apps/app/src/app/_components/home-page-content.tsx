@@ -68,7 +68,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
 
         {matches.length > 0 && (
           <div>
-            <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="mb-2 flex items-center justify-between gap-2 px-1">
               <h2 className="text-2xl">{t("title")}</h2>
               <Link href="/matches" className="py-3 text-xs font-semibold uppercase tracking-wide text-primary">
                 {t("home.viewAll")}

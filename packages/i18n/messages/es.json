@@ -513,7 +513,7 @@
         "confirm": "Confirmar"
       },
       "pickPlayers": "Elige 4 jugadores ({selected}/4)",
-      "currentOdds": "<muted>Con estas parejas: </muted><team1>Equipo 1 {team1Percent}%</team1><muted> · </muted><team2>Equipo 2 {team2Percent}%</team2>",
+      "currentOdds": "<muted>Con estas parejas: </muted><team1>Equipo 1</team1> <percent>{team1Percent}%</percent><muted> · </muted><team2>Equipo 2</team2> <percent>{team2Percent}%</percent>",
       "versus": "vs",
       "startLive": "Empezar partido en vivo",
       "startLiveHint": "Salta directo al scorer en pantalla grande y mete los puntos mientras jugáis.",
@@ -1012,7 +1012,7 @@
       "matches": "Partidos",
       "wins": "Victorias",
       "losses": "Derrotas",
-      "winRate": "Win rate",
+      "winRate": "% de victorias",
       "topPartner": "Pareja favorita",
       "timesTogether": "{count}x",
       "events": "Eventos",
@@ -1436,7 +1436,6 @@
       "times": "{count, plural, one {# vez} other {# veces}}",
       "votes": "{count, plural, one {# voto} other {# votos}}",
       "winRate": "{percent}% de victorias",
-      "winRateShort": "{percent}%V",
       "wins": "Victorias"
     },
     "howItWorks": {

@@ -79,10 +79,10 @@ function StandingRow({
       <RankingRow
         player={player}
         rank={{ shown: standing.rank, spoken: t("rank", { rank: standing.rank, tied: String(shared) }), medal }}
-        className={cn(medal && "bg-primary/[0.04]", (isMe || highlighted) && "border-[3px] shadow-print bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
+        className={cn(medal && "bg-podium", (isMe || highlighted) && "border-[3px] shadow-print bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70")}
         badges={
           <>
-            {isMe && <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold uppercase text-primary">{t("you")}</span>}
+            {isMe && <span className="rounded-full bg-ink px-1.5 text-[10px] font-semibold uppercase text-sun">{t("you")}</span>}
             <Movement delta={movement} />
             {/* Above the row's stretched profile link, so it opens the explanation instead. */}
             {tiebreak && (
@@ -249,7 +249,7 @@ export function SeasonTab({
         <Card className="bg-sun text-ink hover:bg-sun [&_.text-muted-foreground]:text-ink/70">
           <CardContent className="p-4">
             <p className="text-sm font-medium tabular-nums">
-              <span className="mr-2 rounded-full bg-primary/15 px-1.5 text-xs font-semibold uppercase text-primary">{t("you")}</span>
+              <span className="mr-2 rounded-full bg-ink px-2 py-1 text-xs font-semibold uppercase text-sun">{t("you")}</span>
               <SeasonPlace standing={mine} standings={standings} nameOf={nameOf} hint={!closed} />
             </p>
             {myHint?.kind === "gap" && myHint.points <= 3 && (

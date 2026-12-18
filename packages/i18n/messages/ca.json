@@ -513,7 +513,7 @@
         "confirm": "Confirma"
       },
       "pickPlayers": "Tria 4 jugadors ({selected}/4)",
-      "currentOdds": "<muted>Amb aquestes parelles: </muted><team1>Equip 1 {team1Percent}%</team1><muted> · </muted><team2>Equip 2 {team2Percent}%</team2>",
+      "currentOdds": "<muted>Amb aquestes parelles: </muted><team1>Equip 1</team1> <percent>{team1Percent}%</percent><muted> · </muted><team2>Equip 2</team2> <percent>{team2Percent}%</percent>",
       "versus": "vs",
       "startLive": "Comença el partit en directe",
       "startLiveHint": "Salta directament a l'scorer en pantalla gran i apunta els punts mentre jugueu.",
@@ -1012,7 +1012,7 @@
       "matches": "Partits",
       "wins": "Victòries",
       "losses": "Derrotes",
-      "winRate": "Win rate",
+      "winRate": "% de victòries",
       "topPartner": "Parella preferida",
       "timesTogether": "{count}x",
       "events": "Esdeveniments",
@@ -1436,7 +1436,6 @@
       "times": "{count, plural, one {# vegada} other {# vegades}}",
       "votes": "{count, plural, one {# vot} other {# vots}}",
       "winRate": "{percent}% de victòries",
-      "winRateShort": "{percent}%V",
       "wins": "Victòries"
     },
     "howItWorks": {

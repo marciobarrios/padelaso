@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, Stack, useFocusEffect, useNavigation, type NativeStackNavigationProp } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -9,7 +9,7 @@ import { rememberGroup } from "../groups/active-group";
 import { GroupPicker } from "../groups/group-picker";
 import { theme, themedStyles, useColors } from "../theme";
 import { HeaderAction } from "./header-action";
-import { ScreenScroll, TabBarBelow } from "./ui";
+import { TabBarBelow, TabHeader } from "./ui";
 
 const icons = {
   home: "M3 10 12 3l9 7v11h-7v-7h-4v7H3Z",
@@ -37,7 +37,7 @@ export function TabFrame({
   name?: string;
   emoji?: string;
   summary?: string;
-  /** Under the summary while the header is full size: Inicio's boxes. */
+  /** Under the summary: Inicio's boxes. */
   stats?: ReactNode;
   action?: { label: string; onPress: () => void };
   children: ReactNode;
@@ -45,67 +45,71 @@ export function TabFrame({
   const styles = useStyles();
   const t = useTranslations();
   const insets = useSafeAreaInsets();
-  const { compact, set: setCompact } = useCollapse();
-  // Stats goes on in blue under the header: the dark-mode rule waits until the page scrolls (its name means it has loaded).
-  const joined = tab === "stats" && Boolean(name) && !compact;
+  // Stats goes on in blue under the header, so dark mode's rule moves below that part (its name means it has loaded).
+  const joined = tab === "stats" && Boolean(name);
   const [picking, setPicking] = useState(false);
   // A link can open another screen while the sheet is up: it closes with its tab.
   useFocusEffect(useCallback(() => () => setPicking(false), []));
   const chooseGroup = () => setPicking(true);
   const switchGroup = useSwitchGroup(tab);
+  // The header scrolls away with the screen: the tab bar already says where you are.
+  const header = (
+    <View style={[styles.header, joined && styles.joined]}>
+      <View style={styles.row}>
+        {tab === "home" ? (
+          <Pressable
+            onPress={chooseGroup}
+            accessibilityRole="button"
+            accessibilityLabel={name}
+            style={({ pressed }) => [
+              styles.titleWrap,
+              styles.row,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.emoji}>{emoji}</Text>
+            <Text numberOfLines={1} style={[styles.title, styles.name]}>
+              {name}
+            </Text>
+            <View style={styles.switch}>
+              <Svg width={20} height={20} viewBox="0 0 24 24">
+                <Path d="m6 9 6 6 6-6" fill="none" stroke="white" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </View>
+          </Pressable>
+        ) : (
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[styles.title, name ? styles.tabTitle : styles.titleWrap]}
+          >
+            {t(`nav.${tab}`)}
+          </Text>
+        )}
+        {tab !== "home" && name && (
+          <Pressable
+            onPress={chooseGroup}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.pill, styles.row, pressed && styles.pressed]}
+          >
+            <Text style={styles.pillText} numberOfLines={1}>
+              {name}
+            </Text>
+            <Text style={styles.chevron}>▾</Text>
+          </Pressable>
+        )}
+        {action && <HeaderAction label={action.label} onPress={action.onPress} />}
+      </View>
+      {summary && <Text style={styles.meta}>{summary}</Text>}
+      {stats}
+    </View>
+  );
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={[styles.header, joined && styles.joined, { paddingTop: insets.top + 10 }]}>
-        <View style={styles.row}>
-          {tab === "home" ? (
-            <Pressable
-              onPress={chooseGroup}
-              accessibilityRole="button"
-              accessibilityLabel={name}
-              style={({ pressed }) => [
-                styles.titleWrap,
-                styles.row,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={compact ? styles.compactEmoji : styles.emoji}>{emoji}</Text>
-              <Text numberOfLines={1} style={[styles.title, styles.name, compact && styles.compact]}>
-                {name}
-              </Text>
-              <View style={[styles.switch, compact && styles.switchCompact]}>
-                <Svg width={compact ? 16 : 20} height={compact ? 16 : 20} viewBox="0 0 24 24">
-                  <Path d="m6 9 6 6 6-6" fill="none" stroke="white" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" />
-                </Svg>
-              </View>
-            </Pressable>
-          ) : (
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={[styles.title, styles.titleWrap, compact && styles.compact]}
-            >
-              {t(`nav.${tab}`)}
-            </Text>
-          )}
-          {tab !== "home" && name && !compact && (
-            <Pressable
-              onPress={chooseGroup}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.pill, styles.row, pressed && styles.pressed]}
-            >
-              <Text style={styles.pillText} numberOfLines={1}>
-                {name}
-              </Text>
-              <Text style={styles.chevron}>▾</Text>
-            </Pressable>
-          )}
-          {action && <HeaderAction label={action.label} onPress={action.onPress} />}
-        </View>
-        {summary && !compact && <Text style={styles.meta}>{summary}</Text>}
-        {!compact && stats}
-      </View>
-      <ScreenScroll.Provider value={setCompact}>{children}</ScreenScroll.Provider>
+      {/* Keeps the screen from scrolling under the status bar. */}
+      <View style={[styles.statusBar, { height: insets.top }]} />
+      <TabHeader.Provider value={header}>{children}</TabHeader.Provider>
       <TabBar tab={tab} id={id} atRoot />
       <GroupPicker visible={picking} activeId={id} onClose={() => setPicking(false)} onPick={switchGroup} />
     </View>
@@ -204,41 +208,12 @@ function useSwitchGroup(tab: Tab) {
   };
 }
 
-/**
- * Whether the tab header is collapsed. It shrinks in place over 260 ms, as on
- * the web, unless the system asks for reduced motion.
- */
-function useCollapse() {
-  const [compact, setCompact] = useState(false);
-  const current = useRef(false);
-  const reduceMotion = useRef(false);
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      reduceMotion.current = reduce;
-    });
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (reduce) => {
-      reduceMotion.current = reduce;
-    });
-    return () => subscription.remove();
-  }, []);
-  const set = useCallback((next: boolean) => {
-    if (next === current.current) return;
-    current.current = next;
-    if (!reduceMotion.current)
-      LayoutAnimation.configureNext({
-        duration: 260,
-        update: { type: LayoutAnimation.Types.easeInEaseOut },
-        delete: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity, duration: 180 },
-      });
-    setCompact(next);
-  }, []);
-  return { compact, set };
-}
-
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({
     fill: { flex: 1, backgroundColor: colors.background },
+    statusBar: { backgroundColor: colors.court },
     header: {
+      paddingTop: 10,
       paddingHorizontal: 16,
       paddingBottom: 14,
       backgroundColor: colors.court,
@@ -248,12 +223,13 @@ const useStyles = themedStyles((colors) =>
     joined: { borderBottomColor: colors.court },
     row: { flexDirection: "row", alignItems: "center", gap: 10 },
     titleWrap: { flex: 1, minWidth: 0 },
+    // Next to the group pill, the title keeps its width and the pill truncates first.
+    tabTitle: { flexGrow: 1, flexShrink: 0, maxWidth: "70%" },
     title: { color: "white", fontFamily: theme.font.heading, fontSize: 36, letterSpacing: -1 },
-    // Collapsed on scroll: the title stays on the left and shrinks, as on the web.
-    compact: { fontSize: 22 },
     meta: { color: "#e6ecff", fontFamily: theme.font.mono, fontSize: 12, marginTop: 4 },
     pill: {
-      maxWidth: "42%",
+      flexShrink: 1,
+      minWidth: 0,
       backgroundColor: "#ffffff33",
       borderRadius: 24,
       paddingHorizontal: 14,
@@ -261,7 +237,6 @@ const useStyles = themedStyles((colors) =>
     },
     name: { flexShrink: 1 },
     emoji: { fontSize: 30 },
-    compactEmoji: { fontSize: 19 },
     chevron: { color: "white", fontSize: 16 },
     // Inicio's group switch, as in the designs: an outlined circle at the header's right edge.
     switch: {
@@ -274,7 +249,6 @@ const useStyles = themedStyles((colors) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    switchCompact: { width: 32, height: 32, borderRadius: 16 },
     pillText: { flexShrink: 1, color: "white", fontFamily: theme.font.bold, fontSize: 15 },
     nav: {
       paddingHorizontal: 6,

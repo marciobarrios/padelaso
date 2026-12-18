@@ -62,6 +62,8 @@ html.pull-to-refresh,
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-podium: var(--podium);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -103,6 +105,8 @@ html.pull-to-refresh,
   --accent: #e5eaff;
   --accent-foreground: var(--foreground);
   --destructive: #be174e;
+  --destructive-foreground: white;
+  --podium: #fff5c3;
   --border: #d9dbec;
   --input: var(--line);
   --ring: var(--primary);
@@ -126,7 +130,9 @@ html.pull-to-refresh,
     --muted: #4b54c4;
     --muted-foreground: #c6cbf2;
     --accent: #4b54c4;
-    --destructive: #ff8cb0;
+    --destructive: #ffb3cc; /* #ff8cb0 read at 3.6:1 on cards */
+    --destructive-foreground: #14163a;
+    --podium: #4b54c4;
     --border: #555ec8;
     --chart-2: #3ddc97;
     --chart-3: #ff8cb0;
@@ -160,6 +166,18 @@ html.pull-to-refresh,
   }
   [data-slot="drawer-content"] { border-radius: 28px; }
   button:enabled { cursor: pointer; }
+  /* Native radios and checkboxes follow the palette; in dark mode Chrome otherwise fills an unchecked radio. */
+  :is(input[type="radio"], input[type="checkbox"]) { accent-color: var(--primary); }
+  /* Yellow, pink and the blue cover keep their light-mode colours in dark mode, so the
+     outline buttons on them stay white with ink text and outline (DESIGN.md, Dark mode). */
+  :is(.court-cover, .on-color) [data-slot="button"],
+  :is(.court-cover, .on-color) .group\/button {
+    --card: white;
+    --foreground: #14163a;
+    --line: #14163a;
+    --muted: #eff0fa;
+    --muted-foreground: #4a4e78;
+  }
   [data-slot="card"] :where([data-slot="card"]) {
     box-shadow: none;
   }
@@ -249,10 +267,6 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 .court-cover .group\/button.text-white { border-color: transparent; }
 .court-cover [role="alert"] { color: #14163a; background: #ffd0e6; border-radius: 12px; padding: 12px; }
 
-/* Chromium can still anchor to body content when only html opts out.
-   Keep scrollY stable as the sticky header changes height. */
-:is(html, body):has(.tab-header) { overflow-anchor: none; }
-
 .app-header {
   position: sticky;
   top: 0;
@@ -262,8 +276,8 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
   padding: calc(env(safe-area-inset-top) + 14px) 16px 16px;
   @variant dark { border-bottom: 3px solid var(--line); }
 }
-/* Stats' controls and New match's progress bar continue the header's blue, so no rule between them until the header compacts over the page. */
-.app-header:not([data-compact="true"]):has(+ * :is(.stats-controls, .wizard-progress)) { border-bottom: 0; }
+/* Stats' controls and New match's progress bar continue the header's blue, so no rule between them. */
+.app-header:has(+ * :is(.stats-controls, .wizard-progress)) { border-bottom: 0; }
 .ios-web-app .app-header { padding-top: calc(env(safe-area-inset-top) + 1.5rem); }
 .header-row, .header-summary { max-width: 30rem; margin-inline: auto; }
 .header-row { display: flex; gap: 10px; align-items: center; }
@@ -289,27 +303,23 @@ details[open] > .disclosure::before { rotate: 90deg; }
 .header-intro { max-width: 30rem; margin: 8px auto 0; font-size: 14px; line-height: 1.4; color: #e6ecff; text-wrap: pretty; }
 .header-summary { margin-top: 6px; font: 500 12px var(--jetbrains), monospace; color: #e6ecff; }
 .tab-header h1 { font-size: clamp(32px, 9.5vw, 40px); }
-/* Collapsing on scroll: the title stays on the left and shrinks in place. */
-.tab-header { transition: padding 260ms cubic-bezier(0.32, 0.72, 0, 1); }
-.tab-header h1 { transition: font-size 260ms cubic-bezier(0.32, 0.72, 0, 1); }
-.tab-header :is(.group-pill, .header-summary) {
-  interpolate-size: allow-keywords;
-  transition: opacity 180ms ease-out, height 260ms cubic-bezier(0.32, 0.72, 0, 1), margin-top 260ms cubic-bezier(0.32, 0.72, 0, 1), display 260ms allow-discrete;
-}
-.tab-header .header-summary { overflow: hidden; }
-.tab-header[data-compact="true"] { padding-block: calc(env(safe-area-inset-top) + 8px) 8px; }
-.tab-header[data-compact="true"] h1 { font-size: 22px; }
-.tab-header[data-compact="true"] :is(.group-pill, .header-summary) { display: none; opacity: 0; }
-.tab-header[data-compact="true"] .header-summary { height: 0; margin-top: 0; }
-@starting-style { .tab-header[data-compact="false"] :is(.group-pill, .header-summary) { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .tab-header, .tab-header h1, .tab-header :is(.group-pill, .header-summary) { transition: none; }
+/* The title keeps its width; the group pill takes the rest and truncates only when it must. */
+.tab-header .header-row:has(> .group-pill) h1 { flex: 1 0 auto; max-width: 70%; }
+/* Tab headers scroll away; detail headers stay. A court-blue strip keeps
+   content from scrolling under the status bar in the Home Screen app. */
+.tab-header { position: relative; z-index: auto; }
+body:has(.tab-header)::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: env(safe-area-inset-top);
+  background: var(--court);
 }
 @media (width < 370px) {
   .header-row { gap: 6px; }
   .header-row h1 { font-size: 25px; }
   .tab-header .header-row h1 { font-size: 29px; }
-  .tab-header[data-compact="true"] .header-row h1 { font-size: 22px; }
   .header-row .group\/button { width: 38px; height: 38px; }
 }
 
@@ -334,6 +344,5 @@ details[open] > .disclosure::before { rotate: 90deg; }
 .stats-controls [data-slot="card-content"] { text-align: left; padding: 8px 10px; }
 .stats-controls [data-slot="card-content"] .text-muted-foreground { color: white; }
 
-/* Inicio's group switch: an outlined circle at the header's right edge, smaller once the header compacts. */
+/* Inicio's group switch: an outlined circle at the header's right edge. */
 .group-switch { width: 44px; height: 44px; margin-left: auto; }
-.tab-header[data-compact="true"] .group-switch { width: 32px; height: 32px; }

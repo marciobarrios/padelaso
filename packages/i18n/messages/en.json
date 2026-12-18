@@ -513,7 +513,7 @@
         "confirm": "Confirm"
       },
       "pickPlayers": "Pick 4 players ({selected}/4)",
-      "currentOdds": "<muted>With these pairs: </muted><team1>Team 1 {team1Percent}%</team1><muted> · </muted><team2>Team 2 {team2Percent}%</team2>",
+      "currentOdds": "<muted>With these pairs: </muted><team1>Team 1</team1> <percent>{team1Percent}%</percent><muted> · </muted><team2>Team 2</team2> <percent>{team2Percent}%</percent>",
       "versus": "vs",
       "startLive": "Start a live match",
       "startLiveHint": "Jump straight to the big-screen scorer and add points while you play.",
@@ -1436,7 +1436,6 @@
       "times": "{count, plural, one {once} other {# times}}",
       "votes": "{count, plural, one {# vote} other {# votes}}",
       "winRate": "{percent}% win rate",
-      "winRateShort": "{percent}%W",
       "wins": "Wins"
     },
     "howItWorks": {

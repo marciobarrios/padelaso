@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
@@ -58,6 +58,7 @@ export function GeneralTab({
   showCombos,
 }: GeneralTabProps) {
   const t = useTranslations("stats.general");
+  const format = useFormatter();
   const selectedPlayerObj = selectedPlayer
     ? playerMap.get(selectedPlayer)
     : null;
@@ -85,7 +86,7 @@ export function GeneralTab({
                   {t("winRate", { percent: Math.round(stats.winRate * 100) })}
                 </span>
                 <span aria-hidden="true">
-                  {t("winRateShort", { percent: Math.round(stats.winRate * 100) })}
+                  {format.number(stats.winRate, { style: "percent" })}
                 </span>
               </span>
               {stats.currentStreak !== 0 && (

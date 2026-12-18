@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { GroupSwitcher } from "@/components/group/group-switcher";
 
+/**
+ * A tab screen's header scrolls away with the page: the tab bar already says
+ * where you are. Detail screens keep a sticky PageHeader for back and actions.
+ */
 export function TabHeader({
   title,
   summary,
@@ -18,33 +22,8 @@ export function TabHeader({
   action?: ReactNode;
   group?: boolean;
 }) {
-  const header = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const node = header.current;
-    if (!node) return;
-
-    // A compact header changes the page height. Read scroll position only
-    // on browser events, never as a snapshot during React's commit.
-    const update = () => {
-      const compact = window.scrollY > 8;
-      if (compact === (node.dataset.compact === "true")) return;
-      // On a nearly fitting page, shrinking could clamp scrollY back to 0.
-      if (compact && document.documentElement.scrollHeight - window.innerHeight <= node.offsetHeight) {
-        return;
-      }
-      node.dataset.compact = String(compact);
-    };
-
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
   return (
-    <header ref={header} className="app-header tab-header">
+    <header className="app-header tab-header">
       <div className="header-row">
         <h1>{title ?? <GroupSwitcher home />}</h1>
         {group && title && <GroupSwitcher />}

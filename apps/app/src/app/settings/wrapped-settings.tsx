@@ -30,7 +30,7 @@ export function WrappedSettings({ year, bannerDismissed, bannerSeason, naming }:
 
   return (
     <section aria-labelledby="wrapped-settings-title" className="space-y-3">
-      <h2 id="wrapped-settings-title" className="text-xl font-bold font-heading">
+      <h2 id="wrapped-settings-title" className="px-1 text-2xl">
         {t("title", { year })}
       </h2>
       <div data-box className="space-y-4">

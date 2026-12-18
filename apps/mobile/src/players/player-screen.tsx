@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useNavigation } from "expo-router";
-import { useTranslations } from "use-intl";
+import { useFormatter, useTranslations } from "use-intl";
 import { deletePlayer, linkPlayer, unlinkPlayer, type GroupPlayer } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
 import { canEditPlayer } from "@padelaso/domain/players";
@@ -217,6 +217,7 @@ function Results({ player, matches }: { player: GroupPlayer; matches: Match[] })
 function WinRateAndPartner({ player, players, matches }: { player: GroupPlayer; players: GroupPlayer[]; matches: Match[] }) {
   const styles = useStyles();
   const ui = useUIStyles();
+  const format = useFormatter();
   const t = useTranslations("players.profile");
   const common = useTranslations("common");
   const top = getPartnerStats(player.id, matches)[0];
@@ -226,7 +227,7 @@ function WinRateAndPartner({ player, players, matches }: { player: GroupPlayer; 
       {matches.length > 0 && (
         <View style={[ui.card, styles.row]}>
           <Text style={styles.rowLabel}>{t("winRate")}</Text>
-          <Text style={styles.winRate}>{Math.round(calculatePlayerStats(player.id, matches).winRate * 100)}%</Text>
+          <Text style={styles.winRate}>{format.number(calculatePlayerStats(player.id, matches).winRate, { style: "percent" })}</Text>
         </View>
       )}
       {top && (

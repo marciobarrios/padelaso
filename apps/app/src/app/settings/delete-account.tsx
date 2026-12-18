@@ -35,17 +35,17 @@ export function DeleteAccount({ groupsDeleted }: DeleteAccountProps) {
 
   return (
     <section aria-labelledby="delete-account-title" className="space-y-3">
-      <h2 id="delete-account-title" className="text-xl font-bold font-heading">{t("title")}</h2>
+      <h2 id="delete-account-title" className="px-1 text-2xl">{t("title")}</h2>
       <div data-box className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      <Button variant="destructive" className="min-h-11" onClick={() => dialog.current?.showModal()}>{t("open")}</Button>
+      <Button variant="outline" className="min-h-11 text-destructive hover:text-destructive" onClick={() => dialog.current?.showModal()}>{t("open")}</Button>
       <dialog
         ref={dialog}
         aria-labelledby="delete-account-confirm-title"
         onCancel={(event) => { if (pending || deleted) event.preventDefault(); }}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-background text-foreground p-5 backdrop:bg-black/50"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[22px] border-[3px] border-line bg-card text-foreground p-6 shadow-print backdrop:bg-black/30 backdrop:backdrop-blur-sm"
       >
-        <h2 id="delete-account-confirm-title" className="text-lg font-bold">{t("confirmTitle")}</h2>
+        <h2 id="delete-account-confirm-title" className="font-heading text-2xl font-extrabold leading-tight">{t("confirmTitle")}</h2>
         <div className="text-sm text-muted-foreground my-4 space-y-3">
           <p>{t("removed")}</p>
           <p>{t("kept")}</p>

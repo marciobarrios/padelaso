@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { PageHeader } from "@/components/layout/page-header";
@@ -49,6 +49,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
   const m = useMessage();
   const router = useRouter();
   const t = useTranslations("players");
+  const format = useFormatter();
   const { user } = useAuth();
   const { activeGroup } = useGroup();
 
@@ -272,7 +273,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
             <CardContent className="p-4 flex items-center justify-between">
               <span className="font-bold">{t("profile.winRate")}</span>
               <span className="font-heading text-[34px] leading-none font-extrabold tabular-nums">
-                {Math.round(stats.winRate * 100)}%
+                {format.number(stats.winRate, { style: "percent" })}
               </span>
             </CardContent>
           </Card>
@@ -311,7 +312,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
                     <CardContent className="p-3 flex items-center gap-2">
                       <span className="text-xl">{config.emoji}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm truncate">{m(config.label)}</p>
+                        <p className="text-sm leading-tight line-clamp-2 break-words">{m(config.label)}</p>
                       </div>
                       <Badge variant="secondary">{count}</Badge>
                     </CardContent>

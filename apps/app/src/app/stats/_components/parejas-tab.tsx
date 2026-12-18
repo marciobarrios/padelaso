@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerLink } from "@/components/players/player-link";
@@ -21,6 +21,7 @@ export function ParejasTab({
   selectedPlayer,
 }: ParejasTabProps) {
   const t = useTranslations("stats.pairs");
+  const format = useFormatter();
   return (
     <div className="space-y-6">
       {/* Pair rankings */}
@@ -78,7 +79,7 @@ export function ParejasTab({
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-heading font-bold text-primary">
-                        {Math.round(pair.winRate * 100)}%
+                        {format.number(pair.winRate, { style: "percent" })}
                       </p>
                       {pair.currentStreak !== 0 && (
                         <p
