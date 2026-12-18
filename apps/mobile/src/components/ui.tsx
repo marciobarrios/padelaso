@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Ball } from "./ball";
 import { isLoaded } from "expo-font";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -78,6 +79,21 @@ export function Screen({
       ),
     );
   }, []);
+  // With a footer the avoider shrinks the list instead of iOS insetting it, so a field the
+  // keyboard pushed out of the shorter list is scrolled back into it.
+  const hasFooter = !!footer;
+  useEffect(() => {
+    if (!hasFooter) return;
+    const shown = Keyboard.addListener("keyboardDidShow", () => {
+      const input = TextInput.State.currentlyFocusedInput();
+      input?.measureInWindow((_x, inputY, _w, inputHeight) =>
+        frame.current?.measureInWindow((_fx, frameY, _fw, frameHeight) => {
+          if (inputY < frameY || inputY + inputHeight > frameY + frameHeight) scrollIntoView(input);
+        }),
+      );
+    });
+    return () => shown.remove();
+  }, [hasFooter, scrollIntoView]);
   return (
     <SafeAreaView style={styles.fill} edges={keepsBottom && !footer ? ["left", "right", "bottom"] : ["left", "right"]}>
       <KeyboardAvoidingView
