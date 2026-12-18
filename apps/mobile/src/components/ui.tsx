@@ -30,25 +30,8 @@ export const TabBarBelow = createContext(false);
 const ScrollIntoView = createContext<((target: HostInstance | null) => void) | null>(null);
 export const useScrollIntoView = () => useContext(ScrollIntoView);
 
-/** Extends the stack header over the intro on screens outside the group tabs. */
-export function CoverHeading({
-  title,
-  subtitle,
-  dropBall,
-}: {
-  title: string;
-  subtitle?: string;
-  dropBall?: boolean;
-}) {
-  const styles = useStyles();
-  return (
-    <View style={[styles.cover, dropBall && styles.signInCover]}>
-      <Ball size={92} drop={dropBall} />
-      <Text accessibilityRole="header" style={styles.coverTitle}>{title}</Text>
-      {subtitle && <Text style={styles.coverCopy}>{subtitle}</Text>}
-    </View>
-  );
-}
+/** True on the blue cover (`Cover`), where text is white and centred. Cards on it go back to false. */
+export const OnCover = createContext(false);
 
 export function Screen({
   children,
@@ -222,11 +205,13 @@ export function GroupScreen({
 }
 export function Heading({ children }: { children: ReactNode }) {
   const styles = useStyles();
+  const onCover = useContext(OnCover);
   return (
     <Text
       accessibilityRole="header"
       style={[
         styles.heading,
+        onCover && styles.coverHeading,
         !isLoaded(theme.font.heading) && { fontFamily: undefined },
       ]}
     >
@@ -242,12 +227,14 @@ export function Body({
   muted?: boolean;
 }) {
   const styles = useStyles();
+  const onCover = useContext(OnCover);
   return (
     <Text
       style={[
         styles.body,
         !isLoaded(theme.font.body) && { fontFamily: undefined },
         muted && styles.muted,
+        onCover && (muted ? styles.coverMuted : styles.coverBody),
       ]}
     >
       {children}
@@ -256,7 +243,11 @@ export function Body({
 }
 export function Card({ children }: { children: ReactNode }) {
   const styles = useStyles();
-  return <View style={styles.card}>{children}</View>;
+  return (
+    <OnCover.Provider value={false}>
+      <View style={styles.card}>{children}</View>
+    </OnCover.Provider>
+  );
 }
 /** A settings-style section, as on the web: its title above, then its box (or, with `bare`, what it holds as is). */
 export function Section({ title, children, bare = false }: { title: string; children: ReactNode; bare?: boolean }) {
@@ -287,7 +278,7 @@ export function Action({
   disabled?: boolean;
   /** A secondary action inside a card, like the web's outline button. */
   outline?: boolean;
-  /** An action that deletes something for good, like the web's destructive button. */
+  /** An action that deletes something for good, like the web's destructive button; with `outline`, an outline button with red text. */
   destructive?: boolean;
   /** A line icon before the label, as the web's buttons carry. */
   icon?: IconName;
@@ -307,7 +298,7 @@ export function Action({
         icon && styles.withIcon,
         short && styles.short,
         outline && styles.outline,
-        destructive && styles.destructive,
+        destructive && !outline && styles.destructive,
         (pressed || disabled) && styles.pressed,
       ]}
     >
@@ -315,6 +306,7 @@ export function Action({
       <Text
         style={[
           styles.actionText,
+          icon && styles.withIconText,
           outline && styles.outlineText,
           destructive && styles.destructiveText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
@@ -325,17 +317,30 @@ export function Action({
     </Pressable>
   );
 }
-/** A centred text link, like the group screen's ways in to its other screens. */
-export function TextLink({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+/** A centred text link, like the group screen's ways in to its other screens; white and underlined on the cover. */
+export function TextLink({
+  label,
+  hint,
+  disabled = false,
+  onPress,
+}: {
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
   const styles = useStyles();
+  const onCover = useContext(OnCover);
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityHint={hint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.link, (pressed || disabled) && styles.pressed]}
     >
-      <Text style={[styles.linkText, !isLoaded(theme.font.body) && { fontFamily: undefined }]}>{label}</Text>
+      <Text style={[styles.linkText, onCover && styles.coverLink, !isLoaded(theme.font.body) && { fontFamily: undefined }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -377,11 +382,12 @@ export function Field({
 /** A form error, announced when it appears. */
 export function ErrorText({ children }: { children: ReactNode }) {
   const styles = useStyles();
+  const onCover = useContext(OnCover);
   return (
     <Text
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.body, styles.error, !isLoaded(theme.font.body) && { fontFamily: undefined }]}
+      style={[styles.body, styles.error, onCover && styles.coverError, !isLoaded(theme.font.body) && { fontFamily: undefined }]}
     >
       {children}
     </Text>
@@ -398,11 +404,11 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     maxWidth: 640,
     alignSelf: "center",
   },
-  cover: { alignItems: "center", padding: 28, gap: 16, marginTop: -22, marginHorizontal: -16, backgroundColor: colors.court, borderBottomWidth: colors.headerRule, borderColor: colors.line },
-  // The 92-point sign-in ball rebounds 48 points on its first impact.
-  signInCover: { paddingTop: 50 },
-  coverTitle: { fontFamily: theme.font.heading, fontSize: 38, letterSpacing: -1, color: "white", textAlign: "center" },
-  coverCopy: { fontFamily: theme.font.body, fontSize: 17, color: "white", textAlign: "center" },
+  coverHeading: { color: "white", fontSize: 38, lineHeight: 42, letterSpacing: -1, textAlign: "center" },
+  coverBody: { color: "white", textAlign: "center" },
+  coverMuted: { color: "#e6ecff", textAlign: "center" },
+  coverLink: { color: "white", textDecorationLine: "underline" },
+  coverError: { color: colors.ink, textAlign: "center", backgroundColor: "#ffd0e6", borderRadius: 12, padding: 12, overflow: "hidden" },
   heading: {
     color: colors.text,
     fontFamily: theme.font.heading,
@@ -461,6 +467,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     textAlign: "center",
   },
   withIcon: { flexDirection: "row", gap: 6 },
+  withIconText: { flexShrink: 1 },
   short: { minHeight: 44, paddingVertical: 8 },
   outline: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 2 },
   outlineText: { color: colors.text },

@@ -647,7 +647,6 @@
       "elo": "Elo rating",
       "player": "Player",
       "invite": "Invite",
-      "settings": "Settings",
       "signIn": "Sign in to Padelaso",
       "authCallback": "Sign-in",
       "createGroup": "Create group",
@@ -692,26 +691,17 @@
       "winner": "🏆 {team}"
     },
     "settings": {
+      "account": "Account",
       "accountFallback": "Padelaso account",
       "providers": "Providers: {providers}",
       "signOut": "Sign out",
-      "environment": "Environment: {name}",
-      "environments": {
-        "development": "Development",
-        "test": "Test",
-        "production": "Production"
-      },
-      "backendReady": "Backend configured",
-      "backendSample": "Offline sample mode",
       "backendInvalid": "Check the environment's public configuration.",
-      "hint": "The session belongs to this device. The standalone Watch test is only available in sample mode.",
       "watchTitle": "Apple Watch test · MAR-44",
       "watchHint": "Set up a test match in the native form.",
       "watchAction": "Prepare Watch test",
       "watchFailed": "Couldn't open the test. Install a native build with the Watch module."
     },
     "auth": {
-      "title": "Your account, your matches.",
       "sampleOnly": "You're in sample mode. Set up a backend to sign in.",
       "exploreSample": "Explore the sample",
       "restoring": "Restoring your session…",
@@ -746,17 +736,8 @@
       }
     },
     "account": {
-      "title": "Your Padelaso account",
-      "signedIn": "Signed in",
       "groupsFailed": "We couldn't load your groups. Check your connection.",
-      "loadingGroups": "Loading your groups…",
-      "noGroups": "This account has no groups yet. Create one, or join with the code a friend sends you.",
-      "activeGroup": "Active group",
-      "otherGroups": "Your other groups",
-      "switchTo": "Switch to {emoji} {name}",
-      "noPlayer": "You don't have a player linked in this group yet.",
-      "openGroup": "View the season",
-      "settings": "Account settings"
+      "loadingGroups": "Loading your groups…"
     },
     "invite": {
       "loading": "Looking up the invite…",

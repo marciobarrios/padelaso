@@ -11,7 +11,7 @@ links are checked against the backend before showing data or accepting an invite
 See [AUTH.md](AUTH.md) for setup, recovery behavior and validation status.
 
 The MAR-44 feasibility prototype adds an Apple Watch companion and a native
-test setup form in **Configuración**. See [WATCH-SPIKE.md](WATCH-SPIKE.md) for
+test setup form in **Ajustes**. See [WATCH-SPIKE.md](WATCH-SPIKE.md) for
 first-time Apple account/device setup, signing and TestFlight instructions.
 The locally signed build passed the locked-iPhone scoring/event experiment.
 See [WATCH-VALIDATION.md](WATCH-VALIDATION.md) for captured evidence and the
