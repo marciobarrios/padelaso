@@ -2,9 +2,10 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Link2, MessageCircle, Share2 } from "lucide-react";
+import { Check, Link2, MessageCircle, QrCode, Share2 } from "lucide-react";
 import { invitePath, inviteShareText, whatsAppShareUrl } from "@padelaso/domain/invites";
 import type { Group } from "@padelaso/domain/types";
+import { InviteQrDialog } from "@/components/group/invite-qr-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useMessage } from "@/i18n/message";
 import { cn } from "@/lib/utils";
@@ -25,8 +26,8 @@ function useCanShare(): boolean {
 }
 
 /**
- * Ways to send a group's invite link: WhatsApp first, then copying the link,
- * then the phone's share sheet when there is one. Used after creating a group,
+ * Ways to send a group's invite link: WhatsApp first, then copying the link or
+ * showing its QR code, then the phone's share sheet when there is one. Used after creating a group,
  * on Home and in the group's settings. `compact` is the quieter row for Home,
  * where «Nuevo partido» stays the main button.
  */
@@ -39,6 +40,7 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
   const url = useInviteUrl(group.inviteCode);
   const canShare = useCanShare();
   const [copied, setCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const text = m(inviteShareText(group));
 
   async function copyLink() {
@@ -93,6 +95,10 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
       {whatsApp}
       <div className="flex flex-wrap gap-2">
         {copy}
+        <Button variant="outline" size="lg" className="grow basis-36" onClick={() => setQrOpen(true)} disabled={!url}>
+          <QrCode aria-hidden="true" />
+          {t("showQr")}
+        </Button>
         {canShare && (
           <Button variant="outline" size="lg" className="grow basis-36" onClick={share} disabled={!url}>
             <Share2 aria-hidden="true" />
@@ -100,6 +106,7 @@ export function InviteActions({ group, compact = false }: { group: InviteGroup; 
           </Button>
         )}
       </div>
+      {url && <InviteQrDialog open={qrOpen} onOpenChange={setQrOpen} group={group} url={url} hint={t("qrHint")} />}
     </div>
   );
 }

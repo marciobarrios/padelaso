@@ -367,7 +367,10 @@
       "moreOptions": "Plus d'options",
       "notNow": "Pas maintenant",
       "prompt": "Pour l'instant, tu es seul dans le groupe. Invite tes amis pour noter vos matchs ensemble.",
+      "qrHint": "Fais-le scanner avec l'appareil photo du téléphone pour rejoindre le groupe.",
+      "qrLabel": "Code QR pour rejoindre {name}",
       "shareTitle": "Rejoins {name} sur Padelaso",
+      "showQr": "Afficher le QR",
       "title": "Invite ton groupe",
       "whatsapp": "Envoyer par WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -413,7 +416,8 @@
     "shareText": "Rejoins {name} {emoji} sur Padelaso pour noter nos matchs\u00a0!",
     "memberCount": "{count, plural, one {# membre} other {# membres}}",
     "tooManyAttempts": "Trop de tentatives. Réessaie plus tard.",
-    "personalShareText": "{player}, rejoins {name} {emoji} sur Padelaso\u00a0! Ce lien est pour toi\u00a0: tu entreras directement en tant que {player}."
+    "personalShareText": "{player}, rejoins {name} {emoji} sur Padelaso\u00a0! Ce lien est pour toi\u00a0: tu entreras directement en tant que {player}.",
+    "matchShareText": "Voilà le résultat de notre match dans {name} {emoji}\u00a0! Rejoins Padelaso et récupère ton joueur\u00a0:"
   },
   "join": {
     "alreadyMember": "Tu fais déjà partie de",
@@ -633,6 +637,14 @@
       "more": "{count, plural, one {et # autre combo} other {et # autres combos}}",
       "cardLabel": "{count, plural, one {# combo} other {# combos}}",
       "cardLine": "Combos\u00a0: {combos}"
+    },
+    "invite": {
+      "title": "Envoie le résultat à ton groupe",
+      "prompt": "{count, plural, one {{player} n'a pas encore de compte. Envoie-lui le résultat avec un lien pour rejoindre le groupe.} other {# joueurs de ce match n'ont pas encore de compte. Envoie-leur le résultat avec un lien pour rejoindre le groupe.}}",
+      "send": "Envoyer au groupe",
+      "textOnly": "Ce navigateur ne partage pas les images\u00a0: WhatsApp s'ouvrira avec le message et le lien.",
+      "pasteHint": "On copie le message avec le lien\u00a0: colle-le en envoyant l'image.",
+      "failed": "L'envoi a échoué. Réessaie."
     }
   },
   "native": {
@@ -1074,7 +1086,8 @@
     "invite": {
       "whatsapp": "Inviter {name} par WhatsApp",
       "short": "Inviter",
-      "failed": "Impossible de créer l'invitation. Réessaie."
+      "failed": "Impossible de créer l'invitation. Réessaie.",
+      "qrHint": "Rien que pour {name} : en le scannant avec l'appareil photo du téléphone, l'entrée se fait directement en tant que {name}."
     },
     "nameRequired": "Écris un nom pour le joueur.",
     "nameTooLong": "Le nom peut compter jusqu'à {max} caractères.",

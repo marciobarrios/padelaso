@@ -367,7 +367,10 @@
       "moreOptions": "Mais opções",
       "notNow": "Agora não",
       "prompt": "Por enquanto só estás tu no grupo. Convida os teus amigos para registarem as partidas juntos.",
+      "qrHint": "Pede-lhes que o leiam com a câmara do telemóvel para entrarem.",
+      "qrLabel": "Código QR para entrar em {name}",
       "shareTitle": "Junta-te a {name} no Padelaso",
+      "showQr": "Mostrar QR",
       "title": "Convida o teu grupo",
       "whatsapp": "Enviar por WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -413,7 +416,8 @@
     "shareText": "Junta-te a {name} {emoji} no Padelaso para registarmos as nossas partidas!",
     "memberCount": "{count, plural, =1 {# membro} other {# membros}}",
     "tooManyAttempts": "Demasiadas tentativas. Tenta mais tarde.",
-    "personalShareText": "{player}, junta-te a {name} {emoji} no Padelaso! Este link é para ti: vais entrar logo como {player}."
+    "personalShareText": "{player}, junta-te a {name} {emoji} no Padelaso! Este link é para ti: vais entrar logo como {player}.",
+    "matchShareText": "Foi assim que ficou a nossa partida em {name} {emoji}! Entra no Padelaso e fica com o teu jogador:"
   },
   "join": {
     "alreadyMember": "Já fazes parte de",
@@ -633,6 +637,14 @@
       "more": "{count, plural, one {e mais # combo} other {e mais # combos}}",
       "cardLabel": "{count, plural, one {# combo} other {# combos}}",
       "cardLine": "Combos: {combos}"
+    },
+    "invite": {
+      "title": "Envia o resultado ao teu grupo",
+      "prompt": "{count, plural, one {{player} ainda não tem conta. Envia-lhe o resultado com um link para se juntar.} other {# jogadores desta partida ainda não têm conta. Envia-lhes o resultado com um link para se juntarem.}}",
+      "send": "Enviar ao grupo",
+      "textOnly": "Este navegador não partilha imagens: o WhatsApp vai abrir com a mensagem e o link.",
+      "pasteHint": "Copiamos a mensagem com o link: cola-a ao enviares a imagem.",
+      "failed": "Não foi possível enviar. Tenta de novo."
     }
   },
   "native": {
@@ -1074,7 +1086,8 @@
     "invite": {
       "whatsapp": "Convidar {name} por WhatsApp",
       "short": "Convidar",
-      "failed": "Não conseguimos criar o convite. Tenta novamente."
+      "failed": "Não conseguimos criar o convite. Tenta novamente.",
+      "qrHint": "É só para {name}: ao lê-lo com a câmara do telemóvel, vai entrar logo como {name}."
     },
     "nameRequired": "Escreve um nome para o jogador.",
     "nameTooLong": "O nome pode ter até {max} caracteres.",

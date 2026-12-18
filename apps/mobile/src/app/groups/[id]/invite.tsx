@@ -93,7 +93,7 @@ export default function InviteStepScreen() {
       </View>
       <InviteActions
         whatsAppLabel={t("whatsapp")}
-        shareTitle={t("shareTitle", { name: group.name })}
+        group={group}
         link={() => Promise.resolve({ url, text })}
       />
       {skip}

@@ -42,12 +42,29 @@ export function personalInviteShareText(group: { name: string; emoji: string }, 
   return message("invites.personalShareText", { name: group.name, emoji: group.emoji, player: playerName });
 }
 
+/** A join link in a match's invite: one friend's personal link, or the group's when it names nobody. */
+export interface MatchInviteLink {
+  playerName: string | null;
+  url: string;
+}
+
+/** The first line sent with a match's image to the friends who played it without an account (MAR-548). */
+export function matchInviteShareText(group: { name: string; emoji: string }): Message {
+  return message("invites.matchShareText", { name: group.name, emoji: group.emoji });
+}
+
+/** The whole message: the first line, then a link per line with the name of whom it is for. */
+export function matchInviteMessage(intro: string, links: readonly MatchInviteLink[]): string {
+  return [intro, ...links.map(({ playerName, url }) => (playerName ? `${playerName}: ${url}` : url))].join("\n");
+}
+
 /**
  * A wa.me link that opens WhatsApp (the app, or WhatsApp Web on a computer)
- * with the invite message and link ready to send to any chat.
+ * with the invite message and link ready to send to any chat. Without `url`,
+ * the text already holds its links.
  */
-export function whatsAppShareUrl(text: string, url: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+export function whatsAppShareUrl(text: string, url?: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(url ? `${text} ${url}` : text)}`;
 }
 
 /** «1 miembro», «5 miembros». */

@@ -367,7 +367,10 @@
       "moreOptions": "Weitere Optionen",
       "notNow": "Jetzt nicht",
       "prompt": "Bisher bist nur du in der Gruppe. Lade deine Freunde ein, um eure Matches gemeinsam einzutragen.",
+      "qrHint": "Lass sie ihn mit der Handykamera scannen, um beizutreten.",
+      "qrLabel": "QR-Code, um {name} beizutreten",
       "shareTitle": "Komm zu {name} auf Padelaso",
+      "showQr": "QR zeigen",
       "title": "Lade deine Gruppe ein",
       "whatsapp": "Per WhatsApp senden",
       "whatsappShort": "WhatsApp"
@@ -413,7 +416,8 @@
     "shareText": "Komm zu {name} {emoji} auf Padelaso und trag mit uns unsere Matches ein!",
     "memberCount": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
     "tooManyAttempts": "Zu viele Versuche. Probier es später noch mal.",
-    "personalShareText": "{player}, komm zu {name} {emoji} auf Padelaso! Dieser Link ist für dich: Du bist direkt als {player} dabei."
+    "personalShareText": "{player}, komm zu {name} {emoji} auf Padelaso! Dieser Link ist für dich: Du bist direkt als {player} dabei.",
+    "matchShareText": "So ging unser Match in {name} {emoji} aus! Komm zu Padelaso und hol dir deinen Spieler:"
   },
   "join": {
     "alreadyMember": "Du bist schon Mitglied von",
@@ -633,6 +637,14 @@
       "more": "{count, plural, one {und # weitere Kombo} other {und # weitere Kombos}}",
       "cardLabel": "{count, plural, one {# Kombo} other {# Kombos}}",
       "cardLine": "Kombos: {combos}"
+    },
+    "invite": {
+      "title": "Schick das Ergebnis in deine Gruppe",
+      "prompt": "{count, plural, one {{player} hat noch kein Konto. Schick das Ergebnis mit einem Link zum Beitreten.} other {# Spieler aus diesem Match haben noch kein Konto. Schick ihnen das Ergebnis mit einem Link zum Beitreten.}}",
+      "send": "An die Gruppe senden",
+      "textOnly": "Dieser Browser kann keine Bilder teilen: WhatsApp öffnet sich mit der Nachricht und dem Link.",
+      "pasteHint": "Wir kopieren die Nachricht mit dem Link: Füge sie ein, wenn du das Bild sendest.",
+      "failed": "Das Senden hat nicht geklappt. Versuch es noch mal."
     }
   },
   "native": {
@@ -1074,7 +1086,8 @@
     "invite": {
       "whatsapp": "{name} per WhatsApp einladen",
       "short": "Einladen",
-      "failed": "Wir konnten die Einladung nicht erstellen. Versuch es noch mal."
+      "failed": "Wir konnten die Einladung nicht erstellen. Versuch es noch mal.",
+      "qrHint": "Nur für {name}: Wer ihn mit der Handykamera scannt, ist direkt als {name} dabei."
     },
     "nameRequired": "Gib einen Namen für den Spieler ein.",
     "nameTooLong": "Der Name darf höchstens {max} Zeichen haben.",

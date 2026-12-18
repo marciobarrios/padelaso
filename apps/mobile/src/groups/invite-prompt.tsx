@@ -77,7 +77,7 @@ export function InvitePrompt({ group, revision }: { group: GroupSummary; /** A n
       </View>
       <InviteActions
         whatsAppLabel={t("whatsapp")}
-        shareTitle={t("shareTitle", { name: group.name })}
+        group={group}
         link={() => Promise.resolve({ url: inviteUrl(inviteCode), text: m(inviteShareText(group)) })}
       />
     </Card>

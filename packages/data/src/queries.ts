@@ -7,7 +7,7 @@ import { mapGroup, mapMatch, mapMatchEvent, mapMatchVote } from './mappers';
 import { MATCH_EVENTS_GROUP_SELECT, MATCH_VOTES_GROUP_SELECT } from './selects';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
-import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
+import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
 import type { Group, MatchVote, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
@@ -1173,6 +1173,29 @@ export async function createPlayerInvite(client: SupabaseClient, playerId: strin
   if (error) throw error;
   const row = z.object({ token: z.string(), invite_code: z.string() }).parse(data);
   return { token: row.token, inviteCode: row.invite_code };
+}
+
+/**
+ * The join links sent with a match's image (MAR-548): a personal one for each
+ * of `players`, or the group's link alone when any can't be made, such as a
+ * friend who got an account meanwhile. `urlFor` builds the app's join URL.
+ */
+export async function createMatchInviteLinks(
+  client: SupabaseClient,
+  groupInviteCode: string,
+  players: readonly Pick<PlayerSummary, "id" | "name">[],
+  urlFor: (inviteCode: string, token?: string) => string,
+): Promise<MatchInviteLink[]> {
+  try {
+    return await Promise.all(
+      players.map(async (player) => {
+        const { token, inviteCode } = await createPlayerInvite(client, player.id);
+        return { playerName: player.name, url: urlFor(inviteCode, token) };
+      }),
+    );
+  } catch {
+    return [{ playerName: null, url: urlFor(groupInviteCode) }];
+  }
 }
 
 /** Who a personal invite is for and who sent it (inviterName null when unknown). */
