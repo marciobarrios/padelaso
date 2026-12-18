@@ -733,7 +733,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepperText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 24, lineHeight: 28 },
+  // ‹ and › are small in this font.
+  stepperText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 40, lineHeight: 44 },
   disabledText: { color: colors.muted },
   day: {
     flex: 1,

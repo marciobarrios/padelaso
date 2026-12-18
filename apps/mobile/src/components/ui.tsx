@@ -4,7 +4,6 @@ import { isLoaded } from "expo-font";
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -98,7 +97,8 @@ export function Screen({
     <SafeAreaView style={styles.fill} edges={keepsBottom && !footer ? ["left", "right", "bottom"] : ["left", "right"]}>
       <KeyboardAvoidingView
         style={styles.fill}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        // Android too: edge to edge, its window no longer shrinks for the keyboard.
+        behavior="padding"
         keyboardVerticalOffset={headerOffset}
         enabled={!!footer}
         onLayout={(event) => {
