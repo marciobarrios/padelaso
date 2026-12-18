@@ -873,7 +873,7 @@ export async function listMatchVotes(client: SupabaseClient, matchId: string): P
 /**
  * Casts the voter's vote in one category, or changes it: one vote per voter,
  * match and category (match_votes_unique). RLS lets a user vote only as their
- * own linked player, in a match of their group.
+ * own linked player, in a match they played, for one of its players.
  */
 export async function castMatchVote(
   client: SupabaseClient,
