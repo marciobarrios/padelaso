@@ -1,6 +1,6 @@
 import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View, type HostInstance, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
@@ -15,7 +15,7 @@ import {
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
-import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStyles as useUIStyles } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
@@ -690,7 +690,11 @@ function NewPlayerField({
   onAdd: (name: string) => void;
 }) {
   const styles = useStyles();
+  const ui = useUIStyles();
   const t = useTranslations("matches.wizard.newPlayer");
+  const block = useRef<HostInstance>(null);
+  const input = useRef<TextInputInstance>(null);
+  const scrollIntoView = useScrollIntoView();
   const [name, setName] = useState("");
   const existing = playerWithName(name, players);
   const picked = !!existing && selected.includes(existing.id);
@@ -701,31 +705,44 @@ function NewPlayerField({
     setName("");
   }
   return (
-    <View style={styles.newPlayer}>
-      <Field
-        label={t("label")}
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={submit}
-        // The keyboard stays up for the next name.
-        submitBehavior="submit"
-        maxLength={PLAYER_NAME_MAX_LENGTH}
-        autoCapitalize="words"
-        autoCorrect={false}
-        returnKeyType="done"
-      />
-      {existing && (
-        <View accessibilityLiveRegion="polite">
-          <Body muted>{t(picked ? "picked" : "exists", { name: existing.name })}</Body>
+    <View
+      ref={block}
+      collapsable={false}
+      style={styles.newPlayer}
+      // A player added above moves the field down, behind the bottom bar while the keyboard is open.
+      onLayout={() => {
+        if (input.current?.isFocused()) scrollIntoView?.(block.current);
+      }}
+    >
+      {/* The message takes the label's place and the button sits beside the field, so whatever keeps
+          the field above the keyboard keeps them too. */}
+      <View accessibilityLiveRegion="polite">
+        <Body muted>{existing ? t(picked ? "picked" : "exists", { name: existing.name }) : t("label")}</Body>
+      </View>
+      <View style={styles.newPlayerRow}>
+        <TextInput
+          ref={input}
+          accessibilityLabel={t("label")}
+          value={name}
+          onChangeText={setName}
+          onSubmitEditing={submit}
+          // The keyboard stays up for the next name.
+          submitBehavior="submit"
+          maxLength={PLAYER_NAME_MAX_LENGTH}
+          autoCapitalize="words"
+          autoCorrect={false}
+          returnKeyType="done"
+          style={[ui.input, styles.newPlayerInput]}
+        />
+        <View style={styles.newPlayerButton}>
+          <Action
+            outline
+            label={existing && !picked ? t("pick", { name: existing.name }) : t("add")}
+            disabled={!name.trim() || picked}
+            onPress={submit}
+          />
         </View>
-      )}
-      <Action
-        outline
-        short
-        label={existing && !picked ? t("pick", { name: existing.name }) : t("add")}
-        disabled={!name.trim() || picked}
-        onPress={submit}
-      />
+      </View>
     </View>
   );
 }
@@ -766,6 +783,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
   newPlayer: { gap: theme.space.sm, marginTop: theme.space.sm },
+  newPlayerRow: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  newPlayerInput: { flex: 1, minWidth: 0 },
+  newPlayerButton: { maxWidth: "50%" },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
   progress: { backgroundColor: colors.court, flexDirection: "row", gap: 6, marginTop: -22, marginHorizontal: -16, padding: 16, borderBottomWidth: colors.headerRule, borderBottomColor: colors.line },
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },

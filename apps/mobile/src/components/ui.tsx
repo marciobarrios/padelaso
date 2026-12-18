@@ -381,7 +381,6 @@ export function Field({
   | "value"
   | "onChangeText"
   | "onSubmitEditing"
-  | "submitBehavior"
   | "placeholder"
   | "maxLength"
   | "autoCapitalize"
