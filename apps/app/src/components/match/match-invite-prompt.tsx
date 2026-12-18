@@ -3,10 +3,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Share2, X } from "lucide-react";
-import { recordCardShare } from "@padelaso/data/cards";
+import { matchCardVersion, recordCardShare } from "@padelaso/data/cards";
 import { createMatchInviteLinks } from "@padelaso/data/queries";
 import { invitePath, matchInviteMessage, matchInviteShareText, whatsAppShareUrl, type MatchInviteLink } from "@padelaso/domain/invites";
-import type { Group, Player } from "@padelaso/domain/types";
+import type { Group, Match, Player } from "@padelaso/domain/types";
 import { canShareFiles, fetchCardFile } from "@/components/cards/share-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -28,7 +28,7 @@ function storedDismissed(groupId: string): string {
 
 interface MatchInvitePromptProps {
   group: Group;
-  matchId: string;
+  match: Match;
   /** The match's four players; those without an account are invited. */
   players: Player[];
 }
@@ -38,7 +38,7 @@ interface MatchInvitePromptProps {
  * link for each of its players without an account. Dismissing it stops asking
  * about those players; a match with someone new asks again.
  */
-export function MatchInvitePrompt({ group, matchId, players }: MatchInvitePromptProps) {
+export function MatchInvitePrompt({ group, match, players }: MatchInvitePromptProps) {
   // Null on the server and until storage is read, so it never flashes.
   const stored = useSyncExternalStore(subscribe, () => storedDismissed(group.id), () => null);
   const [dismissed, setDismissed] = useState(false);
@@ -54,8 +54,8 @@ export function MatchInvitePrompt({ group, matchId, players }: MatchInvitePrompt
     }
   }
 
-  // Someone linked meanwhile needs no link: start again with who's left.
-  return <PromptCard key={pending.map(({ id }) => id).join()} group={group} matchId={matchId} pending={pending} onDismiss={dismiss} />;
+  // Someone linked meanwhile needs no link, and a corrected match needs a new image: start again.
+  return <PromptCard key={`${pending.map(({ id }) => id)} ${matchCardVersion(match)}`} group={group} matchId={match.id} pending={pending} onDismiss={dismiss} />;
 }
 
 function PromptCard({ group, matchId, pending, onDismiss }: { group: Group; matchId: string; pending: Player[]; onDismiss: () => void }) {
@@ -64,6 +64,7 @@ function PromptCard({ group, matchId, pending, onDismiss }: { group: Group; matc
   const tInvite = useTranslations("groups.invite");
   const m = useMessage();
   const [ready, setReady] = useState<{ links: MatchInviteLink[]; image: { file: File; url: string } | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [request] = useState({ group, matchId, pending });
 
@@ -89,7 +90,7 @@ function PromptCard({ group, matchId, pending, onDismiss }: { group: Group; matc
       controller.abort();
       if (preview) URL.revokeObjectURL(preview);
     };
-  }, [request]);
+  }, [request, attempt]);
 
   const image = ready?.image ?? null;
   const shareable = !!image && canShareFiles(image.file);
@@ -124,19 +125,31 @@ function PromptCard({ group, matchId, pending, onDismiss }: { group: Group; matc
             <X aria-hidden="true" />
           </Button>
         </div>
-        {(!ready || image) && (
-          <div className="mx-auto flex aspect-square w-full max-w-64 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted">
-            {image ? (
-              // A blob URL of the card the server drew; next/image can't optimise it.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={image.url} alt={tShare("previewAlt")} className="size-full object-contain" />
-            ) : (
-              <p className="animate-pulse px-4 text-center text-sm text-balance text-muted-foreground" role="status">
-                {tShare("loading")}
-              </p>
-            )}
-          </div>
-        )}
+        <div className="mx-auto flex aspect-square w-full max-w-64 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted">
+          {image ? (
+            // A blob URL of the card the server drew; next/image can't optimise it.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image.url} alt={tShare("previewAlt")} className="size-full object-contain" />
+          ) : ready ? (
+            // The message can still be sent on its own.
+            <div className="space-y-2 p-4 text-center">
+              <p className="text-sm text-muted-foreground">{tShare("loadFailed")}</p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setReady(null);
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                {tShare("retry")}
+              </Button>
+            </div>
+          ) : (
+            <p className="animate-pulse px-4 text-center text-sm text-balance text-muted-foreground" role="status">
+              {tShare("loading")}
+            </p>
+          )}
+        </div>
         <Button size="lg" className="w-full" disabled={!ready} onClick={() => void send()}>
           <Share2 aria-hidden="true" />
           {t("send")}

@@ -266,7 +266,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       </div>
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         {activeGroup && match.finishedAt !== null && match.createdBy === user?.id && (
-          <MatchInvitePrompt group={activeGroup} matchId={match.id} players={[...match.team1, ...match.team2].flatMap((id) => playerMap.get(id) ?? [])} />
+          <MatchInvitePrompt group={activeGroup} match={match} players={[...match.team1, ...match.team2].flatMap((id) => playerMap.get(id) ?? [])} />
         )}
 
         <MatchCombos combos={combos} playerMap={playerMap} fresh={unlocked?.combos ?? []} />

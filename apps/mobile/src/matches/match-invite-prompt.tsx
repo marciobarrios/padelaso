@@ -6,7 +6,7 @@ import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
 import { useLocale, useTranslations } from "use-intl";
 import type { Locale } from "@padelaso/i18n";
-import { recordCardShare } from "@padelaso/data/cards";
+import { matchCardVersion, recordCardShare } from "@padelaso/data/cards";
 import { createMatchInviteLinks, getGroupMembership, type GroupMembership, type PlayerSummary } from "@padelaso/data/queries";
 import { matchInviteMessage, matchInviteShareText, whatsAppShareUrl } from "@padelaso/domain/invites";
 import type { Match } from "@padelaso/domain/types";
@@ -31,11 +31,12 @@ const keyFor = (groupId: string) => `${storageKey}.match-invite-dismissed.${grou
 export function MatchInvitePrompt({ match, players }: { match: Match; players: ReadonlyMap<string, PlayerSummary> }) {
   const { groupId } = match;
   const pending = [...match.team1, ...match.team2].flatMap((id) => players.get(id) ?? []).filter((player) => !player.userId);
+  const invites = pending.length > 0;
   // Null until the keychain and the group have been read, so it never flashes.
   const [loaded, setLoaded] = useState<{ dismissed: string[]; group: GroupMembership["group"] } | null>(null);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || !invites) return;
     let active = true;
     Promise.all([
       // An unreadable keychain shows the prompt: it can still be dismissed.
@@ -51,7 +52,7 @@ export function MatchInvitePrompt({ match, players }: { match: Match; players: R
     return () => {
       active = false;
     };
-  }, [groupId]);
+  }, [groupId, invites]);
 
   if (!loaded || pending.every(({ id }) => loaded.dismissed.includes(id))) return null;
 
@@ -61,7 +62,8 @@ export function MatchInvitePrompt({ match, players }: { match: Match; players: R
     void SecureStore.setItemAsync(keyFor(groupId), dismissed.join(","), secureStoreOptions).catch(() => {});
   };
 
-  return <PromptCard group={loaded.group} matchId={match.id} pending={pending} onDismiss={dismiss} />;
+  // A corrected match needs a new image.
+  return <PromptCard key={matchCardVersion(match)} group={loaded.group} matchId={match.id} pending={pending} onDismiss={dismiss} />;
 }
 
 function PromptCard({
@@ -86,6 +88,7 @@ function PromptCard({
   const mounted = useMounted();
   // A build with no web app has nothing to draw the card: it sends the message alone.
   const [image, setImage] = useState<File | "loading" | null>(serverOrigin ? "loading" : null);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -108,7 +111,7 @@ function PromptCard({
       active = false;
       if (file) remove(file);
     };
-  }, [group.id, matchId, locale]);
+  }, [group.id, matchId, locale, attempt]);
 
   // The share sheets take a file or text, not both (see ShareCardButton): the message
   // goes to the clipboard, to paste as the image's caption.
@@ -152,9 +155,22 @@ function PromptCard({
           <Icon name="x" color={colors.text} size={22} strokeWidth={2.5} />
         </Pressable>
       </View>
-      {image && (
+      {serverOrigin && (
         <View style={styles.preview}>
-          {image === "loading" ? (
+          {!image ? (
+            // The message can still be sent on its own.
+            <View style={styles.imageFailed}>
+              <ErrorText>{tShare("loadFailed")}</ErrorText>
+              <Action
+                outline
+                label={tShare("retry")}
+                onPress={() => {
+                  setImage("loading");
+                  setAttempt((value) => value + 1);
+                }}
+              />
+            </View>
+          ) : image === "loading" ? (
             <ActivityIndicator color={colors.accent} accessibilityLabel={tShare("loading")} />
           ) : (
             <Image source={{ uri: image.uri }} style={styles.image} resizeMode="contain" accessibilityLabel={tShare("previewAlt")} />
@@ -177,9 +193,8 @@ const useStyles = themedStyles((colors) =>
     close: { width: 44, height: 44, marginTop: -8, marginRight: -8, alignItems: "center", justifyContent: "center" },
     preview: {
       alignSelf: "center",
-      width: "100%",
-      maxWidth: 256,
-      aspectRatio: 1,
+      width: 256,
+      height: 256,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
@@ -188,6 +203,7 @@ const useStyles = themedStyles((colors) =>
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
+    imageFailed: { gap: theme.space.sm, padding: theme.space.md },
     image: { width: "100%", height: "100%" },
   }),
 );
