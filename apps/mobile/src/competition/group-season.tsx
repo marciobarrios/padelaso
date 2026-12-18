@@ -33,7 +33,7 @@ import {
   seasonStandingRows,
   type SeasonStandingRow,
 } from "@padelaso/domain/seasons";
-import { Action, Body, GroupScreen, LoadingStatus, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, GroupScreen, LoadingStatus, MissingGroup, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
 import { useGroupChange } from "../groups/group-changes";
@@ -95,7 +95,7 @@ export function GroupSeasonScreen({ id, season, opened }: { id: string; season?:
     return (
       <Screen>
         <Stack.Screen options={{ title: t("titles.group") }} />
-        <Body>{t("season.missingGroup")}</Body>
+        <MissingGroup />
       </Screen>
     );
   if (state.status === "failed")

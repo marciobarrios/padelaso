@@ -17,6 +17,7 @@ import {
   type RefreshControlProps,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
@@ -132,6 +133,23 @@ export function LoadingStatus({ label }: { label: string }) {
   return visible ? <><Ball /><Body muted>{label}</Body></> : null;
 }
 
+/** «Volver a mi cuenta», under a message that leaves nothing else to do: the way out when a link opened the screen. */
+export function BackToAccount() {
+  const t = useTranslations("native.app");
+  return <Action label={t("backToAccount")} onPress={() => router.dismissTo("/")} />;
+}
+
+/** The group is gone, or the user isn't in it. */
+export function MissingGroup() {
+  const t = useTranslations("native.season");
+  return (
+    <>
+      <Body>{t("missingGroup")}</Body>
+      <BackToAccount />
+    </>
+  );
+}
+
 /**
  * A group screen before its data is ready: the `loading` line, the
  * not-a-member message, or `failed` with «Reintentar». Null once it's ready.
@@ -147,7 +165,6 @@ export function GroupNotReady({
   loading: string;
   failed: string;
 }) {
-  const t = useTranslations("native.season");
   const common = useTranslations("common");
   if (state.status === "ready") return null;
   return (
@@ -155,7 +172,7 @@ export function GroupNotReady({
       {state.status === "loading" ? (
         <LoadingStatus label={loading} />
       ) : state.status === "missing" ? (
-        <Body>{t("missingGroup")}</Body>
+        <MissingGroup />
       ) : (
         <>
           <Body>{failed}</Body>
