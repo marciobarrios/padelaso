@@ -19,7 +19,7 @@ import {
 } from "@padelaso/data/queries";
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { invitePath, inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
-import { Action, Body, LoadingStatus, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
 import { Icon } from "../components/icon";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
@@ -118,7 +118,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
   if (state.status === "missing") {
     return (
       <Screen>
-        <Body>{native("season.missingGroup")}</Body>
+        <MissingGroup />
       </Screen>
     );
   }

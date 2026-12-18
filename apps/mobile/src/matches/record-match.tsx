@@ -14,7 +14,7 @@ import {
 } from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
 import type { Match, MatchSet } from "@padelaso/domain/types";
-import { Action, Body, LoadingStatus, Card, ErrorText, Field, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
@@ -131,7 +131,7 @@ export function RecordMatchScreen({ id, restored }: { id: string; restored?: Fai
   if (state.status === "missing")
     return (
       <Screen>
-        <Body>{t("season.missingGroup")}</Body>
+        <MissingGroup />
       </Screen>
     );
   if (state.status === "failed")
