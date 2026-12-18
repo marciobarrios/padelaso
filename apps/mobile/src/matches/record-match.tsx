@@ -293,8 +293,9 @@ export function RecordMatchForm({
     setTo(to.map((id) => (id === other ? playerId : id)));
   }
 
+  // Typing leaves a refusal in place until «Siguiente» checks again: it sits in the pinned bar, and
+  // clearing it mid-typing would resize the bar and move the fields under the finger.
   function setScore(setIndex: number, team: keyof ScoreText, value: string) {
-    setError(null);
     setSets((current) => current.map((set, i) => (i === setIndex ? { ...set, [team]: value } : set)));
   }
 
@@ -496,10 +497,7 @@ export function RecordMatchForm({
           <Field
             label={t("court")}
             value={court}
-            onChangeText={(value) => {
-              setCourt(value);
-              if (error) setError(null);
-            }}
+            onChangeText={setCourt}
             keyboardType="number-pad"
             maxLength={2}
             returnKeyType="done"
@@ -699,7 +697,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
   complete: { backgroundColor: colors.sun },
   gridRow: { flexDirection: "row", gap: theme.space.sm },
-  gridGap: { flex: 1 },
+  // The empty half of an odd last row: Yoga sizes a tile's padding and border before sharing
+  // the row, so this needs the same ones to keep the tile at half width.
+  gridGap: { flex: 1, padding: 10, borderWidth: 2, borderColor: "transparent" },
   // Unselected on the card colour without a shadow; selected in yellow with the print shadow.
   tile: {
     flex: 1,
