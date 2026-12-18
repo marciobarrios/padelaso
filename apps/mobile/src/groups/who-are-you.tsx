@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import { router, type Href } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
@@ -15,7 +15,17 @@ import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { Avatar } from "../components/avatar";
 import { Ball } from "../components/ball";
-import { Action, Body, ErrorText, Field, LoadingStatus, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
+import {
+  Action,
+  Body,
+  ErrorText,
+  Field,
+  LoadingStatus,
+  Screen,
+  TextLink,
+  useScrollIntoView,
+  useStyles as useUIStyles,
+} from "../components/ui";
 import { theme, themedStyles } from "../theme";
 import { rememberGroup } from "./active-group";
 import { PlayerEmojiPicker } from "./emoji-picker";
@@ -179,7 +189,7 @@ export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href
     <Screen key="pick">
       <Ball size={56} />
       <Body muted>{free.length > 0 ? t("intro") : t("noneFree")}</Body>
-      {error}
+      {error && <InView>{error}</InView>}
       {free.length > 0 && (
         <View style={styles.list}>
           {free.map((player) => (
@@ -202,6 +212,20 @@ export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href
       <Action outline icon="userPlus" label={t("notListed")} disabled={!!busy} onPress={() => show("create")} />
       {later}
     </Screen>
+  );
+}
+
+/** Scrolls to the error when it appears: the player tapped may be far down a long list. */
+function InView({ children }: { children: ReactNode }) {
+  const scrollIntoView = useScrollIntoView();
+  const view = useRef<HostInstance>(null);
+  useEffect(() => {
+    scrollIntoView?.(view.current);
+  }, [scrollIntoView]);
+  return (
+    <View ref={view} collapsable={false}>
+      {children}
+    </View>
   );
 }
 
