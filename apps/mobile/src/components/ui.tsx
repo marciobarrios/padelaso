@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Ball } from "./ball";
 import { isLoaded } from "expo-font";
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,7 +16,7 @@ import {
   type TextInputProps,
   type RefreshControlProps,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
 import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
@@ -50,13 +52,18 @@ export function CoverHeading({
 export function Screen({
   children,
   refreshControl,
+  footer,
 }: {
   children: ReactNode;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** A bar pinned under the scrolling content, above the keyboard, like the web's sticky bottom bar. */
+  footer?: ReactNode;
 }) {
   const styles = useStyles();
   const collapse = useContext(ScreenScroll);
   const tabBarBelow = useContext(TabBarBelow);
+  const insets = useSafeAreaInsets();
+  const keepsBottom = !collapse && !tabBarBelow;
   const scroll = useRef<ScrollViewInstance>(null);
   const frame = useRef<HostInstance>(null);
   const offset = useRef(0);
@@ -70,27 +77,39 @@ export function Screen({
     );
   }, []);
   return (
-    <SafeAreaView style={styles.fill} edges={collapse || tabBarBelow ? ["left", "right"] : ["left", "right", "bottom"]}>
-      <View ref={frame} collapsable={false} style={styles.fill}>
-        <ScrollIntoView.Provider value={scrollIntoView}>
-          <ScrollView
-            ref={scroll}
-            onScroll={(event) => {
-              offset.current = event.nativeEvent.contentOffset.y;
-              collapse?.(event.nativeEvent.contentOffset.y > 12);
-            }}
-            scrollEventThrottle={32}
-            contentContainerStyle={styles.content}
-            refreshControl={refreshControl}
-            // A tap on a button submits even while the keyboard is open.
-            keyboardShouldPersistTaps="handled"
-            // iOS scrolls a focused field and the button under it above the keyboard.
-            automaticallyAdjustKeyboardInsets
-          >
-            {children}
-          </ScrollView>
-        </ScrollIntoView.Provider>
-      </View>
+    <SafeAreaView style={styles.fill} edges={keepsBottom && !footer ? ["left", "right", "bottom"] : ["left", "right"]}>
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        enabled={!!footer}
+      >
+        <View ref={frame} collapsable={false} style={styles.fill}>
+          <ScrollIntoView.Provider value={scrollIntoView}>
+            <ScrollView
+              ref={scroll}
+              onScroll={(event) => {
+                offset.current = event.nativeEvent.contentOffset.y;
+                collapse?.(event.nativeEvent.contentOffset.y > 12);
+              }}
+              scrollEventThrottle={32}
+              contentContainerStyle={styles.content}
+              refreshControl={refreshControl}
+              // A tap on a button submits even while the keyboard is open.
+              keyboardShouldPersistTaps="handled"
+              // iOS scrolls a focused field and the button under it above the keyboard.
+              automaticallyAdjustKeyboardInsets
+            >
+              {children}
+            </ScrollView>
+          </ScrollIntoView.Provider>
+        </View>
+        {footer && (
+          // The bar's own colour runs under the home indicator.
+          <View style={[styles.footer, keepsBottom && { paddingBottom: Math.max(theme.space.md, insets.bottom) }]}>
+            {footer}
+          </View>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -411,6 +430,14 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
   destructive: { backgroundColor: colors.dangerTint, borderColor: colors.danger, borderWidth: 2, boxShadow: "none" },
   destructiveText: { color: colors.danger },
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
+  footer: {
+    flexDirection: "row",
+    gap: 12,
+    padding: theme.space.md,
+    borderTopWidth: 3,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
   pressed: { opacity: 0.7, boxShadow: "none" },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
   linkText: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 16 },
