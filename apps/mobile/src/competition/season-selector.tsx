@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { seasonName, seasonPickerLabel, seasonStatusLabel } from "@padelaso/domain/season-copy";
 import { seasonPickerSteps, type GroupSeason, type SeasonOption } from "@padelaso/domain/season-lifecycle";
+import { Icon } from "../components/icon";
 import { Sheet } from "../components/sheet";
-import { theme, themedStyles } from "../theme";
+import { SentenceToken } from "../stats/sentence";
+import { theme, themedStyles, useColors } from "../theme";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
+import { HallOfFameLink } from "./season-awards";
 
 export function SeasonStatusChip({ season }: { season: GroupSeason }) {
   const styles = useStyles();
@@ -22,60 +25,55 @@ export function SeasonStatusChip({ season }: { season: GroupSeason }) {
 }
 
 /**
- * Season picker (MAR-236 §4.1): arrows step through selectable seasons and the
- * sheet lists every quarter newest first. `options` is newest first.
+ * The Stats sentence's season (MAR-236 §4.1): its sheet lists every quarter
+ * newest first, then the whole history and the champions.
  */
 export function SeasonSelector({
+  groupId,
   options,
   selectedId,
   onSelect,
+  children,
 }: {
+  groupId: string;
   options: SeasonOption[];
   selectedId?: string;
   onSelect: (seasonId: string) => void;
+  /** The sentence's words for the choice. */
+  children: ReactNode;
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const stats = useTranslations("stats");
   const t = useTranslations("seasons.picker");
   const m = useMessage();
-  const { selected, older, newer } = seasonPickerSteps(options, selectedId);
-  const canStep = selected && (older || newer);
+  const { selected } = seasonPickerSteps(options, selectedId);
   const choose = (seasonId: string) => {
     setOpen(false);
     onSelect(seasonId);
   };
 
   return (
-    <View style={styles.bar}>
-      {canStep && <Arrow label={t("older")} glyph="‹" target={older} onSelect={onSelect} />}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={selected ? m(seasonPickerLabel(selected)) : stats("period.all")}
+    <>
+      <SentenceToken
+        tilt="right"
+        label={selected ? m(seasonPickerLabel(selected)) : stats("period.all")}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.current, pressed && styles.pressed]}
       >
-        <Text style={styles.currentText}>{selected ? m(seasonName(selected)) : stats("period.all")} ▾</Text>
-      </Pressable>
-      {canStep && <Arrow label={t("newer")} glyph="›" target={newer} onSelect={onSelect} />}
-
+        {children}
+      </SentenceToken>
       <Sheet visible={open} title={stats("period.title")} onClose={() => setOpen(false)}>
-        {options.map(({ season, selectable }) =>
-          selectable ? (
+        {options.map(({ season, selectable }) => {
+          const current = season.id === selectedId;
+          return selectable ? (
             <Pressable
               key={season.id}
               accessibilityRole="button"
-              accessibilityState={{ selected: season.id === selectedId }}
+              accessibilityState={{ selected: current }}
               onPress={() => choose(season.id)}
-              style={({ pressed }) => [
-                styles.option,
-                season.id === selectedId && styles.optionSelected,
-                pressed && styles.pressed,
-              ]}
+              style={({ pressed }) => [styles.option, current && styles.optionSelected, pressed && styles.pressed]}
             >
-              <Text style={[styles.optionText, season.id === selectedId && styles.selectedText]}>
-                {m(seasonName(season))}
-              </Text>
+              <Text style={[styles.optionText, current && styles.selectedText]}>{m(seasonName(season))}</Text>
               <SeasonStatusChip season={season} />
             </Pressable>
           ) : (
@@ -83,38 +81,64 @@ export function SeasonSelector({
               key={season.id}
               accessible
               accessibilityLabel={`${m(seasonName(season))}. ${t("noMatches")}`}
-              style={styles.option}
+              style={[styles.option, styles.optionEmpty]}
             >
               <Text style={[styles.optionText, styles.muted]}>{m(seasonName(season))}</Text>
               <Text style={[styles.small, styles.muted]}>{t("noMatches")}</Text>
             </View>
-          ),
-        )}
+          );
+        })}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ selected: !selected }}
-          style={[styles.option, !selected && styles.optionSelected]}
+          style={({ pressed }) => [styles.option, !selected && styles.optionSelected, pressed && styles.pressed]}
           onPress={() => choose("all")}
         >
-          <Text style={styles.optionText}>{stats("period.all")}</Text>
+          <Text style={[styles.optionText, !selected && styles.selectedText]}>{stats("period.all")}</Text>
         </Pressable>
+        <View style={styles.history}>
+          <HallOfFameLink groupId={groupId} onOpen={() => setOpen(false)} />
+        </View>
       </Sheet>
+    </>
+  );
+}
+
+/** The season box's arrows: step through selectable seasons without opening the picker. */
+export function SeasonSteps({
+  options,
+  selectedId,
+  onSelect,
+}: {
+  options: SeasonOption[];
+  selectedId: string;
+  onSelect: (seasonId: string) => void;
+}) {
+  const styles = useStyles();
+  const t = useTranslations("seasons.picker");
+  const { selected, older, newer } = seasonPickerSteps(options, selectedId);
+  if (!selected || (!older && !newer)) return null;
+  return (
+    <View style={styles.steps}>
+      <Arrow label={t("older")} icon="chevronLeft" target={older} onSelect={onSelect} />
+      <Arrow label={t("newer")} icon="chevronRight" target={newer} onSelect={onSelect} />
     </View>
   );
 }
 
 function Arrow({
   label,
-  glyph,
+  icon,
   target,
   onSelect,
 }: {
   label: string;
-  glyph: string;
+  icon: "chevronLeft" | "chevronRight";
   target: GroupSeason | undefined;
   onSelect: (seasonId: string) => void;
 }) {
   const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -122,75 +146,51 @@ function Arrow({
       accessibilityState={{ disabled: !target }}
       disabled={!target}
       onPress={() => target && onSelect(target.id)}
-      style={({ pressed }) => [styles.arrow, (pressed || !target) && styles.pressed, !target && styles.disabled]}
+      style={({ pressed }) => [styles.arrow, pressed && styles.pressed, !target && styles.disabled]}
     >
-      {/* An icon: it grows a little with the text size, not enough to crowd the season name. */}
-      <Text style={styles.arrowText} maxFontSizeMultiplier={1.5}>
-        {glyph}
-      </Text>
+      <Icon name={icon} color={colors.text} size={18} />
     </Pressable>
   );
 }
 
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({
-    bar: {
-      flex: 2,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.space.xs,
-      backgroundColor: colors.sun,
-      borderWidth: 3,
-      borderColor: colors.ink,
-      boxShadow: colors.shadow,
-      borderRadius: 999,
-      paddingHorizontal: theme.space.xs,
-    },
-    arrow: { minWidth: 38, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 999 },
-    arrowText: { color: colors.ink, fontSize: 28 },
-    disabled: { opacity: 0.35 },
-    current: {
-      flex: 1,
-      minHeight: 44,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: theme.space.sm,
-      borderRadius: 999,
-    },
-    currentText: {
-      color: colors.ink,
-      fontFamily: theme.font.bold,
-      fontSize: 15,
-      textAlign: "center",
-    },
+    steps: { flexDirection: "row", gap: theme.space.xs },
+    arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22 },
+    disabled: { opacity: 0.4 },
     pressed: { opacity: 0.75 },
     option: {
-      minHeight: 52,
+      minHeight: 48,
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",
+      alignContent: "center",
       justifyContent: "space-between",
       gap: theme.space.sm,
-      paddingHorizontal: theme.space.md,
+      paddingHorizontal: 12,
       paddingVertical: theme.space.sm,
-      borderRadius: theme.radius,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.border,
     },
-    optionSelected: { backgroundColor: colors.surface, borderColor: colors.accent, borderWidth: 1 },
-    optionText: { color: colors.text, fontFamily: theme.font.body, fontSize: 17 },
-    selectedText: { color: colors.accent },
+    optionEmpty: { borderColor: "transparent" },
+    optionSelected: { backgroundColor: colors.sun, borderColor: colors.ink },
+    optionText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 15 },
+    selectedText: { color: colors.ink },
+    history: { marginTop: theme.space.sm, paddingTop: theme.space.sm, borderTopWidth: 1, borderTopColor: colors.border },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.xs },
     chip: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 18,
+      fontFamily: theme.font.semibold,
+      fontSize: 12,
+      lineHeight: 16,
       borderRadius: 999,
       overflow: "hidden",
       paddingHorizontal: theme.space.sm,
       paddingVertical: 2,
     },
-    chipActive: { color: colors.onAccent, backgroundColor: colors.accent },
+    chipActive: { color: colors.accent, backgroundColor: colors.tint },
     chipMuted: { color: colors.text, backgroundColor: colors.border },
-    chipOutline: { color: colors.muted, borderColor: colors.border, borderWidth: 1 },
+    chipOutline: { color: colors.muted, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
     small: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
     muted: { color: colors.muted },
   }),

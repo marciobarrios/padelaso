@@ -24,7 +24,6 @@ import {
   GroupNotReady,
   GroupScreen,
   Screen,
-  TextLink,
   useStyles as useUIStyles,
 } from "../components/ui";
 import { supabase } from "../auth/client";
@@ -248,18 +247,6 @@ function PlayerInviteLink({ group, player }: { group: GroupSummary; player: Grou
       <Text style={[styles.inviteText, failed && styles.inviteFailed]}>{t("short")}</Text>
       <Icon name="arrowUpRight" color={failed ? colors.danger : colors.courtText} size={14} strokeWidth={2.5} />
     </Pressable>
-  );
-}
-
-/** The group screen's way in to its players. */
-export function PlayersLink({ groupId }: { groupId: string }) {
-  const t = useTranslations("native.players");
-  return (
-    <TextLink
-      label={t("open")}
-      hint={t("openHint")}
-      onPress={() => router.push({ pathname: "/groups/[id]/players", params: { id: groupId } })}
-    />
   );
 }
 

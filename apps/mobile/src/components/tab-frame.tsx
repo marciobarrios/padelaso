@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
-import { router, Stack } from "expo-router";
+import { router, Stack, useFocusEffect, useNavigation, type NativeStackNavigationProp } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useTranslations } from "use-intl";
+import { useAuth } from "../auth/provider";
+import { rememberGroup } from "../groups/active-group";
+import { GroupPicker } from "../groups/group-picker";
 import { theme, themedStyles, useColors } from "../theme";
 import { HeaderAction } from "./header-action";
 import { ScreenScroll, TabBarBelow } from "./ui";
@@ -43,11 +46,17 @@ export function TabFrame({
   const t = useTranslations();
   const insets = useSafeAreaInsets();
   const { compact, set: setCompact } = useCollapse();
-  const chooseGroup = () => router.navigate({ pathname: "/", params: { pick: "1" } });
+  // Stats goes on in blue under the header: the dark-mode rule waits until the page scrolls (its name means it has loaded).
+  const joined = tab === "stats" && Boolean(name) && !compact;
+  const [picking, setPicking] = useState(false);
+  // A link can open another screen while the sheet is up: it closes with its tab.
+  useFocusEffect(useCallback(() => () => setPicking(false), []));
+  const chooseGroup = () => setPicking(true);
+  const switchGroup = useSwitchGroup(tab);
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, joined && styles.joined, { paddingTop: insets.top + 10 }]}>
         <View style={styles.row}>
           {tab === "home" ? (
             <Pressable
@@ -98,6 +107,7 @@ export function TabFrame({
       </View>
       <ScreenScroll.Provider value={setCompact}>{children}</ScreenScroll.Provider>
       <TabBar tab={tab} id={id} atRoot />
+      <GroupPicker visible={picking} activeId={id} onClose={() => setPicking(false)} onPick={switchGroup} />
     </View>
   );
 }
@@ -113,7 +123,7 @@ export function TabBar({ tab, id, atRoot = false }: { tab: Tab | null; id: strin
   const t = useTranslations();
   const insets = useSafeAreaInsets();
   const targets = {
-    home: () => router.navigate({ pathname: "/", params: { pick: "0" } }),
+    home: () => router.navigate("/"),
     players: () => router.navigate(`/groups/${id}/players`),
     newMatch: () => router.push(`/groups/${id}/matches/new`),
     stats: () => router.navigate(`/groups/${id}`),
@@ -174,6 +184,27 @@ export function WithTabBar({ tab, id, children }: { tab: Tab | null; id: string 
 }
 
 /**
+ * Makes another group the active one and stays on this tab, as the web does.
+ * Inicio follows the remembered group by itself; the other tabs take it from
+ * their route. The old group's screens under this one go, so back never returns to them.
+ */
+function useSwitchGroup(tab: Tab) {
+  const userId = useAuth().state.session?.user.id;
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
+  return (groupId: string) => {
+    if (userId) rememberGroup(userId, groupId);
+    if (tab === "home") return;
+    const state = navigation.getState();
+    const current = state.routes[state.index];
+    if (!current) return;
+    // A link can have opened another screen first, so Inicio may not be in the stack yet.
+    const home = state.routes.find((route) => route.name === "index") ?? { name: "index", key: `index-${current.key}` };
+    const routes = [home, { ...current, params: tab === "settings" ? { group: groupId } : { id: groupId } }];
+    navigation.reset({ ...state, index: 1, routes });
+  };
+}
+
+/**
  * Whether the tab header is collapsed. It shrinks in place over 260 ms, as on
  * the web, unless the system asks for reduced motion.
  */
@@ -214,6 +245,7 @@ const useStyles = themedStyles((colors) =>
       borderBottomWidth: colors.headerRule,
       borderBottomColor: colors.line,
     },
+    joined: { borderBottomColor: colors.court },
     row: { flexDirection: "row", alignItems: "center", gap: 10 },
     titleWrap: { flex: 1, minWidth: 0 },
     title: { color: "white", fontFamily: theme.font.heading, fontSize: 36, letterSpacing: -1 },

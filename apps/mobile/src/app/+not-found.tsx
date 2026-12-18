@@ -1,15 +1,20 @@
-import { Ball } from "../components/ball";
 import { router } from "expo-router";
-import { Action, Heading, Screen } from "../components/ui";
 import { useTranslations } from "use-intl";
+import { Ball } from "../components/ball";
+import { Cover } from "../components/cover";
+import { Action, Heading } from "../components/ui";
+import { useAuth } from "../auth/provider";
+import { settings } from "../config/settings";
 
 export default function NotFound() {
-  const t = useTranslations("native.app");
+  const t = useTranslations("join");
+  // Signed out, the router has no Inicio to go to.
+  const home = useAuth().state.status === "ready" || settings.status === "sample" ? "/" : "/sign-in";
   return (
-    <Screen>
-      <Ball />
-      <Heading>{t("missingMatch")}</Heading>
-      <Action label={t("backToMatches")} onPress={() => router.replace("/")} />
-    </Screen>
+    <Cover>
+      <Ball size={96} />
+      <Heading>404</Heading>
+      <Action label={t("goToApp")} onPress={() => router.replace(home)} />
+    </Cover>
   );
 }

@@ -1,6 +1,5 @@
-import { useMemo, useState } from "react";
-import { Avatar } from "../components/avatar";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 import { router } from "expo-router";
 import Svg, { Polyline } from "react-native-svg";
 import type { PlayerSummary } from "@padelaso/data/queries";
@@ -26,7 +25,8 @@ import { Sheet } from "../components/sheet";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { useGroupChange } from "../groups/group-changes";
-import { useGroupElo, type GroupEloData } from "./use-group-season";
+import { openPlayer, RankingRow, StatsHeading, useStyles as useSharedStyles } from "../stats/shared";
+import { useGroupElo, type GroupEloData, type GroupStatsData } from "./use-group-season";
 
 /**
  * «Nivel Elo» (plans/seasons-elo-ux.md §4.10), as on web Stats → General: the
@@ -49,9 +49,17 @@ export function EloRankingScreen({ id }: { id: string }) {
   );
 }
 
-/** Stats › Ranking › «Nivel Elo»: the same table, loaded when that part is picked. */
-export function EloSection({ groupId }: { groupId: string }) {
+/** Stats › Ranking › «Nivel Elo»: the same table, loaded when that part is picked and again each time Stats reads its `data`. */
+export function EloSection({ data, selectedPlayer }: { data: GroupStatsData; selectedPlayer: string | null }) {
+  const groupId = data.group.id;
   const { state, retry, refresh } = useGroupElo(groupId);
+  const read = useRef(data);
+  useEffect(() => {
+    if (read.current === data) return;
+    read.current = data;
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `refresh` is a new function every render; only new data starts a read.
+  }, [data]);
   useGroupChange(groupId, refresh);
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);
@@ -65,11 +73,24 @@ export function EloSection({ groupId }: { groupId: string }) {
         <Action outline label={common("retry")} onPress={retry} />
       </>
     );
-  return <EloTable data={state.data} recent={recent} />;
+  return <EloTable data={state.data} recent={recent} titled selectedPlayer={selectedPlayer} />;
 }
 
-function EloTable({ data, recent }: { data: GroupEloData; recent: Map<string, { points: number[]; change: number }> }) {
+function EloTable({
+  data,
+  recent,
+  titled = false,
+  selectedPlayer = null,
+}: {
+  data: GroupEloData;
+  recent: Map<string, { points: number[]; change: number }>;
+  /** With its own title, for Stats; the Elo screen has it in its header. */
+  titled?: boolean;
+  /** The player filter only highlights their row: the table is always the whole history. */
+  selectedPlayer?: string | null;
+}) {
   const styles = useStyles();
+  const shared = useSharedStyles();
   const t = useTranslations("native.elo");
   const elo = useTranslations("elo");
   const players = new Map(data.players.map((player) => [player.id, player]));
@@ -84,14 +105,18 @@ function EloTable({ data, recent }: { data: GroupEloData; recent: Map<string, { 
       rank={rank}
       player={players.get(rating.playerId)!}
       recent={recent.get(rating.playerId)}
+      highlighted={rating.playerId === selectedPlayer}
     />
   );
 
   return (
     <>
-      <View style={styles.section}>
-        <Text style={styles.small}>{elo("rankingIntro")}</Text>
-        <EloHelp seasonsEnabled={data.seasons.seasonsEnabled} />
+      <View>
+        <View style={styles.titleRow}>
+          {titled ? <StatsHeading>{elo("title")}</StatsHeading> : <Text style={[shared.intro, styles.grow]}>{elo("rankingIntro")}</Text>}
+          <EloHelpButton seasonsEnabled={data.seasons.seasonsEnabled} />
+        </View>
+        {titled && <Text style={shared.intro}>{elo("rankingIntro")}</Text>}
       </View>
       {table.length === 0 ? (
         <View style={styles.note}>
@@ -120,15 +145,18 @@ function EloRow({
   rank,
   player,
   recent,
+  highlighted,
 }: {
   groupId: string;
   rating: PlayerRating;
   rank: number | null;
   player: PlayerSummary;
   recent: { points: number[]; change: number } | undefined;
+  highlighted: boolean;
 }) {
   const styles = useStyles();
-  const ui = useUIStyles();
+  const shared = useSharedStyles();
+  const colors = useColors();
   const t = useTranslations("native");
   const m = useMessage();
   const detail = rating.provisional ? m(calibrationBadge(rating.matches)) : t("elo.matches", { count: rating.matches });
@@ -142,31 +170,29 @@ function EloRow({
     .filter(Boolean)
     .join(". ");
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      accessibilityHint={t("elo.playerHint")}
-      onPress={() => router.push({ pathname: "/groups/[id]/players/[playerId]", params: { id: groupId, playerId: player.id } })}
-      style={({ pressed }) => [ui.card, styles.row, pressed && ui.pressed]}
-    >
-      <Text style={styles.rank}>{rank ?? "—"}</Text>
-      <Avatar emoji={player.emoji} size="sm" />
-      <View style={styles.middle}>
-        <Text style={styles.name} numberOfLines={2}>
-          {player.name}
-        </Text>
-        <Text style={[styles.small, styles.muted]}>{detail}</Text>
-      </View>
-      {recent && (
-        <View style={styles.spark}>
-          <EloTrendLine points={recent.points} height={20} />
+    <RankingRow
+      player={player}
+      name={player.name}
+      rank={rank ?? "—"}
+      highlighted={highlighted}
+      label={spoken}
+      hint={t("elo.playerHint")}
+      onPress={() => openPlayer(groupId, player.id)}
+      detail={<Text style={[shared.small, highlighted ? shared.onSunMuted : shared.muted]}>{detail}</Text>}
+      figure={
+        <View style={styles.figure}>
+          {recent && (
+            <View style={styles.spark}>
+              <EloTrendLine points={recent.points} height={20} color={highlighted ? colors.ink : undefined} />
+            </View>
+          )}
+          <View style={styles.value}>
+            <Text style={[shared.strong, highlighted && shared.onSun]}>{shownElo(rating.rating)}</Text>
+            {recent && <EloChange change={recent.change} style={highlighted && shared.onSun} />}
+          </View>
         </View>
-      )}
-      <View style={styles.value}>
-        <Text style={styles.rating}>{shownElo(rating.rating)}</Text>
-        {recent && <EloChange change={recent.change} />}
-      </View>
-    </Pressable>
+      }
+    />
   );
 }
 
@@ -189,7 +215,7 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
 
   return (
     <View style={[ui.card, styles.card]}>
-      <View style={styles.titleRow}>
+      <View style={styles.cardTitleRow}>
         <Text accessibilityRole="header" style={styles.title}>
           {elo("title")}
         </Text>
@@ -247,13 +273,13 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
 }
 
 /** «Variación de Elo»: signed, with a spelled-out label for screen readers. */
-function EloChange({ change }: { change: number }) {
+function EloChange({ change, style }: { change: number; style?: StyleProp<TextStyle> }) {
   const styles = useStyles();
   const m = useMessage();
   return (
     <Text
       accessibilityLabel={m(eloChangeLabel(change))}
-      style={[styles.small, styles.tabular, change > 0 ? styles.up : styles.muted]}
+      style={[styles.small, styles.tabular, change > 0 ? styles.up : styles.muted, style]}
     >
       {formatEloChange(change)}
     </Text>
@@ -264,7 +290,7 @@ function EloChange({ change }: { change: number }) {
  * Rating line from `points`, an SVG polyline as on web (`EloTrendLine` in apps/app).
  * Decorative: callers give the same trend as text, so screen readers skip it.
  */
-export function EloTrendLine({ points, height }: { points: readonly number[]; height: number }) {
+export function EloTrendLine({ points, height, color }: { points: readonly number[]; height: number; color?: string }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const stroke = 2;
@@ -282,7 +308,7 @@ export function EloTrendLine({ points, height }: { points: readonly number[]; he
           <Polyline
             points={coords.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")}
             fill="none"
-            stroke={colors.accent}
+            stroke={color ?? colors.accent}
             strokeWidth={stroke}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -392,31 +418,16 @@ export function EloLink({ groupId }: { groupId: string }) {
 
 const useStyles = themedStyles((colors) => StyleSheet.create({
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
-  section: { gap: theme.space.xs },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+  grow: { flex: 1 },
   list: { gap: theme.space.sm },
   subheading: { paddingTop: theme.space.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, padding: theme.space.sm + 4 },
-  rank: {
-    minWidth: 24,
-    textAlign: "center",
-    color: colors.muted,
-    fontFamily: theme.font.heading,
-    fontSize: 18,
-    fontVariant: ["tabular-nums"],
-  },
-  middle: { flex: 1, minWidth: 0, gap: 2 },
-  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
+  figure: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   spark: { width: 48 },
   value: { alignItems: "flex-end", minWidth: 44 },
-  rating: {
-    color: colors.text,
-    fontFamily: theme.font.bold,
-    fontSize: 17,
-    fontVariant: ["tabular-nums"],
-  },
   card: { gap: theme.space.md - 4 },
   // The ⓘ is 44 points to the touch; the row keeps the card's own padding.
-  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: -12, marginRight: -12, marginBottom: -8 },
+  cardTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: -12, marginRight: -12, marginBottom: -8 },
   title: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" },
   headline: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.md - 4, rowGap: theme.space.xs },
   big: { color: colors.text, fontFamily: theme.font.heading, fontSize: 56, lineHeight: 60, letterSpacing: -1.1, fontVariant: ["tabular-nums"] },

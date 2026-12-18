@@ -647,7 +647,6 @@
       "elo": "Niveau Elo",
       "player": "Joueur",
       "invite": "Invitation",
-      "settings": "Réglages",
       "signIn": "Se connecter à Padelaso",
       "authCallback": "Connexion",
       "createGroup": "Créer un groupe",
@@ -686,34 +685,23 @@
       "voteRetractHint": "Touche à nouveau pour retirer ton vote."
     },
     "matches": {
-      "open": "Matchs",
-      "openHint": "Ouvre la liste des matchs du groupe",
       "loading": "Chargement des matchs…",
       "failed": "Impossible de charger les matchs. Vérifie ta connexion.",
       "rowHint": "Ouvre le match",
       "winner": "🏆 {team}"
     },
     "settings": {
+      "account": "Compte",
       "accountFallback": "Compte Padelaso",
       "providers": "Fournisseurs\u00a0: {providers}",
       "signOut": "Se déconnecter",
-      "environment": "Environnement\u00a0: {name}",
-      "environments": {
-        "development": "Développement",
-        "test": "Tests",
-        "production": "Production"
-      },
-      "backendReady": "Backend configuré",
-      "backendSample": "Mode exemple hors ligne",
       "backendInvalid": "Vérifie la configuration publique de l'environnement.",
-      "hint": "La session appartient à cet appareil. Le test autonome de la Watch n'est disponible qu'en mode exemple.",
       "watchTitle": "Test Apple Watch · MAR-44",
       "watchHint": "Configure un match de test dans le formulaire natif.",
       "watchAction": "Préparer le test de la Watch",
       "watchFailed": "Impossible d'ouvrir le test. Installe une build native avec le module Watch."
     },
     "auth": {
-      "title": "Ton compte, tes matchs.",
       "sampleOnly": "Tu es en mode exemple. Configure un backend pour te connecter.",
       "exploreSample": "Explorer l'exemple",
       "restoring": "Récupération de ta session…",
@@ -748,17 +736,8 @@
       }
     },
     "account": {
-      "title": "Ton compte Padelaso",
-      "signedIn": "Connecté",
       "groupsFailed": "Impossible de charger tes groupes. Vérifie ta connexion.",
-      "loadingGroups": "Chargement de tes groupes…",
-      "noGroups": "Pas encore de groupe sur ce compte. Crée-en un ou rejoins-en un avec le code qu'on t'a envoyé.",
-      "activeGroup": "Groupe actif",
-      "otherGroups": "Tes autres groupes",
-      "switchTo": "Passer à {emoji} {name}",
-      "noPlayer": "Tu n'as pas encore de joueur associé dans ce groupe.",
-      "openGroup": "Voir la saison",
-      "settings": "Réglages du compte"
+      "loadingGroups": "Chargement de tes groupes…"
     },
     "invite": {
       "loading": "Recherche de l'invitation…",
@@ -776,7 +755,6 @@
       "you": "Toi",
       "points": "{points} pts",
       "pointsUnit": "pts",
-      "tiebreakTag": "départage",
       "spokenRank": "{rank, selectordinal, one {#re} other {#e}} place",
       "spokenRankShared": "{rank, selectordinal, one {#re} other {#e}} place, ex æquo",
       "spokenMe": "{name}, toi",
@@ -822,12 +800,7 @@
       "spokenMove": "Niveau Elo de {before} à {after}"
     },
     "stats": {
-      "loading": "Chargement des statistiques…",
       "failed": "Impossible de charger les statistiques. Vérifie ta connexion.",
-      "open": "Statistiques",
-      "openHint": "Général, paires et événements, par joueur et par saison",
-      "view": "Quelles statistiques voir",
-      "period": "Période des statistiques",
       "filter": "Joueur\u00a0: {name}",
       "filterHint": "Choisis de qui voir les statistiques"
     },
@@ -839,8 +812,6 @@
     "groupSettings": {
       "loading": "Chargement du groupe…",
       "failed": "Impossible de charger le groupe. Vérifie ta connexion.",
-      "open": "Réglages du groupe",
-      "openHint": "Ouvre le nom, le code d'invitation et les membres du groupe",
       "edit": "Modifier le nom et l'icône",
       "saving": "Enregistrement…",
       "adminOnly": "Seuls les admins peuvent changer le nom, l'icône et le code d'invitation.",
@@ -858,8 +829,6 @@
     "players": {
       "loading": "Chargement des joueurs…",
       "failed": "Impossible de charger les joueurs. Vérifie ta connexion.",
-      "open": "Joueurs",
-      "openHint": "Ouvre la liste des joueurs du groupe",
       "add": "Ajouter un joueur",
       "rowHint": "Ouvre sa fiche",
       "saving": "Enregistrement…",

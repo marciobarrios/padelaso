@@ -23,7 +23,6 @@ const light = {
   /** Court blue as text: dark mode needs its lighter blue, as on the web. */
   courtText: "#2f57f5",
   tint: "#e5eaff",
-  podium: "#fff5c3",
   /** Small neutral pills, the web's secondary badge. */
   badge: "#ddf4ff",
   /** A player card's most repeated event. */
@@ -52,7 +51,6 @@ const dark = {
   dangerTint: "rgba(255, 140, 176, 0.2)",
   courtText: "#b4c2ff",
   tint: "#4b54c4",
-  podium: "#4b54c4",
   badge: "#343b95",
   stamp: "#4b54c4",
   won: "#1d5c56",
