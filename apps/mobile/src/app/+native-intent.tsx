@@ -5,8 +5,8 @@ import { settings, webOrigin } from "../config/settings";
 const scheme = appSchemes[settings.status === "invalid" ? "development" : settings.environment];
 
 /**
- * Group links and shared season links (`https://app.padelaso.com/temporada?…`)
- * open the account screen. The auth controller gets the same URL, keeps it
+ * Match, invite and group links, and shared web links
+ * (`https://app.padelaso.com/temporada?…`), open the account screen. The auth controller gets the same URL, keeps it
  * when it's valid, and the account screen opens it once auth is ready (see
  * opensFromAccount). Every other URL routes as usual.
  */

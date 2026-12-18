@@ -1,14 +1,14 @@
 import { Ball } from "../components/ball";
 import { Cover } from "../components/cover";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Redirect, router, Stack, useFocusEffect, useIsFocused, type Href } from "expo-router";
+import { router, Stack, useFocusEffect, useIsFocused, useNavigation, type Href, type NativeStackNavigationProp } from "expo-router";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { Action, Body, Card, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { theme, themedStyles } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 import { useTranslations } from "use-intl";
-import { opensOverHome } from "./links";
+import { linkedHref, opensOverHome, withoutLinkedScreens } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
 import { useRememberedGroup } from "../groups/active-group";
 import { TabFrame } from "../components/tab-frame";
@@ -22,7 +22,8 @@ import { LiveMatchCard } from "../live/live-match-card";
 type Group = { id: string; name: string; emoji: string };
 
 export function AccountHome() {
-  const { state } = useAuth();
+  const { controller, state } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const t = useTranslations("native");
   const common = useTranslations("common");
   const nav = useTranslations("nav");
@@ -100,14 +101,25 @@ export function AccountHome() {
   }, [rememberedId]);
   const settled = fresh && groups !== null && rememberedId !== undefined;
   const active = settled ? chooseActiveGroup(groups, rememberedId) : null;
-  // A group or match link opens over this screen, so back returns here; the layout clears it once reached.
-  const linkOverHome = state.pending && opensOverHome(state.pending) ? state.pending : null;
+  // The link replaces the screens earlier links opened. A group or match opens over this screen, so
+  // back returns here, and is done: coming back mustn't open it again. An invite takes this screen's
+  // place and stays pending until its own way out.
+  const { pending } = state;
   useFocusEffect(
     useCallback(() => {
-      if (linkOverHome) router.push(linkOverHome as Href);
-    }, [linkOverHome]),
+      if (!pending) return;
+      const history = navigation.getState();
+      const routes = withoutLinkedScreens(history.routes);
+      if (routes.length < history.routes.length)
+        navigation.reset({ ...history, routes, index: history.index - (history.routes.length - routes.length) });
+      const href = linkedHref(pending) as Href;
+      if (opensOverHome(pending)) {
+        router.push(href);
+        void controller?.dismissPending(pending);
+      } else router.replace(href);
+    }, [pending, navigation, controller]),
   );
-  if (state.pending && !linkOverHome) return <Redirect href={state.pending as Href} />;
+  if (pending && !opensOverHome(pending)) return null;
   if (failed) {
     return (
       <Cover>

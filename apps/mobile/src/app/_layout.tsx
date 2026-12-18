@@ -1,4 +1,4 @@
-import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
+import { Stack } from "expo-router";
 import { useEffect } from "react";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
@@ -10,7 +10,6 @@ import { theme, useColors } from "../theme";
 import { useTranslations } from "use-intl";
 import { AppearanceProvider } from "../appearance";
 import { AuthProvider, useAuth } from "../auth/provider";
-import { reachedPendingLink } from "../auth/links";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
@@ -43,19 +42,12 @@ export default function RootLayout() {
 function Navigation() {
   const styles = useStyles();
   const colors = useColors();
-  const { controller, state } = useAuth();
+  const { state } = useAuth();
   useStoredScoreQueues(state.session?.user.id, state.status);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");
   const nav = useTranslations("nav");
-  // A group or match link is done once its screen shows, so the account screen stops opening it.
-  const pathname = usePathname();
-  const { temporada } = useGlobalSearchParams<{ temporada?: string }>();
-  const reached = reachedPendingLink(state.pending, pathname, temporada) ? state.pending : null;
-  useEffect(() => {
-    if (reached) void controller?.dismissPending(reached);
-  }, [reached, controller]);
   const [loaded, error] = useFonts({
     BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
     BricolageSemibold: require("../../assets/fonts/BricolageSemibold.ttf"),
