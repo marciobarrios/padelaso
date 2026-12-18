@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
-import { Heading } from "./ui";
+import { Heading, OnCover } from "./ui";
 import { theme, themedStyles } from "../theme";
 
 const ios = Platform.OS === "ios";
@@ -32,41 +32,44 @@ export function Sheet({
       {...(ios ? { presentationStyle: "pageSheet" } : { transparent: true, statusBarTranslucent: true, navigationBarTranslucent: true })}
       onRequestClose={onClose}
     >
-      <SafeAreaProvider>
-        <View style={ios ? styles.fill : styles.backdrop}>
-          {!ios && (
-            <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
-          )}
-          <SafeAreaView
-            style={[styles.sheet, !ios && styles.bottomSheet]}
-            edges={ios ? ["top", "bottom", "left", "right"] : ["bottom", "left", "right"]}
-          >
-            {!ios && <View style={styles.grabber} />}
-            <View style={[styles.header, !ios && styles.floatingHeader]}>
-              {!ios && <View style={styles.side} />}
-              <View style={styles.title}>
-                {ios ? (
-                  <Heading>{title}</Heading>
-                ) : (
-                  <Text accessibilityRole="header" style={styles.centredTitle}>
-                    {title}
-                  </Text>
-                )}
+      {/* The sheet has its own background, also when it opens from the blue cover. */}
+      <OnCover.Provider value={false}>
+        <SafeAreaProvider>
+          <View style={ios ? styles.fill : styles.backdrop}>
+            {!ios && (
+              <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
+            )}
+            <SafeAreaView
+              style={[styles.sheet, !ios && styles.bottomSheet]}
+              edges={ios ? ["top", "bottom", "left", "right"] : ["bottom", "left", "right"]}
+            >
+              {!ios && <View style={styles.grabber} />}
+              <View style={[styles.header, !ios && styles.floatingHeader]}>
+                {!ios && <View style={styles.side} />}
+                <View style={styles.title}>
+                  {ios ? (
+                    <Heading>{title}</Heading>
+                  ) : (
+                    <Text accessibilityRole="header" style={styles.centredTitle}>
+                      {title}
+                    </Text>
+                  )}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={common("close")}
+                  onPress={onClose}
+                  hitSlop={8}
+                  style={({ pressed }) => [ios ? styles.close : styles.side, pressed && styles.pressed]}
+                >
+                  <Text style={ios ? styles.closeText : styles.closeIcon}>{ios ? common("close") : "✕"}</Text>
+                </Pressable>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={common("close")}
-                onPress={onClose}
-                hitSlop={8}
-                style={({ pressed }) => [ios ? styles.close : styles.side, pressed && styles.pressed]}
-              >
-                <Text style={ios ? styles.closeText : styles.closeIcon}>{ios ? common("close") : "✕"}</Text>
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={styles.list}>{children}</ScrollView>
-          </SafeAreaView>
-        </View>
-      </SafeAreaProvider>
+              <ScrollView contentContainerStyle={styles.list}>{children}</ScrollView>
+            </SafeAreaView>
+          </View>
+        </SafeAreaProvider>
+      </OnCover.Provider>
     </Modal>
   );
 }

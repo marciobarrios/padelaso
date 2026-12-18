@@ -189,7 +189,6 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
  */
 export function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
   const t = useTranslations("players.invite");
-  const invite = useTranslations("groups.invite");
   const m = useMessage();
 
   async function link(): Promise<InviteLink> {
@@ -203,8 +202,9 @@ export function PlayerInvite({ group, player }: { group: GroupSummary; player: G
     <InviteActions
       outline
       whatsAppLabel={t("whatsapp", { name: player.name })}
-      shareTitle={invite("shareTitle", { name: group.name })}
+      group={group}
       link={link}
+      qrHint={t("qrHint", { name: player.name })}
       failed={t("failed")}
     />
   );

@@ -28,6 +28,8 @@ import { useMessage } from "../i18n/message";
 import { theme, themedStyles, useColors } from "../theme";
 import { GroupEmojiPicker } from "./emoji-picker";
 import { announceGroupChange } from "./group-changes";
+import { inviteUrl } from "./invite-actions";
+import { InviteQrSheet } from "./invite-qr-sheet";
 import { useMounted } from "./use-mounted";
 
 type Loaded = GroupMembership & { players: PlayerSummary[] };
@@ -70,6 +72,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
   const [emoji, setEmoji] = useState("");
   const [busy, setBusy] = useState<"save" | "regenerate" | "leave" | "delete" | "member" | null>(null);
   const [error, setError] = useState<Failure | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) return null;
@@ -359,6 +362,14 @@ export function GroupSettingsScreen({ id }: { id: string }) {
           {group.inviteCode}
         </Text>
         <Action label={t("shareInvite")} disabled={!!busy} onPress={share} />
+        <Action outline label={groupsT("invite.showQr")} disabled={!!busy} onPress={() => setQrOpen(true)} />
+        <InviteQrSheet
+          visible={qrOpen}
+          group={group}
+          url={inviteUrl(group.inviteCode)}
+          hint={groupsT("invite.qrHint")}
+          onClose={() => setQrOpen(false)}
+        />
         {isAdmin && (
           <Action
             outline

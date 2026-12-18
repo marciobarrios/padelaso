@@ -19,6 +19,7 @@
     "./season-awards": "./src/season-awards.ts",
     "./season-recap": "./src/season-recap.ts",
     "./invites": "./src/invites.ts",
+    "./qr": "./src/qr.ts",
     "./share-links": "./src/share-links.ts",
     "./groups": "./src/groups.ts",
     "./players": "./src/players.ts",
@@ -34,8 +35,12 @@
   },
   "devDependencies": {
     "@padelaso/typescript-config": "workspace:*",
+    "jsqr": "1.4.0",
     "typescript": "^5",
     "vite": "^6.4.3",
     "vitest": "^4.1.11"
+  },
+  "dependencies": {
+    "uqr": "0.1.3"
   }
 }

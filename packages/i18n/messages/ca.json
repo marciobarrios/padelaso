@@ -367,7 +367,10 @@
       "moreOptions": "Més opcions",
       "notNow": "Ara no",
       "prompt": "De moment només hi ets tu al grup. Convida els teus amics per apuntar els partits junts.",
+      "qrHint": "Que l'escanegin amb la càmera del mòbil per unir-s'hi.",
+      "qrLabel": "Codi QR per unir-se a {name}",
       "shareTitle": "Uneix-te a {name} a Padelaso",
+      "showQr": "Mostra el QR",
       "title": "Convida el teu grup",
       "whatsapp": "Envia per WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -1083,7 +1086,8 @@
     "invite": {
       "whatsapp": "Convida {name} per WhatsApp",
       "short": "Convida",
-      "failed": "No hem pogut crear la invitació. Torna-ho a provar."
+      "failed": "No hem pogut crear la invitació. Torna-ho a provar.",
+      "qrHint": "És només per a {name}: en escanejar-lo amb la càmera del mòbil, entrarà directament com a {name}."
     },
     "nameRequired": "Escriu un nom per al jugador.",
     "nameTooLong": "El nom pot tenir fins a {max} caràcters.",

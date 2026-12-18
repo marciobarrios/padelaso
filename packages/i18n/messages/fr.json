@@ -367,7 +367,10 @@
       "moreOptions": "Plus d'options",
       "notNow": "Pas maintenant",
       "prompt": "Pour l'instant, tu es seul dans le groupe. Invite tes amis pour noter vos matchs ensemble.",
+      "qrHint": "Fais-le scanner avec l'appareil photo du téléphone pour rejoindre le groupe.",
+      "qrLabel": "Code QR pour rejoindre {name}",
       "shareTitle": "Rejoins {name} sur Padelaso",
+      "showQr": "Afficher le QR",
       "title": "Invite ton groupe",
       "whatsapp": "Envoyer par WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -1083,7 +1086,8 @@
     "invite": {
       "whatsapp": "Inviter {name} par WhatsApp",
       "short": "Inviter",
-      "failed": "Impossible de créer l'invitation. Réessaie."
+      "failed": "Impossible de créer l'invitation. Réessaie.",
+      "qrHint": "Rien que pour {name} : en le scannant avec l'appareil photo du téléphone, l'entrée se fait directement en tant que {name}."
     },
     "nameRequired": "Écris un nom pour le joueur.",
     "nameTooLong": "Le nom peut compter jusqu'à {max} caractères.",
