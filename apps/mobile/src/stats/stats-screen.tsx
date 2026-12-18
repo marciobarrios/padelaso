@@ -459,6 +459,7 @@ function ResultRow({
   const ui = useUIStyles();
   const styles = useStyles();
   const t = useTranslations("stats.general");
+  const format = useFormatter();
   const hint = useTranslations("native.players");
   const percent = Math.round(stats.winRate * 100);
   const record = t("record", { wins: stats.wins, losses: stats.losses, matches: stats.matches });
@@ -492,7 +493,7 @@ function ResultRow({
         </View>
       </View>
       <View style={styles.value}>
-        <Text style={styles.figureSmall}>{t("winRateShort", { percent })}</Text>
+        <Text style={styles.figureSmall}>{format.number(stats.winRate, { style: "percent" })}</Text>
         {stats.currentStreak !== 0 && (
           <Text style={[styles.small, styles.tabular, stats.currentStreak > 0 ? styles.up : styles.down]}>
             {stats.currentStreak > 0 ? "🔥" : "💀"} {Math.abs(stats.currentStreak)}

@@ -1476,7 +1476,6 @@
       "times": "{count, plural, one {once} other {# times}}",
       "votes": "{count, plural, one {# vote} other {# votes}}",
       "winRate": "{percent}% win rate",
-      "winRateShort": "{percent}%W",
       "wins": "Wins"
     },
     "howItWorks": {

@@ -1476,7 +1476,6 @@
       "times": "{count, plural, one {# vegada} other {# vegades}}",
       "votes": "{count, plural, one {# vot} other {# vots}}",
       "winRate": "{percent}% de victòries",
-      "winRateShort": "{percent}%V",
       "wins": "Victòries"
     },
     "howItWorks": {

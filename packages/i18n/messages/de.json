@@ -1476,7 +1476,6 @@
       "times": "{count, plural, one {# Mal} other {# Mal}}",
       "votes": "{count, plural, one {# Stimme} other {# Stimmen}}",
       "winRate": "{percent}% Siege",
-      "winRateShort": "{percent}%S",
       "wins": "Siege"
     },
     "howItWorks": {

@@ -1166,7 +1166,6 @@
   "stats.general.times": "{count, plural, one {# vez} other {# veces}}",
   "stats.general.votes": "{count, plural, one {# voto} other {# votos}}",
   "stats.general.winRate": "{percent}% de victorias",
-  "stats.general.winRateShort": "{percent}%V",
   "stats.general.wins": "Victorias",
   "stats.howItWorks.compare": "¿Qué número miro?",
   "stats.howItWorks.elo": "Nivel Elo",
