@@ -7,7 +7,7 @@ import { isLoaded } from "expo-font";
 import { useTranslations } from "use-intl";
 import { MAX_SET_SCORE } from "@padelaso/domain/matches";
 import type { NativeSnapshot } from "@padelaso/data/contracts";
-import { Action, Body, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
+import { Action, Body, Card, ErrorText, Field, Screen } from "../components/ui";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles } from "../theme";
 import { scoringTarget, useLiveMatch, type LiveMatch } from "./live-match";
@@ -40,6 +40,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
   const styles = useStyles();
   const t = useTranslations("native");
   const common = useTranslations("common");
+  const scorekeeper = useTranslations("scorekeeper");
   const teamName = useTeamName();
   const { queue, state, load, reload } = useScorer(userId, live.matchId);
   // The set being corrected and its score when the form opened: a change to that score closes
@@ -115,7 +116,7 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}>
-      <Heading>{t("titles.scorer")}</Heading>
+      <Body muted>{scorekeeper("intro")}</Body>
       <Status state={state} onResume={() => queue.resume()} />
       {full && !problem && <ErrorText>{t("scorer.full", { count: MAX_PENDING })}</ErrorText>}
       {load === "failed" && (
@@ -323,7 +324,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  buttonText: { color: colors.ink, fontSize: 36, lineHeight: 42 },
+  buttonText: { color: colors.ink, fontFamily: theme.font.bold, fontSize: 36, lineHeight: 42 },
   pressed: { opacity: 0.5 },
   status: { color: colors.muted, fontFamily: theme.font.body, fontSize: 17, lineHeight: 26 },
 }));
