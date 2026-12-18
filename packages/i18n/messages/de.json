@@ -831,10 +831,6 @@
       "failed": "Die Spieler konnten nicht geladen werden. Prüf die Verbindung.",
       "add": "Spieler hinzufügen",
       "rowHint": "Öffnet sein Profil",
-      "linkedToYou": "Mit deinem Konto verknüpft",
-      "linkedToAccount": "Mit einem Konto verknüpft",
-      "unlinked": "Kein Konto verknüpft",
-      "edit": "Name und Avatar bearbeiten",
       "saving": "Wird gespeichert…",
       "creating": "Wird erstellt…",
       "nameRequired": "Gib einen Namen für den Spieler ein.",
@@ -1039,8 +1035,7 @@
         "emptyOf": "Sobald {name} mehr Matches gegen Rivalen spielt, erscheinen hier die Rivalitäten.",
         "rule": "Es zählen Matches in gegnerischen Teams, ab {count} direkten Duellen.",
         "headToHead": "Direktvergleich mit {name}",
-        "showMatches": "Tippe, um die Matches zwischen den beiden zu sehen",
-        "failed": "Die Rivalitäten konnten nicht geladen werden. Prüfe deine Verbindung."
+        "showMatches": "Tippe, um die Matches zwischen den beiden zu sehen"
       }
     },
     "card": {

@@ -12,7 +12,7 @@ import {
 } from "@padelaso/domain/stats";
 import type { Match } from "@padelaso/domain/types";
 import { useAuth } from "../auth/provider";
-import { Body, useStyles as useUIStyles } from "../components/ui";
+import { Card, useStyles as useUIStyles } from "../components/ui";
 import { MatchRow } from "../matches/matches";
 import { theme, themedStyles } from "../theme";
 
@@ -34,8 +34,8 @@ export function PlayerRivalries({
   player: GroupPlayer;
   /** The group's players. Rivals missing from it (deleted) are never named. */
   players: readonly GroupPlayer[];
-  /** The player's matches, or null when they couldn't be read. */
-  matches: readonly Match[] | null;
+  /** The player's matches. */
+  matches: readonly Match[];
 }) {
   const styles = useStyles();
   const t = useTranslations("players.profile.rivalries");
@@ -45,9 +45,12 @@ export function PlayerRivalries({
   const byId = new Map(players.map((candidate) => [candidate.id, candidate]));
 
   let content;
-  if (matches === null) content = <Body muted>{t("failed")}</Body>;
-  else if (!getPlayerRivalries(player.id, matches, players).some((r) => r.matches >= MIN_MATCHES_FOR_RATE))
-    content = <Body muted>{own ? t("empty") : t("emptyOf", { name: player.name })}</Body>;
+  if (!getPlayerRivalries(player.id, matches, players).some((r) => r.matches >= MIN_MATCHES_FOR_RATE))
+    content = (
+      <Card>
+        <Text style={[styles.small, styles.muted]}>{own ? t("empty") : t("emptyOf", { name: player.name })}</Text>
+      </Card>
+    );
   else {
     const named = namedRivalries(player.id, matches, players);
     const openRival = open ? named[open] : null;
@@ -85,7 +88,7 @@ export function PlayerRivalries({
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
+      <Text accessibilityRole="header" style={styles.title}>
         {t("title")}
       </Text>
       {content}
@@ -114,7 +117,7 @@ function RivalryCard({
   if (!rivalry || !rival)
     return (
       <View accessible accessibilityLabel={t("spokenNone", { rivalry: label })} style={[ui.card, styles.card]}>
-        <Text style={[styles.small, styles.muted]}>{label}</Text>
+        <Text style={styles.label}>{label}</Text>
         <Text style={[ui.body, styles.muted]}>{t("noClearRival")}</Text>
       </View>
     );
@@ -127,14 +130,14 @@ function RivalryCard({
       onPress={onToggle}
       style={({ pressed }) => [ui.card, styles.card, expanded && styles.expanded, pressed && ui.pressed]}
     >
-      <Text style={[styles.small, styles.muted]}>{label}</Text>
+      <Text style={[styles.label, expanded && styles.onSunMuted]}>{label}</Text>
       <View style={styles.rival}>
         <Avatar emoji={rival.emoji} size="sm" />
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={[styles.name, expanded && styles.onSun]} numberOfLines={2}>
           {rival.name}
         </Text>
       </View>
-      <Text style={[styles.record, kind === "dominates" && styles.up]}>
+      <Text style={[styles.record, expanded && styles.onSun, kind === "dominates" && (expanded ? styles.upOnSun : styles.up)]}>
         {t("record", { wins: rivalry.wins, losses: rivalry.losses })}
       </Text>
     </Pressable>
@@ -142,18 +145,22 @@ function RivalryCard({
 }
 
 const useStyles = themedStyles((colors) => StyleSheet.create({
-  section: { gap: theme.space.sm },
+  section: { gap: 12 },
+  title: { paddingHorizontal: 4, color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 30 },
+  label: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, lineHeight: 16, letterSpacing: 0.9, textTransform: "uppercase" },
   cards: { flexDirection: "row", gap: theme.space.sm },
-  card: { flex: 1, gap: theme.space.xs, padding: theme.space.md - 4 },
-  // One point thicker, one point less padding: the content stays put.
-  expanded: { borderColor: colors.accent, borderWidth: 2, padding: theme.space.md - 5 },
-  rival: { flexDirection: "row", alignItems: "center", gap: theme.space.xs },
+  card: { flex: 1, gap: theme.space.sm, padding: theme.space.md - 4 },
+  expanded: { backgroundColor: colors.sun },
+  onSun: { color: colors.ink },
+  onSunMuted: { color: "rgba(20, 22, 58, 0.7)" },
+  rival: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   name: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
   record: { color: colors.text, fontFamily: theme.font.heading, fontSize: 28, fontVariant: ["tabular-nums"] },
   up: { color: colors.accent },
+  // The light theme's blue in both: dark mode's is too faint on yellow.
+  upOnSun: { color: "#284be1" },
   list: { gap: theme.space.sm },
   subheading: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16, paddingTop: theme.space.xs },
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: colors.muted },
-  caps: { textTransform: "uppercase", letterSpacing: 1, fontFamily: theme.font.bold },
 }));

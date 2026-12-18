@@ -20,9 +20,16 @@ const light = {
   danger: "#be174e",
   dangerTint: "rgba(190, 23, 78, 0.1)",
   court: "#2f57f5",
+  /** Court blue as text: dark mode needs its lighter blue, as on the web. */
+  courtText: "#2f57f5",
   tint: "#e5eaff",
   /** Small neutral pills, the web's secondary badge. */
   badge: "#ddf4ff",
+  /** A player card's most repeated event. */
+  stamp: "#fff6c2",
+  won: "#c9f5e2",
+  onWon: "#14163a",
+  onWonMuted: "rgba(20, 22, 58, 0.7)",
   ink: "#14163a",
   sun: "#ffe14d",
   pink: "#ff6fb5",
@@ -42,8 +49,13 @@ const dark = {
   onAccent: "#14163a",
   danger: "#ff8cb0",
   dangerTint: "rgba(255, 140, 176, 0.2)",
+  courtText: "#b4c2ff",
   tint: "#4b54c4",
   badge: "#343b95",
+  stamp: "#4b54c4",
+  won: "#1d5c56",
+  onWon: "#c9f5e2",
+  onWonMuted: "#8fdcc0",
   shadow: "4px 4px 0 #05061a",
   headerRule: 3,
 };

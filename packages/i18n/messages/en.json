@@ -831,10 +831,6 @@
       "failed": "Couldn't load the players. Check your connection.",
       "add": "Add player",
       "rowHint": "Opens their profile",
-      "linkedToYou": "Linked to your account",
-      "linkedToAccount": "Linked to an account",
-      "unlinked": "No linked account",
-      "edit": "Edit name and avatar",
       "saving": "Saving…",
       "creating": "Creating…",
       "nameRequired": "Write a name for the player.",
@@ -1039,8 +1035,7 @@
         "emptyOf": "Once {name} plays more matches against their rivals, their rivalries will show up here.",
         "rule": "Matches on opposite teams count, from {count} head-to-heads.",
         "headToHead": "Head-to-head with {name}",
-        "showMatches": "Tap to see the matches between the two",
-        "failed": "We couldn't load the rivalries. Check your connection."
+        "showMatches": "Tap to see the matches between the two"
       }
     },
     "card": {

@@ -831,10 +831,6 @@
       "failed": "Non siamo riusciti a caricare i giocatori. Controlla la connessione.",
       "add": "Aggiungi giocatore",
       "rowHint": "Apre la sua scheda",
-      "linkedToYou": "Collegato al tuo account",
-      "linkedToAccount": "Collegato a un account",
-      "unlinked": "Nessun account collegato",
-      "edit": "Modifica nome e avatar",
       "saving": "Salvataggio…",
       "creating": "Creazione…",
       "nameRequired": "Scrivi un nome per il giocatore.",
@@ -1039,8 +1035,7 @@
         "emptyOf": "Quando {name} avrà giocato più partite contro i suoi rivali, qui appariranno le sue rivalità.",
         "rule": "Contano le partite in squadre opposte, a partire da {count} scontri diretti.",
         "headToHead": "Testa a testa con {name}",
-        "showMatches": "Tocca per vedere le partite tra i due",
-        "failed": "Non siamo riusciti a caricare le rivalità. Controlla la connessione."
+        "showMatches": "Tocca per vedere le partite tra i due"
       }
     },
     "card": {

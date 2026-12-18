@@ -1,4 +1,4 @@
-import { castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -95,24 +95,8 @@ export function savePlayer(details: Parameters<typeof saveGroupPlayer>[1]) {
   return saveGroupPlayer(supabase(), details);
 }
 
-export async function deletePlayer(playerId: PlayerId) {
-  const { data, error } = await supabase().rpc("delete_player_atomic", {
-    p_player_id: playerId,
-  });
-  if (error) throw error;
-
-  const result = data as Record<string, unknown> | null;
-  if (
-    result?.player_id !== playerId ||
-    typeof result.updated_matches !== "number"
-  ) {
-    throw new Error("Player deletion returned an invalid result");
-  }
-
-  return {
-    playerId: result.player_id as PlayerId,
-    updatedMatches: result.updated_matches,
-  };
+export function deletePlayer(playerId: PlayerId) {
+  return deletePlayerQuery(supabase(), playerId);
 }
 
 // ---------- Matches ----------
@@ -358,21 +342,6 @@ export function createOwnPlayer(name: string, emoji: string, userId: string, gro
   return createLinkedPlayer(supabase(), { name, emoji, userId, groupId });
 }
 
-export async function unlinkPlayerFromUser(
-  playerId: PlayerId,
-  userId: string
-) {
-  // Clear user_id on the player
-  const { error: playerError } = await supabase()
-    .from("players")
-    .update({ user_id: null })
-    .eq("id", playerId);
-  if (playerError) throw playerError;
-
-  // Clear player_id on the profile
-  const { error: profileError } = await supabase()
-    .from("profiles")
-    .update({ player_id: null })
-    .eq("id", userId);
-  if (profileError) throw profileError;
+export function unlinkPlayerFromUser(playerId: PlayerId, userId: string) {
+  return unlinkPlayer(supabase(), playerId, userId);
 }

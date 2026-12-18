@@ -5,7 +5,7 @@ import { router, Stack } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
 import { Action, Body, Screen } from "../components/ui";
-import { HeaderAction } from "../components/header-action";
+import { HeaderAction, headerActions, headerDanger } from "../components/header-action";
 import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
 import type { AuthController } from "./controller";
@@ -326,13 +326,12 @@ function MatchHeaderActions({
   userId: string | undefined;
   onDelete: () => void;
 }) {
-  const styles = useStyles();
   const t = useTranslations("native");
   const common = useTranslations("common");
   const matchesT = useTranslations("matches");
   const live = useLiveMatch(userId);
   if (!match)
-    return <Stack.Screen options={{ headerRight: () => null, unstable_headerRightItems: () => [] }} />;
+    return <Stack.Screen options={headerActions(null)} />;
   const score = () => {
     if (!userId) return;
     const open = () => {
@@ -348,7 +347,7 @@ function MatchHeaderActions({
     else open();
   };
   const buttons = (
-    <View style={styles.headerActions}>
+    <>
       {/* Shown once the saved live match is read, so it never replaces one unasked. */}
       {match.finishedAt === null && userId && live !== undefined && (
         <HeaderAction icon="radio" label={t("titles.scorer")} onPress={score} />
@@ -360,19 +359,10 @@ function MatchHeaderActions({
           router.push({ pathname: "/groups/[id]/matches/[matchId]/edit", params: { id: match.groupId, matchId: match.id } })
         }
       />
-      {/* The light theme's red in both: dark mode's lighter red is too faint on the white button. */}
-      <HeaderAction icon="trash" label={matchesT("detail.deleteTitle")} onPress={onDelete} color="#be174e" />
-    </View>
+      <HeaderAction icon="trash" label={matchesT("detail.deleteTitle")} onPress={onDelete} color={headerDanger} />
+    </>
   );
-  return (
-    <Stack.Screen
-      options={{
-        headerRight: () => buttons,
-        // iOS 26 would draw its glass capsule behind them.
-        unstable_headerRightItems: () => [{ type: "custom", element: buttons, hidesSharedBackground: true }],
-      }}
-    />
-  );
+  return <Stack.Screen options={headerActions(buttons)} />;
 }
 
 const useStyles = themedStyles((colors) =>
@@ -406,6 +396,5 @@ const useStyles = themedStyles((colors) =>
       boxShadow: colors.shadow,
     },
     boardNote: { gap: theme.space.sm, paddingHorizontal: 16, paddingVertical: 10 },
-    headerActions: { flexDirection: "row", gap: 8 },
   }),
 );

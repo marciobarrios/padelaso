@@ -831,10 +831,6 @@
       "failed": "Não conseguimos carregar os jogadores. Verifica a ligação.",
       "add": "Adicionar jogador",
       "rowHint": "Abre a ficha do jogador",
-      "linkedToYou": "Associado à tua conta",
-      "linkedToAccount": "Associado a uma conta",
-      "unlinked": "Sem conta associada",
-      "edit": "Editar nome e avatar",
       "saving": "A guardar…",
       "creating": "A criar…",
       "nameRequired": "Escreve um nome para o jogador.",
@@ -1039,8 +1035,7 @@
         "emptyOf": "Quando {name} jogar mais partidas contra os seus rivais, as suas rivalidades aparecem aqui.",
         "rule": "Contam as partidas em equipas contrárias, a partir de {count} confrontos.",
         "headToHead": "Frente a frente com {name}",
-        "showMatches": "Toca para ver as partidas entre os dois",
-        "failed": "Não conseguimos carregar as rivalidades. Verifica a ligação."
+        "showMatches": "Toca para ver as partidas entre os dois"
       }
     },
     "card": {
