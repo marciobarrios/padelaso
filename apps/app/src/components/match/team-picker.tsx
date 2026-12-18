@@ -41,11 +41,11 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
 
       <div className="grid grid-cols-2 gap-4">
         {/* Team 1 */}
-        <div className="space-y-2">
+        <div className="space-y-3">
           <h3 className={cn("rounded-full px-3 py-1 text-center text-base font-heading font-bold", teamTint[1])}>
             {t("team1")}
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {team1.map((id) => {
               const p = playerMap.get(id);
               if (!p) return null;
@@ -55,7 +55,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                   type="button"
                   onClick={() => onToggle(id)}
                   className={cn(
-                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left transition-colors hover:bg-muted"
+                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left shadow-print transition-colors hover:bg-muted active:translate-y-px active:shadow-none"
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />
@@ -67,11 +67,11 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
         </div>
 
         {/* Team 2 */}
-        <div className="space-y-2">
+        <div className="space-y-3">
           <h3 className={cn("rounded-full px-3 py-1 text-center text-base font-heading font-bold", teamTint[2])}>
             {t("team2")}
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {team2.map((id) => {
               const p = playerMap.get(id);
               if (!p) return null;
@@ -81,7 +81,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                   type="button"
                   onClick={() => onToggle(id)}
                   className={cn(
-                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left transition-colors hover:bg-muted"
+                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left shadow-print transition-colors hover:bg-muted active:translate-y-px active:shadow-none"
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />
