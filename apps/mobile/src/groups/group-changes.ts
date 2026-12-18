@@ -1,23 +1,26 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useFocusEffect, useNavigation } from "expo-router";
 
-// A group renamed or left in its settings, or a player added or edited, so the
-// screens under it read again on the way back instead of showing what they loaded.
+// A group renamed or left in its settings, a player added or edited, or a match
+// recorded, corrected, finished, deleted or voted on, so the screens under it read
+// again on the way back instead of showing what they loaded.
 const listeners = new Set<(groupId: string) => void>();
 
-export function announceGroupChange(groupId: string) {
-  for (const listener of listeners) listener(groupId);
+export function announceGroupChange(groupId: string, except?: (groupId: string) => void) {
+  for (const listener of listeners) if (listener !== except) listener(groupId);
 }
 
 /**
  * Calls `onChange` each time this group, or one of its players, changes on this
  * device: right away while the screen shows, otherwise once when the user returns
  * to it, so screens covered by the one that made the change don't read meanwhile
- * (MAR-416).
+ * (MAR-416). Returns an announce for changes this screen makes and already shows:
+ * every other screen reads again, this one doesn't (MAR-616).
  */
 export function useGroupChange(groupId: string, onChange: () => void) {
   const latest = useRef(onChange);
   const stale = useRef(false);
+  const own = useRef<((groupId: string) => void) | undefined>(undefined);
   const navigation = useNavigation();
   useEffect(() => {
     latest.current = onChange;
@@ -29,6 +32,7 @@ export function useGroupChange(groupId: string, onChange: () => void) {
       if (navigation.isFocused()) latest.current();
       else stale.current = true;
     };
+    own.current = listener;
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
@@ -41,4 +45,5 @@ export function useGroupChange(groupId: string, onChange: () => void) {
       latest.current();
     }, []),
   );
+  return useCallback((changed: string) => announceGroupChange(changed, own.current), []);
 }
