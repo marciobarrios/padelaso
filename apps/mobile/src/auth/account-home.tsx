@@ -92,6 +92,12 @@ export function AccountHome() {
     return () => subscription.remove();
   }, [focused]);
   const rememberedId = useRememberedGroup(userId);
+  // The picker reads its own list, so it can offer a group joined on another device since this read.
+  useEffect(() => {
+    if (groups && rememberedId && !groups.some((group) => group.id === rememberedId)) setAttempt((value) => value + 1);
+    // Only when the choice changes: a group they left would read forever.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rememberedId]);
   const settled = fresh && groups !== null && rememberedId !== undefined;
   const active = settled ? chooseActiveGroup(groups, rememberedId) : null;
   // A group or match link opens over this screen, so back returns here; the layout clears it once reached.

@@ -132,7 +132,8 @@ function Navigation() {
           <Stack.Screen name="groups/[id]/players/[playerId]/edit" options={{ title: t("titles.editPlayer") }} />
           <Stack.Screen name="groups/new" options={{ title: t("titles.createGroup") }} />
           <Stack.Screen name="groups/join" options={{ title: t("titles.joinGroup") }} />
-          <Stack.Screen name="join/[code]" options={{ title: t("titles.invite"), headerShown: false }} />
+          {/* No swipe back: the screen's own way out also clears the link. */}
+          <Stack.Screen name="join/[code]" options={{ title: t("titles.invite"), headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="settings" options={{ title: nav("settings") }} />
           <Stack.Screen name="live" options={{ title: t("titles.scorer") }} />
         </Stack.Protected>

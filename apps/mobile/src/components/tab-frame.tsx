@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
-import { router, Stack, useNavigation, type NativeStackNavigationProp } from "expo-router";
+import { router, Stack, useFocusEffect, useNavigation, type NativeStackNavigationProp } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useTranslations } from "use-intl";
@@ -49,6 +49,8 @@ export function TabFrame({
   // Stats goes on in blue under the header: the dark-mode rule waits until the page scrolls (its name means it has loaded).
   const joined = tab === "stats" && Boolean(name) && !compact;
   const [picking, setPicking] = useState(false);
+  // A link can open another screen while the sheet is up: it closes with its tab.
+  useFocusEffect(useCallback(() => () => setPicking(false), []));
   const chooseGroup = () => setPicking(true);
   const switchGroup = useSwitchGroup(tab);
   return (
@@ -195,12 +197,10 @@ function useSwitchGroup(tab: Tab) {
     const state = navigation.getState();
     const current = state.routes[state.index];
     if (!current) return;
-    const routes = [
-      // A link can have opened another screen first, so Inicio isn't always the first route.
-      ...state.routes.filter((route) => route.name === "index").slice(0, 1),
-      { ...current, params: tab === "settings" ? { group: groupId } : { id: groupId } },
-    ];
-    navigation.reset({ ...state, index: routes.length - 1, routes });
+    // A link can have opened another screen first, so Inicio may not be in the stack yet.
+    const home = state.routes.find((route) => route.name === "index") ?? { name: "index", key: `index-${current.key}` };
+    const routes = [home, { ...current, params: tab === "settings" ? { group: groupId } : { id: groupId } }];
+    navigation.reset({ ...state, index: 1, routes });
   };
 }
 

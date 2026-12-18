@@ -1,6 +1,6 @@
 import { Ball } from "../../components/ball";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
@@ -126,6 +126,14 @@ export default function InviteScreen() {
   const leave = () => {
     void controller?.dismissPending().then(() => router.replace("/"));
   };
+  // Android's back leaves the same way: a plain back would keep the link, and the account screen would reopen it.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!joining) leave();
+      return true;
+    });
+    return () => subscription.remove();
+  });
   const back = <Action label={t("goToApp")} outline onPress={leave} />;
 
   if (load.kind === "tooManyAttempts" || load.kind === "invalid") {
