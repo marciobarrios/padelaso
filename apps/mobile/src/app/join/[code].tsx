@@ -1,7 +1,7 @@
 import { Ball } from "../../components/ball";
 import { useEffect, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
   inviteCodeFailure,
@@ -20,6 +20,7 @@ import {
 import { Cover } from "../../components/cover";
 import { Action, Body, ErrorText, Heading, TextLink } from "../../components/ui";
 import { supabase } from "../../auth/client";
+import { linkedHref } from "../../auth/links";
 import { useAuth } from "../../auth/provider";
 import { useMessage } from "../../i18n/message";
 import { useMounted } from "../../groups/use-mounted";
@@ -64,7 +65,7 @@ export default function InviteScreen() {
     await controller?.dismissPending();
     if (!mounted.current) return;
     router.replace("/");
-    router.push(`/groups/${id}`);
+    router.push(linkedHref(`/groups/${id}`) as Href);
   }
 
   useEffect(() => {
