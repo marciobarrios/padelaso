@@ -15,7 +15,7 @@ Apple uses `expo-apple-authentication`, its official native button, a fresh nonc
 (SHA-256 to Apple, raw nonce to Supabase), and `signInWithIdToken`. Only email is
 requested. A name is not required or used to infer account identity.
 
-Sign in to the **original account first**, then use Configuración to explicitly
+Sign in to the **original account first**, then use Ajustes to explicitly
 link another provider with `linkIdentity`. The returned user ID must match the
 authenticated owner. Linking never falls back to sign-in or an application-side
 merge. Supabase controls its own verified-email automatic identity linking;

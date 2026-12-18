@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Platform, Pressable, RefreshControl, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, RefreshControl, Share, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
@@ -20,6 +20,7 @@ import {
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { invitePath, inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
 import { Action, Body, LoadingStatus, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
+import { Icon } from "../components/icon";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { webOrigin } from "../config/settings";
@@ -369,12 +370,12 @@ export function GroupSettingsScreen({ id }: { id: string }) {
       </Card>
       {!isAdmin && <Body muted>{t("adminOnly")}</Body>}
       <View style={styles.section}>
-        <Body muted>{groupsT("members")}</Body>
+        <Text accessibilityRole="header" style={styles.membersTitle}>{groupsT("members").toUpperCase()}</Text>
         {members.map((member) => {
           const player = playerOf(member.userId);
           const memberName = player?.name ?? groupsT("unknownMember");
           return (
-            <View key={member.userId} style={styles.member}>
+            <Card key={member.userId}>
               <View style={styles.memberRow}>
                 <Text style={styles.memberEmoji} maxFontSizeMultiplier={1.5}>
                   {player?.emoji ?? "👤"}
@@ -385,13 +386,19 @@ export function GroupSettingsScreen({ id }: { id: string }) {
                     {member.userId === userId && ` ${groupsT("you")}`}
                   </Body>
                 </View>
-                {member.role === "admin" && <Text style={styles.badge}>{groupsT("admin")}</Text>}
+                {member.role === "admin" && (
+                  <View style={styles.badge}>
+                    <Icon name="crown" size={12} color={colors.text} />
+                    <Text style={styles.badgeText}>{groupsT("admin")}</Text>
+                  </View>
+                )}
               </View>
               {isAdmin && member.userId !== userId && (
                 <View style={styles.memberActions}>
                   <View style={styles.memberAction}>
                     <Action
                       outline
+                      short
                       label={groupsT(member.role === "admin" ? "memberActions.removeAdmin" : "memberActions.makeAdmin")}
                       disabled={!!busy}
                       onPress={() => void setRole(member.userId, member.role === "admin" ? "member" : "admin")}
@@ -400,6 +407,8 @@ export function GroupSettingsScreen({ id }: { id: string }) {
                   <View style={styles.memberAction}>
                     <Action
                       outline
+                      short
+                      destructive
                       label={groupsT("memberActions.remove")}
                       disabled={!!busy}
                       onPress={() => confirmRemove(member.userId, memberName)}
@@ -407,31 +416,29 @@ export function GroupSettingsScreen({ id }: { id: string }) {
                   </View>
                 </View>
               )}
-            </View>
+            </Card>
           );
         })}
       </View>
       {/* Above the buttons, so it shows where the person just tapped. */}
       {error === "deleteFailed" && <ErrorText>{t("deleteFailed")}</ErrorText>}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !!busy }}
+      <Action
+        outline
+        destructive
+        icon="logOut"
+        label={busy === "leave" ? t("leaving") : groupsT("leaveGroup")}
         disabled={!!busy}
         onPress={confirmLeave}
-        style={({ pressed }) => [styles.leave, (pressed || !!busy) && styles.pressed]}
-      >
-        <Text style={styles.leaveText}>{busy === "leave" ? t("leaving") : groupsT("leaveGroup")}</Text>
-      </Pressable>
+      />
       {isAdmin && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !!busy }}
+        <Action
+          outline
+          destructive
+          icon="trash"
+          label={busy === "delete" ? t("deleting") : groupsT("deleteGroup")}
           disabled={!!busy}
           onPress={confirmDelete}
-          style={({ pressed }) => [styles.leave, (pressed || !!busy) && styles.pressed]}
-        >
-          <Text style={styles.leaveText}>{busy === "delete" ? t("deleting") : groupsT("deleteGroup")}</Text>
-        </Pressable>
+        />
       )}
     </Screen>
   );
@@ -441,45 +448,26 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   header: { alignItems: "center", gap: theme.space.sm },
   code: {
     color: colors.text,
-    fontFamily: theme.font.heading,
-    fontSize: 28,
-    letterSpacing: 6,
+    fontFamily: theme.font.mono,
+    fontSize: 26,
+    letterSpacing: 7,
     textAlign: "center",
   },
-  section: { gap: theme.space.sm },
-  member: {
-    gap: theme.space.md,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: theme.radius,
-    padding: theme.space.md,
-  },
+  section: { gap: 12 },
+  membersTitle: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 13, letterSpacing: 0.8 },
   memberRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   memberActions: { flexDirection: "row", gap: theme.space.sm },
   memberAction: { flex: 1 },
   memberEmoji: { fontSize: 22 },
   memberName: { flex: 1, minWidth: 0 },
   badge: {
-    color: colors.accent,
-    fontFamily: theme.font.heading,
-    fontSize: 13,
-    borderColor: colors.accent,
-    borderWidth: 1,
-    borderRadius: theme.radius,
-    paddingHorizontal: theme.space.sm,
-    paddingVertical: 2,
-    overflow: "hidden",
-  },
-  leave: {
-    borderColor: colors.danger,
-    borderWidth: 1,
-    borderRadius: theme.radius,
-    padding: theme.space.md,
-    minHeight: 48,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 4,
+    minHeight: 24,
+    paddingHorizontal: theme.space.sm,
+    borderRadius: 24,
+    backgroundColor: colors.badge,
   },
-  leaveText: { color: colors.danger, fontFamily: theme.font.body, fontSize: 17 },
-  pressed: { opacity: 0.75 },
+  badgeText: { color: colors.text, fontFamily: theme.font.mono, fontSize: 11 },
 }));

@@ -3,9 +3,9 @@ import { AppearancePicker } from "../components/appearance-picker";
 import { Ball } from "../components/ball";
 import { TabFrame } from "../components/tab-frame";
 import { useLocalSearchParams } from "expo-router";
-import { Platform } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { watchSpike } from "../../modules/watch-spike";
-import { Action, Body, Card, Screen } from "../components/ui";
+import { Action, Body, Card, Screen, Section } from "../components/ui";
 import { serverOrigin, settings } from "../config/settings";
 import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
@@ -14,6 +14,7 @@ import { DeleteAccount } from "../auth/delete-account";
 import { languageChoices } from "../i18n/catalogs";
 import { useGroupRoster } from "../competition/use-group-season";
 import { LanguagePicker } from "../i18n/language-picker";
+import { theme, themedStyles } from "../theme";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
 
@@ -21,12 +22,15 @@ export default function SettingsScreen() {
   const { state, controller } = useAuth();
   const [watchError, setWatchError] = useState(false);
   const t = useTranslations("native");
+  const common = useTranslations("common");
+  const styles = useStyles();
   const { group } = useLocalSearchParams<{group?: string}>();
   const content = (
     <Screen>
       <AppearancePicker />
+      {state.session && languageChoices.length > 1 && <LanguagePicker />}
       {state.session && (
-        <Card>
+        <Section title={t("settings.account")}>
           <Body>{state.session.user.email ?? t("settings.accountFallback")}</Body>
           <Body muted>
             {t("settings.providers", {
@@ -38,36 +42,20 @@ export default function SettingsScreen() {
           </Body>
           <Body muted>{t("auth.recovery")}</Body>
           <AccountActions link />
-          <Action
-            label={t("settings.signOut")}
-            disabled={state.busy}
-            onPress={() => {
-              void controller?.signOut();
-            }}
-          />
-        </Card>
+        </Section>
       )}
-      {state.session && languageChoices.length > 1 && <LanguagePicker />}
+      {state.session && (
+        <Action
+          outline
+          icon="logOut"
+          label={t("settings.signOut")}
+          disabled={state.busy}
+          onPress={() => {
+            void controller?.signOut();
+          }}
+        />
+      )}
       {state.session && serverOrigin && <DeleteAccount serverOrigin={serverOrigin} />}
-      <Card>
-        {settings.status === "invalid" ? (
-          <Body>{t("settings.backendInvalid")}</Body>
-        ) : (
-          <>
-            <Body>
-              {t("settings.environment", {
-                name: t(`settings.environments.${settings.environment}`),
-              })}
-            </Body>
-            <Body>
-              {settings.status === "configured"
-                ? t("settings.backendReady")
-                : t("settings.backendSample")}
-            </Body>
-          </>
-        )}
-      </Card>
-      <Body muted>{t("settings.hint")}</Body>
       {Platform.OS === "ios" && settings.status === "sample" && (
         <Card>
           <Body>{t("settings.watchTitle")}</Body>
@@ -89,7 +77,10 @@ export default function SettingsScreen() {
           )}
         </Card>
       )}
-      <Ball size={32} />
+      <View style={styles.footer}>
+        <Ball size={28} />
+        <Text style={styles.wordmark}>{common("appName")}</Text>
+      </View>
     </Screen>
   );
   return group && state.session ? <SettingsFrame group={group}>{content}</SettingsFrame> : content;
@@ -104,3 +95,10 @@ function SettingsFrame({ group, children }: { group: string; children: ReactNode
     </TabFrame>
   );
 }
+
+const useStyles = themedStyles((colors) =>
+  StyleSheet.create({
+    footer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: theme.space.md },
+    wordmark: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20 },
+  }),
+);

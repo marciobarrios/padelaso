@@ -1,6 +1,6 @@
 import { Ball } from "../../components/ball";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
@@ -17,7 +17,8 @@ import {
   type GroupInvitePreview,
   type PlayerInvite,
 } from "@padelaso/data/queries";
-import { Action, Body, ErrorText, Heading, Screen } from "../../components/ui";
+import { Cover } from "../../components/cover";
+import { Action, Body, ErrorText, Heading, TextLink } from "../../components/ui";
 import { supabase } from "../../auth/client";
 import { useAuth } from "../../auth/provider";
 import { useMessage } from "../../i18n/message";
@@ -49,6 +50,7 @@ export default function InviteScreen() {
   const native = useTranslations("native");
   const common = useTranslations("common");
   const invites = useTranslations("invites");
+  const groups = useTranslations("groups.invite");
   const m = useMessage();
   const mounted = useMounted();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -121,74 +123,73 @@ export default function InviteScreen() {
     if (mounted.current) setJoining(false);
   }
 
-  const back = (
-    <Action
-      label={native("app.backToAccount")}
-      outline
-      disabled={joining}
-      onPress={() => {
-        void controller?.dismissPending().then(() => router.replace("/"));
-      }}
-    />
-  );
+  const leave = () => {
+    void controller?.dismissPending().then(() => router.replace("/"));
+  };
+  // Android's back leaves the same way: a plain back would keep the link, and the account screen would reopen it.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!joining) leave();
+      return true;
+    });
+    return () => subscription.remove();
+  });
+  const back = <Action label={t("goToApp")} outline onPress={leave} />;
 
-  if (load.kind === "tooManyAttempts") {
+  if (load.kind === "tooManyAttempts" || load.kind === "invalid") {
     return (
-      <Screen>
+      <Cover>
         <Text style={styles.emoji} accessible={false}>
           🤔
         </Text>
-        <Heading>{invites("tooManyAttempts")}</Heading>
+        {load.kind === "invalid" ? (
+          <View style={styles.copy}>
+            <Heading>{t("invalid.title")}</Heading>
+            <Body muted>{t("invalid.body")}</Body>
+          </View>
+        ) : (
+          <Heading>{invites("tooManyAttempts")}</Heading>
+        )}
         {back}
-      </Screen>
-    );
-  }
-
-  if (load.kind === "invalid") {
-    return (
-      <Screen>
-        <Text style={styles.emoji} accessible={false}>
-          🤔
-        </Text>
-        <Heading>{t("invalid.title")}</Heading>
-        <Body>{t("invalid.body")}</Body>
-        {back}
-      </Screen>
+      </Cover>
     );
   }
 
   if (load.kind === "failed") {
     return (
-      <Screen>
+      <Cover>
+        <Ball size={96} />
         <Body>{native("invite.loadFailed")}</Body>
         <Action label={common("retry")} onPress={() => setAttempt((value) => value + 1)} />
         {back}
-      </Screen>
+      </Cover>
     );
   }
 
   if (load.kind !== "ready") {
     return (
-      <Screen>
+      <Cover>
+        <Ball size={96} />
         <Body>{load.kind === "member" ? t("button.opening") : native("invite.loading")}</Body>
-      </Screen>
+      </Cover>
     );
   }
 
   const { preview, personal } = load;
   return (
-    <Screen>
-      <Ball />
-      <Body muted>
-        {personal
-          ? personal.inviterName
-            ? t("invitedAs", { inviter: personal.inviterName, group: preview.name, player: personal.playerName })
-            : t("invitedAsNoInviter", { group: preview.name, player: personal.playerName })
-          : t("invited")}
-      </Body>
-      <Heading>{preview.name}</Heading>
-      <Body muted>{t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}</Body>
-      {error && <ErrorText>{error === "tooManyAttempts" ? invites("tooManyAttempts") : t(error)}</ErrorText>}
+    <Cover>
+      <Ball size={96} />
+      <View style={styles.copy}>
+        <Body muted>
+          {personal
+            ? personal.inviterName
+              ? t("invitedAs", { inviter: personal.inviterName, group: preview.name, player: personal.playerName })
+              : t("invitedAsNoInviter", { group: preview.name, player: personal.playerName })
+            : t("invited")}
+        </Body>
+        <Heading>{preview.name}</Heading>
+        <Body muted>{t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}</Body>
+      </View>
       <Action
         label={
           joining
@@ -200,11 +201,13 @@ export default function InviteScreen() {
         disabled={joining}
         onPress={() => void join()}
       />
-      {back}
-    </Screen>
+      {error && <ErrorText>{error === "tooManyAttempts" ? invites("tooManyAttempts") : t(error)}</ErrorText>}
+      <TextLink label={groups("notNow")} disabled={joining} onPress={leave} />
+    </Cover>
   );
 }
 
 const styles = StyleSheet.create({
-  emoji: { fontSize: 64, lineHeight: 76 },
+  emoji: { fontSize: 64, lineHeight: 76, textAlign: "center" },
+  copy: { gap: 8 },
 });

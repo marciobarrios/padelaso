@@ -647,7 +647,6 @@
       "elo": "Nivell Elo",
       "player": "Jugador",
       "invite": "Invitació",
-      "settings": "Configuració",
       "signIn": "Entra a Padelaso",
       "authCallback": "Accés",
       "createGroup": "Crea un grup",
@@ -692,26 +691,17 @@
       "winner": "🏆 {team}"
     },
     "settings": {
+      "account": "Compte",
       "accountFallback": "Compte de Padelaso",
       "providers": "Proveïdors: {providers}",
       "signOut": "Tanca la sessió",
-      "environment": "Entorn: {name}",
-      "environments": {
-        "development": "Desenvolupament",
-        "test": "Proves",
-        "production": "Producció"
-      },
-      "backendReady": "Backend configurat",
-      "backendSample": "Mode d'exemple sense connexió",
       "backendInvalid": "Revisa la configuració pública de l'entorn.",
-      "hint": "La sessió pertany a aquest dispositiu. La prova independent del Watch només està disponible en mode d'exemple.",
       "watchTitle": "Prova de l'Apple Watch · MAR-44",
       "watchHint": "Configura un partit de prova al formulari natiu.",
       "watchAction": "Prepara la prova del Watch",
       "watchFailed": "No s'ha pogut obrir la prova. Instal·la una compilació nativa amb el mòdul del Watch."
     },
     "auth": {
-      "title": "El teu compte, els teus partits.",
       "sampleOnly": "Ets en el mode d'exemple. Configura un backend per iniciar la sessió.",
       "exploreSample": "Explora l'exemple",
       "restoring": "Recuperant la teva sessió…",
@@ -746,17 +736,8 @@
       }
     },
     "account": {
-      "title": "El teu compte de Padelaso",
-      "signedIn": "Sessió iniciada",
       "groupsFailed": "No hem pogut carregar els teus grups. Revisa la connexió.",
-      "loadingGroups": "Carregant els teus grups…",
-      "noGroups": "Encara no hi ha grups en aquest compte. Crea'n un o uneix-te amb el codi que et passin.",
-      "activeGroup": "Grup actiu",
-      "otherGroups": "Els teus altres grups",
-      "switchTo": "Canvia a {emoji} {name}",
-      "noPlayer": "Encara no tens cap jugador associat en aquest grup.",
-      "openGroup": "Mostra la temporada",
-      "settings": "Configuració del compte"
+      "loadingGroups": "Carregant els teus grups…"
     },
     "invite": {
       "loading": "Buscant la invitació…",

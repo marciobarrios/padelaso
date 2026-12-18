@@ -647,7 +647,6 @@
       "elo": "Elo-Zahl",
       "player": "Spieler",
       "invite": "Einladung",
-      "settings": "Einstellungen",
       "signIn": "Bei Padelaso anmelden",
       "authCallback": "Anmeldung",
       "createGroup": "Gruppe erstellen",
@@ -692,26 +691,17 @@
       "winner": "🏆 {team}"
     },
     "settings": {
+      "account": "Konto",
       "accountFallback": "Padelaso-Konto",
       "providers": "Anbieter: {providers}",
       "signOut": "Abmelden",
-      "environment": "Umgebung: {name}",
-      "environments": {
-        "development": "Entwicklung",
-        "test": "Test",
-        "production": "Produktion"
-      },
-      "backendReady": "Backend eingerichtet",
-      "backendSample": "Beispielmodus ohne Verbindung",
       "backendInvalid": "Prüf die öffentliche Konfiguration der Umgebung.",
-      "hint": "Die Sitzung gehört zu diesem Gerät. Der separate Watch-Test ist nur im Beispielmodus verfügbar.",
       "watchTitle": "Apple-Watch-Test · MAR-44",
       "watchHint": "Richte im nativen Formular ein Test-Match ein.",
       "watchAction": "Watch-Test vorbereiten",
       "watchFailed": "Der Test konnte nicht geöffnet werden. Installiere einen nativen Build mit dem Watch-Modul."
     },
     "auth": {
-      "title": "Dein Konto, deine Matches.",
       "sampleOnly": "Du bist im Beispielmodus. Richte ein Backend ein, um dich anzumelden.",
       "exploreSample": "Beispiel ansehen",
       "restoring": "Deine Sitzung wird wiederhergestellt…",
@@ -746,17 +736,8 @@
       }
     },
     "account": {
-      "title": "Dein Padelaso-Konto",
-      "signedIn": "Angemeldet",
       "groupsFailed": "Wir konnten deine Gruppen nicht laden. Prüf die Verbindung.",
-      "loadingGroups": "Deine Gruppen werden geladen…",
-      "noGroups": "Noch keine Gruppen in diesem Konto. Erstelle eine oder tritt mit dem Code bei, den du bekommen hast.",
-      "activeGroup": "Aktive Gruppe",
-      "otherGroups": "Deine anderen Gruppen",
-      "switchTo": "Zu {emoji} {name} wechseln",
-      "noPlayer": "Du hast in dieser Gruppe noch keinen verknüpften Spieler.",
-      "openGroup": "Saison ansehen",
-      "settings": "Kontoeinstellungen"
+      "loadingGroups": "Deine Gruppen werden geladen…"
     },
     "invite": {
       "loading": "Einladung wird gesucht…",

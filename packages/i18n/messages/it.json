@@ -647,7 +647,6 @@
       "elo": "Rating Elo",
       "player": "Giocatore",
       "invite": "Invito",
-      "settings": "Impostazioni",
       "signIn": "Entra in Padelaso",
       "authCallback": "Accesso",
       "createGroup": "Crea gruppo",
@@ -692,26 +691,17 @@
       "winner": "🏆 {team}"
     },
     "settings": {
+      "account": "Account",
       "accountFallback": "Account Padelaso",
       "providers": "Provider: {providers}",
       "signOut": "Esci",
-      "environment": "Ambiente: {name}",
-      "environments": {
-        "development": "Sviluppo",
-        "test": "Test",
-        "production": "Produzione"
-      },
-      "backendReady": "Backend configurato",
-      "backendSample": "Modalità di esempio offline",
       "backendInvalid": "Controlla la configurazione pubblica dell'ambiente.",
-      "hint": "La sessione appartiene a questo dispositivo. Il test indipendente del Watch è disponibile solo in modalità di esempio.",
       "watchTitle": "Test Apple Watch · MAR-44",
       "watchHint": "Configura una partita di prova nel modulo nativo.",
       "watchAction": "Prepara test del Watch",
       "watchFailed": "Impossibile aprire il test. Installa una build nativa con il modulo del Watch."
     },
     "auth": {
-      "title": "Il tuo account, le tue partite.",
       "sampleOnly": "Sei in modalità di esempio. Configura un backend per accedere.",
       "exploreSample": "Esplora l'esempio",
       "restoring": "Recupero della sessione…",
@@ -746,17 +736,8 @@
       }
     },
     "account": {
-      "title": "Il tuo account Padelaso",
-      "signedIn": "Accesso effettuato",
       "groupsFailed": "Non siamo riusciti a caricare i tuoi gruppi. Controlla la connessione.",
-      "loadingGroups": "Caricamento dei tuoi gruppi…",
-      "noGroups": "Non ci sono ancora gruppi in questo account. Creane uno o unisciti con il codice che ti passano.",
-      "activeGroup": "Gruppo attivo",
-      "otherGroups": "I tuoi altri gruppi",
-      "switchTo": "Passa a {emoji} {name}",
-      "noPlayer": "Non hai ancora un giocatore associato in questo gruppo.",
-      "openGroup": "Vedi la stagione",
-      "settings": "Impostazioni dell'account"
+      "loadingGroups": "Caricamento dei tuoi gruppi…"
     },
     "invite": {
       "loading": "Cerchiamo l'invito…",

@@ -19,7 +19,7 @@ const matchScreen = new RegExp(`^/matches/${uuid}$`);
 /**
  * Group and match destinations open over the account screen, so back and the
  * Home tab return there, and clear once reached; invite links keep their
- * screen's own «Volver a mi cuenta».
+ * screen's own way out («Ahora no», «Ir a Padelaso»).
  */
 export function opensOverHome(path: string): boolean {
   return groupScreen.test(path) || groupSeason.test(path) || matchScreen.test(path);
