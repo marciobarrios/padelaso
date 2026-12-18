@@ -30,10 +30,10 @@ type Loaded = { status: "loading" } | { status: "failed" } | { status: "ready"; 
 
 // Release builds link to the production web app; debug builds to their own server.
 const linkOrigin = webOrigin ?? serverOrigin;
-const platform: CardShareEvent["platform"] = Platform.OS === "ios" ? "ios" : "android";
+export const platform: CardShareEvent["platform"] = Platform.OS === "ios" ? "ios" : "android";
 let downloads = 0;
 
-function remove(file: File) {
+export function remove(file: File) {
   try {
     file.delete();
   } catch {
@@ -42,7 +42,7 @@ function remove(file: File) {
 }
 
 /** The card's PNG as a file in the cache, fetched with the signed-in person's session. */
-async function downloadCard(props: ShareCardProps, format: ShareFormat, locale: Locale): Promise<File> {
+export async function downloadCard(props: Pick<ShareCardProps, "card" | "groupId" | "params">, format: ShareFormat, locale: Locale): Promise<File> {
   const token = (await supabase?.auth.getSession())?.data.session?.access_token;
   if (!serverOrigin || !token) throw new Error("No server or session");
   const source = cardImageSource(serverOrigin, token, locale, {

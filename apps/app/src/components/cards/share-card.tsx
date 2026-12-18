@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, ImageIcon, Link2, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { cardImagePath, recordCardShare, SHARE_FORMATS, type CardShareEvent, type ShareFormat } from "@padelaso/data/cards";
+import { cardImagePath, recordCardShare, SHARE_FORMATS, type CardImageRequest, type CardShareEvent, type ShareFormat } from "@padelaso/data/cards";
 import { shareLinkPath, type ShareTarget } from "@padelaso/domain/share-links";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
@@ -28,8 +28,15 @@ export interface ShareCardProps {
 
 type Loaded = { status: "loading" } | { status: "failed" } | { status: "ready"; file: File; url: string };
 
+/** The card's PNG as a file, from the members-only card route. */
+export async function fetchCardFile(request: Omit<CardImageRequest, "format"> & { format: ShareFormat }, signal: AbortSignal): Promise<File> {
+  const response = await fetch(cardImagePath(request), { signal, credentials: "same-origin" });
+  if (!response.ok) throw new Error(`card ${response.status}`);
+  return new File([await response.blob()], `padelaso-${request.card}-${request.format}.png`, { type: "image/png" });
+}
+
 /** Whether this browser can hand an image file to the system share sheet. */
-function canShareFiles(file: File): boolean {
+export function canShareFiles(file: File): boolean {
   try {
     return typeof navigator.share === "function" && navigator.canShare?.({ files: [file] }) === true;
   } catch {
@@ -81,11 +88,8 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
     if (images[format]) return;
     const controller = new AbortController();
     setImages((current) => ({ ...current, [format]: { status: "loading" } }));
-    fetch(cardImagePath({ ...request, format }), { signal: controller.signal, credentials: "same-origin" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`card ${response.status}`);
-        const blob = await response.blob();
-        const file = new File([blob], `padelaso-${request.card}-${format}.png`, { type: "image/png" });
+    fetchCardFile({ ...request, format }, controller.signal)
+      .then((file) => {
         const url = URL.createObjectURL(file);
         previews.current.push(url);
         setImages((current) => ({ ...current, [format]: { status: "ready", file, url } }));

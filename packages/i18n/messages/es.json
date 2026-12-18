@@ -413,7 +413,8 @@
     "shareText": "¡Únete a {name} {emoji} en Padelaso para apuntar nuestros partidos!",
     "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
     "tooManyAttempts": "Demasiados intentos. Prueba más tarde.",
-    "personalShareText": "¡{player}, únete a {name} {emoji} en Padelaso! Este enlace es para ti: entrarás ya como {player}."
+    "personalShareText": "¡{player}, únete a {name} {emoji} en Padelaso! Este enlace es para ti: entrarás ya como {player}.",
+    "matchShareText": "¡Así quedó nuestro partido en {name} {emoji}! Entra en Padelaso y quédate con tu jugador:"
   },
   "join": {
     "alreadyMember": "Ya formas parte de",
@@ -633,6 +634,14 @@
       "more": "{count, plural, one {y # combo más} other {y # combos más}}",
       "cardLabel": "{count, plural, one {# combo} other {# combos}}",
       "cardLine": "Combos: {combos}"
+    },
+    "invite": {
+      "title": "Manda el resultado a tu grupo",
+      "prompt": "{count, plural, one {{player} aún no tiene cuenta. Mándale el resultado con un enlace para unirse.} other {# jugadores de este partido aún no tienen cuenta. Mándales el resultado con un enlace para unirse.}}",
+      "send": "Enviar al grupo",
+      "textOnly": "Este navegador no comparte imágenes: se abrirá WhatsApp con el mensaje y el enlace.",
+      "pasteHint": "Copiamos el mensaje con el enlace: pégalo al enviar la imagen.",
+      "failed": "No se pudo enviar. Inténtalo de nuevo."
     }
   },
   "native": {
