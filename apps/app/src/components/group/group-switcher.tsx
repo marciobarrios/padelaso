@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CreatorPlayerStep } from "./creator-player-step";
 import { useGroup } from "./group-provider";
 import { useAuth } from "@/components/auth/auth-provider";
 import { invalidate, keys } from "@/lib/supabase-hooks";
@@ -27,10 +28,11 @@ import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
 export function GroupSwitcher({ home = false }: { home?: boolean }) {
   const t = useTranslations("groups");
+  const who = useTranslations("join.who");
   const tInvites = useTranslations("invites");
   const { groups, activeGroup, setActiveGroup, setActiveGroupId } = useGroup();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"list" | "create" | "join">("list");
+  const [mode, setMode] = useState<"list" | "create" | "who" | "join">("list");
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState<string>(DEFAULT_GROUP_EMOJI);
   const [joinCode, setJoinCode] = useState("");
@@ -54,15 +56,16 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
     creation.current = null;
   }
 
-  async function handleCreate() {
+  async function handleCreate(player?: { name: string; emoji: string }) {
     if (!name.trim() || !user || creating.current) return;
     creating.current = true;
     setSaving(true);
     setError(null);
     try {
       creation.current ??= newGroupCreation();
-      const group = await createGroup(name.trim(), emoji, creation.current);
+      const group = await createGroup(name.trim(), emoji, creation.current, player);
       posthog.capture("group_created", { group_id: group.id, source: "group_switcher" });
+      if (player) posthog.capture("player_claimed", { group_id: group.id, method: "created_own" });
       invalidate(keys.groups());
       setActiveGroup(group);
       resetAndClose();
@@ -121,6 +124,7 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
           <DrawerTitle>
             {mode === "list" && t("yourGroups")}
             {mode === "create" && t("createGroup")}
+            {mode === "who" && who("title")}
             {mode === "join" && t("joinGroup")}
           </DrawerTitle>
         </DrawerHeader>
@@ -193,7 +197,7 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
                 placeholder={t("namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+                onKeyDown={(e) => e.key === "Enter" && name.trim() && setMode("who")}
                 autoFocus
               />
               <div>
@@ -216,16 +220,27 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
                   ))}
                 </div>
               </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => { setMode("list"); setError(null); }} className="flex-1">
                   {t("back")}
                 </Button>
-                <Button onClick={handleCreate} disabled={!name.trim() || saving} className="flex-1">
-                  {saving ? t("creating") : t("create")}
+                <Button onClick={() => setMode("who")} disabled={!name.trim()} className="flex-1">
+                  {t("next")}
                 </Button>
               </div>
             </div>
+          )}
+
+          {mode === "who" && (
+            <>
+              <p className="text-sm text-muted-foreground">{who("createIntro")}</p>
+              <CreatorPlayerStep
+                saving={saving}
+                error={error}
+                onBack={() => { setMode("create"); setError(null); }}
+                onCreate={handleCreate}
+              />
+            </>
           )}
 
           {mode === "join" && (

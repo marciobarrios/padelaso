@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Plus, UserPlus, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
+import { CreatorPlayerStep } from "@/components/group/creator-player-step";
 import { useGroup } from "@/components/group/group-provider";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { invalidate, keys } from "@/lib/supabase-hooks";
@@ -24,13 +25,14 @@ import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 // /join/X by page.tsx before this renders; «Unirse con código» is for typed codes.
 export function GroupOnboardingContent() {
   const t = useTranslations("groups");
+  const who = useTranslations("join.who");
   const tInvites = useTranslations("invites");
   const tAuth = useTranslations("auth");
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
   const { groups, loading: groupLoading, setActiveGroup } = useGroup();
 
-  const [mode, setMode] = useState<"choice" | "create" | "join">("choice");
+  const [mode, setMode] = useState<"choice" | "create" | "who" | "join">("choice");
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState<string>(DEFAULT_GROUP_EMOJI);
   const [joinCode, setJoinCode] = useState("");
@@ -56,15 +58,16 @@ export function GroupOnboardingContent() {
     }
   }, [loading, groupLoading, user, groups.length, router]);
 
-  async function handleCreate() {
+  async function handleCreate(player?: { name: string; emoji: string }) {
     if (!name.trim() || !user || creating.current) return;
     creating.current = true;
     setSaving(true);
     setError(null);
     try {
       creation.current ??= newGroupCreation();
-      const group = await createGroup(name.trim(), emoji, creation.current);
+      const group = await createGroup(name.trim(), emoji, creation.current, player);
       posthog.capture("group_created", { group_id: group.id, source: "onboarding" });
+      if (player) posthog.capture("player_claimed", { group_id: group.id, method: "created_own" });
       invalidate(keys.groups());
       leaving.current = true;
       setActiveGroup(group);
@@ -102,9 +105,9 @@ export function GroupOnboardingContent() {
       <div className="w-full max-w-sm space-y-6 rounded-[24px] border-[3px] border-line bg-card p-5 shadow-print">
         <div className="text-center space-y-2">
           <Ball size={84} />
-          <h1 className="text-2xl font-bold font-heading">{t("onboarding.welcome")}</h1>
+          <h1 className="text-2xl font-bold font-heading">{mode === "who" ? who("title") : t("onboarding.welcome")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("onboarding.intro")}
+            {mode === "who" ? who("createIntro") : t("onboarding.intro")}
           </p>
         </div>
 
@@ -136,7 +139,7 @@ export function GroupOnboardingContent() {
               placeholder={t("namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+              onKeyDown={(e) => e.key === "Enter" && name.trim() && setMode("who")}
               autoFocus
             />
             <div>
@@ -159,16 +162,24 @@ export function GroupOnboardingContent() {
                 ))}
               </div>
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => { setMode("choice"); setError(null); }} className="flex-1">
                 {t("back")}
               </Button>
-              <Button onClick={handleCreate} disabled={!name.trim() || saving} className="flex-1">
-                {saving ? t("creating") : t("createGroup")}
+              <Button onClick={() => setMode("who")} disabled={!name.trim()} className="flex-1">
+                {t("next")}
               </Button>
             </div>
           </div>
+        )}
+
+        {mode === "who" && (
+          <CreatorPlayerStep
+            saving={saving}
+            error={error}
+            onBack={() => { setMode("create"); setError(null); }}
+            onCreate={handleCreate}
+          />
         )}
 
         {mode === "join" && (

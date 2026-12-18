@@ -29,12 +29,17 @@ describe("creating a group from onboarding", () => {
     const input = screen.getByRole("textbox");
     fireEvent.change(input, { target: { value: "Los del jueves" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    fireEvent.keyDown(input, { key: "Enter" });
+
+    // «¿Quién eres?», the step that creates the group.
+    const player = screen.getByRole("textbox");
+    fireEvent.change(player, { target: { value: "Lucía" } });
+    fireEvent.keyDown(player, { key: "Enter" });
+    fireEvent.keyDown(player, { key: "Enter" });
     expect(createGroup).toHaveBeenCalledTimes(1);
 
     await act(async () => fail(new Error("network")));
     createGroup.mockReturnValueOnce(new Promise(() => {}));
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(player, { key: "Enter" });
     expect(createGroup).toHaveBeenCalledTimes(2);
   });
 });
