@@ -173,7 +173,7 @@ export function SeasonAwardsSection({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "flex size-10 shrink-0 items-center justify-center rounded-xl text-lg",
+                      "flex size-10 shrink-0 items-center justify-center rounded-[10px] text-lg",
                       holders.length === 0 ? "bg-muted opacity-60" : "bg-sun",
                     )}
                   >
