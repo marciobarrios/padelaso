@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { CreateMatchRequest, CreateMatchResult, PlayerSummary } from "@padelaso/data/queries";
+import type { TypedPlayer } from "@padelaso/domain/players";
 import type { Match } from "@padelaso/domain/types";
 import { inBackground, reportWriteFailure } from "../writes/background";
 
@@ -16,6 +17,8 @@ import { inBackground, reportWriteFailure } from "../writes/background";
 export interface RecordDraft {
   daysAgo: number;
   court: string;
+  /** Players typed into the form, saved just before the match. */
+  typed: TypedPlayer[];
   chosen: string[];
   team1: string[];
   team2: string[];

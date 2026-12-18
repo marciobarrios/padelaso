@@ -8,7 +8,7 @@ import { MATCH_EVENTS_GROUP_SELECT, MATCH_VOTES_GROUP_SELECT } from './selects';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken } from '@padelaso/domain/invites';
-import { cleanPlayerName, playerNameProblem } from '@padelaso/domain/players';
+import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
 import type { Group, MatchVote, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
@@ -210,6 +210,28 @@ export async function createGroupPlayer(client: SupabaseClient,
     .select(PLAYER_COLUMNS).single();
   if (error) throw error;
   return groupPlayer(data);
+}
+
+/**
+ * Saves the players typed into the match form, all or none, just before their
+ * match (MAR-547). Returns the saved ID for each player ID the form used: a
+ * name someone else added meanwhile is that player. Safe to repeat, so when the
+ * match then fails, saving it again reuses the players instead of adding them twice.
+ */
+export async function saveTypedPlayers(client: SupabaseClient,
+  { groupId, userId, typed }: { groupId: string; userId: string; typed: readonly TypedPlayer[] },
+): Promise<(playerId: string) => string> {
+  if (!typed.length) return (playerId) => playerId;
+  const current = await listGroupPlayers(client, groupId);
+  const savedIds = new Map(typed.map((player) => [player.id,
+    (current.find(({ id }) => id === player.id) ?? playerWithName(player.name, current))?.id]));
+  const missing = typed.filter((player) => !savedIds.get(player.id));
+  if (missing.length) {
+    const { error } = await client.from('players').insert(missing.map(({ id, name, emoji }) => (
+      { id: uuid.parse(id), name, emoji, created_by: uuid.parse(userId), group_id: uuid.parse(groupId) })));
+    if (error) throw error;
+  }
+  return (playerId) => savedIds.get(playerId) ?? playerId;
 }
 
 /**

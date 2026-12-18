@@ -9,6 +9,7 @@ import {
   linkPlayer,
   listGroupPlayers,
   saveGroupPlayer,
+  saveTypedPlayers,
   updateGroupPlayer,
 } from "@padelaso/data/queries";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -115,5 +116,34 @@ describe("group players on the real stack", () => {
     // A refusal for another reason isn't reported as a duplicate name.
     await expect(createGroupPlayer(friend.client, { groupId: randomUUID(), userId: friend.id, name: "Lucía", emoji: "🦊" }))
       .rejects.not.toSatisfy(isDuplicatePlayerNameError);
+  });
+
+  it("saves the players typed into a match once, under the name someone else may have added meanwhile (MAR-547)", async () => {
+    const owner = await createUser("typist");
+    const friend = await createUser("typist-friend");
+    const outsider = await createUser("typist-outsider");
+    const group = await createGroup(owner.client, { name: `Typed ${run}`, emoji: "🎾", timezone: "Europe/Madrid" });
+    createdGroups.push(group.id);
+    await joinGroupByCode(friend.client, group.inviteCode);
+    const lucia = await createGroupPlayer(friend.client, { groupId: group.id, userId: friend.id, name: "Lucía", emoji: "🦊" });
+
+    const typed = [
+      { id: randomUUID(), name: "Marta", emoji: "😎" },
+      { id: randomUUID(), name: "lucia", emoji: "🦁" },
+    ];
+    const request = { groupId: group.id, userId: owner.id, typed };
+    await expect(saveTypedPlayers(outsider.client, { ...request, userId: outsider.id })).rejects.toSatisfy(isGroupPermissionError);
+    expect(await listGroupPlayers(owner.client, group.id)).toEqual([lucia]);
+
+    // The second save is the retry after the match itself failed.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const savedId = await saveTypedPlayers(owner.client, request);
+      expect([typed[0].id, typed[1].id, lucia.id].map(savedId)).toEqual([typed[0].id, lucia.id, lucia.id]);
+      // Linked to no account, so whoever it is can claim the player later.
+      expect(await listGroupPlayers(owner.client, group.id)).toEqual([
+        lucia,
+        { ...typed[0], userId: null, createdBy: owner.id },
+      ]);
+    }
   });
 });

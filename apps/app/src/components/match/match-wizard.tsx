@@ -7,10 +7,12 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Player, PlayerId, MatchSet, MatchEventType, GroupId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
+import { NewPlayerField } from "./new-player-field";
 import { TeamPicker } from "./team-picker";
 import { PairingSuggestionCard, team1Percent, useEloLabel } from "./pairing-suggestion";
 import { useGroupRatingsBefore } from "@/lib/db-hooks";
 import { suggestPairings } from "@padelaso/domain/pairings";
+import { typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import { ScoreInput } from "./score-input";
 import { EventGrid } from "@/components/events/event-grid";
 import { PlayerEventPicker } from "@/components/events/player-event-picker";
@@ -38,6 +40,7 @@ interface PendingEvent {
 
 /** What was entered, kept when saving fails so the wizard can come back with it. */
 interface Draft {
+  typed?: TypedPlayer[];
   selectedIds: PlayerId[];
   team1: PlayerId[];
   team2: PlayerId[];
@@ -51,7 +54,7 @@ interface MatchWizardProps {
   groupId?: GroupId;
 }
 
-export function MatchWizard({ players, groupId }: MatchWizardProps) {
+export function MatchWizard({ players: roster, groupId }: MatchWizardProps) {
   const router = useRouter();
   const { user } = useAuth();
   const t = useTranslations("matches");
@@ -61,7 +64,15 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
 
   const [step, setStep] = useState(0);
 
-  // Step 1: Selected players
+  // Step 1: Selected players, and those typed here, who join the group when the match is saved
+  const [typed, setTyped] = useState<TypedPlayer[]>([]);
+  const players: Player[] = [
+    ...roster,
+    // A save that failed after adding them leaves them in the group too.
+    ...typed
+      .filter(({ id }) => !roster.some((player) => player.id === id))
+      .map((player) => ({ ...player, groupId: groupId ?? "", createdAt: "" })),
+  ];
   const [selectedIds, setSelectedIds] = useState<PlayerId[]>([]);
 
   // Step 2: Teams
@@ -85,6 +96,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
     const draft = JSON.parse(saved) as Draft;
     // sessionStorage exists only after hydration, so the draft can't seed the first render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTyped(draft.typed ?? []);
     setSelectedIds(draft.selectedIds);
     setTeam1(draft.team1);
     setTeam2(draft.team2);
@@ -117,9 +129,17 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
 
   // Toggle player selection (Step 1)
   function togglePlayer(id: PlayerId) {
+    // Nothing is saved for a typed player yet: taking them out forgets them.
+    setTyped((prev) => prev.filter((player) => player.id !== id));
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 4 ? [...prev, id] : prev
     );
+  }
+
+  function addTyped(name: string) {
+    const player = typedPlayer(crypto.randomUUID(), name, players);
+    setTyped((prev) => [...prev, player]);
+    setSelectedIds((prev) => [...prev, player.id]);
   }
 
   // Move to teams step: auto-split 2+2
@@ -162,7 +182,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
   // insert follows. If it fails, the wizard comes back with what was entered.
   function save({ live = false }: { live?: boolean } = {}) {
     if (!user) return null;
-    const draft: Draft = { selectedIds, team1, team2, sets, pendingEvents };
+    const draft: Draft = { typed, selectedIds, team1, team2, sets, pendingEvents };
     return recordMatch({
       userId: user.id,
       groupId,
@@ -170,6 +190,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
       team2,
       sets: live ? [{ team1Score: 0, team2Score: 0 }] : sets,
       events: pendingEvents,
+      typed,
       live,
       onError: () => {
         sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -291,6 +312,10 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                 );
               })}
             </div>
+            {groupId && selectedIds.length < 4 && (
+              <NewPlayerField players={players} selectedIds={selectedIds} onPick={togglePlayer} onAdd={addTyped} />
+            )}
+            {typed.length > 0 && <p className="text-sm text-muted-foreground">{t("wizard.newPlayer.hint")}</p>}
           </div>
         )}
 

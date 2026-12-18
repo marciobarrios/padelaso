@@ -1,4 +1,3 @@
-import { Ball } from "../components/ball";
 import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -7,12 +6,14 @@ import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
 import {
   createMatchRecord,
+  saveTypedPlayers,
   updateMatch,
   type CreateMatchRequest,
   type GroupPlayer,
   type UpdateMatchRequest,
 } from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
+import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
 import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useStyles as useUIStyles } from "../components/ui";
 import { supabase } from "../auth/client";
@@ -113,15 +114,10 @@ const sameTeam = (a: string[], b: string[]) => a.length === b.length && a.every(
  */
 export function RecordMatchScreen({ id, restored }: { id: string; restored?: FailedSave | null }) {
   const { state, retry, refresh } = useGroupRoster(id);
-  // A player added from here, or changed elsewhere in the app: read the roster again.
+  // A player added or changed elsewhere in the app: read the roster again.
   useGroupChange(id, refresh);
-  // Once the form is open it stays, even if the roster drops below four, so nothing typed is lost.
-  const [started, setStarted] = useState(false);
-  const enough = state.status === "ready" && state.data.players.length >= 4;
-  if (enough && !started) setStarted(true);
   const t = useTranslations("native");
   const common = useTranslations("common");
-  const matches = useTranslations("matches");
   if (state.status === "loading")
     return (
       <Screen>
@@ -142,17 +138,6 @@ export function RecordMatchScreen({ id, restored }: { id: string; restored?: Fai
       </Screen>
     );
   const { players } = state.data;
-  if (players.length < 4 && !started)
-    return (
-      <Screen>
-        <><Ball /><Heading>{matches("new.needPlayers")}</Heading></>
-        <Body muted>{matches("new.addMore", { count: 4 - players.length })}</Body>
-        <Action
-          label={t("players.add")}
-          onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id } })}
-        />
-      </Screen>
-    );
   return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} restored={restored} />;
 }
 
@@ -184,9 +169,15 @@ export function RecordMatchForm({
   const teamName = useTeamName();
   const mounted = useMounted();
   const original = edit?.match;
-  // A deleted player may stay on the team they played for, as on the web; they keep showing until taken out.
+  // Typed in the players step: they join the group when the match is saved (MAR-547).
+  const [typed, setTyped] = useState<TypedPlayer[]>(restored?.draft.typed ?? []);
   const players: GroupPlayer[] = [
     ...roster,
+    // A save that failed after adding them leaves them in the group too.
+    ...typed
+      .filter(({ id }) => !roster.some((player) => player.id === id))
+      .map((player) => ({ ...player, userId: null, createdBy: null })),
+    // A deleted player may stay on the team they played for, as on the web; they keep showing until taken out.
     ...[...(original?.team1 ?? []), ...(original?.team2 ?? [])]
       .filter((playerId) => !roster.some((player) => player.id === playerId))
       .map((playerId) => ({ id: playerId, name: common("deletedPlayer"), emoji: "👤", userId: null, createdBy: null })),
@@ -276,6 +267,8 @@ export function RecordMatchForm({
 
   function togglePlayer(playerId: string) {
     setError(null);
+    // Nothing is saved for a typed player yet: taking them out forgets them.
+    setTyped(typed.filter((player) => player.id !== playerId));
     setSelected(
       selected.includes(playerId)
         ? selected.filter((id) => id !== playerId)
@@ -283,6 +276,13 @@ export function RecordMatchForm({
           ? [...selected, playerId]
           : selected,
     );
+  }
+
+  function addTyped(name: string) {
+    setError(null);
+    const player = typedPlayer(Crypto.randomUUID(), name, players);
+    setTyped([...typed, player]);
+    setSelected([...selected, player.id]);
   }
 
   /** Swaps the player with the first player of the other team, as the web's team picker does. */
@@ -366,6 +366,10 @@ export function RecordMatchForm({
       setError(issue);
       return;
     }
+    if (!userId) {
+      setError({ failure: "signedOut" });
+      return;
+    }
     const choices: CreateMatchRequest = {
       groupId,
       team1,
@@ -400,9 +404,16 @@ export function RecordMatchForm({
         },
         players: byId,
         request,
-        draft: { daysAgo, court, chosen: selected, team1, team2, sets, signature },
+        draft: { daysAgo, court, typed, chosen: selected, team1, team2, sets, signature },
       },
-      (choices) => createMatchRecord(supabase!, choices),
+      async (choices) => {
+        const savedId = await saveTypedPlayers(supabase!, { groupId, userId, typed });
+        return createMatchRecord(supabase!, {
+          ...choices,
+          team1: choices.team1.map(savedId),
+          team2: choices.team2.map(savedId),
+        });
+      },
       // The list, the season and the players read again, even if this screen was closed meanwhile.
       () => announceGroupChange(groupId),
     );
@@ -510,7 +521,7 @@ export function RecordMatchForm({
       {step === "players" && (
         <View style={styles.list}>
           <Body>{wizard("pickPlayers", { selected: selected.length })}</Body>
-          {players.length < 4 && (
+          {edit && players.length < 4 && (
             <Action
               outline
               label={native("players.add")}
@@ -544,6 +555,10 @@ export function RecordMatchForm({
               {pair.length === 1 && <View style={styles.gridGap} />}
             </View>
           ))}
+          {!edit && selected.length < 4 && (
+            <NewPlayerField players={players} selected={selected} onPick={togglePlayer} onAdd={addTyped} />
+          )}
+          {typed.length > 0 && <Body muted>{wizard("newPlayer.hint")}</Body>}
         </View>
       )}
 
@@ -659,6 +674,62 @@ export function RecordMatchForm({
   );
 }
 
+/**
+ * Types a player the group doesn't have yet into the match (MAR-547), as on the
+ * web. A name the group already has, in any spelling, offers that player instead.
+ */
+function NewPlayerField({
+  players,
+  selected,
+  onPick,
+  onAdd,
+}: {
+  players: GroupPlayer[];
+  selected: string[];
+  onPick: (playerId: string) => void;
+  onAdd: (name: string) => void;
+}) {
+  const styles = useStyles();
+  const t = useTranslations("matches.wizard.newPlayer");
+  const [name, setName] = useState("");
+  const existing = playerWithName(name, players);
+  const picked = !!existing && selected.includes(existing.id);
+  function submit() {
+    if (!name.trim() || picked) return;
+    if (existing) onPick(existing.id);
+    else onAdd(name);
+    setName("");
+  }
+  return (
+    <View style={styles.newPlayer}>
+      <Field
+        label={t("label")}
+        value={name}
+        onChangeText={setName}
+        onSubmitEditing={submit}
+        // The keyboard stays up for the next name.
+        submitBehavior="submit"
+        maxLength={PLAYER_NAME_MAX_LENGTH}
+        autoCapitalize="words"
+        autoCorrect={false}
+        returnKeyType="done"
+      />
+      {existing && (
+        <View accessibilityLiveRegion="polite">
+          <Body muted>{t(picked ? "picked" : "exists", { name: existing.name })}</Body>
+        </View>
+      )}
+      <Action
+        outline
+        short
+        label={existing && !picked ? t("pick", { name: existing.name }) : t("add")}
+        disabled={!name.trim() || picked}
+        onPress={submit}
+      />
+    </View>
+  );
+}
+
 /** The list in twos, for a two-column grid. */
 function pairs<T>(items: readonly T[]): T[][] {
   return items.flatMap((item, i) => (i % 2 === 0 ? [items.slice(i, i + 2)] : []));
@@ -694,6 +765,7 @@ function StepperButton({
 const useStyles = themedStyles((colors) => StyleSheet.create({
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   list: { gap: theme.space.sm },
+  newPlayer: { gap: theme.space.sm, marginTop: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
   progress: { backgroundColor: colors.court, flexDirection: "row", gap: 6, marginTop: -22, marginHorizontal: -16, padding: 16, borderBottomWidth: colors.headerRule, borderBottomColor: colors.line },
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },

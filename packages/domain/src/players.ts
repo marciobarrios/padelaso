@@ -20,6 +20,29 @@ export const cleanPlayerName = (name: string) => name.trim().replace(/\s+/g, " "
 const comparable = (name: string) =>
   cleanPlayerName(name).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es");
 
+/** The player in this group who already has `name`, in any spelling the database takes as the same. */
+export function playerWithName<P extends { id: string; name: string }>(name: string, players: readonly P[]): P | undefined {
+  const key = comparable(name);
+  return players.find((player) => comparable(player.name) === key);
+}
+
+/**
+ * A player typed into the match form (MAR-547). Only the form holds it, under an
+ * ID made there, until the match is saved: an abandoned form leaves nobody behind.
+ */
+export interface TypedPlayer {
+  id: string;
+  name: string;
+  emoji: string;
+}
+
+/** The typed player as it will be saved, with an avatar nobody in `players` has while there is one. */
+export const typedPlayer = (id: string, name: string, players: readonly { emoji: string }[]): TypedPlayer => ({
+  id,
+  name: cleanPlayerName(name),
+  emoji: PLAYER_EMOJIS.find((emoji) => !players.some((player) => player.emoji === emoji)) ?? DEFAULT_PLAYER_EMOJI,
+});
+
 /**
  * Whether the database lets `userId` rename this player or change its avatar:
  * its creator, the account linked to it, or any member while none is linked.
@@ -42,6 +65,5 @@ export function playerNameProblem(
   const cleaned = cleanPlayerName(name);
   if (!cleaned) return "required";
   if (cleaned.length > PLAYER_NAME_MAX_LENGTH) return "tooLong";
-  const key = comparable(cleaned);
-  return players.some((player) => player.id !== selfId && comparable(player.name) === key) ? "duplicate" : null;
+  return playerWithName(cleaned, players.filter((player) => player.id !== selfId)) ? "duplicate" : null;
 }
