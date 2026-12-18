@@ -12,6 +12,7 @@ export { RouteError as ErrorBoundary } from "../components/route-error";
 export default function MatchesScreen() {
   const { state } = useAuth();
   const t = useTranslations("native");
+  const nav = useTranslations("nav");
   const teamName = useTeamName();
   if (state.session) return <AccountHome />;
   return (
@@ -33,7 +34,7 @@ export default function MatchesScreen() {
           onPress={() => router.push("/matches/ejemplo")}
         />
       </Card>
-      <Action label={t("titles.settings")} onPress={() => router.push("/settings")} />
+      <Action label={nav("settings")} onPress={() => router.push("/settings")} />
     </Screen>
   );
 }

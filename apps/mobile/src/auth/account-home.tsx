@@ -1,15 +1,16 @@
 import { Ball } from "../components/ball";
+import { Cover } from "../components/cover";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Redirect, router, Stack, useLocalSearchParams, useFocusEffect, useIsFocused, type Href } from "expo-router";
+import { router, Stack, useFocusEffect, useIsFocused, useNavigation, type Href, type NativeStackNavigationProp } from "expo-router";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
-import { Action, Body, Card, GroupScreen, Heading, LoadingStatus, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, Card, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { theme, themedStyles } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 import { useTranslations } from "use-intl";
-import { opensOverHome } from "./links";
+import { linkedHref, opensOverHome, withoutLinkedScreens } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
-import { rememberGroup, useRememberedGroup } from "../groups/active-group";
+import { useRememberedGroup } from "../groups/active-group";
 import { TabFrame } from "../components/tab-frame";
 import { useGroupMatches, useGroupSeason } from "../competition/use-group-season";
 import { MatchRow } from "../matches/matches";
@@ -19,16 +20,14 @@ import { InvitePrompt } from "../groups/invite-prompt";
 import { LiveMatchCard } from "../live/live-match-card";
 
 type Group = { id: string; name: string; emoji: string };
-type Player = { id: string; name: string; group_id: string };
 
 export function AccountHome() {
-  const { state } = useAuth();
-  const { pick } = useLocalSearchParams<{ pick?: string }>();
+  const { controller, state } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const t = useTranslations("native");
   const common = useTranslations("common");
-  const groupsT = useTranslations("groups");
+  const nav = useTranslations("nav");
   const [groups, setGroups] = useState<Group[] | null>(null);
-  const [players, setPlayers] = useState<Player[]>([]);
   // The groups show only once this visit's read settles: a group picked or
   // created meanwhile isn't in the old list, and a revoked one still is.
   const [fresh, setFresh] = useState(false);
@@ -44,20 +43,12 @@ export function AccountHome() {
     const abort = new AbortController();
     reading.current = abort;
     const read = (retries: number): Promise<void> =>
-      Promise.all([
-        client.from("groups").select("id,name,emoji").order("created_at").abortSignal(abort.signal),
-        client
-          .from("players")
-          .select("id,name,group_id")
-          .eq("user_id", userId)
-          .abortSignal(abort.signal),
-      ])
-        .then(([groupResult, playerResult]) => {
+      Promise.resolve(client.from("groups").select("id,name,emoji").order("created_at").abortSignal(abort.signal))
+        .then(({ data, error }) => {
           if (abort.signal.aborted) return;
-          if (groupResult.error || playerResult.error) throw groupResult.error ?? playerResult.error;
+          if (error) throw error;
           setFailed(false);
-          setGroups(groupResult.data);
-          setPlayers(playerResult.data);
+          setGroups(data);
           setFresh(true);
         })
         .catch((error: unknown) => {
@@ -102,18 +93,54 @@ export function AccountHome() {
     return () => subscription.remove();
   }, [focused]);
   const rememberedId = useRememberedGroup(userId);
+  // The picker reads its own list, so it can offer a group joined on another device since this read.
+  useEffect(() => {
+    if (groups && rememberedId && !groups.some((group) => group.id === rememberedId)) setAttempt((value) => value + 1);
+    // Only when the choice changes: a group they left would read forever.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rememberedId]);
   const settled = fresh && groups !== null && rememberedId !== undefined;
   const active = settled ? chooseActiveGroup(groups, rememberedId) : null;
-  const others = active ? groups!.filter((group) => group.id !== active.id) : [];
-  // A group or match link opens over this screen, so back returns here; the layout clears it once reached.
-  const linkOverHome = state.pending && opensOverHome(state.pending) ? state.pending : null;
+  // The link replaces the screens earlier links opened. A group or match opens over this screen, so
+  // back returns here, and is done: coming back mustn't open it again. An invite takes this screen's
+  // place and stays pending until its own way out.
+  const { pending } = state;
   useFocusEffect(
     useCallback(() => {
-      if (linkOverHome) router.push(linkOverHome as Href);
-    }, [linkOverHome]),
+      if (!pending) return;
+      const history = navigation.getState();
+      const routes = withoutLinkedScreens(history.routes);
+      if (routes.length < history.routes.length)
+        navigation.reset({ ...history, routes, index: history.index - (history.routes.length - routes.length) });
+      const href = linkedHref(pending) as Href;
+      if (opensOverHome(pending)) {
+        router.push(href);
+        void controller?.dismissPending(pending);
+      } else router.replace(href);
+    }, [pending, navigation, controller]),
   );
-  if (state.pending && !linkOverHome) return <Redirect href={state.pending as Href} />;
-  if (!settled && !failed && pick !== "1") {
+  if (pending && !opensOverHome(pending)) return null;
+  if (failed) {
+    return (
+      <Cover>
+        <Stack.Screen options={{ headerShown: false }} />
+        <Ball size={96} />
+        <Body>{t("account.groupsFailed")}</Body>
+        <Action
+          label={common("retry")}
+          onPress={() => {
+            setFailed(false);
+            setGroups(null);
+            setAttempt((value) => value + 1);
+          }}
+        />
+        {/* Offline, the phone still scores the live match. */}
+        {userId && <LiveMatchCard userId={userId} groups={groups ?? []} />}
+        <TextLink label={nav("settings")} onPress={() => router.push("/settings")} />
+      </Cover>
+    );
+  }
+  if (!settled) {
     return (
       <Screen>
         <Stack.Screen options={{ headerShown: false }} />
@@ -121,80 +148,34 @@ export function AccountHome() {
       </Screen>
     );
   }
-  if (active && userId && pick !== "1" && !failed) {
-    return <Home key={active.id} group={active} groups={groups ?? []} userId={userId} />;
-  }
+  if (active && userId) return <Home key={active.id} group={active} groups={groups} userId={userId} />;
+  return <Welcome />;
+}
+
+/** Signed in without a group: create one or join with a code, as the web's onboarding. */
+function Welcome() {
+  const styles = useStyles();
+  const { state, controller } = useAuth();
+  const t = useTranslations();
   return (
-    <Screen>
-      <Stack.Screen options={{ headerShown: true, title: t("account.title") }} />
-      {active && <Action label={active.name} onPress={() => router.setParams({ pick: "0" })} />}
-      <Body>{state.session?.user.email ?? t("account.signedIn")}</Body>
-      {userId && <LiveMatchCard userId={userId} groups={groups ?? []} />}
-      {failed ? (
-        <>
-          <Body>{t("account.groupsFailed")}</Body>
-          <Action
-            label={common("retry")}
-            onPress={() => {
-              setFailed(false);
-              setGroups(null);
-              setPlayers([]);
-              setAttempt((value) => value + 1);
-            }}
-          />
-        </>
-      ) : !settled ? (
-        <Body>{t("account.loadingGroups")}</Body>
-      ) : !active ? (
-        <>
-          <><Ball /><Body>{t("account.noGroups")}</Body></>
-          <Body muted>{t("auth.recovery")}</Body>
-        </>
-      ) : (
-        <>
-          <Card>
-            <Body muted>{t("account.activeGroup")}</Body>
-            <Heading>{active.emoji} {active.name}</Heading>
-            <Body>
-              {players.find((player) => player.group_id === active.id)?.name ?? t("account.noPlayer")}
-            </Body>
-            <Action label={t("account.openGroup")} onPress={() => router.push(`/groups/${active.id}`)} />
-            {/* Inicio no longer shows it: the group's settings are reached from here, as on the web. */}
-            <Action outline label={groupsT("settings")} onPress={() => router.push(`/groups/${active.id}/settings`)} />
-          </Card>
-          {others.length > 0 && (
-            <View style={{ gap: theme.space.sm }}>
-              <Body muted>{t("account.otherGroups")}</Body>
-              {others.map((group) => (
-                <Action
-                  key={group.id}
-                  outline
-                  label={t("account.switchTo", { emoji: group.emoji, name: group.name })}
-                  onPress={() => {
-                    if (userId) rememberGroup(userId, group.id);
-                    router.setParams({ pick: "0" });
-                  }}
-                />
-              ))}
-            </View>
-          )}
-        </>
-      )}
-      <Action
-        label={groupsT("createGroup")}
-        outline={!!groups?.length}
-        onPress={() => router.push("/groups/new")}
-      />
-      <Action
-        label={groupsT("onboarding.joinWithCode")}
-        outline
-        onPress={() => router.push("/groups/join")}
-      />
-      <Action
-        label={t("account.settings")}
-        onPress={() => router.push("/settings")}
-      />
-    </Screen>
+    <Cover>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Card>
+        <Ball size={84} />
+        <View style={styles.welcome}>
+          <Text accessibilityRole="header" style={[styles.heading, styles.centred]}>{t("groups.onboarding.welcome")}</Text>
+          <Text style={[styles.intro, styles.centred]}>{t("groups.onboarding.intro")}</Text>
+        </View>
+        <Action icon="plus" label={t("groups.createGroup")} onPress={() => router.push("/groups/new")} />
+        <Action outline icon="userPlus" label={t("groups.onboarding.joinWithCode")} onPress={() => router.push("/groups/join")} />
+        <View style={styles.links}>
+          <TextLink label={t("nav.settings")} onPress={() => router.push("/settings")} />
+          <TextLink label={t("native.settings.signOut")} disabled={state.busy} onPress={() => void controller?.signOut()} />
+        </View>
+      </Card>
+      {/* Someone who signed in with another provider lands here without their groups (AUTH.md). */}
+      <Body muted>{t("native.auth.recovery")}</Body>
+    </Cover>
   );
 }
 
@@ -274,6 +255,9 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
 
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({
+    welcome: { gap: theme.space.sm },
+    intro: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+    links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: theme.space.lg },
     empty: { alignItems: "center", gap: theme.space.md, paddingVertical: theme.space.sm },
     centred: { textAlign: "center" },
     hint: { maxWidth: 300, fontSize: 14, lineHeight: 20 },

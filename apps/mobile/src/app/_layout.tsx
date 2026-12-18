@@ -1,4 +1,4 @@
-import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
+import { Stack } from "expo-router";
 import { useEffect } from "react";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
@@ -10,7 +10,6 @@ import { theme, useColors } from "../theme";
 import { useTranslations } from "use-intl";
 import { AppearanceProvider } from "../appearance";
 import { AuthProvider, useAuth } from "../auth/provider";
-import { reachedPendingLink } from "../auth/links";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
@@ -43,19 +42,12 @@ export default function RootLayout() {
 function Navigation() {
   const styles = useStyles();
   const colors = useColors();
-  const { controller, state } = useAuth();
+  const { state } = useAuth();
   useStoredScoreQueues(state.session?.user.id, state.status);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");
-  const stats = useTranslations("stats");
-  // A group or match link is done once its screen shows, so the account screen stops opening it.
-  const pathname = usePathname();
-  const { temporada } = useGlobalSearchParams<{ temporada?: string }>();
-  const reached = reachedPendingLink(state.pending, pathname, temporada) ? state.pending : null;
-  useEffect(() => {
-    if (reached) void controller?.dismissPending(reached);
-  }, [reached, controller]);
+  const nav = useTranslations("nav");
   const [loaded, error] = useFonts({
     BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
     BricolageSemibold: require("../../assets/fonts/BricolageSemibold.ttf"),
@@ -116,8 +108,7 @@ function Navigation() {
           />
           <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: t("titles.champions") }} />
           <Stack.Screen name="groups/[id]/elo" options={{ title: t("titles.elo") }} />
-          <Stack.Screen name="groups/[id]/stats" options={{ title: stats("title") }} />
-          <Stack.Screen name="groups/[id]/invite" options={{ title: groups("invite.title") }} />
+          <Stack.Screen name="groups/[id]/invite" options={{ title: groups("invite.title"), headerShown: false }} />
           <Stack.Screen name="groups/[id]/settings" options={{ title: groups("settings") }} />
           {/* One list per group: a deleted match's dismissTo returns only to its own group's list (MAR-452). */}
           <Stack.Screen
@@ -133,17 +124,19 @@ function Navigation() {
           <Stack.Screen name="groups/[id]/players/[playerId]/edit" options={{ title: t("titles.editPlayer") }} />
           <Stack.Screen name="groups/new" options={{ title: t("titles.createGroup") }} />
           <Stack.Screen name="groups/join" options={{ title: t("titles.joinGroup") }} />
-          <Stack.Screen name="join/[code]" options={{ title: t("titles.invite") }} />
-          <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
+          {/* No swipe back: the screen's own way out also clears the link. */}
+          <Stack.Screen name="join/[code]" options={{ title: t("titles.invite"), headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="settings" options={{ title: nav("settings") }} />
           <Stack.Screen name="live" options={{ title: t("titles.scorer") }} />
         </Stack.Protected>
         <Stack.Protected guard={state.status !== "ready"}>
           <Stack.Screen
             name="sign-in"
-            options={{ title: t("titles.signIn") }}
+            options={{ title: t("titles.signIn"), headerShown: false }}
           />
         </Stack.Protected>
         <Stack.Screen name="auth/callback" options={{ title: t("titles.authCallback") }} />
+        <Stack.Screen name="+not-found" options={{ headerShown: false }} />
       </Stack>
       <WriteFailureNotice />
     </SafeAreaProvider>

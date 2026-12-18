@@ -108,9 +108,9 @@ export function Highlights({
                 accessibilityState={{ disabled }}
                 disabled={disabled}
                 onPress={() => setChoosing(config.type as EventType)}
-                style={({ pressed }) => [styles.chip, (pressed || disabled) && styles.pressed]}
+                style={({ pressed }) => [styles.outline, (pressed || disabled) && styles.pressed]}
               >
-                <Text style={styles.chipText} maxFontSizeMultiplier={1.5}>
+                <Text style={styles.outlineText} maxFontSizeMultiplier={1.5}>
                   {describe(config.type)}
                 </Text>
               </Pressable>
@@ -139,9 +139,9 @@ export function Highlights({
                   accessibilityState={{ disabled }}
                   disabled={disabled}
                   onPress={() => undo(row)}
-                  style={({ pressed }) => [styles.undo, (pressed || disabled) && styles.pressed]}
+                  style={({ pressed }) => [styles.outline, (pressed || disabled) && styles.pressed]}
                 >
-                  <Text style={styles.undoText} maxFontSizeMultiplier={1.5}>
+                  <Text style={styles.outlineText} maxFontSizeMultiplier={1.5}>
                     {t("undo")}
                   </Text>
                 </Pressable>
@@ -158,27 +158,19 @@ const useStyles = themedStyles((colors) =>
   StyleSheet.create({
     title: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
-    chip: {
+    // Event chips and «Deshacer» are outline buttons, as on the web: a 2 px ink border on the card colour.
+    outline: {
       minHeight: 44,
       paddingHorizontal: theme.space.md,
-      borderRadius: theme.radius,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.background,
+      borderRadius: theme.control,
+      borderWidth: 2,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
       justifyContent: "center",
     },
-    chipText: { color: colors.text, fontSize: 16, lineHeight: 22 },
+    outlineText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16, lineHeight: 22 },
     row: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
     what: { flex: 1 },
-    undo: {
-      minHeight: 44,
-      paddingHorizontal: theme.space.md,
-      borderRadius: theme.radius,
-      borderWidth: 1,
-      borderColor: colors.border,
-      justifyContent: "center",
-    },
-    undoText: { color: colors.accent, fontSize: 16, lineHeight: 22 },
     pressed: { opacity: 0.5 },
   }),
 );

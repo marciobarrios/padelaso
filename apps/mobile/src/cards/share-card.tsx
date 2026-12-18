@@ -22,6 +22,8 @@ export interface ShareCardProps {
   params?: Record<string, string>;
   /** What the link that goes with the image opens. */
   link: ShareTarget;
+  /** The yellow button, as on a player's page. */
+  primary?: boolean;
 }
 
 type Loaded = { status: "loading" } | { status: "failed" } | { status: "ready"; file: File };
@@ -64,14 +66,14 @@ async function downloadCard(props: ShareCardProps, format: ShareFormat, locale: 
  * the link goes to the clipboard first, to paste as the caption. «Copiar
  * enlace» copies it on its own.
  */
-export function ShareCardButton(props: ShareCardProps) {
+export function ShareCardButton({ primary = false, ...props }: ShareCardProps) {
   const t = useTranslations("cards.share");
   const [open, setOpen] = useState(false);
   // A build with no web app has nothing to draw the card.
   if (!serverOrigin) return null;
   return (
     <>
-      <Action outline short icon="image" label={t("button")} onPress={() => setOpen(true)} />
+      <Action outline={!primary} short icon="image" label={t("button")} onPress={() => setOpen(true)} />
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         {/* Mounted only while open; a different card starts afresh. */}
         {open && (

@@ -647,7 +647,6 @@
       "elo": "Nivell Elo",
       "player": "Jugador",
       "invite": "Invitació",
-      "settings": "Configuració",
       "signIn": "Entra a Padelaso",
       "authCallback": "Accés",
       "createGroup": "Crea un grup",
@@ -686,34 +685,23 @@
       "voteRetractHint": "Toca un altre cop per treure el teu vot."
     },
     "matches": {
-      "open": "Partits",
-      "openHint": "Obre la llista de partits del grup",
       "loading": "Carregant els partits…",
       "failed": "No hem pogut carregar els partits. Revisa la connexió.",
       "rowHint": "Obre el partit",
       "winner": "🏆 {team}"
     },
     "settings": {
+      "account": "Compte",
       "accountFallback": "Compte de Padelaso",
       "providers": "Proveïdors: {providers}",
       "signOut": "Tanca la sessió",
-      "environment": "Entorn: {name}",
-      "environments": {
-        "development": "Desenvolupament",
-        "test": "Proves",
-        "production": "Producció"
-      },
-      "backendReady": "Backend configurat",
-      "backendSample": "Mode d'exemple sense connexió",
       "backendInvalid": "Revisa la configuració pública de l'entorn.",
-      "hint": "La sessió pertany a aquest dispositiu. La prova independent del Watch només està disponible en mode d'exemple.",
       "watchTitle": "Prova de l'Apple Watch · MAR-44",
       "watchHint": "Configura un partit de prova al formulari natiu.",
       "watchAction": "Prepara la prova del Watch",
       "watchFailed": "No s'ha pogut obrir la prova. Instal·la una compilació nativa amb el mòdul del Watch."
     },
     "auth": {
-      "title": "El teu compte, els teus partits.",
       "sampleOnly": "Ets en el mode d'exemple. Configura un backend per iniciar la sessió.",
       "exploreSample": "Explora l'exemple",
       "restoring": "Recuperant la teva sessió…",
@@ -748,17 +736,8 @@
       }
     },
     "account": {
-      "title": "El teu compte de Padelaso",
-      "signedIn": "Sessió iniciada",
       "groupsFailed": "No hem pogut carregar els teus grups. Revisa la connexió.",
-      "loadingGroups": "Carregant els teus grups…",
-      "noGroups": "Encara no hi ha grups en aquest compte. Crea'n un o uneix-te amb el codi que et passin.",
-      "activeGroup": "Grup actiu",
-      "otherGroups": "Els teus altres grups",
-      "switchTo": "Canvia a {emoji} {name}",
-      "noPlayer": "Encara no tens cap jugador associat en aquest grup.",
-      "openGroup": "Mostra la temporada",
-      "settings": "Configuració del compte"
+      "loadingGroups": "Carregant els teus grups…"
     },
     "invite": {
       "loading": "Buscant la invitació…",
@@ -776,7 +755,6 @@
       "you": "Tu",
       "points": "{points} pts",
       "pointsUnit": "pts",
-      "tiebreakTag": "desempat",
       "spokenRank": "Lloc {rank}",
       "spokenRankShared": "Lloc {rank}, empatat",
       "spokenMe": "{name}, tu",
@@ -822,12 +800,7 @@
       "spokenMove": "Nivell Elo de {before} a {after}"
     },
     "stats": {
-      "loading": "Carregant les estadístiques…",
       "failed": "No hem pogut carregar les estadístiques. Revisa la connexió.",
-      "open": "Estadístiques",
-      "openHint": "General, parelles i esdeveniments, per jugador i temporada",
-      "view": "Quines estadístiques veure",
-      "period": "Període de les estadístiques",
       "filter": "Jugador: {name}",
       "filterHint": "Tria de qui vols veure les estadístiques"
     },
@@ -839,8 +812,6 @@
     "groupSettings": {
       "loading": "Carregant el grup…",
       "failed": "No hem pogut carregar el grup. Revisa la connexió.",
-      "open": "Configuració del grup",
-      "openHint": "Obre el nom, el codi d'invitació i els membres del grup",
       "edit": "Canvia el nom i la icona",
       "saving": "Desant…",
       "adminOnly": "Només els admins poden canviar el nom, la icona i el codi d'invitació.",
@@ -858,14 +829,8 @@
     "players": {
       "loading": "Carregant els jugadors…",
       "failed": "No hem pogut carregar els jugadors. Revisa la connexió.",
-      "open": "Jugadors",
-      "openHint": "Obre la llista de jugadors del grup",
       "add": "Afegeix un jugador",
       "rowHint": "Obre la seva fitxa",
-      "linkedToYou": "Vinculat al teu compte",
-      "linkedToAccount": "Vinculat a un compte",
-      "unlinked": "Sense compte vinculat",
-      "edit": "Edita el nom i l'avatar",
       "saving": "Desant…",
       "creating": "Creant…",
       "nameRequired": "Escriu un nom per al jugador.",
@@ -1070,8 +1035,7 @@
         "emptyOf": "Quan {name} jugui més partits contra els seus rivals, aquí sortiran les seves rivalitats.",
         "rule": "Compten els partits en equips contraris, a partir de {count} enfrontaments.",
         "headToHead": "Cara a cara amb {name}",
-        "showMatches": "Toca per veure els partits entre tots dos",
-        "failed": "No hem pogut carregar les rivalitats. Revisa la connexió."
+        "showMatches": "Toca per veure els partits entre tots dos"
       }
     },
     "card": {

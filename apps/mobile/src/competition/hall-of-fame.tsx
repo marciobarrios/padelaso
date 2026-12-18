@@ -180,7 +180,10 @@ function ChampionsBySeason({ groupId, seasons, nameOf }: { groupId: string; seas
                     .join(". ")}
                   // Back to the group's season screen, on that season.
                   onPress={() =>
-                    router.dismissTo({ pathname: "/groups/[id]", params: { id: groupId, temporada: snapshot.season } })
+                    router.dismissTo({
+                      pathname: "/groups/[id]",
+                      params: { id: groupId, temporada: snapshot.season, opened: String(Date.now()) },
+                    })
                   }
                   style={({ pressed }) => [ui.card, styles.season, pressed && ui.pressed]}
                 >

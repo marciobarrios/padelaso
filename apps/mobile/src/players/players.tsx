@@ -1,6 +1,7 @@
 import { TabFrame } from "../components/tab-frame";
 import { Avatar } from "../components/avatar";
 import { Ball } from "../components/ball";
+import { Icon } from "../components/icon";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -22,9 +23,7 @@ import {
   Field,
   GroupNotReady,
   GroupScreen,
-  Heading,
   Screen,
-  TextLink,
   useStyles as useUIStyles,
 } from "../components/ui";
 import { supabase } from "../auth/client";
@@ -35,29 +34,21 @@ import { InviteActions, inviteUrl, type InviteLink } from "../groups/invite-acti
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useMessage } from "../i18n/message";
-import { theme, themedStyles } from "../theme";
-
-/** Which account a player is linked to, as the players list and its card say it. */
-function useAccountLine() {
-  const t = useTranslations("native.players");
-  const userId = useAuth().state.session?.user.id;
-  return (player: Pick<GroupPlayer, "userId">) =>
-    player.userId === null ? t("unlinked") : player.userId === userId ? t("linkedToYou") : t("linkedToAccount");
-}
+import { theme, themedStyles, useColors } from "../theme";
 
 /**
  * A group's players, as on the web's Jugadores tab (MAR-376): each one's
- * avatar, name and whether an account is linked, and a way to add one.
+ * avatar and name, «Cuenta vinculada» on your own, and a way to add one.
  */
 export function PlayersScreen({ id }: { id: string }) {
   const styles = useStyles();
   const ui = useUIStyles();
+  const colors = useColors();
   const { state, refreshing, refresh, retry } = useGroupRoster(id);
   // A player added or renamed here: read again, so back shows it.
   useGroupChange(id, refresh);
   const t = useTranslations("native");
   const players = useTranslations("players");
-  const accountLine = useAccountLine();
   const userId = useAuth().state.session?.user.id;
   if (state.status !== "ready") {
     const status = <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
@@ -72,26 +63,32 @@ export function PlayersScreen({ id }: { id: string }) {
         <><Ball /><Body muted>{players("empty")}</Body></>
       ) : (
         <View style={styles.list}>
-          {data.players.map((player) => (
-            <Pressable
-              key={player.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${player.name}. ${accountLine(player)}`}
-              accessibilityHint={t("players.rowHint")}
-              onPress={() =>
-                router.push({ pathname: "/groups/[id]/players/[playerId]", params: { id, playerId: player.id } })
-              }
-              style={({ pressed }) => [ui.card, styles.row, player.userId === userId && styles.mine, pressed && ui.pressed]}
-            >
-              <Avatar emoji={player.emoji} size="md" />
-              <View style={styles.middle}>
-                <Text style={[styles.name, player.userId === userId && styles.onSun]}>{player.name}</Text>
-                <Text style={[styles.detail, player.userId === userId && styles.onSun]}>{accountLine(player)}</Text>
-              </View>
-              {/* Players nobody has linked yet: send their owner a personal invite, as on the web. */}
-              {player.userId === null && <PlayerInviteLink group={data.group} player={player} />}
-            </Pressable>
-          ))}
+          {data.players.map((player) => {
+            const mine = player.userId !== null && player.userId === userId;
+            return (
+              <Pressable
+                key={player.id}
+                accessibilityRole="button"
+                accessibilityLabel={mine ? `${player.name}. ${players("profile.linked")}` : player.name}
+                accessibilityHint={t("players.rowHint")}
+                onPress={() =>
+                  router.push({ pathname: "/groups/[id]/players/[playerId]", params: { id, playerId: player.id } })
+                }
+                style={({ pressed }) => [ui.card, styles.row, mine && styles.mine, pressed && ui.pressed]}
+              >
+                <Avatar emoji={player.emoji} size="md" />
+                <Text style={[styles.name, mine && styles.onSun]}>{player.name}</Text>
+                {mine && (
+                  <View style={styles.linked}>
+                    <Icon name="userCheck" color={colors.ink} size={14} />
+                    <Text style={styles.linkedText}>{players("profile.linked")}</Text>
+                  </View>
+                )}
+                {/* Players nobody has linked yet: send their owner a personal invite, as on the web. */}
+                {player.userId === null && <PlayerInviteLink group={data.group} player={player} />}
+              </Pressable>
+            );
+          })}
         </View>
       )}
     </GroupScreen>
@@ -183,41 +180,12 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
 }
 
 /**
- * The player card's account line, its way in to editing for those the
- * database lets edit this player, and a personal invite for a player no
- * account has yet.
- */
-export function PlayerAccount({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
-  const styles = useStyles();
-  const t = useTranslations("native.players");
-  const userId = useAuth().state.session?.user.id;
-  const accountLine = useAccountLine();
-  return (
-    <View style={styles.account}>
-      {/* The header clips a long name; here it wraps at any text size. */}
-      <Heading>{`${player.emoji} ${player.name}`}</Heading>
-      <Body muted>{accountLine(player)}</Body>
-      {canEditPlayer(player, userId) && (
-        <Action
-          outline
-          label={t("edit")}
-          onPress={() =>
-            router.push({ pathname: "/groups/[id]/players/[playerId]/edit", params: { id: group.id, playerId: player.id } })
-          }
-        />
-      )}
-      {player.userId === null && <PlayerInvite group={group} player={player} />}
-    </View>
-  );
-}
-
-/**
  * «Invitar a Juan por WhatsApp» (MAR-411), as on the web (MAR-309): whoever
  * joins with the link is linked to this player. The token is made on the
  * tap, not on render, so opening a card writes nothing; the server gives the
  * same link again while the group's code stays the same.
  */
-function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
+export function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
   const t = useTranslations("players.invite");
   const invite = useTranslations("groups.invite");
   const m = useMessage();
@@ -246,6 +214,7 @@ function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPla
  */
 function PlayerInviteLink({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
   const styles = useStyles();
+  const colors = useColors();
   const t = useTranslations("players.invite");
   const m = useMessage();
   const mounted = useMounted();
@@ -275,20 +244,9 @@ function PlayerInviteLink({ group, player }: { group: GroupSummary; player: Grou
       hitSlop={8}
       style={({ pressed }) => [styles.invite, (pressed || busy) && styles.invitePressed]}
     >
-      <Text style={[styles.inviteText, failed && styles.inviteFailed]}>{t("short").toUpperCase()} ↗</Text>
+      <Text style={[styles.inviteText, failed && styles.inviteFailed]}>{t("short")}</Text>
+      <Icon name="arrowUpRight" color={failed ? colors.danger : colors.courtText} size={14} strokeWidth={2.5} />
     </Pressable>
-  );
-}
-
-/** The group screen's way in to its players. */
-export function PlayersLink({ groupId }: { groupId: string }) {
-  const t = useTranslations("native.players");
-  return (
-    <TextLink
-      label={t("open")}
-      hint={t("openHint")}
-      onPress={() => router.push({ pathname: "/groups/[id]/players", params: { id: groupId } })}
-    />
   );
 }
 
@@ -297,12 +255,21 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   mine: { backgroundColor: colors.sun, borderColor: colors.ink, boxShadow: colors.shadow },
   onSun: { color: colors.ink },
   row: { borderWidth: 2, boxShadow: "none", paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
-  middle: { flex: 1, minWidth: 0, gap: 2 },
-  invite: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
+  linked: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    backgroundColor: "white",
+  },
+  linkedText: { color: colors.ink, fontFamily: theme.font.mono, fontSize: 11 },
+  invite: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 },
   invitePressed: { opacity: 0.5 },
-  inviteText: { color: colors.accent, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9 },
+  inviteText: { color: colors.courtText, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" },
   inviteFailed: { color: colors.danger },
-  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 24 },
-  detail: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
-  account: { gap: theme.space.sm },
+  name: { flex: 1, minWidth: 0, color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 24 },
 }));

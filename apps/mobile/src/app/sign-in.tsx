@@ -1,5 +1,8 @@
+import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Action, Body, CoverHeading, Screen } from "../components/ui";
+import { Ball } from "../components/ball";
+import { Cover } from "../components/cover";
+import { Action, Body, Heading } from "../components/ui";
 import { AccountActions } from "../auth/account-actions";
 import { useAuth } from "../auth/provider";
 import { PasswordSignIn } from "../auth/password-sign-in";
@@ -9,9 +12,14 @@ import { useTranslations } from "use-intl";
 export default function SignInScreen() {
   const { state, controller } = useAuth();
   const t = useTranslations("native");
+  const common = useTranslations("common");
   return (
-    <Screen>
-      <CoverHeading title={t("auth.title")} dropBall />
+    <Cover>
+      <Ball size={100} drop />
+      <View style={styles.title}>
+        <Heading>{common("appName")}</Heading>
+        <Body muted>{common("tagline")}</Body>
+      </View>
       {settings.status !== "configured" ? (
         <>
           <Body>
@@ -59,6 +67,8 @@ export default function SignInScreen() {
           )}
         </>
       )}
-    </Screen>
+    </Cover>
   );
 }
+
+const styles = StyleSheet.create({ title: { gap: 8 } });

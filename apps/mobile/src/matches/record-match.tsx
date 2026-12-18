@@ -1,7 +1,7 @@
 import { Ball } from "../components/ball";
 import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
@@ -260,6 +260,8 @@ export function RecordMatchForm({
   function next() {
     const issue = problem(step);
     if (issue) {
+      // The reason grows the pinned bar. Left focused, the field would jump by that much on the next digit.
+      Keyboard.dismiss();
       setError(issue);
       return;
     }
@@ -293,8 +295,9 @@ export function RecordMatchForm({
     setTo(to.map((id) => (id === other ? playerId : id)));
   }
 
+  // Typing leaves a refusal in place until «Siguiente» checks again: it sits in the pinned bar, and
+  // clearing it mid-typing would resize the bar and move the fields under the finger.
   function setScore(setIndex: number, team: keyof ScoreText, value: string) {
-    setError(null);
     setSets((current) => current.map((set, i) => (i === setIndex ? { ...set, [team]: value } : set)));
   }
 
@@ -419,8 +422,44 @@ export function RecordMatchForm({
     sets: scores,
   };
 
+  const back = (edit ? step !== "confirm" : index > 0) && (
+    <View style={styles.footerButton}>
+      <Action
+        outline
+        label={wizard("back")}
+        disabled={busy}
+        onPress={() => go(edit && step !== "teams" ? "confirm" : STEPS[index - 1])}
+      />
+    </View>
+  );
+
   return (
-    <Screen>
+    <Screen
+      footer={
+        <>
+          {/* Next to the buttons, so a refused step says why where it was tapped. */}
+          {error && (
+            <ErrorText>
+              {t(error.failure, { number: error.set ?? 0, max: MAX_SET_SCORE, sets: MAX_RECORDED_SETS })}
+            </ErrorText>
+          )}
+          <View style={styles.footerRow}>
+            {back}
+            <View style={styles.footerButton}>
+              {step === "confirm" ? (
+                <Action
+                  label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
+                  disabled={busy}
+                  onPress={() => void save()}
+                />
+              ) : (
+                <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
+              )}
+            </View>
+          </View>
+        </>
+      }
+    >
       {edit?.stale && (
         <View accessibilityRole="alert" style={styles.note}>
           <Body>{t("stale")}</Body>
@@ -432,9 +471,9 @@ export function RecordMatchForm({
         </View>
       )}
       {!edit && (
-        <Body muted>
+        <Heading>
           {t("progress", { current: index + 1, total: STEPS.length, step: step === "when" ? t("when") : wizard(`steps.${step}`) })}
-        </Body>
+        </Heading>
       )}
 
       {step === "when" && (
@@ -460,10 +499,7 @@ export function RecordMatchForm({
           <Field
             label={t("court")}
             value={court}
-            onChangeText={(value) => {
-              setCourt(value);
-              if (error) setError(null);
-            }}
+            onChangeText={setCourt}
             keyboardType="number-pad"
             maxLength={2}
             returnKeyType="done"
@@ -481,25 +517,33 @@ export function RecordMatchForm({
               onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id: groupId } })}
             />
           )}
-          {players.map((player) => {
-            const picked = selected.includes(player.id);
-            const full = !picked && selected.length === 4;
-            return (
-              <Pressable
-                key={player.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: picked, disabled: full }}
-                accessibilityLabel={player.name}
-                disabled={full}
-                onPress={() => togglePlayer(player.id)}
-                style={({ pressed }) => [ui.card, styles.row, picked && styles.chosen, (pressed || full) && ui.pressed]}
-              >
-                <Avatar emoji={player.emoji} size="md" />
-                <Text style={styles.name}>{player.name}</Text>
-                <Text style={styles.check}>{picked ? "✓" : ""}</Text>
-              </Pressable>
-            );
-          })}
+          {/* Two columns, as on the web; an odd last player keeps half the width. */}
+          {pairs(players).map((pair) => (
+            <View key={pair[0].id} style={styles.gridRow}>
+              {pair.map((player) => {
+                const picked = selected.includes(player.id);
+                const full = !picked && selected.length === 4;
+                return (
+                  <Pressable
+                    key={player.id}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: picked, disabled: full }}
+                    accessibilityLabel={player.name}
+                    disabled={full}
+                    onPress={() => togglePlayer(player.id)}
+                    style={({ pressed }) => [styles.tile, picked && styles.chosen, (pressed || full) && ui.pressed]}
+                  >
+                    <Avatar emoji={player.emoji} size="md" />
+                    <Text style={[styles.tileName, picked && styles.chosenText]} numberOfLines={1}>
+                      {player.name}
+                    </Text>
+                    {picked && <Text style={styles.tick}>✓</Text>}
+                  </Pressable>
+                );
+              })}
+              {pair.length === 1 && <View style={styles.gridGap} />}
+            </View>
+          ))}
         </View>
       )}
 
@@ -598,12 +642,6 @@ export function RecordMatchForm({
         </View>
       )}
 
-      {error && (
-        <ErrorText>
-          {t(error.failure, { number: error.set ?? 0, max: MAX_SET_SCORE, sets: MAX_RECORDED_SETS })}
-        </ErrorText>
-      )}
-
       {edit && step === "confirm" && (
         <View style={styles.actions}>
           {(["when", "players", "score"] as const).map((section) => (
@@ -617,28 +655,13 @@ export function RecordMatchForm({
           ))}
         </View>
       )}
-
-      <View style={styles.actions}>
-        {step === "confirm" ? (
-          <Action
-            label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
-            disabled={busy}
-            onPress={() => void save()}
-          />
-        ) : (
-          <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
-        )}
-        {(edit ? step !== "confirm" : index > 0) && (
-          <Action
-            outline
-            label={wizard("back")}
-            disabled={busy}
-            onPress={() => go(edit && step !== "teams" ? "confirm" : STEPS[index - 1])}
-          />
-        )}
-      </View>
     </Screen>
   );
+}
+
+/** The list in twos, for a two-column grid. */
+function pairs<T>(items: readonly T[]): T[][] {
+  return items.flatMap((item, i) => (i % 2 === 0 ? [items.slice(i, i + 2)] : []));
 }
 
 function StepperButton({
@@ -675,7 +698,27 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   progress: { backgroundColor: colors.court, flexDirection: "row", gap: 6, marginTop: -22, marginHorizontal: -16, padding: 16, borderBottomWidth: colors.headerRule, borderBottomColor: colors.line },
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
   complete: { backgroundColor: colors.sun },
-  chosen: { borderColor: colors.accent, backgroundColor: colors.tint },
+  gridRow: { flexDirection: "row", gap: theme.space.sm },
+  // The empty half of an odd last row: Yoga sizes a tile's padding and border before sharing
+  // the row, so this needs the same ones to keep the tile at half width.
+  gridGap: { flex: 1, padding: 10, borderWidth: 2, borderColor: "transparent" },
+  // Unselected on the card colour without a shadow; selected in yellow with the print shadow.
+  tile: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    minHeight: 68,
+    padding: 10,
+    borderRadius: theme.control,
+    borderWidth: 2,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  chosen: { backgroundColor: colors.sun, borderColor: colors.ink, boxShadow: colors.shadow },
+  tileName: { flex: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 15, lineHeight: 20 },
+  chosenText: { color: colors.ink },
+  tick: { color: colors.ink, fontFamily: theme.font.bold, fontSize: 16 },
   teamRow: { minHeight: 48 },
   name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
@@ -690,7 +733,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepperText: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  // ‹ and › are small in this font.
+  stepperText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 40, lineHeight: 44 },
   disabledText: { color: colors.muted },
   day: {
     flex: 1,
@@ -709,4 +753,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   scoreName: { minWidth: 0 },
   scoreInput: { width: 72, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
   actions: { gap: theme.space.sm },
+  footerRow: { flexDirection: "row", gap: 12 },
+  footerButton: { flex: 1 },
 }));

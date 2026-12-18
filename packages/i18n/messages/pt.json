@@ -647,7 +647,6 @@
       "elo": "Nível Elo",
       "player": "Jogador",
       "invite": "Convite",
-      "settings": "Definições",
       "signIn": "Entrar no Padelaso",
       "authCallback": "Acesso",
       "createGroup": "Criar grupo",
@@ -686,34 +685,23 @@
       "voteRetractHint": "Toca outra vez para retirar o teu voto."
     },
     "matches": {
-      "open": "Partidas",
-      "openHint": "Abre a lista de partidas do grupo",
       "loading": "A carregar as partidas…",
       "failed": "Não conseguimos carregar as partidas. Verifica a ligação.",
       "rowHint": "Abre a partida",
       "winner": "🏆 {team}"
     },
     "settings": {
+      "account": "Conta",
       "accountFallback": "Conta Padelaso",
       "providers": "Fornecedores: {providers}",
       "signOut": "Terminar sessão",
-      "environment": "Ambiente: {name}",
-      "environments": {
-        "development": "Desenvolvimento",
-        "test": "Testes",
-        "production": "Produção"
-      },
-      "backendReady": "Backend configurado",
-      "backendSample": "Modo de exemplo sem ligação",
       "backendInvalid": "Revê a configuração pública do ambiente.",
-      "hint": "A sessão pertence a este dispositivo. O teste independente do Watch só está disponível no modo de exemplo.",
       "watchTitle": "Teste do Apple Watch · MAR-44",
       "watchHint": "Configura uma partida de teste no formulário nativo.",
       "watchAction": "Preparar teste do Watch",
       "watchFailed": "Não foi possível abrir o teste. Instala uma compilação nativa com o módulo do Watch."
     },
     "auth": {
-      "title": "A tua conta, as tuas partidas.",
       "sampleOnly": "Estás no modo de exemplo. Configura um backend para iniciar sessão.",
       "exploreSample": "Explorar exemplo",
       "restoring": "A recuperar a tua sessão…",
@@ -748,17 +736,8 @@
       }
     },
     "account": {
-      "title": "A tua conta Padelaso",
-      "signedIn": "Sessão iniciada",
       "groupsFailed": "Não conseguimos carregar os teus grupos. Verifica a ligação.",
-      "loadingGroups": "A carregar os teus grupos…",
-      "noGroups": "Ainda não há grupos nesta conta. Cria um ou entra com o código que te enviarem.",
-      "activeGroup": "Grupo ativo",
-      "otherGroups": "Os teus outros grupos",
-      "switchTo": "Mudar para {emoji} {name}",
-      "noPlayer": "Ainda não tens um jogador associado neste grupo.",
-      "openGroup": "Ver a temporada",
-      "settings": "Definições da conta"
+      "loadingGroups": "A carregar os teus grupos…"
     },
     "invite": {
       "loading": "A procurar o convite…",
@@ -776,7 +755,6 @@
       "you": "Tu",
       "points": "{points} pts",
       "pointsUnit": "pts",
-      "tiebreakTag": "desempate",
       "spokenRank": "Lugar {rank}",
       "spokenRankShared": "Lugar {rank}, empatado",
       "spokenMe": "{name}, tu",
@@ -822,12 +800,7 @@
       "spokenMove": "Nível Elo de {before} para {after}"
     },
     "stats": {
-      "loading": "A carregar as estatísticas…",
       "failed": "Não conseguimos carregar as estatísticas. Verifica a ligação.",
-      "open": "Estatísticas",
-      "openHint": "Geral, duplas e eventos, por jogador e temporada",
-      "view": "Que estatísticas ver",
-      "period": "Período das estatísticas",
       "filter": "Jogador: {name}",
       "filterHint": "Escolhe de quem ver as estatísticas"
     },
@@ -839,8 +812,6 @@
     "groupSettings": {
       "loading": "A carregar o grupo…",
       "failed": "Não conseguimos carregar o grupo. Verifica a ligação.",
-      "open": "Definições do grupo",
-      "openHint": "Abre o nome, o código de convite e os membros do grupo",
       "edit": "Mudar nome e ícone",
       "saving": "A guardar…",
       "adminOnly": "Só os admins podem mudar o nome, o ícone e o código de convite.",
@@ -858,14 +829,8 @@
     "players": {
       "loading": "A carregar os jogadores…",
       "failed": "Não conseguimos carregar os jogadores. Verifica a ligação.",
-      "open": "Jogadores",
-      "openHint": "Abre a lista de jogadores do grupo",
       "add": "Adicionar jogador",
       "rowHint": "Abre a ficha do jogador",
-      "linkedToYou": "Associado à tua conta",
-      "linkedToAccount": "Associado a uma conta",
-      "unlinked": "Sem conta associada",
-      "edit": "Editar nome e avatar",
       "saving": "A guardar…",
       "creating": "A criar…",
       "nameRequired": "Escreve um nome para o jogador.",
@@ -1070,8 +1035,7 @@
         "emptyOf": "Quando {name} jogar mais partidas contra os seus rivais, as suas rivalidades aparecem aqui.",
         "rule": "Contam as partidas em equipas contrárias, a partir de {count} confrontos.",
         "headToHead": "Frente a frente com {name}",
-        "showMatches": "Toca para ver as partidas entre os dois",
-        "failed": "Não conseguimos carregar as rivalidades. Verifica a ligação."
+        "showMatches": "Toca para ver as partidas entre os dois"
       }
     },
     "card": {
