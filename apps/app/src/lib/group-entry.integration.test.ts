@@ -53,6 +53,24 @@ describe("creating and joining a group on the real stack", () => {
     expect(data).toHaveLength(2);
   });
 
+  it("makes the creator's linked player with the group, once, when the creation is retried (MAR-541)", async () => {
+    const creator = await createUser("player");
+    const fields = {
+      name: `Player ${run}`, emoji: "🎾", timezone: "Europe/Madrid", player: { name: "  Lucía   Prueba ", emoji: "🦊" },
+    };
+    const creation = newGroupCreation();
+    // Both tries at the same moment, as when a timed-out one is still running.
+    const [first, retried] = await Promise.all([
+      createGroup(creator.client, fields, creation),
+      createGroup(creator.client, fields, creation),
+    ]);
+    trackGroup(first.id);
+    expect(retried.id).toBe(first.id);
+
+    const { data } = await admin.from("players").select("name,emoji,user_id,created_by").eq("group_id", first.id);
+    expect(data).toEqual([{ name: "Lucía Prueba", emoji: "🦊", user_id: creator.id, created_by: creator.id }]);
+  });
+
   it("never hands someone else's group to a creation with the same key", async () => {
     const owner = await createUser("owner");
     const creation = newGroupCreation();

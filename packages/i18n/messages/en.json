@@ -345,10 +345,10 @@
     }
   },
   "groups": {
+    "addMeLater": "Add me later",
     "admin": "Admin",
     "back": "Back",
     "codePlaceholder": "E.g. ABC123",
-    "create": "Create",
     "createError": "Couldn't create the group",
     "createGroup": "Create group",
     "creating": "Creating...",
@@ -393,6 +393,7 @@
     "memberCount": "{count, plural, one {# member} other {# members}}",
     "members": "Members",
     "namePlaceholder": "Group name",
+    "next": "Next",
     "notFound": "Group not found",
     "onboarding": {
       "intro": "Create a group to play with your friends, or join one that already exists",
