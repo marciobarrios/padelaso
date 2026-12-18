@@ -16,6 +16,7 @@ import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { MatchRivalryLines } from "../matches/match-rivalry-lines";
 import { MatchEvents } from "../matches/match-events";
+import { MatchInvitePrompt } from "../matches/match-invite-prompt";
 import { MatchVoting } from "../matches/match-voting";
 import { ComboCelebration, MatchCombos, useMatchCombos } from "../matches/match-combos";
 import { ShareCardButton } from "../cards/share-card";
@@ -286,6 +287,9 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           </View>
         )}
         {saving && <Body muted>{record("saving")}</Body>}
+        {match && match.finishedAt !== null && !scoreStale && !saving && !settling && match.createdBy === state.session?.user.id && (
+          <MatchInvitePrompt key={`invite-${match.id}`} match={match} players={players} />
+        )}
         {match && !saving && <MatchCombos combos={combos} players={players} />}
         {/* As on the web: the live card (or, once finished, Elo), then MVP, then the events. */}
         {match && !saving && (

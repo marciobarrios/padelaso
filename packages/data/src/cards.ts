@@ -3,6 +3,7 @@
 // and the native app download them. See `apps/app/src/cards/README.md`.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Match } from "@padelaso/domain/types";
 
 /** The PNG sizes, in pixels. */
 export const CARD_FORMATS = {
@@ -35,6 +36,10 @@ export function cardImagePath({ card, groupId, format, params = {} }: CardImageR
     .join("&");
   return `/api/cards/${card}?${query}`;
 }
+
+/** Changes when the match itself is corrected, so a match card already downloaded is out of date. */
+export const matchCardVersion = (match: Pick<Match, "date" | "courtNumber" | "team1" | "team2" | "sets">) =>
+  JSON.stringify([new Date(match.date).getTime(), match.courtNumber ?? null, match.team1, match.team2, match.sets.map((set) => [set.team1Score, set.team2Score])]);
 
 /** The sizes people pick when sharing (MAR-481); `og` is only for link previews. */
 export const SHARE_FORMATS = ["story", "square"] as const satisfies readonly CardFormat[];
