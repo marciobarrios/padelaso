@@ -52,7 +52,7 @@ function Navigation() {
   // A group or match link is done once its screen shows, so the account screen stops opening it.
   const pathname = usePathname();
   const { temporada } = useGlobalSearchParams<{ temporada?: string }>();
-  const reached = reachedPendingLink(state.pending, pathname, temporada) ? state.pending : null;
+  const reached = reachedPendingLink(state.pending, pathname, temporada, state.status === "ready") ? state.pending : null;
   useEffect(() => {
     if (reached) void controller?.dismissPending(reached);
   }, [reached, controller]);

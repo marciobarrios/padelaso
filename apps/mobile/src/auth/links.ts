@@ -27,14 +27,17 @@ export function opensOverHome(path: string): boolean {
 
 /**
  * Whether the focused screen is the pending destination: its pathname and, on
- * the group screen, the season it was asked to open.
+ * the group screen, the season it was asked to open. Signed out, the path is
+ * the link's only until the router swaps in the sign-in screen, so it never
+ * counts as reached (MAR-618).
  */
 export function reachedPendingLink(
   pending: string | null,
   pathname: string,
   season: string | undefined,
+  signedIn: boolean,
 ): boolean {
-  if (pending === null || !opensOverHome(pending)) return false;
+  if (!signedIn || pending === null || !opensOverHome(pending)) return false;
   return pending === (season ? `${pathname}?temporada=${season}` : pathname);
 }
 

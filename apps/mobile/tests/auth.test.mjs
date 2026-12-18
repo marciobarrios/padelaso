@@ -405,16 +405,18 @@ test("group competition links open their screen, with only a valid season as que
   // A match link opens over Home too, now that its screen has no «Volver a mi cuenta» (MAR-622).
   assert.equal(opensOverHome(matchPath), true);
   assert.equal(opensOverHome("/join/ABCD1234"), false);
-  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q1`, group, "2026-Q1"), true);
+  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q1`, group, "2026-Q1", true), true);
   // The group screen on another season hasn't reached a link to this one yet.
-  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, "2026-Q1"), false);
-  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, undefined), false);
-  assert.equal(reachedPendingLink(group, group, "2026-Q1"), false);
-  assert.equal(reachedPendingLink(group, group, undefined), true);
-  assert.equal(reachedPendingLink(`${group}/elo`, `${group}/elo`, undefined), true);
-  assert.equal(reachedPendingLink(`${group}/elo`, group, undefined), false);
-  assert.equal(reachedPendingLink(matchPath, matchPath, undefined), true);
-  assert.equal(reachedPendingLink(null, group, undefined), false);
+  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, "2026-Q1", true), false);
+  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, undefined, true), false);
+  assert.equal(reachedPendingLink(group, group, "2026-Q1", true), false);
+  assert.equal(reachedPendingLink(group, group, undefined, true), true);
+  assert.equal(reachedPendingLink(`${group}/elo`, `${group}/elo`, undefined, true), true);
+  assert.equal(reachedPendingLink(`${group}/elo`, group, undefined, true), false);
+  assert.equal(reachedPendingLink(matchPath, matchPath, undefined, true), true);
+  assert.equal(reachedPendingLink(null, group, undefined, true), false);
+  // Signed out, the router passes through the link's path on its way to sign-in: keep the link (MAR-618).
+  assert.equal(reachedPendingLink(matchPath, matchPath, undefined, false), false);
 });
 
 test("shared web season links open the season screen, only on the build's own origin", () => {
