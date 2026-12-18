@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, RefreshControl, Text, View } from "react-native";
-import { useColors, theme } from "../theme";
-import { router } from "expo-router";
+import { Alert, AppState, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useColors, theme, themedStyles } from "../theme";
+import { router, Stack } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import type { Match } from "@padelaso/domain/types";
-import { Action, Body, Card, Screen } from "../components/ui";
+import { Action, Body, Screen } from "../components/ui";
+import { HeaderAction } from "../components/header-action";
 import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
 import type { AuthController } from "./controller";
@@ -22,6 +23,7 @@ import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { readMatch, readMatchDetail } from "../matches/read-match";
 import { LiveMatchChoice } from "../live/live-match-card";
+import { chooseLiveMatch, useLiveMatch } from "../live/live-match";
 import { WithTabBar } from "../components/tab-frame";
 import { deleteInBackground, savedMatch, useUnsavedMatch } from "../matches/unsaved-matches";
 import { inBackground, reportWriteFailure } from "../writes/background";
@@ -177,11 +179,13 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
       { text: common("cancel"), style: "cancel" },
       { text: common("delete"), style: "destructive", onPress: () => remove(target) },
     ]);
+  // Without a match there's no tab bar: this is the way back.
   const back = async () => {
     await controller?.dismissPending();
     router.replace("/");
   };
   const colors = useColors();
+  const styles = useStyles();
   const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
   const date = match && format.dateTime(new Date(match.date), { weekday: "short", day: "numeric", month: "short" });
   const refresh = () => {
@@ -192,6 +196,12 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   };
   return (
     <WithTabBar tab="home" id={match?.groupId ?? (listGroup && isUuid(listGroup) ? listGroup : undefined)}>
+      {/* Always rendered: the header keeps the last options it was given, so without a match they're cleared. */}
+      <MatchHeaderActions
+        match={match && !saving ? match : null}
+        userId={state.session?.user.id}
+        onDelete={() => match && confirmDelete(match)}
+      />
       <Screen
         refreshControl={
           valid && !saving ? (
@@ -219,41 +229,47 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           </>
         )}
         {match && (
-          <View style={{ marginTop: -22, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 24, gap: 12, backgroundColor: colors.court, borderBottomWidth: colors.headerRule, borderColor: colors.line }}>
-            <Text style={{ color: "white", fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }}>
-              {/* Cape's kicker: the short day in yellow, then who logged it and the court. */}
-              <Text style={{ color: colors.sun }}>{date}</Text>
-              {creator ? ` · ${matchesT("card.creator", { name: creator.name })}` : ""}
-              {match.courtNumber ? ` · ${t("match.court", { number: match.courtNumber })}` : ""}
-            </Text>
-            <Card>
-            <MatchScoreboard match={match} players={players} stale={scoreStale} detail />
-            {match.sets.length === 0 && (
-              <Body>{t("match.noScore")}</Body>
-            )}
-            {!scoreStale && <MatchWinner match={match} players={players} />}
-            {!scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
-            {scoreStale && (
-              <>
-                <Body muted>{t("match.scoreStale")}</Body>
-                <Action
-                  label={common("retry")}
-                  disabled={rereading}
-                  onPress={() => {
-                    setRereading(true);
-                    void readMatch(match.id)
-                      .then((fresh) => {
-                        if (!fresh) return;
-                        setMatch(fresh);
-                        setScoreStale(false);
-                      })
-                      .catch(() => {})
-                      .finally(() => setRereading(false));
-                  }}
-                />
-              </>
-            )}
-            </Card>
+          <View style={styles.cover}>
+            {/* Cape's kicker: the short day in yellow, then who logged it; the court on the right. */}
+            <View style={styles.kicker}>
+              <Text style={[styles.kickerText, styles.kickerMain]}>
+                <Text style={{ color: colors.sun }}>{date}</Text>
+                {creator ? ` · ${matchesT("card.creator", { name: creator.name })}` : ""}
+              </Text>
+              {match.courtNumber ? (
+                <Text style={styles.kickerText}>{t("match.court", { number: match.courtNumber })}</Text>
+              ) : null}
+            </View>
+            <View style={styles.board}>
+              <MatchScoreboard match={match} players={players} detail />
+              {match.sets.length === 0 && (
+                <View style={styles.boardNote}>
+                  <Body>{t("match.noScore")}</Body>
+                </View>
+              )}
+              {!scoreStale && <MatchWinner match={match} players={players} />}
+              {!scoreStale && <MatchRivalryLines match={match} players={players} revision={attempt} />}
+              {scoreStale && (
+                <View style={styles.boardNote}>
+                  <Body muted>{t("match.scoreStale")}</Body>
+                  <Action
+                    label={common("retry")}
+                    disabled={rereading}
+                    onPress={() => {
+                      setRereading(true);
+                      void readMatch(match.id)
+                        .then((fresh) => {
+                          if (!fresh) return;
+                          setMatch(fresh);
+                          setScoreStale(false);
+                        })
+                        .catch(() => {})
+                        .finally(() => setRereading(false));
+                    }}
+                  />
+                </View>
+              )}
+            </View>
             {match.finishedAt !== null && !scoreStale && !saving && !settling && (
               <ShareCardButton
                 card="match"
@@ -265,20 +281,8 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           </View>
         )}
         {saving && <Body muted>{record("saving")}</Body>}
-        {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
         {match && !saving && <MatchCombos combos={combos} players={players} />}
-        {match && !saving && (
-          <Action
-            outline
-            label={t("match.edit")}
-            onPress={() =>
-              router.push({
-                pathname: "/groups/[id]/matches/[matchId]/edit",
-                params: { id: match.groupId, matchId: match.id },
-              })
-            }
-          />
-        )}
+        {/* As on the web: the live card (or, once finished, Elo), then MVP, then the events. */}
         {match && !saving && (
           <MatchCompetition
             key={match.id}
@@ -289,21 +293,119 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
             onFinish={() => finish(match)}
           />
         )}
+        {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
         {match && !saving && <MatchVoting match={match} players={players} revision={attempt} />}
         {match && !saving && <MatchEvents match={match} players={players} revision={attempt} onEvents={onEvents} />}
         {unlocked && (
           <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />
         )}
-        {match && !saving && (
-          <Action destructive label={matchesT("detail.deleteTitle")} onPress={() => confirmDelete(match)} />
+        {!match && !saving && (!valid || status === "missing" || status === "failed") && (
+          <Action
+            label={t("app.backToAccount")}
+            onPress={() => {
+              void back();
+            }}
+          />
         )}
-        <Action
-          label={t("app.backToAccount")}
-          onPress={() => {
-            void back();
-          }}
-        />
       </Screen>
     </WithTabBar>
   );
 }
+
+/**
+ * The header's round buttons, as the web's match page: «Marcador» while the
+ * match is live (it becomes the live match and opens the scorer), «Editar»
+ * and «Eliminar».
+ */
+function MatchHeaderActions({
+  match,
+  userId,
+  onDelete,
+}: {
+  match: Match | null;
+  userId: string | undefined;
+  onDelete: () => void;
+}) {
+  const styles = useStyles();
+  const t = useTranslations("native");
+  const common = useTranslations("common");
+  const matchesT = useTranslations("matches");
+  const live = useLiveMatch(userId);
+  if (!match)
+    return <Stack.Screen options={{ headerRight: () => null, unstable_headerRightItems: () => [] }} />;
+  const score = () => {
+    if (!userId) return;
+    const open = () => {
+      chooseLiveMatch(userId, { matchId: match.id, groupId: match.groupId });
+      router.push("/live");
+    };
+    // Another match was being scored: ask first, as «Elegir como partido en directo» does.
+    if (live && live.matchId !== match.id)
+      Alert.alert(t("live.replaceTitle"), t("live.replaceDescription"), [
+        { text: common("cancel"), style: "cancel" },
+        { text: t("live.replace"), onPress: open },
+      ]);
+    else open();
+  };
+  const buttons = (
+    <View style={styles.headerActions}>
+      {/* Shown once the saved live match is read, so it never replaces one unasked. */}
+      {match.finishedAt === null && userId && live !== undefined && (
+        <HeaderAction icon="radio" label={t("titles.scorer")} onPress={score} />
+      )}
+      <HeaderAction
+        icon="pencil"
+        label={t("match.edit")}
+        onPress={() =>
+          router.push({ pathname: "/groups/[id]/matches/[matchId]/edit", params: { id: match.groupId, matchId: match.id } })
+        }
+      />
+      {/* The light theme's red in both: dark mode's lighter red is too faint on the white button. */}
+      <HeaderAction icon="trash" label={matchesT("detail.deleteTitle")} onPress={onDelete} color="#be174e" />
+    </View>
+  );
+  return (
+    <Stack.Screen
+      options={{
+        headerRight: () => buttons,
+        // iOS 26 would draw its glass capsule behind them.
+        unstable_headerRightItems: () => [{ type: "custom", element: buttons, hidesSharedBackground: true }],
+      }}
+    />
+  );
+}
+
+const useStyles = themedStyles((colors) =>
+  StyleSheet.create({
+    cover: {
+      marginTop: -22,
+      marginHorizontal: -16,
+      paddingHorizontal: 16,
+      paddingBottom: 24,
+      gap: 12,
+      backgroundColor: colors.court,
+      borderBottomWidth: colors.headerRule,
+      borderColor: colors.line,
+    },
+    kicker: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: theme.space.sm },
+    kickerText: {
+      color: "rgba(255, 255, 255, 0.9)",
+      fontFamily: theme.font.semibold,
+      fontSize: 11,
+      letterSpacing: 0.9,
+      textTransform: "uppercase",
+    },
+    kickerMain: { flexShrink: 1 },
+    // The web's detail board: the page colour, no inner padding, its rows edge to edge.
+    board: {
+      overflow: "hidden",
+      backgroundColor: colors.background,
+      borderColor: colors.line,
+      borderWidth: 3,
+      borderRadius: 22,
+      boxShadow: colors.shadow,
+    },
+    boardNote: { gap: theme.space.sm, paddingHorizontal: 16, paddingVertical: 10 },
+    headerActions: { flexDirection: "row", gap: 8 },
+  }),
+);

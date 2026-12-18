@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useTranslations } from "use-intl";
 import { theme, themedStyles, useColors } from "../theme";
+import { HeaderAction } from "./header-action";
 import { TabBarBelow, TabHeader } from "./ui";
 
 const icons = {
@@ -39,7 +40,6 @@ export function TabFrame({
   children: ReactNode;
 }) {
   const styles = useStyles();
-  const colors = useColors();
   const t = useTranslations();
   const insets = useSafeAreaInsets();
   const chooseGroup = () => router.navigate({ pathname: "/", params: { pick: "1" } });
@@ -89,18 +89,7 @@ export function TabFrame({
             <Text style={styles.chevron}>▾</Text>
           </Pressable>
         )}
-        {action && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={action.label}
-            onPress={action.onPress}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-          >
-            <Svg width={22} height={22} viewBox="0 0 24 24">
-              <Path d={icons.newMatch} stroke={colors.ink} strokeWidth={2.5} strokeLinecap="round" />
-            </Svg>
-          </Pressable>
-        )}
+        {action && <HeaderAction label={action.label} onPress={action.onPress} />}
       </View>
       {summary && <Text style={styles.meta}>{summary}</Text>}
       {stats}
@@ -199,17 +188,6 @@ const useStyles = themedStyles((colors) =>
       backgroundColor: colors.court,
       borderBottomWidth: colors.headerRule,
       borderBottomColor: colors.line,
-    },
-    action: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      borderWidth: 3,
-      borderColor: colors.ink,
-      backgroundColor: "white",
-      boxShadow: colors.shadow,
-      alignItems: "center",
-      justifyContent: "center",
     },
     row: { flexDirection: "row", alignItems: "center", gap: 10 },
     titleWrap: { flex: 1, minWidth: 0 },

@@ -71,7 +71,7 @@ export function ShareCardButton(props: ShareCardProps) {
   if (!serverOrigin) return null;
   return (
     <>
-      <Action outline label={t("button")} onPress={() => setOpen(true)} />
+      <Action outline short icon="image" label={t("button")} onPress={() => setOpen(true)} />
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         {/* Mounted only while open; a different card starts afresh. */}
         {open && (

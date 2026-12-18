@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
 import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
+import { Icon, type IconName } from "./icon";
 
 /** A tab screen's header: the screen's scroll view shows it above the content, so it scrolls away. */
 export const TabHeader = createContext<ReactNode>(null);
@@ -244,6 +245,8 @@ export function Action({
   disabled = false,
   outline = false,
   destructive = false,
+  icon,
+  short = false,
 }: {
   label: string;
   onPress: () => void;
@@ -252,8 +255,13 @@ export function Action({
   outline?: boolean;
   /** An action that deletes something for good, like the web's destructive button. */
   destructive?: boolean;
+  /** A line icon before the label, as the web's buttons carry. */
+  icon?: IconName;
+  /** 44 points tall, like the web's `min-h-11` buttons. */
+  short?: boolean;
 }) {
   const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -262,11 +270,14 @@ export function Action({
       onPress={onPress}
       style={({ pressed }) => [
         styles.action,
+        icon && styles.withIcon,
+        short && styles.short,
         outline && styles.outline,
         destructive && styles.destructive,
         (pressed || disabled) && styles.pressed,
       ]}
     >
+      {icon && <Icon name={icon} size={16} strokeWidth={2.5} color={destructive ? colors.danger : outline ? colors.text : colors.ink} />}
       <Text
         style={[
           styles.actionText,
@@ -416,6 +427,8 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
     fontSize: 17,
     textAlign: "center",
   },
+  withIcon: { flexDirection: "row", gap: 6 },
+  short: { minHeight: 44, paddingVertical: 8 },
   outline: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 2 },
   outlineText: { color: colors.text },
   destructive: { backgroundColor: colors.dangerTint, borderColor: colors.danger, borderWidth: 2, boxShadow: "none" },

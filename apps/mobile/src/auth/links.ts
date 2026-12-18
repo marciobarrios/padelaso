@@ -14,24 +14,27 @@ export function pendingPath(path: string): string | null {
   return destination.test(path) || groupScreen.test(path) || groupSeason.test(path) ? path : null;
 }
 
+const matchScreen = new RegExp(`^/matches/${uuid}$`);
+
 /**
- * Group destinations open over the account screen and clear once reached;
- * match and invite links keep their screen's own «Volver a mi cuenta».
+ * Group and match destinations open over the account screen, so back and the
+ * Home tab return there, and clear once reached; invite links keep their
+ * screen's own «Volver a mi cuenta».
  */
-export function isGroupDestination(path: string): boolean {
-  return groupScreen.test(path) || groupSeason.test(path);
+export function opensOverHome(path: string): boolean {
+  return groupScreen.test(path) || groupSeason.test(path) || matchScreen.test(path);
 }
 
 /**
- * Whether the focused screen is the pending group destination: its pathname
- * and, on the group screen, the season it was asked to open.
+ * Whether the focused screen is the pending destination: its pathname and, on
+ * the group screen, the season it was asked to open.
  */
-export function reachedGroupDestination(
+export function reachedPendingLink(
   pending: string | null,
   pathname: string,
   season: string | undefined,
 ): boolean {
-  if (pending === null || !isGroupDestination(pending)) return false;
+  if (pending === null || !opensOverHome(pending)) return false;
   return pending === (season ? `${pathname}?temporada=${season}` : pathname);
 }
 

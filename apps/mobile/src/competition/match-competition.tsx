@@ -84,7 +84,7 @@ function LiveMatch({ match, onFinish }: { match: Match; onFinish: () => void }) 
         <Text style={styles.strong}>{t("live")} </Text>
         <Text style={styles.muted}>{m(liveMatchNote(seasonsEnabled, match.sets))}</Text>
       </Text>
-      <Action label={t("finish")} onPress={onFinish} />
+      <Action icon="flag" label={t("finish")} onPress={onFinish} />
     </View>
   );
 }

@@ -5,7 +5,7 @@ export const theme = {
   /** Cards and boxes; `control` is for buttons and fields, as on the web. */
   radius: 18,
   control: 14,
-  font: { body: "BricolageBody", bold: "BricolageBold", heading: "BricolageDisplay", mono: "JetBrainsMono" },
+  font: { body: "BricolageBody", semibold: "BricolageSemibold", bold: "BricolageBold", heading: "BricolageDisplay", mono: "JetBrainsMono" },
 } as const;
 
 const light = {

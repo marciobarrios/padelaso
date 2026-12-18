@@ -817,13 +817,9 @@
       "helpTopicsWithSeasons": "Elo rating and season points",
       "seasonPoints": "Season points",
       "whichNumber": "Which number should I look at?",
-      "columnPlayer": "Player",
-      "columnChange": "Elo change",
-      "pointsGained": "+{count, plural, one {# season point} other {# season points}}",
       "spokenSeasonPoints": "{count, plural, one {# season point} other {# season points}}",
       "spokenCalibrating": "{name}, rating still calibrating",
-      "spokenMove": "Elo rating from {before} to {after}",
-      "move": "Elo {before} → {after}"
+      "spokenMove": "Elo rating from {before} to {after}"
     },
     "stats": {
       "loading": "Loading the stats…",
