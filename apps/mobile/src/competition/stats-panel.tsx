@@ -49,7 +49,7 @@ export function StatsPanel({
   children: (slots: SeasonSlots) => ReactNode;
 }) {
   const t = useTranslations("stats");
-  const native = useTranslations("native.season");
+  const native = useTranslations("native.stats");
   const format = useFormatter();
   const m = useMessage();
   const styles = useStyles();
@@ -103,8 +103,11 @@ export function StatsPanel({
           ...(remaining != null ? [{ label: t("counters.daysLeft"), value: format.number(remaining) }] : []),
         ]),
   ];
-  const combos = (
+  // Events and votes can fail on their own: say so instead of showing nothing, and pull to refresh tries again.
+  const combos = data.events ? (
     <Combos awards={view.awards} players={players} selectedPlayer={selectedPlayer} anchor={combosList} />
+  ) : (
+    <Body>{native("failed")}</Body>
   );
   const period = season ? m(seasonName(season)) : t("period.all");
   const sentence = !data.seasons.seasonsEnabled
@@ -209,12 +212,13 @@ export function StatsPanel({
               })}
             </>
           )}
-          {section === "elo" && <EloSection groupId={data.group.id} selectedPlayer={selectedPlayer} />}
+          {section === "elo" && <EloSection data={data} selectedPlayer={selectedPlayer} />}
           {section === "results" && (
             <>
               <Results groupId={data.group.id} view={view} players={players} player={player} period={period} />
+              {!data.votes && <Body>{native("failed")}</Body>}
               {/* Combos live in Temporada when there is one. */}
-              {!season && combos}
+              {!season && (data.events || data.votes) && combos}
             </>
           )}
         </>

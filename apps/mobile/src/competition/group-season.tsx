@@ -52,8 +52,10 @@ import { useGroupSeason, type GroupSeasonData, type GroupStatsData } from "./use
 /**
  * `season`: the selected quarter («2026-Q1»), kept in the route's `temporada`
  * param so links and the Hall of Fame can open one; null for the current one.
+ * `opened` changes each time the Hall of Fame opens a season, so Stats starts
+ * over on Temporada instead of keeping the tab and filters it had.
  */
-export function GroupSeasonScreen({ id, season }: { id: string; season?: string | null }) {
+export function GroupSeasonScreen({ id, season, opened }: { id: string; season?: string | null; opened?: string }) {
   // This screen's own route: a late update must not change another screen's params.
   const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
   // Opening a group the person belongs to makes it their active group: after
@@ -65,6 +67,15 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   const { state, refreshing, refresh, retry } = useGroupSeason(id, setConfirmed);
   // Renamed or left in its settings: read again, so back shows the new name or that it's gone.
   useGroupChange(id, refresh);
+  // Read again on the way back: a match opened from here can have new votes or events.
+  const shown = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (shown.current) refresh();
+      shown.current = true;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `refresh` is a new function every render; the load it runs is keyed by `id`.
+    }, [id]),
+  );
   // A refresh that finds them no longer a member withdraws the confirmation.
   const member = state.status !== "missing";
   useFocusEffect(
@@ -103,6 +114,7 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
     <TabFrame tab="stats" id={id} name={group.name}>
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <SeasonView
+        key={opened}
         data={state.data}
         seasonKey={season ?? null}
         onSelectSeason={(key) => navigation.setParams({ temporada: key ?? "" })}

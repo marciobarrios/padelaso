@@ -9,10 +9,10 @@ import type { StatsView } from "./stats-view";
 
 type Players = ReadonlyMap<string, PlayerSummary>;
 
-/** The players with these ids, or null when one has been deleted: the web leaves those pairs out too. */
+/** The players with these ids; empty when one has been deleted, as those pairs aren't shown. */
 function everyPlayer(ids: readonly string[], players: Players) {
   const found = ids.flatMap((id) => players.get(id) ?? []);
-  return found.length === ids.length ? found : null;
+  return found.length === ids.length ? found : [];
 }
 
 /** «Parejas», as on the web: each pair's record, then Rivalidades. */
@@ -32,23 +32,31 @@ export function Pairs({
   const styles = useStyles();
   const t = useTranslations("stats.pairs");
   const format = useFormatter();
+  // Pairs with a deleted player go before ranking, so the first and last shown are the best and worst.
+  const pairs = view.pairs.flatMap((pair) => {
+    const pairPlayers = everyPlayer([pair.player1Id, pair.player2Id], players);
+    return pairPlayers.length ? [{ pair, pairPlayers }] : [];
+  });
+  const rivalries = view.rivalries.flatMap((rivalry) => {
+    const first = everyPlayer(rivalry.pair1, players);
+    const second = everyPlayer(rivalry.pair2, players);
+    return first.length && second.length ? [{ rivalry, first, second }] : [];
+  });
   // Filtered by one player: their best partner first, their worst last.
-  const compared = selectedPlayer !== null && view.pairs.length > 1;
+  const compared = selectedPlayer !== null && pairs.length > 1;
   return (
     <>
       <View style={shared.section}>
         <StatsHeading>{t("ranking")}</StatsHeading>
-        {view.pairs.length === 0 && (
+        {pairs.length === 0 && (
           <>
             <Ball />
             <Body muted>{t("empty")}</Body>
           </>
         )}
-        {view.pairs.map((pair, index) => {
-          const pairPlayers = everyPlayer([pair.player1Id, pair.player2Id], players);
-          if (!pairPlayers) return null;
+        {pairs.map(({ pair, pairPlayers }, index) => {
           const best = compared && index === 0;
-          const worst = compared && index === view.pairs.length - 1;
+          const worst = compared && index === pairs.length - 1;
           const muted = best ? shared.onSunMuted : shared.muted;
           const { currentStreak } = pair;
           return (
@@ -82,13 +90,10 @@ export function Pairs({
         })}
       </View>
 
-      {view.rivalries.length > 0 && (
+      {rivalries.length > 0 && (
         <View style={shared.section}>
           <StatsHeading>{t("rivalries")}</StatsHeading>
-          {view.rivalries.slice(0, 10).map((rivalry) => {
-            const first = everyPlayer(rivalry.pair1, players);
-            const second = everyPlayer(rivalry.pair2, players);
-            if (!first || !second) return null;
+          {rivalries.slice(0, 10).map(({ rivalry, first, second }) => {
             const total = rivalry.pair1Wins + rivalry.pair2Wins;
             const share = total > 0 ? rivalry.pair1Wins / total : 0.5;
             return (

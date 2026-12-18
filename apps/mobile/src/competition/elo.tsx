@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 import { Stack, router } from "expo-router";
 import Svg, { Polyline } from "react-native-svg";
@@ -29,7 +29,7 @@ import { PlayerAccount } from "../players/players";
 import { PlayerRivalries } from "../players/player-rivalries";
 import { ShareCardButton } from "../cards/share-card";
 import { openPlayer, RankingRow, StatsHeading, useStyles as useSharedStyles } from "../stats/shared";
-import { useGroupElo, usePlayerMatches, type GroupEloData } from "./use-group-season";
+import { useGroupElo, usePlayerMatches, type GroupEloData, type GroupStatsData } from "./use-group-season";
 
 /**
  * «Nivel Elo» (plans/seasons-elo-ux.md §4.10), as on web Stats → General: the
@@ -52,9 +52,17 @@ export function EloRankingScreen({ id }: { id: string }) {
   );
 }
 
-/** Stats › Ranking › «Nivel Elo»: the same table, loaded when that part is picked. */
-export function EloSection({ groupId, selectedPlayer }: { groupId: string; selectedPlayer: string | null }) {
+/** Stats › Ranking › «Nivel Elo»: the same table, loaded when that part is picked and again each time Stats reads its `data`. */
+export function EloSection({ data, selectedPlayer }: { data: GroupStatsData; selectedPlayer: string | null }) {
+  const groupId = data.group.id;
   const { state, retry, refresh } = useGroupElo(groupId);
+  const read = useRef(data);
+  useEffect(() => {
+    if (read.current === data) return;
+    read.current = data;
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `refresh` is a new function every render; only new data starts a read.
+  }, [data]);
   useGroupChange(groupId, refresh);
   const events = state.status === "ready" ? state.data.elo.events : undefined;
   const recent = useMemo(() => recentEloByPlayer(events ?? []), [events]);

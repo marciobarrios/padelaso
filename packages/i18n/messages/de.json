@@ -819,6 +819,7 @@
       "spokenMove": "Elo-Zahl von {before} auf {after}"
     },
     "stats": {
+      "failed": "Die Statistiken konnten nicht geladen werden. Prüf die Verbindung.",
       "filter": "Spieler: {name}",
       "filterHint": "Wähl, wessen Statistiken du sehen willst"
     },

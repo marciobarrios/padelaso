@@ -819,6 +819,7 @@
       "spokenMove": "Nível Elo de {before} para {after}"
     },
     "stats": {
+      "failed": "Não conseguimos carregar as estatísticas. Verifica a ligação.",
       "filter": "Jogador: {name}",
       "filterHint": "Escolhe de quem ver as estatísticas"
     },

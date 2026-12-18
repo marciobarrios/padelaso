@@ -819,6 +819,7 @@
       "spokenMove": "Elo rating from {before} to {after}"
     },
     "stats": {
+      "failed": "Couldn't load the stats. Check your connection.",
       "filter": "Player: {name}",
       "filterHint": "Choose whose stats to see"
     },

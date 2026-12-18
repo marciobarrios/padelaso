@@ -819,6 +819,7 @@
       "spokenMove": "Niveau Elo de {before} à {after}"
     },
     "stats": {
+      "failed": "Impossible de charger les statistiques. Vérifie ta connexion.",
       "filter": "Joueur\u00a0: {name}",
       "filterHint": "Choisis de qui voir les statistiques"
     },

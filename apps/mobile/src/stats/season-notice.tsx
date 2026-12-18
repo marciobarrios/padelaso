@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useTranslations } from "use-intl";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
@@ -24,42 +24,54 @@ const seen = {
   clear: (key: string) => SecureStore.deleteItemAsync(key, secureStoreOptions),
 };
 
-/** Records what `seasons` shows this viewer and returns the notice to show now, if any. */
-async function takeNotice(userId: string, { groupId, seasonsEnabled, seasons }: GroupSeasons): Promise<Notice | null> {
-  const key = (name: Notice | "disabled") => `${storageKey}.season-notice.${name}.${userId}.${groupId}`;
-  if (!seasonsEnabled) {
-    // After the first «vuelven a estar activas», later switches show nothing.
-    if (!(await seen.get(key("reenabled")))) await seen.set(key("disabled"));
-    return null;
-  }
-  if (await seen.get(key("disabled"))) {
-    await seen.clear(key("disabled"));
-    await seen.set(key("reenabled"));
-    // This notice already explains the recalculated seasons.
-    await seen.set(key("retroactive"));
-    return "reenabled";
-  }
-  if (seasons.some((season) => season.backfilledAt !== null) && !(await seen.get(key("retroactive")))) {
-    await seen.set(key("retroactive"));
-    return "retroactive";
-  }
-  return null;
+const noticeKey = (name: Notice | "disabled", userId: string, groupId: string) =>
+  `${storageKey}.season-notice.${name}.${userId}.${groupId}`;
+
+/** The notice to show this viewer now, if any. */
+async function nextNotice(userId: string, { groupId, seasons }: GroupSeasons): Promise<Notice | null> {
+  if (await seen.get(noticeKey("disabled", userId, groupId))) return "reenabled";
+  if (!seasons.some((season) => season.backfilledAt !== null)) return null;
+  return (await seen.get(noticeKey("retroactive", userId, groupId))) ? null : "retroactive";
+}
+
+async function markSeen(notice: Notice, userId: string, groupId: string) {
+  // «Vuelven a estar activas» already explains the recalculated seasons.
+  await seen.set(noticeKey("retroactive", userId, groupId));
+  if (notice === "retroactive") return;
+  await seen.set(noticeKey("reenabled", userId, groupId));
+  await seen.clear(noticeKey("disabled", userId, groupId));
+}
+
+async function noteSeasonsOff(userId: string, groupId: string) {
+  // After the first «vuelven a estar activas», later switches show nothing.
+  if (!(await seen.get(noticeKey("reenabled", userId, groupId)))) await seen.set(noticeKey("disabled", userId, groupId));
 }
 
 // One at a time, so a refresh during the first read can't show a notice twice.
 let queue: Promise<unknown> = Promise.resolve();
 
-/** `visible`: Temporada is on screen. Only then does a notice count as seen; seasons seen off count anywhere in Stats. */
+/** `visible`: Temporada is the part shown. Only then, on the screen in front, does a notice count as seen; seasons seen off count anywhere in Stats. */
 export function useSeasonNotice(userId: string | undefined, seasons: GroupSeasons, visible: boolean) {
+  const showing = useIsFocused() && visible;
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
-    if (!userId || (seasons.seasonsEnabled && !visible)) return;
+    if (!userId || (seasons.seasonsEnabled && !showing)) return;
+    let left = false;
     queue = queue
-      .then(() => takeNotice(userId, seasons))
-      .then((next) => next && setNotice(next))
+      .then(async () => {
+        if (!seasons.seasonsEnabled) return noteSeasonsOff(userId, seasons.groupId);
+        const next = await nextNotice(userId, seasons);
+        // Left Temporada while reading: it shows another time.
+        if (!next || left) return;
+        setNotice(next);
+        await markSeen(next, userId, seasons.groupId);
+      })
       // An unreadable keychain only means the notice may show another time.
       .catch(() => {});
-  }, [userId, seasons, visible]);
+    return () => {
+      left = true;
+    };
+  }, [userId, seasons, showing]);
   return { notice: seasons.seasonsEnabled && visible ? notice : null, dismiss: () => setNotice(null) };
 }
 

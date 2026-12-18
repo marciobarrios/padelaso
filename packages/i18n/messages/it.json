@@ -819,6 +819,7 @@
       "spokenMove": "Rating Elo da {before} a {after}"
     },
     "stats": {
+      "failed": "Non siamo riusciti a caricare le statistiche. Controlla la connessione.",
       "filter": "Giocatore: {name}",
       "filterHint": "Scegli di chi vedere le statistiche"
     },

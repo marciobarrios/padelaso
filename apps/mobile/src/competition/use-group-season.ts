@@ -47,7 +47,8 @@ async function load(groupId: string, onMember?: (groupId: string) => void): Prom
   const client = supabase;
   // Reuse these reads for all-time stats even when there is no season table.
   const players = listGroupPlayers(client, groupId);
-  const matches = listAllGroupMatches(client, groupId);
+  // The web's order (MAR-449), which breaks ties between rivalries.
+  const matches = listMatches(client, groupId);
   const events = listGroupMatchEvents(client, groupId).catch(() => null);
   const votes = listGroupMatchVotes(client, groupId).catch(() => null);
   const data = await readGroupSeason({
