@@ -24,12 +24,15 @@ export function MatchVoting({
   match,
   players,
   revision,
+  onVoted,
 }: {
   match: Match;
   /** The group's players. A player of the match missing from it (deleted) is left out. */
   players: ReadonlyMap<string, PlayerSummary>;
   /** Changes whenever the match screen reads the match again. */
   revision: number;
+  /** A vote was saved or taken back, even if this screen was left meanwhile. */
+  onVoted: () => void;
 }) {
   const t = useTranslations("native.match");
   const common = useTranslations("common");
@@ -92,6 +95,7 @@ export function MatchVoting({
       viewerPlayerId={viewerPlayerId}
       onShow={show}
       onSettled={reread}
+      onVoted={onVoted}
     />
   );
 }
@@ -103,6 +107,7 @@ function MvpVote({
   viewerPlayerId,
   onShow,
   onSettled,
+  onVoted,
 }: {
   matchId: string;
   /** The MVP votes only. */
@@ -113,6 +118,8 @@ function MvpVote({
   onShow: (voterPlayerId: PlayerId, voteType: VoteType, votedForPlayerId: PlayerId | null) => void;
   /** The write finished, whether it worked or not: read the votes again. */
   onSettled: () => void;
+  /** The write worked: the group's other screens read again. */
+  onVoted: () => void;
 }) {
   const ui = useUIStyles();
   const styles = useStyles();
@@ -149,7 +156,10 @@ function MvpVote({
         ? removeMatchVote(client, { matchId, voterPlayerId, voteType: config.type })
         : castMatchVote(client, { matchId, voterPlayerId, votedForPlayerId: playerId, voteType: config.type }),
     ).then(
-      () => mounted.current && onSettled(),
+      () => {
+        onVoted();
+        if (mounted.current) onSettled();
+      },
       () => {
         if (mounted.current) {
           onShow(voterPlayerId, config.type, before);

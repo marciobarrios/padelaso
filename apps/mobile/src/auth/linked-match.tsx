@@ -27,7 +27,7 @@ import { LiveMatchChoice } from "../live/live-match-card";
 import { chooseLiveMatch, useLiveMatch } from "../live/live-match";
 import { WithTabBar } from "../components/tab-frame";
 import { deleteInBackground, savedMatch, useUnsavedMatch } from "../matches/unsaved-matches";
-import { inBackground, reportWriteFailure } from "../writes/background";
+import { inBackground, reportWriteFailure, settled } from "../writes/background";
 
 /** Back to the group's match list, read again: the match is gone (MAR-452, MAR-502). */
 export function backToMatchList(controller: AuthController | null, matchId: string, groupId: string) {
@@ -90,10 +90,13 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   // card reads the replayed ratings once, after that read (MAR-505).
   const [ratingsRevision, setRatingsRevision] = useState(0);
   const groupChanged = useRef(false);
-  // Corrected on the edit screen, or found changed by someone else there: read the match again.
-  useGroupChange(match?.groupId ?? "", () => {
-    groupChanged.current = true;
-    setAttempt((value) => value + 1);
+  // Corrected on the edit screen, or found changed by someone else there: read the match again,
+  // after the writes being saved, so it never brings back the match from before its finish.
+  const announceToOthers = useGroupChange(match?.groupId ?? "", () => {
+    void settled().then(() => {
+      groupChanged.current = true;
+      setAttempt((value) => value + 1);
+    });
   });
   // Corrected on another device while the app was in the background: read it again on return.
   useEffect(() => {
@@ -161,10 +164,12 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     setSettling(true);
     void inBackground(() => finishMatch(client, target.id))
       .then(async (finishedAt) => {
-        const settled = await settleFinishedMatch(target, finishedAt, (matchId) => readMatch(matchId));
+        // As soon as it's stored, even if this screen was left meanwhile. This one reads the score itself, below.
+        announceToOthers(target.groupId);
+        const final = await settleFinishedMatch(target, finishedAt, (matchId) => readMatch(matchId));
         if (!mounted.current) return;
-        setMatch((current) => (current?.id === settled.match.id ? settled.match : current));
-        setScoreStale(!settled.current);
+        setMatch((current) => (current?.id === final.match.id ? final.match : current));
+        setScoreStale(!final.current);
       })
       .catch(() => {
         if (mounted.current) setMatch((current) => (current?.id === target.id ? { ...current, finishedAt: null } : current));
@@ -298,7 +303,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
           />
         )}
         {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
-        {match && !saving && <MatchVoting match={match} players={players} revision={attempt} />}
+        {match && !saving && <MatchVoting match={match} players={players} revision={attempt} onVoted={() => announceToOthers(match.groupId)} />}
         {match && !saving && <MatchEvents match={match} players={players} revision={attempt} onEvents={onEvents} />}
         {unlocked && (
           <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />

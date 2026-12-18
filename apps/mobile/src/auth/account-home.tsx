@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 import { linkedHref, opensOverHome, withoutLinkedScreens } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
 import { useRememberedGroup } from "../groups/active-group";
+import { useGroupChange } from "../groups/group-changes";
 import { TabFrame } from "../components/tab-frame";
 import { useGroupMatches, useGroupSeason } from "../competition/use-group-season";
 import { MatchRow } from "../matches/matches";
@@ -187,6 +188,11 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
   // The header's boxes and the season card share one read of the season. Leaving Inicio
   // unmounts this screen, so coming back reads everything again.
   const season = useGroupSeason(group.id);
+  // A match finished or saved in the background can land after that read: read again then.
+  useGroupChange(group.id, () => {
+    refresh();
+    season.refresh();
+  });
   // Pull to refresh reads the invite prompt's members again too.
   const [pulls, setPulls] = useState(0);
   const t = useTranslations();
