@@ -193,11 +193,14 @@ function useSwitchGroup(tab: Tab) {
     if (userId) rememberGroup(userId, groupId);
     if (tab === "home") return;
     const state = navigation.getState();
-    const root = state.routes[0];
     const current = state.routes[state.index];
-    if (!root || !current) return;
-    const screen = { ...current, params: tab === "settings" ? { group: groupId } : { id: groupId } };
-    navigation.reset(root.key === current.key ? { ...state, routes: [screen] } : { ...state, index: 1, routes: [root, screen] });
+    if (!current) return;
+    const routes = [
+      // A link can have opened another screen first, so Inicio isn't always the first route.
+      ...state.routes.filter((route) => route.name === "index").slice(0, 1),
+      { ...current, params: tab === "settings" ? { group: groupId } : { id: groupId } },
+    ];
+    navigation.reset({ ...state, index: routes.length - 1, routes });
   };
 }
 

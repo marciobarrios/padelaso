@@ -406,7 +406,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
   },
   coverHeading: { color: "white", fontSize: 38, lineHeight: 42, letterSpacing: -1, textAlign: "center" },
   coverBody: { color: "white", textAlign: "center" },
-  coverMuted: { color: "#e6ecff", textAlign: "center" },
+  coverMuted: { color: "#e6ecff", fontSize: 14, lineHeight: 20, textAlign: "center" },
   coverLink: { color: "white", textDecorationLine: "underline" },
   coverError: { color: colors.ink, textAlign: "center", backgroundColor: "#ffd0e6", borderRadius: 12, padding: 12, overflow: "hidden" },
   heading: {
