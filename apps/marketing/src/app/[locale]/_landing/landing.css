@@ -1,7 +1,7 @@
 /*
  * The home page ("Cromos" design in Cape, page Marketing). Its palette is the
  * brand's, the same in light and dark: the page sets the site's theme
- * variables back to light so shared parts (language switch, suggestion) match.
+ * variables back to light so shared parts (the language suggestion) match.
  */
 
 .landing {
@@ -228,6 +228,7 @@ body:has(.landing) {
   background: #fff;
   color: var(--navy);
   font-weight: 800;
+  white-space: nowrap;
   box-shadow: 4px 4px 0 var(--navy);
   transition:
     translate 160ms var(--ease-out),
@@ -243,6 +244,150 @@ body:has(.landing) {
 @media (max-width: 900px) {
   .l-links .l-nav-section {
     display: none;
+  }
+}
+
+/* Language menu: a quiet globe in the nav that opens a sticker-like card. */
+.l-lang-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -14px;
+  padding: 0 12px;
+  border-radius: 99px;
+  color: var(--haze);
+  font-weight: 700;
+  cursor: pointer;
+  anchor-name: --language-button;
+  transition:
+    color 150ms,
+    background-color 150ms;
+}
+
+.l-lang-button:hover,
+.l-lang:has(:popover-open) .l-lang-button {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+/* In the top layer, so the header's clipping doesn't reach it. Browsers
+   without anchor positioning line it up with the page's right edge. */
+.l-lang-menu {
+  position: absolute;
+  inset: 84px max(20px, calc((100vw - 1180px) / 2)) auto auto;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px;
+  border: 3px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 5px 5px 0 var(--navy);
+}
+
+@supports (position-area: bottom span-left) {
+  .l-lang-menu {
+    inset: auto;
+    margin-top: 8px;
+    position-anchor: --language-button;
+    position-area: bottom span-left;
+  }
+}
+
+.l-lang-menu ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l-lang-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: none;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.l-lang-menu a:hover {
+  background: var(--haze);
+  color: var(--navy);
+}
+
+.l-lang-menu a[aria-current],
+.l-lang-menu a[aria-current]:hover {
+  background: var(--sun);
+}
+
+.l-lang-menu a:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .l-lang-menu:popover-open {
+    animation: l-lang-in 200ms var(--ease-spring);
+    transform-origin: 100% 0;
+  }
+}
+
+@keyframes l-lang-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 -8px;
+  }
+}
+
+/* Phones: the globe alone, so the logo and the app button keep their room. */
+@media (max-width: 560px) {
+  .l-nav {
+    gap: 4px;
+  }
+
+  .l-brand {
+    font-size: clamp(20px, 7vw, 28px);
+  }
+
+  .l-links {
+    gap: 4px;
+  }
+
+  .l-links .l-open {
+    padding-inline: clamp(8px, 3.4vw, 18px);
+    font-size: clamp(13px, 4vw, 16px);
+  }
+
+  .l-lang-button {
+    margin-right: 0;
+    padding: 0;
+  }
+
+  .l-lang-code {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 359px) {
+  .l-brand {
+    font-size: 18px;
+  }
+
+  .l-links .l-open {
+    font-size: 12px;
   }
 }
 
@@ -2273,21 +2418,10 @@ body:has(.landing) {
   color: var(--navy);
 }
 
-.l-foot-end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-}
-
 @media (max-width: 700px) {
   .l-foot {
     flex-direction: column;
     text-align: center;
-  }
-
-  .l-foot-end {
-    flex-direction: column;
   }
 }
 

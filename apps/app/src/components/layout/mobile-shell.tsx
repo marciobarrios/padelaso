@@ -33,8 +33,10 @@ function isCurrent(href: string, pathname: string) {
 export function BottomNav() {
   const t = useTranslations();
   const pathname = usePathname();
+  // Only iOS WebKit supports -webkit-touch-callout. Safari there adds its own gap
+  // under the bar, so iOS gets less padding than every other browser.
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-line bg-card pb-[max(0px,calc(env(safe-area-inset-bottom)-1rem))]">
+    <nav className="fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] supports-[-webkit-touch-callout:none]:pb-[max(0px,calc(env(safe-area-inset-bottom)-1rem))]">
       <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-2 pt-2 gap-1">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) =>
           label === "newMatch" ? (
