@@ -513,7 +513,7 @@
         "confirm": "Confirmar"
       },
       "pickPlayers": "Escolhe 4 jogadores ({selected}/4)",
-      "currentOdds": "<muted>Com estas duplas: </muted><team1>Equipa 1 {team1Percent}%</team1><muted> · </muted><team2>Equipa 2 {team2Percent}%</team2>",
+      "currentOdds": "<muted>Com estas duplas: </muted><team1>Equipa 1</team1> <percent>{team1Percent}%</percent><muted> · </muted><team2>Equipa 2</team2> <percent>{team2Percent}%</percent>",
       "versus": "vs",
       "startLive": "Começar partida em direto",
       "startLiveHint": "Salta direto para o scorer em ecrã grande e marca os pontos enquanto jogam.",

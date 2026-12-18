@@ -324,6 +324,7 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                       muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
                       team1: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[1])}>{chunks}</span>,
                       team2: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[2])}>{chunks}</span>,
+                      percent: (chunks) => <span className="font-medium">{chunks}</span>,
                     })}
                   </p>
                 )
