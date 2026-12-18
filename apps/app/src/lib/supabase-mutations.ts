@@ -12,10 +12,12 @@ function supabase() {
 export async function createGroup(
   name: string,
   emoji: string,
-  creation: GroupCreation
+  creation: GroupCreation,
+  /** The creator's own player; none when they leave it for later. */
+  player?: { name: string; emoji: string }
 ): Promise<Group> {
   // Seasons follow the creator's calendar.
-  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone() }, creation);
+  return createGroupQuery(supabase(), { name, emoji, timezone: deviceTimeZone(), player }, creation);
 }
 
 export async function joinGroupByCode(code: string): Promise<Group> {

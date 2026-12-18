@@ -345,10 +345,10 @@
     }
   },
   "groups": {
+    "addMeLater": "Aggiungimi più tardi",
     "admin": "Admin",
     "back": "Indietro",
     "codePlaceholder": "Es: ABC123",
-    "create": "Crea",
     "createError": "Impossibile creare il gruppo",
     "createGroup": "Crea gruppo",
     "creating": "Creazione...",
@@ -393,6 +393,7 @@
     "memberCount": "{count, plural, one {# membro} other {# membri}}",
     "members": "Membri",
     "namePlaceholder": "Nome del gruppo",
+    "next": "Avanti",
     "notFound": "Gruppo non trovato",
     "onboarding": {
       "intro": "Crea un gruppo per giocare con i tuoi amici o unisciti a uno esistente",
