@@ -100,7 +100,7 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
       <DrawerTrigger asChild>
         <button className={home
           ? "flex w-full items-center gap-1.5 text-left"
-          : "group-pill flex max-w-[34%] min-w-0 items-center gap-1 rounded-full bg-white/20 px-3 py-2 text-sm font-extrabold hover:bg-white/30"}>
+          : "group-pill flex min-w-0 items-center gap-1 rounded-full bg-white/20 px-3 py-2 text-sm font-extrabold hover:bg-white/30"}>
           {home && (
             <span aria-hidden="true" className="shrink-0 text-[0.85em] leading-none tracking-normal">
               {activeGroup.emoji}

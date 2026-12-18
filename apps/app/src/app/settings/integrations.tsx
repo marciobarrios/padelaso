@@ -49,7 +49,7 @@ export function Integrations() {
 
   return (
     <section aria-labelledby="integrations-title" className="space-y-3">
-      <h2 id="integrations-title" className="text-xl font-bold font-heading">{t("title")}</h2>
+      <h2 id="integrations-title" className="px-1 text-2xl">{t("title")}</h2>
       <div data-box className="space-y-4">
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
@@ -61,15 +61,15 @@ export function Integrations() {
       {grants?.length === 0 && <div className="rounded-xl border border-border p-5 text-center space-y-2"><p className="font-bold">{t("emptyTitle")}</p><p className="text-sm text-muted-foreground">{t("emptyBody")}</p><p className="text-sm"><a href={CONNECT_GUIDES_URL} className="underline underline-offset-4">{t("connectGuide")}</a></p></div>}
       {grants && grants.length > 0 && <ul className="space-y-3">{grants.map((grant) => <li key={grant.client.id} className="rounded-xl border border-border p-4 space-y-3">
         <p className="font-bold break-words">{grant.client.name || t("unknownApp")}</p>
-        <Button variant="destructive" className="min-h-11" onClick={() => {
+        <Button variant="outline" className="min-h-11 text-destructive hover:text-destructive" onClick={() => {
           setSelected(grant);
           setRevokeError(false);
           dialog.current?.showModal();
         }}>{t("disconnect")}<span className="sr-only"> {grant.client.name || t("unknownAppLower")}</span></Button>
       </li>)}</ul>}
       <p role="status" className="text-sm">{message}</p>
-      <dialog ref={dialog} aria-labelledby="revoke-title" aria-describedby="revoke-description" onCancel={(event) => { if (pending) event.preventDefault(); }} className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-background text-foreground p-5 backdrop:bg-black/50">
-        <h2 id="revoke-title" className="text-lg font-bold break-words">{t("disconnectTitle", { name: selected?.client.name || t("unknownAppLower") })}</h2>
+      <dialog ref={dialog} aria-labelledby="revoke-title" aria-describedby="revoke-description" onCancel={(event) => { if (pending) event.preventDefault(); }} className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[22px] border-[3px] border-line bg-card text-foreground p-6 shadow-print backdrop:bg-black/30 backdrop:backdrop-blur-sm">
+        <h2 id="revoke-title" className="font-heading text-2xl font-extrabold leading-tight break-words">{t("disconnectTitle", { name: selected?.client.name || t("unknownAppLower") })}</h2>
         <p id="revoke-description" className="text-sm text-muted-foreground my-4">{t("revocationNote")}</p>
         {revokeError && <p role="alert" className="text-sm mb-4">{t("disconnectError")}</p>}
         <div className="flex flex-wrap justify-end gap-2">

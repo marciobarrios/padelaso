@@ -60,7 +60,7 @@ function WrappedBanner({ year, scope }: WrappedBannerInfo) {
   return (
     <section
       aria-labelledby="wrapped-banner-title"
-      className="mb-6 -rotate-1 rounded-[18px] border-[3px] border-ink bg-pink p-4 text-ink shadow-print"
+      className="on-color mb-6 -rotate-1 rounded-[18px] border-[3px] border-ink bg-pink p-4 text-ink shadow-print"
     >
       <div className="flex items-start gap-2">
         <Gift className="size-12 shrink-0 -rotate-6 rounded-lg border-2 border-ink bg-sun p-2.5" />

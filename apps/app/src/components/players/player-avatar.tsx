@@ -20,8 +20,9 @@ export function PlayerAvatar({
   size = "md",
   className,
 }: PlayerAvatarProps) {
+  // A span, so the avatar can sit inside a sentence (the event feed's <p>).
   return (
-    <div
+    <span
       className={cn(
         "flex items-center justify-center rounded-full border-2 border-card shrink-0 text-ink",
         ["bg-[#c9f5e2]", "bg-[#ffd0e6]", "bg-[#ffe14d]", "bg-[#c9b6ff]", "bg-[#b9c8ff]", "bg-[#ffbc83]"][
@@ -33,6 +34,6 @@ export function PlayerAvatar({
       title={name}
     >
       {emoji}
-    </div>
+    </span>
   );
 }

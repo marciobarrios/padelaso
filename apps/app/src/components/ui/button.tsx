@@ -6,20 +6,22 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border-2 bg-clip-padding py-1 text-center text-base font-extrabold leading-tight transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border-2 bg-clip-padding py-1 text-center text-base font-extrabold leading-tight transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:shadow-none aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-sun text-ink border-[3px] border-ink shadow-print hover:brightness-95 active:shadow-none",
+        // Disabled, yellow at half opacity turns khaki on the dark page: go flat and muted instead.
+        default: "bg-sun text-ink border-[3px] border-ink shadow-print hover:brightness-95 active:shadow-none disabled:bg-muted disabled:text-muted-foreground aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:shadow-none",
         outline:
-          "border-line bg-card text-foreground shadow-print hover:bg-muted aria-expanded:bg-muted active:shadow-none",
+          "border-line bg-card text-foreground shadow-print hover:bg-muted aria-expanded:bg-muted active:shadow-none disabled:opacity-50",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground disabled:opacity-50",
         ghost:
-          "border-transparent hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "border-transparent hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 disabled:opacity-50",
+        // The confirm button of a destructive dialog. A button that only opens one is an outline button with text-destructive.
         destructive:
-          "border-destructive bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "border-transparent text-primary underline-offset-4 hover:underline",
+          "border-[3px] border-line bg-destructive text-destructive-foreground shadow-print hover:brightness-95 active:shadow-none focus-visible:ring-destructive/30 disabled:opacity-50",
+        link: "border-transparent text-primary underline-offset-4 hover:underline disabled:opacity-50",
       },
       size: {
         default:

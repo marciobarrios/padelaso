@@ -17,6 +17,7 @@ import { PlayerEventPicker } from "@/components/events/player-event-picker";
 import { recordMatch } from "@/lib/match-writes";
 import { useAuth } from "@/components/auth/auth-provider";
 import { cn } from "@/lib/utils";
+import { teamTint } from "./team-colors";
 import { Check, ChevronLeft, ChevronRight, Radio, Watch } from "lucide-react";
 import { Scoreboard } from "@/components/match/match-card";
 import { EventFeed } from "@/components/events/event-feed";
@@ -321,8 +322,9 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
                       team1Percent: currentPercent,
                       team2Percent: 100 - currentPercent,
                       muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
-                      team1: (chunks) => <span className="font-medium text-blue-500">{chunks}</span>,
-                      team2: (chunks) => <span className="font-medium text-orange-500">{chunks}</span>,
+                      team1: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[1])}>{chunks}</span>,
+                      team2: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[2])}>{chunks}</span>,
+                      percent: (chunks) => <span className="font-medium">{chunks}</span>,
                     })}
                   </p>
                 )
@@ -334,10 +336,10 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {/* Step 2: Score */}
         {step === 2 && (
           <div className="space-y-4">
-            <div className="flex justify-center gap-8 text-lg font-heading font-bold mb-4">
-              <span className="text-blue-500">{t("team1")}</span>
+            <div className="mb-4 flex items-center justify-center gap-4 text-base font-heading font-bold">
+              <span className={cn("rounded-full px-3 py-1", teamTint[1])}>{t("team1")}</span>
               <span className="text-muted-foreground">{t("wizard.versus")}</span>
-              <span className="text-orange-500">{t("team2")}</span>
+              <span className={cn("rounded-full px-3 py-1", teamTint[2])}>{t("team2")}</span>
             </div>
             <ScoreInput sets={sets} onChange={setSets} />
             {/* Apart from the score: these start live scoring instead of saving it. */}

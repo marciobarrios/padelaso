@@ -33,6 +33,7 @@ import { MAX_SET_SCORE } from "@padelaso/domain/matches";
 import { MatchSet, MatchEventType, ScoreToken } from "@padelaso/domain/types";
 import { ShortcutSetupInstructions } from "./shortcut-instructions";
 import { MatchGroupMismatch } from "@/components/match/match-group-mismatch";
+import { teamTint } from "@/components/match/team-colors";
 import { richText } from "@/i18n/rich-text";
 import { useMessage } from "@/i18n/message";
 
@@ -293,10 +294,10 @@ function SetupView({ matchId }: { matchId: string }) {
                         <RefreshCw aria-hidden="true" /> {t("rotate")}
                       </Button>
                       <Button
-                        variant="destructive"
+                        variant="outline"
                         onClick={revoke}
                         disabled={busy}
-                        className="min-h-11"
+                        className="min-h-11 text-destructive hover:text-destructive"
                       >
                         <Trash2 aria-hidden="true" /> {t("revoke")}
                       </Button>
@@ -337,7 +338,7 @@ const TOKEN_BANNER_CLASSES: Record<TokenStatus, string> = {
   here:
     "flex items-center gap-2 rounded-[14px] bg-[#c9f5e2] px-3 py-2.5 text-[13px] font-semibold text-ink dark:bg-[#1d5c56] dark:text-[#c9f5e2]",
   elsewhere:
-    "rounded-[14px] border-[2.5px] border-dashed border-amber-600/70 px-3 py-2.5 text-[13px] text-amber-800 dark:border-amber-300/70 dark:text-amber-200 [&_em]:text-foreground",
+    "rounded-[14px] bg-sun px-3 py-2.5 text-[13px] text-ink [&_em]:font-semibold [&_em]:text-ink",
   none: "rounded-[14px] border-[2.5px] border-dashed border-muted-foreground/70 px-3 py-2.5 text-[13px] text-muted-foreground [&_em]:text-foreground",
 };
 
@@ -543,10 +544,7 @@ function TeamPanel({
   onDecrement: () => void;
 }) {
   const t = useTranslations("scorekeeper.scorer");
-  const tint =
-    color === "blue"
-      ? "bg-court text-white"
-      : "bg-pink text-ink";
+  const tint = teamTint[color === "blue" ? 1 : 2];
 
   return (
     <div className={`relative min-w-0 flex flex-col rounded-xl border-[3px] border-line ${tint}`}>

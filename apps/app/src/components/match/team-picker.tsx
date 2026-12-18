@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Player, PlayerId } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { cn } from "@/lib/utils";
+import { teamTint } from "./team-colors";
 import type { ReactNode } from "react";
 
 interface TeamPickerProps {
@@ -40,11 +41,11 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
 
       <div className="grid grid-cols-2 gap-4">
         {/* Team 1 */}
-        <div className="space-y-2">
-          <h3 className="text-lg font-heading font-bold text-center text-blue-500">
+        <div className="space-y-3">
+          <h3 className={cn("rounded-full px-3 py-1 text-center text-base font-heading font-bold", teamTint[1])}>
             {t("team1")}
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {team1.map((id) => {
               const p = playerMap.get(id);
               if (!p) return null;
@@ -54,7 +55,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                   type="button"
                   onClick={() => onToggle(id)}
                   className={cn(
-                    "w-full flex items-center gap-2 p-3 rounded-lg border-2 border-blue-500/30 bg-blue-500/10 transition-colors hover:bg-blue-500/20"
+                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left shadow-print transition-colors hover:bg-muted active:translate-y-px active:shadow-none"
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />
@@ -66,11 +67,11 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
         </div>
 
         {/* Team 2 */}
-        <div className="space-y-2">
-          <h3 className="text-lg font-heading font-bold text-center text-orange-500">
+        <div className="space-y-3">
+          <h3 className={cn("rounded-full px-3 py-1 text-center text-base font-heading font-bold", teamTint[2])}>
             {t("team2")}
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {team2.map((id) => {
               const p = playerMap.get(id);
               if (!p) return null;
@@ -80,7 +81,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
                   type="button"
                   onClick={() => onToggle(id)}
                   className={cn(
-                    "w-full flex items-center gap-2 p-3 rounded-lg border-2 border-orange-500/30 bg-orange-500/10 transition-colors hover:bg-orange-500/20"
+                    "w-full flex items-center gap-2 p-3 rounded-[14px] border-2 border-line bg-card text-left shadow-print transition-colors hover:bg-muted active:translate-y-px active:shadow-none"
                   )}
                 >
                   <PlayerAvatar emoji={p.emoji} size="md" />

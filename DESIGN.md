@@ -22,9 +22,9 @@ Rules:
 - The group switcher appears only on tab screens. A screen you reach from another screen shows back and a title.
 - The match and player counts appear only on Inicio. No other screen shows them at a glance, so they stay there; other headers don't repeat them.
 - Inicio has no «Padelaso» title and no refresh button. Pull to refresh replaces the button (MAR-561).
-- A long group name ends with «…»; the pill has a maximum width.
+- The group pill takes the room the title leaves. A long name ends with «…» only when it doesn't fit.
 - Details about one item go in a small line below the header, not in the title. Partido shows «Lun 16 nov · Creado por Marta» above the scoreboard.
-- On tab screens, the large title collapses to a one-line bar when you scroll: the title stays on the left and shrinks in place over 260 ms (instantly with reduced motion), the actions stay on the right, and the group pill and the summary line hide until you scroll back to the top. Detail headers don't change on scroll.
+- Tab screen headers scroll away with the page: the tab bar already shows where you are. A court-blue strip stays under the status bar, so content never runs under the clock. Detail headers stay pinned at the top, so back and the screen's actions are always in reach.
 - Ajustes is a tab: no back button, and the group pill switches groups as on Jugadores and Stats. Group settings remain a detail screen.
 
 ## Tab bar
@@ -60,22 +60,27 @@ The app's screens use a flat version of the ball from the app icon. Its files ar
 
 ## Dark mode
 
-The Cape frames «Inicio · Oscuro», «Partido · Oscuro», «Nuevo partido · Oscuro» and «Jugador · Oscuro» show dark mode.
-
-Both apps use «Tinta invertido»: lighter indigo boxes on a darker page, with near-black outlines and print shadows.
+Dark mode is «Tinta invertido»: lighter indigo boxes on a darker indigo page, with black outlines and print shadows. It replaced the first dark frames («Inicio · Oscuro» and the others), which had light outlines and no shadows. The values live in `apps/app/src/app/padelaso.css` and `apps/mobile/src/theme.ts`.
 
 | Role | Light | Dark |
 | --- | --- | --- |
 | Page background | `#fffdf7` | `#262c6c` |
 | Card | white | `#3d45ad` |
-| Raised card, tint | `#e5eaff` | `#4b54c4` |
+| Muted box, podium row | `#eff0fa`, `#fff5c3` | `#4b54c4` |
+| Tint | `#e5eaff` | `#4b54c4` |
 | Text | `#14163a` | `#eef0ff` |
 | Secondary text | `#4a4e78` | `#c6cbf2` |
 | Divider | `#d9dbec` | `#555ec8` |
+| Links and accents | `#284be1` | `#b4c2ff` |
+| Destructive | `#be174e` | `#ffb3cc` |
 | Header | `#2f57f5` | `#2f57f5` |
 | Outlines | `#14163a` | `#05061a` |
 | Print shadow | `4px 4px 0 #14163a` | `4px 4px 0 #05061a` |
 
 - Outlines and print shadows turn near-black, so cards and buttons keep their thick border and shadow on the dark page.
 - In dark mode a 3 px rule parts the blue header (or the blue band under it) from the page. Light mode has no rule.
-- Yellow, pink and the ball keep their light-mode colours. Text, icons and outlines on them stay dark (`#14163a`).
+- Yellow, pink, the blue cover and the ball keep their light-mode colours. Text, icons and outlines on them stay dark (`#14163a`), and an outline button on them stays white (class `on-color`, or inside `.court-cover`).
+- Text keeps at least 4.5:1 against a card in both modes.
+- A disabled primary button goes flat and muted instead of fading: half-transparent yellow turns khaki on the dark page.
+- Team 1 and team 2 have no colours of their own. Name them in the text colour, as the phone app does.
+- A destructive dialog confirms with the filled destructive button. A button that only opens the dialog is an outline button with destructive text.

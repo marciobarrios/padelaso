@@ -13,7 +13,7 @@ export function AppearanceSetting() {
   return (
     <section>
       <fieldset>
-        <legend className="mb-3 px-1 text-xl font-heading font-bold">{t("title")}</legend>
+        <legend className="mb-3 px-1 font-heading text-2xl">{t("title")}</legend>
         <div className="relative grid grid-cols-3 rounded-[18px] border-[3px] border-line bg-card p-1 shadow-print">
           <span
             aria-hidden="true"

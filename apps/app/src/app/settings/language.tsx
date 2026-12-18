@@ -35,7 +35,7 @@ export function LanguageSetting({ choices, current, automatic }: LanguageSetting
 
   return (
     <section aria-labelledby="language-title" className="space-y-3">
-      <h2 id="language-title" className="text-xl font-bold font-heading">{t("title")}</h2>
+      <h2 id="language-title" className="px-1 text-2xl">{t("title")}</h2>
       <form
         action={save}
         // Submitting by hand skips React's reset of the form after the
@@ -55,7 +55,7 @@ export function LanguageSetting({ choices, current, automatic }: LanguageSetting
           {options.map(({ value, label, lang }) => (
             <label
               key={value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border px-4 py-2 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[13px] border-2 border-border px-4 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
             >
               <input
                 type="radio"
@@ -63,14 +63,14 @@ export function LanguageSetting({ choices, current, automatic }: LanguageSetting
                 value={value}
                 checked={selected === value}
                 onChange={() => setSelected(value)}
-                className="size-4 accent-primary focus-visible:outline-none"
+                className="grid size-5 shrink-0 appearance-none place-items-center rounded-full border-2 border-line bg-card before:size-2.5 before:scale-0 before:rounded-full before:bg-primary-foreground before:transition-transform before:content-[''] checked:border-primary checked:bg-primary checked:before:scale-100 focus-visible:outline-none"
               />
               <span lang={lang}>{label}</span>
             </label>
           ))}
         </fieldset>
         {/* aria-disabled, not disabled: the button keeps keyboard focus after a save. */}
-        <Button type="submit" className="min-h-11 aria-disabled:pointer-events-none aria-disabled:opacity-50" aria-disabled={unchanged}>
+        <Button type="submit" className="min-h-11 w-full aria-disabled:pointer-events-none" aria-disabled={unchanged}>
           {pending ? t("saving") : t("save")}
         </Button>
         <p role="status" className="text-sm">
