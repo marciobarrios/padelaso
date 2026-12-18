@@ -8,7 +8,7 @@ import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer 
 import type { Match } from "@padelaso/domain/types";
 import type { MatchCombo } from "@padelaso/domain/stats";
 import { useMessage } from "../i18n/message";
-import { Action, Body, LoadingStatus, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useDeletingMatches } from "./unsaved-matches";
@@ -234,8 +234,7 @@ export function MatchesScreen({ id }: { id: string }) {
   if (state.status === "missing")
     return (
       <Screen>
-        <Body>{t("season.missingGroup")}</Body>
-        <Action label={t("app.backToAccount")} onPress={() => router.replace("/")} />
+        <MissingGroup />
       </Screen>
     );
   if (state.status === "failed")
