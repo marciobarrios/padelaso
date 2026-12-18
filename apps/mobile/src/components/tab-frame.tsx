@@ -43,11 +43,13 @@ export function TabFrame({
   const t = useTranslations();
   const insets = useSafeAreaInsets();
   const { compact, set: setCompact } = useCollapse();
+  // Stats goes on in blue under the header: the dark-mode rule waits until the page scrolls (its name means it has loaded).
+  const joined = tab === "stats" && Boolean(name) && !compact;
   const chooseGroup = () => router.navigate({ pathname: "/", params: { pick: "1" } });
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.header, joined && styles.joined, { paddingTop: insets.top + 10 }]}>
         <View style={styles.row}>
           {tab === "home" ? (
             <Pressable
@@ -214,6 +216,7 @@ const useStyles = themedStyles((colors) =>
       borderBottomWidth: colors.headerRule,
       borderBottomColor: colors.line,
     },
+    joined: { borderBottomColor: colors.court },
     row: { flexDirection: "row", alignItems: "center", gap: 10 },
     titleWrap: { flex: 1, minWidth: 0 },
     title: { color: "white", fontFamily: theme.font.heading, fontSize: 36, letterSpacing: -1 },

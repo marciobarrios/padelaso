@@ -164,6 +164,7 @@ const useStyles = themedStyles((colors) =>
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",
+      alignContent: "center",
       justifyContent: "space-between",
       gap: theme.space.sm,
       paddingHorizontal: 12,

@@ -236,7 +236,7 @@ const useStyles = themedStyles((colors) =>
       fontSize: 16,
       fontVariant: ["tabular-nums"],
     },
-    between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+    between: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
     grow: { flex: 1, minWidth: 0 },
     name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
     award: { gap: theme.space.sm + 4, padding: 12 },

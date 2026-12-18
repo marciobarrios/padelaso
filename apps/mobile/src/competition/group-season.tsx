@@ -215,10 +215,8 @@ function SeasonView({
       notice={
         !data.seasons.seasonsEnabled ? (
           <Body muted>{copy("disabledNotice")}</Body>
-        ) : !history ? (
-          <Body>{t("failed")}</Body>
         ) : (
-          <HallOfFameLink groupId={data.group.id} />
+          !history && <Body>{t("failed")}</Body>
         )
       }
     >

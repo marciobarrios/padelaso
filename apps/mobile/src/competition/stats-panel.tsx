@@ -43,7 +43,7 @@ export function StatsPanel({
   season?: GroupSeason;
   options: SeasonOption[];
   onSelectSeason: (seasonId: string) => void;
-  /** Above the toggle when there is no season to show: why, or the way to the champions. */
+  /** Above the toggle: why there is no season to show. */
   notice?: ReactNode;
   /** Temporada's content. */
   children: (slots: SeasonSlots) => ReactNode;
@@ -125,7 +125,9 @@ export function StatsPanel({
               onPress={() => setTab(key)}
               style={[styles.tab, key === tab && styles.tabActive]}
             >
-              <Text style={[styles.tabText, key === tab && styles.tabTextActive]}>{t(`tabs.${key}`)}</Text>
+              <Text style={[styles.tabText, key === tab && styles.tabTextActive]} maxFontSizeMultiplier={1.3}>
+                {t(`tabs.${key}`)}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -178,7 +180,11 @@ export function StatsPanel({
                 onPress={() => setSection(key)}
                 style={[styles.section, key === section && styles.sectionActive]}
               >
-                <Text style={[styles.sectionText, key === section && styles.sectionTextActive]} numberOfLines={1}>
+                <Text
+                  style={[styles.sectionText, key === section && styles.sectionTextActive]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                >
                   {sectionLabel[key]}
                 </Text>
               </Pressable>
