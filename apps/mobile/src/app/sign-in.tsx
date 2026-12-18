@@ -1,5 +1,6 @@
+import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect, useNavigation, type NativeStackNavigationProp } from "expo-router";
 import { Ball } from "../components/ball";
 import { Cover } from "../components/cover";
 import { Action, Body, Heading } from "../components/ui";
@@ -13,6 +14,15 @@ export default function SignInScreen() {
   const { state, controller } = useAuth();
   const t = useTranslations("native");
   const common = useTranslations("common");
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
+  // Each link opened while signed out stacks another sign-in screen: keep only this one, so back never shows a copy.
+  useFocusEffect(
+    useCallback(() => {
+      const stack = navigation.getState();
+      const current = stack.routes[stack.index];
+      if (current && stack.index > 0) navigation.reset({ ...stack, index: 0, routes: [current] });
+    }, [navigation]),
+  );
   return (
     <Cover>
       <Ball size={100} drop />
