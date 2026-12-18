@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { LanguageSwitch } from "@/components/language-switch";
+import { LanguageMenu } from "@/components/language-menu";
 import { richTags } from "@/components/rich-text";
 import { getPathname, Link } from "@/i18n/navigation";
 import { BallLogo } from "./ball-logo";
@@ -44,6 +44,7 @@ export function SiteNav({ home = false, current }: { home?: boolean; current?: "
         <a className="l-nav-section" href={`${root}#preguntas`}>
           {t("nav.faq")}
         </a>
+        <LanguageMenu />
         <a className="l-open" href={appUrl}>
           {t("openApp")}
         </a>
@@ -69,10 +70,7 @@ export function Closing({ compact = false }: { compact?: boolean }) {
         </div>
         <footer className="l-foot">
           <p>{t.rich("footer", { privacy: richTags.privacy, terms: richTags.terms })}</p>
-          <div className="l-foot-end">
-            <LanguageSwitch />
-            <p>© {new Date().getFullYear()} Padelaso</p>
-          </div>
+          <p>© {new Date().getFullYear()} Padelaso</p>
         </footer>
       </div>
     </section>
