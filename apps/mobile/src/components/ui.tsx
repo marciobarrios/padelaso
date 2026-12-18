@@ -17,7 +17,7 @@ import {
   type RefreshControlProps,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useTranslations } from "use-intl";
 import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
@@ -144,6 +144,8 @@ export function MissingGroup() {
   const t = useTranslations("native.season");
   return (
     <>
+      {/* A tab hides it while it loads, under its own header. */}
+      <Stack.Screen options={{ headerShown: true }} />
       <Body>{t("missingGroup")}</Body>
       <BackToAccount />
     </>
