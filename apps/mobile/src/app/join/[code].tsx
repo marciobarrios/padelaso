@@ -59,13 +59,14 @@ export default function InviteScreen() {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<"noLongerValid" | "joinFailed" | "tooManyAttempts" | null>(null);
 
-  // The group opens over the account screen, so back returns there. The link
-  // is cleared first, or the account screen would open this invite again.
-  async function openGroup(id: string) {
+  // The group, or «¿Quién eres?» before it, opens over the account screen, so
+  // back returns there. The link is cleared first, or the account screen would
+  // open this invite again.
+  async function openGroup(id: string, { ask = false } = {}) {
     await controller?.dismissPending();
     if (!mounted.current) return;
     router.replace("/");
-    router.push(linkedHref(`/groups/${id}`) as Href);
+    router.push(linkedHref(ask ? `/groups/${id}/who-are-you` : `/groups/${id}`) as Href);
   }
 
   useEffect(() => {
@@ -109,12 +110,12 @@ export default function InviteScreen() {
       // The server adds the caller as a member, never an admin, and links the
       // personal invite's player while nobody else has taken it.
       const personal = load.kind === "ready" && load.personal && playerToken;
-      const group = personal
-        ? (await joinGroupByPlayerInvite(supabase, code, playerToken))?.group
-        : await joinGroupByCode(supabase, code);
+      const joined = personal ? await joinGroupByPlayerInvite(supabase, code, playerToken) : null;
+      const group = personal ? joined?.group : await joinGroupByCode(supabase, code);
       if (!mounted.current) return;
       if (group) {
-        await openGroup(group.id);
+        // Linked already: no «¿Quién eres?». A plain join, or a player taken meanwhile: ask.
+        await openGroup(group.id, { ask: !joined?.linkedPlayerId });
         return;
       }
       setError("noLongerValid");

@@ -48,6 +48,7 @@ function Navigation() {
   const common = useTranslations("common");
   const groups = useTranslations("groups");
   const nav = useTranslations("nav");
+  const who = useTranslations("join.who");
   const [loaded, error] = useFonts({
     BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
     BricolageSemibold: require("../../assets/fonts/BricolageSemibold.ttf"),
@@ -109,6 +110,7 @@ function Navigation() {
           <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: t("titles.champions") }} />
           <Stack.Screen name="groups/[id]/elo" options={{ title: t("titles.elo") }} />
           <Stack.Screen name="groups/[id]/invite" options={{ title: groups("invite.title"), headerShown: false }} />
+          <Stack.Screen name="groups/[id]/who-are-you" options={{ title: who("title") }} />
           <Stack.Screen name="groups/[id]/settings" options={{ title: groups("settings") }} />
           {/* One list per group: a deleted match's dismissTo returns only to its own group's list (MAR-452). */}
           <Stack.Screen

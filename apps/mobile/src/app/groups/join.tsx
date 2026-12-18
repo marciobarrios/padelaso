@@ -31,7 +31,8 @@ export default function JoinGroupScreen() {
       const group = await joinGroupByCode(supabase, code);
       if (!mounted.current) return;
       if (group) {
-        router.replace(`/groups/${group.id}`);
+        // «¿Quién eres?» goes on to the group, right away for a member who already has a player.
+        router.replace(`/groups/${group.id}/who-are-you`);
         return;
       }
       setError("unknown");
