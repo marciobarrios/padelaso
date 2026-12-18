@@ -66,7 +66,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
               >
                 <Minus className="size-4" />
               </Button>
-              <span className={cn("grid h-10 w-9 place-items-center rounded-[10px] border-2 border-line text-2xl font-heading font-bold tabular-nums", teamTint[1])}>
+              <span className={cn("grid h-10 w-9 place-items-center rounded-[10px] text-2xl font-heading font-bold tabular-nums", teamTint[1])}>
                 {set.team1Score}
               </span>
               <Button
@@ -95,7 +95,7 @@ export function ScoreInput({ sets, onChange }: ScoreInputProps) {
               >
                 <Minus className="size-4" />
               </Button>
-              <span className={cn("grid h-10 w-9 place-items-center rounded-[10px] border-2 border-line text-2xl font-heading font-bold tabular-nums", teamTint[2])}>
+              <span className={cn("grid h-10 w-9 place-items-center rounded-[10px] text-2xl font-heading font-bold tabular-nums", teamTint[2])}>
                 {set.team2Score}
               </span>
               <Button

@@ -42,7 +42,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
       <div className="grid grid-cols-2 gap-4">
         {/* Team 1 */}
         <div className="space-y-2">
-          <h3 className={cn("rounded-full border-2 border-line px-3 py-1 text-center text-base font-heading font-bold", teamTint[1])}>
+          <h3 className={cn("rounded-full px-3 py-1 text-center text-base font-heading font-bold", teamTint[1])}>
             {t("team1")}
           </h3>
           <div className="space-y-2">
@@ -68,7 +68,7 @@ export function TeamPicker({ players, team1, team2, onToggle, subtitles, footer 
 
         {/* Team 2 */}
         <div className="space-y-2">
-          <h3 className={cn("rounded-full border-2 border-line px-3 py-1 text-center text-base font-heading font-bold", teamTint[2])}>
+          <h3 className={cn("rounded-full px-3 py-1 text-center text-base font-heading font-bold", teamTint[2])}>
             {t("team2")}
           </h3>
           <div className="space-y-2">

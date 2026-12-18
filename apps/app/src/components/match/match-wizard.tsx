@@ -336,9 +336,9 @@ export function MatchWizard({ players, groupId }: MatchWizardProps) {
         {step === 2 && (
           <div className="space-y-4">
             <div className="mb-4 flex items-center justify-center gap-4 text-base font-heading font-bold">
-              <span className={cn("rounded-full border-2 border-line px-3 py-1", teamTint[1])}>{t("team1")}</span>
+              <span className={cn("rounded-full px-3 py-1", teamTint[1])}>{t("team1")}</span>
               <span className="text-muted-foreground">{t("wizard.versus")}</span>
-              <span className={cn("rounded-full border-2 border-line px-3 py-1", teamTint[2])}>{t("team2")}</span>
+              <span className={cn("rounded-full px-3 py-1", teamTint[2])}>{t("team2")}</span>
             </div>
             <ScoreInput sets={sets} onChange={setSets} />
             {/* Apart from the score: these start live scoring instead of saving it. */}
