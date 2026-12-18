@@ -64,6 +64,8 @@ export function Screen({
   const tabBarBelow = useContext(TabBarBelow);
   const insets = useSafeAreaInsets();
   const keepsBottom = !collapse && !tabBarBelow;
+  // The keyboard's position is on screen, the avoider's within the screen under the header.
+  const [headerOffset, setHeaderOffset] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
   const frame = useRef<HostInstance>(null);
   const offset = useRef(0);
@@ -81,7 +83,12 @@ export function Screen({
       <KeyboardAvoidingView
         style={styles.fill}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={headerOffset}
         enabled={!!footer}
+        onLayout={(event) => {
+          const { y } = event.nativeEvent.layout;
+          if (footer) frame.current?.measureInWindow((_x, top) => setHeaderOffset(top - y));
+        }}
       >
         <View ref={frame} collapsable={false} style={styles.fill}>
           <ScrollIntoView.Provider value={scrollIntoView}>
@@ -96,8 +103,9 @@ export function Screen({
               refreshControl={refreshControl}
               // A tap on a button submits even while the keyboard is open.
               keyboardShouldPersistTaps="handled"
-              // iOS scrolls a focused field and the button under it above the keyboard.
-              automaticallyAdjustKeyboardInsets
+              // iOS scrolls a focused field and the button under it above the keyboard; with a
+              // footer the avoider already lifts the whole screen.
+              automaticallyAdjustKeyboardInsets={!footer}
             >
               {children}
             </ScrollView>
@@ -431,7 +439,6 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
   destructiveText: { color: colors.danger },
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   footer: {
-    flexDirection: "row",
     gap: 12,
     padding: theme.space.md,
     borderTopWidth: 3,

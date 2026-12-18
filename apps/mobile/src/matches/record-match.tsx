@@ -434,17 +434,25 @@ export function RecordMatchForm({
     <Screen
       footer={
         <>
-          {back}
-          <View style={styles.footerButton}>
-            {step === "confirm" ? (
-              <Action
-                label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
-                disabled={busy}
-                onPress={() => void save()}
-              />
-            ) : (
-              <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
-            )}
+          {/* Next to the buttons, so a refused step says why where it was tapped. */}
+          {error && (
+            <ErrorText>
+              {t(error.failure, { number: error.set ?? 0, max: MAX_SET_SCORE, sets: MAX_RECORDED_SETS })}
+            </ErrorText>
+          )}
+          <View style={styles.footerRow}>
+            {back}
+            <View style={styles.footerButton}>
+              {step === "confirm" ? (
+                <Action
+                  label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
+                  disabled={busy}
+                  onPress={() => void save()}
+                />
+              ) : (
+                <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
+              )}
+            </View>
           </View>
         </>
       }
@@ -634,12 +642,6 @@ export function RecordMatchForm({
         </View>
       )}
 
-      {error && (
-        <ErrorText>
-          {t(error.failure, { number: error.set ?? 0, max: MAX_SET_SCORE, sets: MAX_RECORDED_SETS })}
-        </ErrorText>
-      )}
-
       {edit && step === "confirm" && (
         <View style={styles.actions}>
           {(["when", "players", "score"] as const).map((section) => (
@@ -748,5 +750,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   scoreName: { minWidth: 0 },
   scoreInput: { width: 72, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
   actions: { gap: theme.space.sm },
+  footerRow: { flexDirection: "row", gap: 12 },
   footerButton: { flex: 1 },
 }));
