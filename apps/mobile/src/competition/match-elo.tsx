@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Avatar } from "../components/avatar";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { RatingEvent } from "@padelaso/domain/elo";
 import {
@@ -13,10 +14,11 @@ import {
 import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
 import { useStyles as useUIStyles } from "../components/ui";
-import { theme, themedStyles } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
+import { Icon } from "../components/icon";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
-import { EloHelp } from "./elo";
+import { EloHelpButton } from "./elo";
 
 /**
  * Match detail: season points and «Variación de Elo» per player, why the
@@ -30,7 +32,7 @@ export function MatchRatingCard({
   seasonsEnabled,
   timeZone,
 }: {
-  match: Pick<Match, "id" | "team1" | "team2" | "resultsCorrectedAt">;
+  match: Pick<Match, "id" | "groupId" | "team1" | "team2" | "resultsCorrectedAt">;
   /** The group's rating history. */
   events: readonly RatingEvent[];
   players: Map<string, PlayerSummary>;
@@ -43,6 +45,8 @@ export function MatchRatingCard({
   const t = useTranslations("native.elo");
   const common = useTranslations("common");
   const elo = useTranslations("elo");
+  const changes = useTranslations("elo.changes");
+  const colors = useColors();
   const m = useMessage();
   const locale = useLocale();
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
@@ -51,17 +55,20 @@ export function MatchRatingCard({
 
   return (
     <View style={styles.section}>
-      <View>
-        {/* Sentence case: the copy says «Elo», never «ELO». */}
-        <Text accessibilityRole="header" style={styles.heading}>
-          {m(matchRatingTitle(seasonsEnabled))}
-        </Text>
-        {/* After the teams, score or date were edited (MAR-269), as the web's card: the numbers below changed. */}
-        {match.resultsCorrectedAt && (
-          <Text style={[styles.small, styles.muted]}>
-            {m(correctedOnLabel(match.resultsCorrectedAt, timeZone, locale))}
+      <View style={styles.titleRow}>
+        <View style={styles.titleText}>
+          {/* Sentence case: the copy says «Elo», never «ELO». */}
+          <Text accessibilityRole="header" style={styles.heading}>
+            {m(matchRatingTitle(seasonsEnabled))}
           </Text>
-        )}
+          {/* After the teams, score or date were edited (MAR-269), as the web's card: the numbers below changed. */}
+          {match.resultsCorrectedAt && (
+            <Text style={[styles.small, styles.muted]}>
+              {m(correctedOnLabel(match.resultsCorrectedAt, timeZone, locale))}
+            </Text>
+          )}
+        </View>
+        <EloHelpButton seasonsEnabled={seasonsEnabled} />
       </View>
       {!view ? (
         <View style={ui.card}>
@@ -70,14 +77,16 @@ export function MatchRatingCard({
       ) : (
         <>
           <View style={[ui.card, styles.card]}>
-          <View style={styles.rows}>
             {/* Column captions, as the web's table header; hidden from screen readers, whose row labels say it all. */}
-            <View style={styles.header} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={[styles.small, styles.muted]}>{t("columnPlayer")}</Text>
-              <Text style={[styles.small, styles.muted]}>{t("columnChange")}</Text>
+            <View style={[styles.row, styles.captions]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text style={[styles.caption, styles.playerCell]}>{changes("player").toUpperCase()}</Text>
+              {seasonsEnabled && <Text style={[styles.caption, styles.cell, styles.pointsCell]}>{changes("points").toUpperCase()}</Text>}
+              <Text style={[styles.caption, styles.cell, styles.moveCell]}>{changes("rating").toUpperCase()}</Text>
+              <Text numberOfLines={1} style={[styles.caption, styles.cell, styles.lastCell]}>{changes("change").toUpperCase()}</Text>
             </View>
-            {view.changes.map((change) => {
+            {view.changes.map((change, index) => {
               const name = nameOf(change.playerId);
+              const player = players.get(change.playerId);
               const spoken = [
                 change.provisional ? t("spokenCalibrating", { name }) : name,
                 seasonsEnabled ? t("spokenSeasonPoints", { count: change.points }) : null,
@@ -86,93 +95,119 @@ export function MatchRatingCard({
               ]
                 .filter(Boolean)
                 .join(". ");
-              return (
-                <View key={change.playerId} accessible accessibilityLabel={spoken} style={styles.row}>
-                  <Avatar emoji={players.get(change.playerId)?.emoji ?? null} size="sm" />
-                  <View style={styles.middle}>
-                    <Text style={styles.name}>
-                      {name}
-                      {change.provisional && <Text style={[styles.small, styles.muted]}> · {t("calibrating")}</Text>}
-                    </Text>
-                    <Text style={[styles.small, styles.muted, styles.tabular]}>
-                      {seasonsEnabled ? `${t("pointsGained", { count: change.points })} · ` : ""}
-                      {/* Non-breaking spaces in the message: the rating move wraps as one piece. */}
-                      {t("move", { before: change.before, after: change.after })}
+              const cells = (
+                <>
+                  <View style={[styles.playerCell, styles.nameCell]}>
+                    <Avatar emoji={player?.emoji ?? null} size="sm" />
+                    <View style={styles.nameText}>
+                      <Text numberOfLines={1} style={styles.name}>{name}</Text>
+                      {change.provisional && <Text style={[styles.small, styles.muted]}>{changes("calibrating")}</Text>}
+                    </View>
+                  </View>
+                  {seasonsEnabled && <Text style={[styles.cell, styles.pointsCell, styles.points]}>+{change.points}</Text>}
+                  <Text style={[styles.cell, styles.moveCell, styles.move]}>
+                    {change.before} → {change.after}
+                  </Text>
+                  <View style={styles.lastCell}>
+                    <Text
+                      style={[styles.change, change.change > 0 ? styles.up : change.change < 0 ? styles.down : styles.flat]}
+                    >
+                      {formatEloChange(change.change)}
                     </Text>
                   </View>
-                  <Text
-                    style={[styles.change, styles.tabular, change.change > 0 ? styles.up : change.change < 0 ? styles.down : styles.flat]}
-                  >
-                    {formatEloChange(change.change)}
-                  </Text>
+                </>
+              );
+              // A player still in the group opens their page, as the web's names do.
+              return player ? (
+                <Pressable
+                  key={change.playerId}
+                  accessibilityRole="button"
+                  accessibilityLabel={spoken}
+                  accessibilityHint={t("playerHint")}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/groups/[id]/players/[playerId]",
+                      params: { id: match.groupId, playerId: change.playerId },
+                    })
+                  }
+                  style={({ pressed }) => [styles.row, index > 0 && styles.rule, pressed && ui.pressed]}
+                >
+                  {cells}
+                </Pressable>
+              ) : (
+                <View key={change.playerId} accessible accessibilityLabel={spoken} style={[styles.row, index > 0 && styles.rule]}>
+                  {cells}
                 </View>
               );
             })}
-          </View>
 
-          {view.explanation.kind === "provisional" ? (
-            // No reliable forecast while someone calibrates: the larger moves are explained instead.
-            <View style={styles.notes}>
-              <Text style={[styles.small, styles.muted]}>{m(view.explanation.intro)}</Text>
-              {view.explanation.notes.map((note) => (
-                <Text key={note.playerId} style={[styles.small, styles.muted]}>
-                  {m(note.text)}
-                </Text>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.notes}>
-              {view.explanation.teams.map((team) => (
-                <Text key={team.team} style={[styles.small, styles.muted]}>
-                  <Text style={styles.strong}>{m(team.name)}:</Text> {m(team.reason)}
-                </Text>
-              ))}
-              <Text style={[styles.small, styles.muted]}>{m(view.explanation.expected)}</Text>
-            </View>
-          )}
-
+            {view.explanation.kind === "provisional" ? (
+              // No reliable forecast while someone calibrates: the larger moves are explained instead.
+              <View style={styles.notes}>
+                <Text style={[styles.small, styles.muted]}>{m(view.explanation.intro)}</Text>
+                {view.explanation.notes.map((note) => (
+                  <Text key={note.playerId} style={[styles.small, styles.muted]}>
+                    {m(note.text)}
+                  </Text>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.notes}>
+                {view.explanation.teams.map((team) => (
+                  <Text key={team.team} style={[styles.small, styles.muted]}>
+                    <Text style={styles.strong}>{m(team.name)}:</Text> {m(team.reason)}
+                  </Text>
+                ))}
+                <Text style={[styles.small, styles.muted]}>{m(view.explanation.expected)}</Text>
+              </View>
+            )}
           </View>
           <View style={styles.footer}>
-            <Text style={[styles.small, styles.muted]}>ⓘ</Text>
+            <Icon name="info" color={colors.muted} size={18} />
             <Text style={[styles.small, styles.muted, styles.footerText]}>{m(view.footer)}</Text>
           </View>
         </>
       )}
-      <EloHelp seasonsEnabled={seasonsEnabled} />
     </View>
   );
 }
 
 const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: theme.space.md - 4 },
-  card: { gap: theme.space.md - 4 },
-  rows: { gap: theme.space.xs },
-  header: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.sm,
-    minHeight: 44,
-    borderTopColor: colors.border,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: theme.space.xs,
-  },
-  middle: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontFamily: theme.font.body, fontSize: 16 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, paddingLeft: 4 },
+  titleText: { flex: 1, minWidth: 0 },
+  // The web's table: no inner padding, captions over a dashed rule, 2-point rules between rows.
+  card: { padding: 0, gap: 0, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
+  captions: { minHeight: 0, paddingVertical: 10, borderBottomWidth: 2, borderStyle: "dashed", borderColor: colors.border },
+  rule: { borderTopWidth: 2, borderColor: colors.border },
+  caption: { color: colors.muted, fontFamily: theme.font.body, fontSize: 10.5, letterSpacing: 0.4 },
+  playerCell: { flex: 1, minWidth: 0 },
+  nameCell: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  nameText: { flexShrink: 1, minWidth: 0 },
+  // Fixed widths, so each caption stands over its column.
+  cell: { textAlign: "right" },
+  pointsCell: { width: 48 },
+  moveCell: { width: 84 },
+  // Wide enough for «VARIACIÓN» on one line.
+  lastCell: { width: 70, alignItems: "flex-end" },
+  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 14 },
+  points: { color: colors.text, fontFamily: theme.font.bold, fontSize: 15, fontVariant: ["tabular-nums"] },
+  move: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, fontVariant: ["tabular-nums"] },
   // Cape's pills: mint up, pink down, dark ink on both in light and dark.
   change: {
     minWidth: 44, overflow: "hidden", borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2,
-    textAlign: "center", color: colors.ink, fontFamily: theme.font.mono, fontSize: 13,
+    textAlign: "center", color: colors.ink, fontFamily: theme.font.mono, fontSize: 13, fontVariant: ["tabular-nums"],
   },
-  notes: { gap: theme.space.xs, borderTopColor: colors.border, borderTopWidth: 2, paddingTop: theme.space.sm },
-  footer: { flexDirection: "row", gap: theme.space.sm, paddingHorizontal: 4 },
+  // borderColor, not borderTopColor: iOS drops a dashed border whose edges differ in colour.
+  notes: { gap: theme.space.sm, paddingHorizontal: 14, paddingVertical: 12, borderColor: colors.border, borderTopWidth: 2, borderStyle: "dashed" },
+  footer: { flexDirection: "row", alignItems: "flex-start", gap: theme.space.sm, paddingHorizontal: 4 },
   footerText: { flex: 1 },
   body: { color: colors.text, fontFamily: theme.font.body, fontSize: 16, lineHeight: 22 },
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
-  strong: { color: colors.text },
+  strong: { color: colors.text, fontFamily: theme.font.bold },
   muted: { color: colors.muted },
   heading: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 28 },
-  tabular: { fontVariant: ["tabular-nums"] },
   up: { backgroundColor: "#c9f5e2" },
   down: { backgroundColor: "#ffd0e6" },
   flat: { backgroundColor: colors.tint, color: colors.muted },

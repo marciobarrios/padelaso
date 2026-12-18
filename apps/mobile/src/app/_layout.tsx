@@ -10,7 +10,7 @@ import { theme, useColors } from "../theme";
 import { useTranslations } from "use-intl";
 import { AppearanceProvider } from "../appearance";
 import { AuthProvider, useAuth } from "../auth/provider";
-import { reachedGroupDestination } from "../auth/links";
+import { reachedPendingLink } from "../auth/links";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
@@ -49,15 +49,16 @@ function Navigation() {
   const common = useTranslations("common");
   const groups = useTranslations("groups");
   const stats = useTranslations("stats");
-  // A group link is done once its screen shows, so the account screen stops opening it.
+  // A group or match link is done once its screen shows, so the account screen stops opening it.
   const pathname = usePathname();
   const { temporada } = useGlobalSearchParams<{ temporada?: string }>();
-  const reached = reachedGroupDestination(state.pending, pathname, temporada) ? state.pending : null;
+  const reached = reachedPendingLink(state.pending, pathname, temporada) ? state.pending : null;
   useEffect(() => {
     if (reached) void controller?.dismissPending(reached);
   }, [reached, controller]);
   const [loaded, error] = useFonts({
     BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
+    BricolageSemibold: require("../../assets/fonts/BricolageSemibold.ttf"),
     BricolageBold: require("../../assets/fonts/BricolageBold.ttf"),
     BricolageDisplay: require("../../assets/fonts/BricolageDisplay.ttf"),
     JetBrainsMono: require("../../assets/fonts/JetBrainsMono.ttf"),

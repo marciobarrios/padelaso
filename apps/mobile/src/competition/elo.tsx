@@ -21,6 +21,8 @@ import {
 import { getSeasonKey } from "@padelaso/domain/seasons";
 import { Action, Body, GroupNotReady, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { theme, themedStyles, useColors } from "../theme";
+import { Icon } from "../components/icon";
+import { Sheet } from "../components/sheet";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { useGroupChange } from "../groups/group-changes";
@@ -366,14 +368,50 @@ export function EloHelp({ seasonsEnabled }: { seasonsEnabled: boolean }) {
       </Pressable>
       {open && (
         <View style={[ui.card, styles.helpBody]}>
-          <HelpSection title={t("titles.elo")} paragraphs={[elo("explainer"), elo("calibration"), elo("factorHelp"), elo("expected")]} />
-          {seasonsEnabled && (
-            <HelpSection title={t("elo.seasonPoints")} paragraphs={[elo("pointsExplainer"), elo("noPointsForMoments")]} />
-          )}
-          <HelpSection title={t("elo.whichNumber")} paragraphs={[elo("compare")]} />
+          <EloHelpSections seasonsEnabled={seasonsEnabled} />
         </View>
       )}
     </View>
+  );
+}
+
+/** The same help behind an ⓘ beside a heading, in a sheet, as the web's match page. */
+export function EloHelpButton({ seasonsEnabled }: { seasonsEnabled: boolean }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  const elo = useTranslations("elo");
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={elo("help.open")}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.helpIcon, pressed && ui.pressed]}
+      >
+        <Icon name="info" color={colors.text} size={18} />
+      </Pressable>
+      <Sheet visible={open} title={elo("helpTitle")} onClose={() => setOpen(false)}>
+        <View style={styles.helpSheet}>
+          <EloHelpSections seasonsEnabled={seasonsEnabled} />
+        </View>
+      </Sheet>
+    </>
+  );
+}
+
+function EloHelpSections({ seasonsEnabled }: { seasonsEnabled: boolean }) {
+  const t = useTranslations("native");
+  const elo = useTranslations("elo");
+  return (
+    <>
+      <HelpSection title={t("titles.elo")} paragraphs={[elo("explainer"), elo("calibration"), elo("factorHelp"), elo("expected")]} />
+      {seasonsEnabled && (
+        <HelpSection title={t("elo.seasonPoints")} paragraphs={[elo("pointsExplainer"), elo("noPointsForMoments")]} />
+      )}
+      <HelpSection title={t("elo.whichNumber")} paragraphs={[elo("compare")]} />
+    </>
   );
 }
 
@@ -463,6 +501,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   highest: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
   help: { gap: theme.space.sm },
   helpBody: { gap: theme.space.md + 4 },
+  helpSheet: { gap: theme.space.md + 4 },
+  helpIcon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   helpSection: { gap: theme.space.sm },
   helpTitle: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20 },
   helpText: { fontFamily: theme.font.body, fontSize: 15, lineHeight: 22 },

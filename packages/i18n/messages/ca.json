@@ -817,13 +817,9 @@
       "helpTopicsWithSeasons": "Nivell Elo i punts de temporada",
       "seasonPoints": "Punts de temporada",
       "whichNumber": "Quin número miro?",
-      "columnPlayer": "Jugador",
-      "columnChange": "Variació d'Elo",
-      "pointsGained": "+{count, plural, one {# punt de temporada} other {# punts de temporada}}",
       "spokenSeasonPoints": "{count, plural, one {# punt de temporada} other {# punts de temporada}}",
       "spokenCalibrating": "{name}, nivell en calibratge",
-      "spokenMove": "Nivell Elo de {before} a {after}",
-      "move": "Nivell Elo {before} → {after}"
+      "spokenMove": "Nivell Elo de {before} a {after}"
     },
     "stats": {
       "loading": "Carregant les estadístiques…",
