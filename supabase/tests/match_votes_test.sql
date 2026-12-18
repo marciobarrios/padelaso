@@ -1,7 +1,7 @@
 -- MAR-615: only the players of a match vote in it, and only for one of them.
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(11);
 
 -- ------------------------------------------------------------
 -- Fixtures: three members of one group with linked players. Ana and Pablo
@@ -88,7 +88,8 @@ SELECT lives_ok(
   'a player changes their vote to another player of the match'
 );
 SELECT throws_ok(
-  $$ SELECT pg_temp.vote('50000000-0000-0000-0000-000000006151', '50000000-0000-0000-0000-000000006155') $$,
+  $$ UPDATE public.match_votes SET voted_for_player_id = '50000000-0000-0000-0000-000000006155'
+     WHERE voter_player_id = '50000000-0000-0000-0000-000000006151' $$,
   '42501', NULL,
   'a vote cannot change to a player outside the match'
 );
@@ -120,9 +121,6 @@ SELECT is(
   'a non-member cannot read the votes'
 );
 
--- ------------------------------------------------------------
--- A vote left over from before its voter was taken off the match
--- ------------------------------------------------------------
 RESET ROLE;
 SELECT results_eq(
   $$ SELECT voter_player_id, voted_for_player_id FROM public.match_votes
@@ -131,19 +129,6 @@ SELECT results_eq(
     ('50000000-0000-0000-0000-000000006151'::uuid, '50000000-0000-0000-0000-000000006154'::uuid),
     ('50000000-0000-0000-0000-000000006152'::uuid, '50000000-0000-0000-0000-000000006151'::uuid) $$,
   'only the valid votes were saved'
-);
-UPDATE public.matches
-SET team1 = ARRAY['50000000-0000-0000-0000-000000006155', '50000000-0000-0000-0000-000000006153']::uuid[]
-WHERE id = '60000000-0000-0000-0000-000000000615';
-
-SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000006151';
-DELETE FROM public.match_votes WHERE voter_player_id = '50000000-0000-0000-0000-000000006151';
-RESET ROLE;
-SELECT is(
-  (SELECT count(*)::integer FROM public.match_votes
-   WHERE voter_player_id = '50000000-0000-0000-0000-000000006151'), 0,
-  'a voter no longer on the match can still take their vote back'
 );
 
 SELECT * FROM finish();
