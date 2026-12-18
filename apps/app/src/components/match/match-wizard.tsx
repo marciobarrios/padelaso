@@ -131,6 +131,8 @@ export function MatchWizard({ players: roster, groupId }: MatchWizardProps) {
   function togglePlayer(id: PlayerId) {
     // Nothing is saved for a typed player yet: taking them out forgets them.
     setTyped((prev) => prev.filter((player) => player.id !== id));
+    // Events belong to the four players of the match.
+    setPendingEvents((prev) => prev.filter((event) => event.playerId !== id));
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 4 ? [...prev, id] : prev
     );
