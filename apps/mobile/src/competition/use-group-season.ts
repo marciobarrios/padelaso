@@ -14,6 +14,7 @@ import {
   listGroupPlayers,
   listMatches,
   listPlayerMatchEvents,
+  listPlayerMatches,
   type GroupPlayer,
   type GroupSummary,
 } from "@padelaso/data/queries";
@@ -168,14 +169,14 @@ export function useGroupMatches(groupId: string) {
   return useGroupLoad(groupId, loadMatches);
 }
 
-/** A player's matches and events in the group, for their page. The Elo read beside it decides membership. */
+/** A player's matches and events, for their page: the web's reads. Events are null when they couldn't be read. The Elo read beside it decides membership. */
 export function usePlayerRecord(groupId: string, playerId: string) {
   const loader = useCallback(
-    async (id: string): Promise<{ matches: Match[]; events: MatchEvent[] } | null> => {
+    async (id: string): Promise<{ matches: Match[]; events: MatchEvent[] | null } | null> => {
       if (!supabase || !isUuid(id) || !isUuid(playerId)) return null;
       const [matches, events] = await Promise.all([
-        listAllGroupMatches(supabase, id, { playerId }),
-        listPlayerMatchEvents(supabase, playerId),
+        listPlayerMatches(supabase, playerId),
+        listPlayerMatchEvents(supabase, playerId).catch(() => null),
       ]);
       return { matches, events };
     },

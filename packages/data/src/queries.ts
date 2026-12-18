@@ -1306,7 +1306,10 @@ export async function createLinkedPlayer(client: SupabaseClient,
 export async function unlinkPlayer(client: SupabaseClient, playerId: string, userId: string): Promise<void> {
   const { error } = await client.from('players').update({ user_id: null }).eq('id', playerId);
   if (error) throw error;
-  await setProfilePlayer(client, userId, null);
+  // The profile may point to the user's player in another group: leave that one.
+  const { error: profileError } = await client.from('profiles').update({ player_id: null })
+    .eq('id', userId).eq('player_id', playerId);
+  if (profileError) throw profileError;
 }
 
 /**
@@ -1320,7 +1323,7 @@ export async function deletePlayer(client: SupabaseClient, playerId: string): Pr
     throw new Error('Player deletion returned an invalid result');
 }
 
-async function setProfilePlayer(client: SupabaseClient, userId: string, playerId: string | null) {
+async function setProfilePlayer(client: SupabaseClient, userId: string, playerId: string) {
   const { error } = await client.from('profiles').update({ player_id: playerId }).eq('id', userId);
   if (error) throw error;
 }

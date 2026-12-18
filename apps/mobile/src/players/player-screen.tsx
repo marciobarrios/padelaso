@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
-import { Stack, router } from "expo-router";
+import { Stack, router, useNavigation } from "expo-router";
 import { useTranslations } from "use-intl";
 import { deletePlayer, linkPlayer, unlinkPlayer, type GroupPlayer } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
@@ -43,6 +43,7 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
   const common = useTranslations("common");
   const userId = useAuth().state.session?.user.id;
   const mounted = useMounted();
+  const navigation = useNavigation();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
 
@@ -110,9 +111,10 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
         text: common("delete"),
         style: "destructive",
         onPress: () =>
-          void change(() => deletePlayer(supabase!, playerId), "deleteFailed", () =>
-            router.dismissTo({ pathname: "/groups/[id]/players", params: { id } }),
-          ),
+          void change(() => deletePlayer(supabase!, playerId), "deleteFailed", () => {
+            // Another screen opened meanwhile stays: going to the list would close it.
+            if (navigation.isFocused()) router.dismissTo({ pathname: "/groups/[id]/players", params: { id } });
+          }),
       },
     ]);
 
@@ -143,11 +145,11 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
           ),
         }}
       />
-      {record.status === "ready" ? (
+      {record.status === "ready" && record.data.events ? (
         <PlayerCard player={player} matches={record.data.matches} events={record.data.events} />
       ) : (
         <>
-          <Body>{t("matches.failed")}</Body>
+          <Body>{t(record.status === "ready" ? "stats.failed" : "matches.failed")}</Body>
           <Action outline label={common("retry")} onPress={recordLoad.retry} />
         </>
       )}
@@ -171,7 +173,7 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
         <>
           <WinRateAndPartner player={player} players={data.players} matches={record.data.matches} />
           <PlayerRivalries groupId={id} player={player} players={data.players} matches={record.data.matches} />
-          <Events events={record.data.events} />
+          {record.data.events && <Events events={record.data.events} />}
         </>
       )}
     </GroupScreen>
