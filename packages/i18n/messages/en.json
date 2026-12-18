@@ -686,8 +686,6 @@
       "voteRetractHint": "Tap again to take back your vote."
     },
     "matches": {
-      "open": "Matches",
-      "openHint": "Opens the group's list of matches",
       "loading": "Loading the matches…",
       "failed": "Couldn't load the matches. Check your connection.",
       "rowHint": "Opens the match",
@@ -776,7 +774,6 @@
       "you": "You",
       "points": "{points} pts",
       "pointsUnit": "pts",
-      "tiebreakTag": "tiebreak",
       "spokenRank": "Place {rank}",
       "spokenRankShared": "Place {rank}, tied",
       "spokenMe": "{name}, you",
@@ -822,12 +819,6 @@
       "spokenMove": "Elo rating from {before} to {after}"
     },
     "stats": {
-      "loading": "Loading the stats…",
-      "failed": "Couldn't load the stats. Check your connection.",
-      "open": "Stats",
-      "openHint": "Overall, pairs and events, by player and season",
-      "view": "Which stats to see",
-      "period": "Stats period",
       "filter": "Player: {name}",
       "filterHint": "Choose whose stats to see"
     },
@@ -839,8 +830,6 @@
     "groupSettings": {
       "loading": "Loading the group…",
       "failed": "Couldn't load the group. Check your connection.",
-      "open": "Group settings",
-      "openHint": "Opens the group's name, invite code and members",
       "edit": "Change name and icon",
       "saving": "Saving…",
       "adminOnly": "Only admins can change the name, icon and invite code.",
@@ -858,8 +847,6 @@
     "players": {
       "loading": "Loading the players…",
       "failed": "Couldn't load the players. Check your connection.",
-      "open": "Players",
-      "openHint": "Opens the group's list of players",
       "add": "Add player",
       "rowHint": "Opens their profile",
       "linkedToYou": "Linked to your account",

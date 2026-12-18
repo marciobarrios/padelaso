@@ -21,7 +21,6 @@ const light = {
   dangerTint: "rgba(190, 23, 78, 0.1)",
   court: "#2f57f5",
   tint: "#e5eaff",
-  podium: "#fff5c3",
   ink: "#14163a",
   sun: "#ffe14d",
   pink: "#ff6fb5",
@@ -42,7 +41,6 @@ const dark = {
   danger: "#ff8cb0",
   dangerTint: "rgba(255, 140, 176, 0.2)",
   tint: "#4b54c4",
-  podium: "#4b54c4",
   shadow: "4px 4px 0 #05061a",
   headerRule: 3,
 };

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, Share, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 import { router } from "expo-router";
 import type { StoredSeasonAward } from "@padelaso/data/queries";
 import { getSeasonAwardState, type SeasonAwardType } from "@padelaso/domain/season-awards";
@@ -22,6 +22,7 @@ import {
 import { seasonKeyOf, type SeasonStanding } from "@padelaso/domain/seasons";
 import { Action, useStyles as useUIStyles } from "../components/ui";
 import { webOrigin } from "../config/settings";
+import { StatsHeading } from "../stats/shared";
 import { theme, themedStyles } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
@@ -138,8 +139,9 @@ export function ShareSeasonButton({ groupId, season }: { groupId: string; season
 
 /**
  * The season's awards (MAR-236 §4.9): «Logros» while the season is live
- * (dashed, «en juego»), «Trofeos» once it is closed (filled, with the season
- * label). Every award is listed; one nobody holds says why.
+ * («en juego»), «Trofeos» once it is closed (with the season label). Every
+ * award is listed: a held one is a card, one nobody holds is a dashed
+ * placeholder that says why.
  */
 export function SeasonAwardsSection({
   season,
@@ -171,9 +173,7 @@ export function SeasonAwardsSection({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.caps]}>
-          {final ? copy("title.final") : copy("title.live")}
-        </Text>
+        <StatsHeading>{final ? copy("title.final") : copy("title.live")}</StatsHeading>
         {!final && <Text style={[styles.chip, styles.chipDashed]}>{copy("liveChip")}</Text>}
       </View>
       {!final && <Text style={[styles.small, styles.muted]}>{copy("liveExplainer")}</Text>}
@@ -188,8 +188,8 @@ export function SeasonAwardsSection({
               : undefined
             : correctedNotes.get(award);
         return (
-          <View key={award} style={[styles.award, final ? styles.awardFinal : styles.awardLive]}>
-            <View style={[styles.icon, final ? styles.iconFinal : styles.iconLive]}>
+          <View key={award} style={[ui.card, styles.award, holders.length === 0 && styles.awardVacant]}>
+            <View style={[styles.icon, holders.length === 0 && styles.iconVacant]}>
               <Text style={styles.iconText} maxFontSizeMultiplier={1.5}>
                 {label.icon}
               </Text>
@@ -259,7 +259,13 @@ export function SeasonAwardsSection({
 }
 
 /** The viewer's way to the trophies with a match minimum («Tú», spec §4.2). */
-export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "matches"> }) {
+export function MyAwardProgress({
+  standing,
+  style,
+}: {
+  standing: Pick<SeasonStanding, "matches">;
+  style?: StyleProp<TextStyle>;
+}) {
   const styles = useStyles();
   const t = useTranslations("native.season");
   const m = useMessage();
@@ -268,7 +274,7 @@ export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "
   return (
     <View accessible accessibilityLabel={`${t("awardProgress")}. ${lines.map((line) => m(line.text)).join(". ")}`}>
       {lines.map((line) => (
-        <Text key={line.award} style={[styles.small, styles.muted]}>
+        <Text key={line.award} style={[styles.small, styles.muted, style]}>
           {AWARD_LABEL[line.award].icon} {m(line.text)}
         </Text>
       ))}
@@ -277,14 +283,24 @@ export function MyAwardProgress({ standing }: { standing: Pick<SeasonStanding, "
 }
 
 /** «Campeones y salón de la fama». */
-export function HallOfFameLink({ groupId }: { groupId: string }) {
+export function HallOfFameLink({
+  groupId,
+  onOpen,
+}: {
+  groupId: string;
+  /** Before leaving, e.g. to close the sheet the link is in. */
+  onOpen?: () => void;
+}) {
   const styles = useStyles();
   const ui = useUIStyles();
   const copy = useTranslations("awards");
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => router.push({ pathname: "/groups/[id]/hall-of-fame", params: { id: groupId } })}
+      onPress={() => {
+        onOpen?.();
+        router.push({ pathname: "/groups/[id]/hall-of-fame", params: { id: groupId } });
+      }}
       style={({ pressed }) => [styles.link, styles.centered, pressed && ui.pressed]}
     >
       <Text style={styles.linkText}>{copy("historyLink")}</Text>
@@ -331,18 +347,17 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: theme.space.sm },
   sectionHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },
   caps: { textTransform: "uppercase", letterSpacing: 1 },
-  award: {
-    flexDirection: "row",
-    gap: theme.space.md - 4,
-    borderRadius: theme.radius,
-    borderWidth: 1,
-    padding: theme.space.md - 4,
+  award: { flexDirection: "row", gap: theme.space.md - 4, padding: theme.space.md - 4 },
+  awardVacant: { borderWidth: 2.5, borderStyle: "dashed", borderColor: colors.border, boxShadow: "none" },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.sun,
   },
-  awardFinal: { backgroundColor: colors.surface, borderColor: colors.border },
-  awardLive: { borderColor: colors.border, borderStyle: "dashed" },
-  icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  iconFinal: { backgroundColor: colors.tint },
-  iconLive: { borderColor: colors.border, borderWidth: 1, borderStyle: "dashed" },
+  iconVacant: { backgroundColor: colors.border, opacity: 0.6 },
   iconText: { fontSize: 18 },
   awardBody: { flex: 1, minWidth: 0, gap: theme.space.xs },
   awardTitleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },

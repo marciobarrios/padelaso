@@ -686,8 +686,6 @@
       "voteRetractHint": "Toca outra vez para retirar o teu voto."
     },
     "matches": {
-      "open": "Partidas",
-      "openHint": "Abre a lista de partidas do grupo",
       "loading": "A carregar as partidas…",
       "failed": "Não conseguimos carregar as partidas. Verifica a ligação.",
       "rowHint": "Abre a partida",
@@ -776,7 +774,6 @@
       "you": "Tu",
       "points": "{points} pts",
       "pointsUnit": "pts",
-      "tiebreakTag": "desempate",
       "spokenRank": "Lugar {rank}",
       "spokenRankShared": "Lugar {rank}, empatado",
       "spokenMe": "{name}, tu",
@@ -822,12 +819,6 @@
       "spokenMove": "Nível Elo de {before} para {after}"
     },
     "stats": {
-      "loading": "A carregar as estatísticas…",
-      "failed": "Não conseguimos carregar as estatísticas. Verifica a ligação.",
-      "open": "Estatísticas",
-      "openHint": "Geral, duplas e eventos, por jogador e temporada",
-      "view": "Que estatísticas ver",
-      "period": "Período das estatísticas",
       "filter": "Jogador: {name}",
       "filterHint": "Escolhe de quem ver as estatísticas"
     },
@@ -839,8 +830,6 @@
     "groupSettings": {
       "loading": "A carregar o grupo…",
       "failed": "Não conseguimos carregar o grupo. Verifica a ligação.",
-      "open": "Definições do grupo",
-      "openHint": "Abre o nome, o código de convite e os membros do grupo",
       "edit": "Mudar nome e ícone",
       "saving": "A guardar…",
       "adminOnly": "Só os admins podem mudar o nome, o ícone e o código de convite.",
@@ -858,8 +847,6 @@
     "players": {
       "loading": "A carregar os jogadores…",
       "failed": "Não conseguimos carregar os jogadores. Verifica a ligação.",
-      "open": "Jogadores",
-      "openHint": "Abre a lista de jogadores do grupo",
       "add": "Adicionar jogador",
       "rowHint": "Abre a ficha do jogador",
       "linkedToYou": "Associado à tua conta",
