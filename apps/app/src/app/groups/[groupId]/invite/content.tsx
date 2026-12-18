@@ -29,7 +29,7 @@ export function InviteStepContent({ groupId }: { groupId: string }) {
     <div className="court-cover min-h-dvh flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          <div className="mx-auto mb-8 w-fit -rotate-6 rounded-[26px] border-[3px] border-ink bg-sun p-4 text-ink shadow-print"><Ball mono size={76} /></div>
+          <Ball size={96} />
           <h1 className="text-2xl font-bold font-heading">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("intro")}</p>
         </div>
