@@ -1,7 +1,7 @@
 import { Ball } from "../components/ball";
 import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
@@ -260,6 +260,8 @@ export function RecordMatchForm({
   function next() {
     const issue = problem(step);
     if (issue) {
+      // The reason grows the pinned bar. Left focused, the field would jump by that much on the next digit.
+      Keyboard.dismiss();
       setError(issue);
       return;
     }
