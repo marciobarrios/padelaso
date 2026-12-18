@@ -4,11 +4,12 @@ import { Buffer } from "node:buffer";
 import { AuthController } from "../src/auth/controller.ts";
 import {
   appPathForWebLink,
+  linkedHref,
   opensOverHome,
   opensFromAccount,
   parseIncomingLink,
   pendingPath,
-  reachedPendingLink,
+  withoutLinkedScreens,
 } from "../src/auth/links.ts";
 import { createSessionStorage } from "../src/auth/storage.ts";
 
@@ -405,16 +406,6 @@ test("group competition links open their screen, with only a valid season as que
   // A match link opens over Home too, now that its screen has no «Volver a mi cuenta» (MAR-622).
   assert.equal(opensOverHome(matchPath), true);
   assert.equal(opensOverHome("/join/ABCD1234"), false);
-  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q1`, group, "2026-Q1"), true);
-  // The group screen on another season hasn't reached a link to this one yet.
-  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, "2026-Q1"), false);
-  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, undefined), false);
-  assert.equal(reachedPendingLink(group, group, "2026-Q1"), false);
-  assert.equal(reachedPendingLink(group, group, undefined), true);
-  assert.equal(reachedPendingLink(`${group}/elo`, `${group}/elo`, undefined), true);
-  assert.equal(reachedPendingLink(`${group}/elo`, group, undefined), false);
-  assert.equal(reachedPendingLink(matchPath, matchPath, undefined), true);
-  assert.equal(reachedPendingLink(null, group, undefined), false);
 });
 
 test("shared web season links open the season screen, only on the build's own origin", () => {
@@ -519,7 +510,7 @@ test("a shared web link saved while signed out resumes after sign-in", async () 
   }
 });
 
-test("group and shared web links route through the account screen; match and invite links don't", () => {
+test("links the app keeps, and every group and web link, route through the account screen", () => {
   const origin = "https://app.padelaso.com";
   const group = "12345678-1234-1234-1234-123456789abc";
   for (const raw of [
@@ -535,11 +526,14 @@ test("group and shared web links route through the account screen; match and inv
     `${origin}/temporada?grupo=${group}&temporada=2026-Q3`,
     `${origin}/temporada`,
     `${origin}/join/ABCD1234`,
+    `padelaso:/${matchPath}`,
+    "padelaso://join/ABCD1234",
   ])
     assert.equal(opensFromAccount(raw, "padelaso", origin), true, raw);
   for (const raw of [
-    `padelaso:/${matchPath}`,
-    "padelaso://join/ABCD1234",
+    // Their own screens say these are wrong.
+    "padelaso://matches/not-a-uuid",
+    "padelaso://join/x",
     "padelaso://auth/callback?code=x",
     `padelaso-dev://groups/${group}`,
     `https://evil.com/temporada?grupo=${group}&temporada=2026-Q3`,
@@ -547,6 +541,26 @@ test("group and shared web links route through the account screen; match and inv
   ])
     assert.equal(opensFromAccount(raw, "padelaso", origin), false, raw);
   assert.equal(opensFromAccount(`${origin}/temporada`, "padelaso-dev", null), false);
+});
+
+test("a new link removes the screens earlier links opened, and only those (MAR-617)", () => {
+  const group = "12345678-1234-1234-1234-123456789abc";
+  // As the router does it: the query ends up in the route's params.
+  const opened = (name, path) => ({
+    name,
+    params: Object.fromEntries(new URL(linkedHref(path), "https://app.padelaso.com").searchParams),
+  });
+  const home = (key) => ({ key, name: "index" });
+  const form = { name: "groups/[id]/matches/new", params: { id: group } };
+  const elo = opened("groups/[id]/elo", `/groups/${group}/elo`);
+  const season = opened("groups/[id]/index", `/groups/${group}?temporada=2026-Q1`);
+  const invite = opened("join/[code]", "/join/ABCD1234");
+  assert.equal(season.params.temporada, "2026-Q1");
+  assert.deepEqual(withoutLinkedScreens([home("a"), elo, home("b"), season, home("c")]), [home("c")]);
+  assert.deepEqual(withoutLinkedScreens([home("a"), invite, home("b")]), [home("b")]);
+  // A form opened before a link, or from the screen it opened, stays.
+  assert.deepEqual(withoutLinkedScreens([home("a"), form, home("b"), elo, home("c")]), [home("a"), form, home("c")]);
+  assert.deepEqual(withoutLinkedScreens([home("a"), elo, form, home("b")]), [form, home("b")]);
 });
 
 test("dismissing a reached link keeps a newer one", async () => {

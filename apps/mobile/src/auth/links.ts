@@ -18,39 +18,42 @@ const matchScreen = new RegExp(`^/matches/${uuid}$`);
 
 /**
  * Group and match destinations open over the account screen, so back and the
- * Home tab return there, and clear once reached; invite links keep their
- * screen's own way out («Ahora no», «Ir a Padelaso»).
+ * Home tab return there; an invite takes its place and keeps its screen's own
+ * way out («Ahora no», «Ir a Padelaso»).
  */
 export function opensOverHome(path: string): boolean {
   return groupScreen.test(path) || groupSeason.test(path) || matchScreen.test(path);
 }
 
+/** The route of a screen a link opens, marked so the next link can remove it from the history. */
+export function linkedHref(path: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}linked=1`;
+}
+
 /**
- * Whether the focused screen is the pending destination: its pathname and, on
- * the group screen, the season it was asked to open.
+ * The history without the screens earlier links opened, nor the account
+ * screen each one opened over (MAR-617). Screens the user opened stay: a
+ * match form may hold a score that isn't saved yet.
  */
-export function reachedPendingLink(
-  pending: string | null,
-  pathname: string,
-  season: string | undefined,
-): boolean {
-  if (pending === null || !opensOverHome(pending)) return false;
-  return pending === (season ? `${pathname}?temporada=${season}` : pathname);
+export function withoutLinkedScreens<Route extends { name: string; params?: object }>(routes: readonly Route[]): Route[] {
+  const linked = (route: Route | undefined) => !!route?.params && "linked" in route.params;
+  return routes.filter((route, index) => !linked(route) && !(route.name === "index" && linked(routes[index + 1])));
 }
 
 /**
  * Whether the router should leave this incoming URL to the account screen
- * instead of routing it itself: group links on the app's scheme and every
- * link on the web origin. The auth controller checks them and keeps the
- * valid ones (pendingPath), and the account screen opens them once auth is
- * ready, so an invalid link can't reach a screen and a valid one always
- * opens over the account screen.
+ * instead of routing it itself: every destination the auth controller keeps
+ * (pendingPath), and any other group link on the app's scheme or link on the
+ * web origin. The account screen opens the kept ones once auth is ready, so
+ * they always open over it, and an invalid group or web link can't reach a
+ * screen.
  */
 export function opensFromAccount(raw: string, scheme: string, webOrigin: string | null): boolean {
   try {
     const url = new URL(raw);
     if (webOrigin && url.origin === webOrigin) return true;
     if (url.protocol !== `${scheme}:`) return false;
+    if (parseIncomingLink(raw, scheme).kind === "destination") return true;
     // The router resolves the host and path together (`scheme://groups/…`) and
     // also hostless forms (`scheme:/groups/…`, `scheme:///groups/…`), so judge
     // the first segment of the path it will route.
