@@ -367,7 +367,10 @@
       "moreOptions": "Mais opções",
       "notNow": "Agora não",
       "prompt": "Por enquanto só estás tu no grupo. Convida os teus amigos para registarem as partidas juntos.",
+      "qrHint": "Pede-lhes que o leiam com a câmara do telemóvel para entrarem.",
+      "qrLabel": "Código QR para entrar em {name}",
       "shareTitle": "Junta-te a {name} no Padelaso",
+      "showQr": "Mostrar QR",
       "title": "Convida o teu grupo",
       "whatsapp": "Enviar por WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -1074,7 +1077,8 @@
     "invite": {
       "whatsapp": "Convidar {name} por WhatsApp",
       "short": "Convidar",
-      "failed": "Não conseguimos criar o convite. Tenta novamente."
+      "failed": "Não conseguimos criar o convite. Tenta novamente.",
+      "qrHint": "É só para {name}: ao lê-lo com a câmara do telemóvel, vai entrar logo como {name}."
     },
     "nameRequired": "Escreve um nome para o jogador.",
     "nameTooLong": "O nome pode ter até {max} caracteres.",

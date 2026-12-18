@@ -6,6 +6,7 @@ import { invitePath, whatsAppShareUrl } from "@padelaso/domain/invites";
 import { Action, ErrorText } from "../components/ui";
 import { appSchemes } from "../config/public-settings";
 import { settings, webOrigin } from "../config/settings";
+import { InviteQrSheet } from "./invite-qr-sheet";
 import { useMounted } from "./use-mounted";
 
 /**
@@ -26,20 +27,23 @@ export interface InviteLink {
 }
 
 /**
- * Send an invite link by WhatsApp, copy it, or share it from the system
- * sheet. `link` may have to ask the server first (a personal invite's token),
+ * Send an invite link by WhatsApp, copy it, show it as a QR code, or share it
+ * from the system sheet. `link` may have to ask the server first (a personal invite's token),
  * so it runs on tap; `failed` is what to say when it can't.
  */
 export function InviteActions({
   whatsAppLabel,
-  shareTitle,
+  group,
   link,
+  qrHint,
   failed,
   outline = false,
 }: {
   whatsAppLabel: string;
-  shareTitle: string;
+  group: { name: string; emoji: string };
   link: () => Promise<InviteLink>;
+  /** What to say under the QR code, when it isn't for the whole group. */
+  qrHint?: string;
   failed?: string;
   /** The WhatsApp button as a secondary action too, as on a player's card. */
   outline?: boolean;
@@ -48,6 +52,8 @@ export function InviteActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useMounted();
 
@@ -89,6 +95,12 @@ export function InviteActions({
     copiedTimer.current = setTimeout(() => setCopied(false), 2000);
   }
 
+  async function showQr({ url }: InviteLink) {
+    setQrUrl(url);
+    setQrOpen(true);
+  }
+
+  const shareTitle = t("shareTitle", { name: group.name });
   // iOS shares the link as its own item; Android shares one message.
   const share = ({ url, text }: InviteLink) =>
     Share.share(
@@ -106,8 +118,16 @@ export function InviteActions({
         disabled={busy}
         onPress={() => void withLink(copyLink)}
       />
+      <Action label={t("showQr")} outline disabled={busy} onPress={() => void withLink(showQr)} />
       <Action label={t("moreOptions")} outline disabled={busy} onPress={() => void withLink(share)} />
       {error && failed && <ErrorText>{failed}</ErrorText>}
+      <InviteQrSheet
+        visible={qrOpen}
+        group={group}
+        url={qrUrl}
+        hint={qrHint ?? t("qrHint")}
+        onClose={() => setQrOpen(false)}
+      />
     </>
   );
 }

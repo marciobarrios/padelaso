@@ -367,7 +367,10 @@
       "moreOptions": "More options",
       "notNow": "Not now",
       "prompt": "It's just you for now. Invite your friends to log your matches together.",
+      "qrHint": "Have them scan it with their phone's camera to join.",
+      "qrLabel": "QR code to join {name}",
       "shareTitle": "Join {name} on Padelaso",
+      "showQr": "Show QR",
       "title": "Invite your group",
       "whatsapp": "Send on WhatsApp",
       "whatsappShort": "WhatsApp"
@@ -1074,7 +1077,8 @@
     "invite": {
       "whatsapp": "Invite {name} on WhatsApp",
       "short": "Invite",
-      "failed": "Couldn't create the invite. Try again."
+      "failed": "Couldn't create the invite. Try again.",
+      "qrHint": "Just for {name}: when they scan it with their phone's camera, they'll join as {name}."
     },
     "nameRequired": "Write a name for the player.",
     "nameTooLong": "Names can be up to {max} characters.",
