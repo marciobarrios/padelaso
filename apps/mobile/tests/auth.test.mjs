@@ -558,9 +558,9 @@ test("a new link removes the screens earlier links opened, and only those (MAR-6
   assert.equal(season.params.temporada, "2026-Q1");
   assert.deepEqual(withoutLinkedScreens([home("a"), elo, home("b"), season, home("c")]), [home("c")]);
   assert.deepEqual(withoutLinkedScreens([home("a"), invite, home("b")]), [home("b")]);
-  // A form opened before a link, or from the screen it opened, stays.
+  // A form opened before a link, or from the screen it opened, stays with a screen to go back to.
   assert.deepEqual(withoutLinkedScreens([home("a"), form, home("b"), elo, home("c")]), [home("a"), form, home("c")]);
-  assert.deepEqual(withoutLinkedScreens([home("a"), elo, form, home("b")]), [form, home("b")]);
+  assert.deepEqual(withoutLinkedScreens([home("a"), elo, form, home("b")]), [home("a"), form, home("b")]);
 });
 
 test("dismissing a reached link keeps a newer one", async () => {

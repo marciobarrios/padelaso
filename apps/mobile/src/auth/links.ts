@@ -32,12 +32,14 @@ export function linkedHref(path: string): string {
 
 /**
  * The history without the screens earlier links opened, nor the account
- * screen each one opened over (MAR-617). Screens the user opened stay: a
- * match form may hold a score that isn't saved yet.
+ * screens left one on top of another (MAR-617). Screens the user opened stay,
+ * over the account screen: a form may hold changes that aren't saved yet, and
+ * goes back once they are.
  */
 export function withoutLinkedScreens<Route extends { name: string; params?: object }>(routes: readonly Route[]): Route[] {
-  const linked = (route: Route | undefined) => !!route?.params && "linked" in route.params;
-  return routes.filter((route, index) => !linked(route) && !(route.name === "index" && linked(routes[index + 1])));
+  return routes
+    .filter((route) => !(route.params && "linked" in route.params))
+    .filter((route, index, kept) => !(route.name === "index" && kept[index + 1]?.name === "index"));
 }
 
 /**
