@@ -937,16 +937,24 @@ export function newGroupCreation(): GroupCreation {
  * follow `timezone`; the database falls back to Europe/Madrid for an unknown one.
  * The database makes the invite code. A retry of the same creation returns the
  * group an earlier try already made.
+ *
+ * With `player`, the same transaction makes the creator's player, linked to
+ * their account (MAR-541); a retry never makes a second one.
  */
 export async function createGroup(client: SupabaseClient,
-  group: { name: string; emoji: string; timezone: string },
+  group: { name: string; emoji: string; timezone: string; player?: { name: string; emoji: string } },
   creation: GroupCreation = newGroupCreation()): Promise<Group> {
-  const { data, error } = await client.rpc('create_group', {
+  const fields = {
     group_name: group.name,
     group_emoji: group.emoji,
     group_timezone: group.timezone,
     group_creation_key: creation.key,
-  });
+  };
+  const { data, error } = group.player
+    ? await client.rpc('create_group_with_player', {
+      ...fields, player_name: cleanPlayerName(group.player.name), player_emoji: group.player.emoji,
+    })
+    : await client.rpc('create_group', fields);
   if (error) throw error;
   return mapGroup(data as Record<string, unknown>);
 }
