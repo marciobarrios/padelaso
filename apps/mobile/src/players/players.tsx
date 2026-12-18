@@ -17,6 +17,7 @@ import { personalInviteShareText, whatsAppShareUrl } from "@padelaso/domain/invi
 import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH, canEditPlayer } from "@padelaso/domain/players";
 import {
   Action,
+  BackToAccount,
   Body,
   Card,
   ErrorText,
@@ -111,6 +112,7 @@ export function PlayerFormScreen({ id, playerId }: { id: string; playerId?: stri
     return (
       <Screen>
         <Body>{t("elo.missingPlayer")}</Body>
+        <BackToAccount />
       </Screen>
     );
   if (!canEditPlayer(player, userId))

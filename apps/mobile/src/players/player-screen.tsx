@@ -15,7 +15,7 @@ import { useGroupElo, usePlayerRecord } from "../competition/use-group-season";
 import { Avatar } from "../components/avatar";
 import { HeaderAction, headerActions, headerDanger } from "../components/header-action";
 import { Icon } from "../components/icon";
-import { Action, Body, ErrorText, GroupNotReady, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, BackToAccount, Body, ErrorText, GroupNotReady, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useMessage } from "../i18n/message";
@@ -68,6 +68,7 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
       <Screen>
         <Stack.Screen options={{ title: t("titles.player"), ...headerActions(null) }} />
         <Body>{t("elo.missingPlayer")}</Body>
+        <BackToAccount />
       </Screen>
     );
 
