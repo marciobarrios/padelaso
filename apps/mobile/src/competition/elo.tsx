@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Avatar } from "../components/avatar";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Stack, router } from "expo-router";
+import { router } from "expo-router";
 import Svg, { Polyline } from "react-native-svg";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import { playerRatingHistory, type PlayerRating } from "@padelaso/domain/elo";
@@ -19,17 +19,14 @@ import {
   type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
-import { Action, Body, GroupNotReady, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, GroupNotReady, GroupScreen, LoadingStatus, TextLink, useStyles as useUIStyles } from "../components/ui";
 import { theme, themedStyles, useColors } from "../theme";
 import { Icon } from "../components/icon";
 import { Sheet } from "../components/sheet";
 import { useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
 import { useGroupChange } from "../groups/group-changes";
-import { PlayerAccount } from "../players/players";
-import { PlayerRivalries } from "../players/player-rivalries";
-import { ShareCardButton } from "../cards/share-card";
-import { useGroupElo, usePlayerMatches, type GroupEloData } from "./use-group-season";
+import { useGroupElo, type GroupEloData } from "./use-group-season";
 
 /**
  * «Nivel Elo» (plans/seasons-elo-ux.md §4.10), as on web Stats → General: the
@@ -174,128 +171,78 @@ function EloRow({
 }
 
 /** A player's «Nivel Elo» card (§4.11): rating, calibration, trend by period and the highest rating reached. */
-export function PlayerEloScreen({ id, playerId }: { id: string; playerId: string }) {
+export function PlayerEloCard({ data, player }: { data: GroupEloData; player: PlayerSummary }) {
   const styles = useStyles();
   const ui = useUIStyles();
-  const eloLoad = useGroupElo(id);
-  const matchesLoad = usePlayerMatches(id, playerId);
-  const { state } = eloLoad;
-  const refreshing = eloLoad.refreshing || matchesLoad.refreshing;
-  const refresh = () => {
-    eloLoad.refresh();
-    matchesLoad.refresh();
-  };
-  const retry = () => {
-    eloLoad.retry();
-    matchesLoad.retry();
-  };
-  // Renamed in its edit form: read again, so back shows the new name.
-  useGroupChange(id, refresh);
   const [period, setPeriod] = useState<EloTrendPeriod>("recent");
-  const events = state.status === "ready" ? state.data.elo.events : undefined;
-  const history = useMemo(() => playerRatingHistory(events ?? [], playerId), [events, playerId]);
+  const history = useMemo(() => playerRatingHistory(data.elo.events, player.id), [data.elo.events, player.id]);
   const t = useTranslations("native");
   const elo = useTranslations("elo");
   const m = useMessage();
-  if (state.status !== "ready")
-    return <GroupNotReady state={state} retry={retry} loading={t("elo.loading")} failed={t("elo.failed")} />;
-  const { data } = state;
-  const player = data.players.find((candidate) => candidate.id === playerId);
-  if (!player)
-    return (
-      <Screen>
-        <Stack.Screen options={{ title: t("titles.player") }} />
-        <Body>{t("elo.missingPlayer")}</Body>
-      </Screen>
-    );
-  const rating = data.elo.ratings.find((candidate) => candidate.playerId === playerId);
+  const rating = data.elo.ratings.find((candidate) => candidate.playerId === player.id);
   const { seasonsEnabled, timezone } = data.seasons;
   const periods = eloTrendPeriods({ seasonsEnabled, season: getSeasonKey(new Date(), timezone), timeZone: timezone });
   // A period that went away (seasons turned off on refresh) falls back to the first one.
   const selectedPeriod = periods.find(({ value }) => value === period) ?? periods[0];
-  const range = selectedPeriod.window;
-  const trend = getEloTrend(history, range);
+  const trend = getEloTrend(history, selectedPeriod.window);
   const highest = highestElo(history);
 
   return (
-    <GroupScreen stale={state.stale || (matchesLoad.state.status === "ready" && matchesLoad.state.stale)} refreshing={refreshing} refresh={refresh}>
-      <Stack.Screen options={{ title: player.name }} />
-      <View style={styles.court}>
-        <View style={styles.baseline} />
-        <View style={styles.net} />
-        <Text style={styles.portrait}>{player.emoji}</Text>
-      </View>
-      <PlayerAccount group={data.group} player={player} />
-      <ShareCardButton
-        card="player"
-        groupId={id}
-        params={{ player: player.id }}
-        link={{ kind: "player", groupId: id, playerId: player.id }}
-      />
-      <View style={[ui.card, styles.card]}>
-        {/* Sentence case: the copy says «Elo», never «ELO». */}
-        <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.heading]}>
-          {t("titles.elo")}
+    <View style={[ui.card, styles.card]}>
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {elo("title")}
         </Text>
-        {!rating ? (
-          <Body muted>{elo("noPlayerRating")}</Body>
-        ) : (
-          <>
-            <View
-              accessible
-              accessibilityLabel={`${t("elo.rating", { rating: shownElo(rating.rating) })}${rating.provisional ? `. ${m(calibrationBadge(rating.matches))}` : ""}`}
-              style={styles.headline}
-            >
-              <Text style={styles.big}>{shownElo(rating.rating)}</Text>
-              {rating.provisional && <Text style={styles.badge}>{m(calibrationBadge(rating.matches))}</Text>}
-            </View>
-            {rating.provisional && <Text style={[styles.small, styles.muted]}>{elo("calibration")}</Text>}
-
-            <View accessibilityRole="tablist" accessibilityLabel={t("elo.trendPeriod")} style={styles.tabs}>
-              {periods.map(({ value, label }) => {
-                const selected = value === selectedPeriod.value;
-                return (
-                  <Pressable
-                    key={value}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected }}
-                    onPress={() => setPeriod(value)}
-                    style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && ui.pressed]}
-                  >
-                    <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{m(label)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {trend ? (
-              <View style={styles.trend}>
-                <EloTrendLine points={trend.points} height={72} />
-                <Text style={[styles.small, styles.muted]}>{m(trend.summary(player.name))}</Text>
-              </View>
-            ) : (
-              <Text style={[styles.small, styles.muted]}>{elo("noSeasonMatches")}</Text>
-            )}
-
-            {highest !== null && (
-              <View accessible accessibilityLabel={`${elo("highest")}: ${shownElo(highest)}`} style={styles.highest}>
-                <Text style={[ui.body, styles.muted]}>{elo("highest")}</Text>
-                <Text style={[ui.body, styles.tabular]}>{shownElo(highest)}</Text>
-              </View>
-            )}
-          </>
-        )}
+        <EloHelpButton seasonsEnabled={seasonsEnabled} />
       </View>
-      <EloHelp seasonsEnabled={seasonsEnabled} />
-      {/* Shown once the player's matches are read; a failed first read says so, a failed refresh keeps the last ones. */}
-      {matchesLoad.state.status !== "loading" && (
-        <PlayerRivalries
-          groupId={id}
-          player={player}
-          players={data.players}
-          matches={matchesLoad.state.status === "ready" ? matchesLoad.state.data.matches : null}
-        />
+      {!rating ? (
+        <Body muted>{elo("noPlayerRating")}</Body>
+      ) : (
+        <>
+          <View
+            accessible
+            accessibilityLabel={`${t("elo.rating", { rating: shownElo(rating.rating) })}${rating.provisional ? `. ${m(calibrationBadge(rating.matches))}` : ""}`}
+            style={styles.headline}
+          >
+            <Text style={styles.big}>{shownElo(rating.rating)}</Text>
+            {rating.provisional && <Text style={styles.badge}>{m(calibrationBadge(rating.matches))}</Text>}
+          </View>
+          {rating.provisional && <Text style={[styles.small, styles.muted]}>{elo("calibration")}</Text>}
+
+          <View accessibilityRole="tablist" accessibilityLabel={t("elo.trendPeriod")} style={styles.tabs}>
+            {periods.map(({ value, label }) => {
+              const selected = value === selectedPeriod.value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  onPress={() => setPeriod(value)}
+                  style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && ui.pressed]}
+                >
+                  <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{m(label)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {trend ? (
+            <View style={styles.trend}>
+              <EloTrendLine points={trend.points} height={96} />
+              <Text style={[styles.small, styles.muted]}>{m(trend.summary(player.name))}</Text>
+            </View>
+          ) : (
+            <Text style={[styles.small, styles.muted]}>{elo("noSeasonMatches")}</Text>
+          )}
+
+          {highest !== null && (
+            <View accessible accessibilityLabel={`${elo("highest")}: ${shownElo(highest)}`} style={styles.highest}>
+              <Text style={[ui.body, styles.muted]}>{elo("highest")}</Text>
+              <Text style={styles.highestValue}>{shownElo(highest)}</Text>
+            </View>
+          )}
+        </>
       )}
-    </GroupScreen>
+    </View>
   );
 }
 
@@ -447,10 +394,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   note: { backgroundColor: colors.surface, borderRadius: theme.radius, padding: theme.space.md },
   section: { gap: theme.space.xs },
   list: { gap: theme.space.sm },
-  court: { backgroundColor: colors.court, borderColor: colors.line, borderWidth: 3, borderRadius: 20, minHeight: 154, alignItems: "center", justifyContent: "center", boxShadow: colors.shadow, transform: [{ rotate: "-1deg" }] },
-  baseline: { position: "absolute", inset: 14, borderColor: "#ffffff99", borderWidth: 2 },
-  net: { position: "absolute", left: 14, right: 14, height: 2, backgroundColor: "#ffffff99" },
-  portrait: { fontSize: 54, padding: 14, backgroundColor: colors.sun, borderRadius: 60, overflow: "hidden", borderColor: colors.ink, borderWidth: 2 },
   subheading: { paddingTop: theme.space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, padding: theme.space.sm + 4 },
   rank: {
@@ -472,8 +415,11 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   card: { gap: theme.space.md - 4 },
+  // The ⓘ is 44 points to the touch; the row keeps the card's own padding.
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: -12, marginRight: -12, marginBottom: -8 },
+  title: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" },
   headline: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.md - 4, rowGap: theme.space.xs },
-  big: { color: colors.text, fontFamily: theme.font.heading, fontSize: 44, lineHeight: 52, fontVariant: ["tabular-nums"] },
+  big: { color: colors.text, fontFamily: theme.font.heading, fontSize: 56, lineHeight: 60, letterSpacing: -1.1, fontVariant: ["tabular-nums"] },
   badge: {
     overflow: "hidden",
     color: colors.text,
@@ -498,7 +444,18 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   tabText: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
   tabTextSelected: { color: colors.background, fontFamily: theme.font.bold },
   trend: { gap: theme.space.sm },
-  highest: { flexDirection: "row", justifyContent: "space-between", gap: theme.space.sm },
+  // borderColor, not borderTopColor: iOS drops a dashed border whose edges differ in colour.
+  highest: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.space.sm,
+    paddingTop: 10,
+    borderTopWidth: 2,
+    borderColor: colors.border,
+    borderStyle: "dashed",
+  },
+  highestValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 26, lineHeight: 30, fontVariant: ["tabular-nums"] },
   help: { gap: theme.space.sm },
   helpBody: { gap: theme.space.md + 4 },
   helpSheet: { gap: theme.space.md + 4 },
@@ -512,7 +469,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: colors.muted },
   caps: { textTransform: "uppercase", letterSpacing: 1 },
-  heading: { fontFamily: theme.font.bold },
   tabular: { fontVariant: ["tabular-nums"] },
   up: { color: colors.accent },
 }));

@@ -862,10 +862,6 @@
       "openHint": "Obre la llista de jugadors del grup",
       "add": "Afegeix un jugador",
       "rowHint": "Obre la seva fitxa",
-      "linkedToYou": "Vinculat al teu compte",
-      "linkedToAccount": "Vinculat a un compte",
-      "unlinked": "Sense compte vinculat",
-      "edit": "Edita el nom i l'avatar",
       "saving": "Desant…",
       "creating": "Creant…",
       "nameRequired": "Escriu un nom per al jugador.",
@@ -1070,8 +1066,7 @@
         "emptyOf": "Quan {name} jugui més partits contra els seus rivals, aquí sortiran les seves rivalitats.",
         "rule": "Compten els partits en equips contraris, a partir de {count} enfrontaments.",
         "headToHead": "Cara a cara amb {name}",
-        "showMatches": "Toca per veure els partits entre tots dos",
-        "failed": "No hem pogut carregar les rivalitats. Revisa la connexió."
+        "showMatches": "Toca per veure els partits entre tots dos"
       }
     },
     "card": {

@@ -24,6 +24,9 @@ const paths = {
   ],
   info: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", "M12 16v-4", "M12 8h.01"],
   chevronDown: ["m6 9 6 6 6-6"],
+  userCheck: ["m16 11 2 2 4-4", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"],
+  unlink: ["M15 7h2a5 5 0 0 1 0 10h-2m-6 0H7A5 5 0 0 1 7 7h2"],
+  arrowUpRight: ["M7 7h10v10", "M7 17 17 7"],
   plus: ["M5 12h14", "M12 5v14"],
 } as const;
 

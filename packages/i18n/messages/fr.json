@@ -862,10 +862,6 @@
       "openHint": "Ouvre la liste des joueurs du groupe",
       "add": "Ajouter un joueur",
       "rowHint": "Ouvre sa fiche",
-      "linkedToYou": "Associé à ton compte",
-      "linkedToAccount": "Associé à un compte",
-      "unlinked": "Aucun compte associé",
-      "edit": "Modifier le nom et l'avatar",
       "saving": "Enregistrement…",
       "creating": "Création…",
       "nameRequired": "Écris un nom pour le joueur.",
@@ -1070,8 +1066,7 @@
         "emptyOf": "Quand {name} aura joué plus de matchs contre ses rivaux, ses rivalités apparaîtront ici.",
         "rule": "Les matchs dans des équipes opposées comptent, à partir de {count} face-à-face.",
         "headToHead": "Face-à-face avec {name}",
-        "showMatches": "Touche pour voir les matchs entre les deux",
-        "failed": "Impossible de charger les rivalités. Vérifie ta connexion."
+        "showMatches": "Touche pour voir les matchs entre les deux"
       }
     },
     "card": {

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet } from "react-native";
+import type { ReactElement } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { themedStyles, useColors } from "../theme";
 import { Icon, type IconName } from "./icon";
 
@@ -33,6 +34,22 @@ export function HeaderAction({
     </Pressable>
   );
 }
+
+/** The light theme's red in both: dark mode's lighter red is too faint on the white button. */
+export const headerDanger = "#be174e";
+
+/** A detail screen's header options for its buttons; null clears them, as the header keeps the last ones it was given. */
+export function headerActions(buttons: ReactElement | null) {
+  if (!buttons) return { headerRight: () => null, unstable_headerRightItems: () => [] };
+  const element = <View style={row.actions}>{buttons}</View>;
+  return {
+    headerRight: () => element,
+    // iOS 26 would draw its glass capsule behind them.
+    unstable_headerRightItems: () => [{ type: "custom" as const, element, hidesSharedBackground: true }],
+  };
+}
+
+const row = StyleSheet.create({ actions: { flexDirection: "row", gap: 8 } });
 
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({

@@ -1299,7 +1299,28 @@ export async function createLinkedPlayer(client: SupabaseClient,
   return { status: 'linked', playerId: data.id };
 }
 
-async function setProfilePlayer(client: SupabaseClient, userId: string, playerId: string) {
+/**
+ * Unlinks the signed-in user's own player; its matches and stats stay. Only
+ * the linked account may (a trigger refuses anyone else).
+ */
+export async function unlinkPlayer(client: SupabaseClient, playerId: string, userId: string): Promise<void> {
+  const { error } = await client.from('players').update({ user_id: null }).eq('id', playerId);
+  if (error) throw error;
+  await setProfilePlayer(client, userId, null);
+}
+
+/**
+ * Deletes a player and its events and votes; its matches stay, with a deleted
+ * player in its place. The database decides who may.
+ */
+export async function deletePlayer(client: SupabaseClient, playerId: string): Promise<void> {
+  const { data, error } = await client.rpc('delete_player_atomic', { p_player_id: playerId });
+  if (error) throw error;
+  if ((data as Record<string, unknown> | null)?.player_id !== playerId)
+    throw new Error('Player deletion returned an invalid result');
+}
+
+async function setProfilePlayer(client: SupabaseClient, userId: string, playerId: string | null) {
   const { error } = await client.from('profiles').update({ player_id: playerId }).eq('id', userId);
   if (error) throw error;
 }

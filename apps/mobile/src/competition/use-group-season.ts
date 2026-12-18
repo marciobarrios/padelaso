@@ -13,10 +13,11 @@ import {
   listGroupMatchVotes,
   listGroupPlayers,
   listMatches,
+  listPlayerMatchEvents,
   type GroupPlayer,
   type GroupSummary,
 } from "@padelaso/data/queries";
-import type { Match } from "@padelaso/domain/types";
+import type { Match, MatchEvent } from "@padelaso/domain/types";
 import { getCombosByMatch, type MatchCombo } from "@padelaso/domain/stats";
 import { supabase } from "../auth/client";
 import {
@@ -167,12 +168,16 @@ export function useGroupMatches(groupId: string) {
   return useGroupLoad(groupId, loadMatches);
 }
 
-/** A player's matches in the group, for their rivalries (MAR-484). The Elo read beside it decides membership. */
-export function usePlayerMatches(groupId: string, playerId: string) {
+/** A player's matches and events in the group, for their page. The Elo read beside it decides membership. */
+export function usePlayerRecord(groupId: string, playerId: string) {
   const loader = useCallback(
-    async (id: string): Promise<{ matches: Match[] } | null> => {
+    async (id: string): Promise<{ matches: Match[]; events: MatchEvent[] } | null> => {
       if (!supabase || !isUuid(id) || !isUuid(playerId)) return null;
-      return { matches: await listAllGroupMatches(supabase, id, { playerId }) };
+      const [matches, events] = await Promise.all([
+        listAllGroupMatches(supabase, id, { playerId }),
+        listPlayerMatchEvents(supabase, playerId),
+      ]);
+      return { matches, events };
     },
     [playerId],
   );
