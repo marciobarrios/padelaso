@@ -9,9 +9,12 @@ import type {
   MatchId,
   MatchSet,
   MatchVote,
+  Player,
   PlayerId,
   VoteType,
 } from "@padelaso/domain/types";
+import { validateMatchTeams } from "@padelaso/domain/matches";
+import type { TypedPlayer } from "@padelaso/domain/players";
 import { keys } from "./supabase-hooks";
 import { change, optimistic } from "./optimistic";
 import {
@@ -24,6 +27,7 @@ import {
   removeMatchEvent,
   removeMatchVote,
   repointScoreToken,
+  saveTypedPlayers,
 } from "./supabase-mutations";
 import { revalidateGroupData } from "./server-actions";
 
@@ -60,6 +64,7 @@ export function recordMatch({
   team2,
   sets,
   events,
+  typed = [],
   live = false,
   onError,
 }: {
@@ -69,6 +74,8 @@ export function recordMatch({
   team2: PlayerId[];
   sets: MatchSet[];
   events: { playerId: PlayerId; type: MatchEventType }[];
+  /** Players typed into the form, saved just before the match. */
+  typed?: TypedPlayer[];
   live?: boolean;
   onError?: () => void;
 }): MatchId {
@@ -103,11 +110,27 @@ export function recordMatch({
         ? [
             change<Match[] | undefined>(keys.matches(groupId), (list) => list && [match, ...list]),
             change<MatchEvent[] | undefined>(keys.allMatchEvents(groupId), (list) => list && [...list, ...newEvents]),
+            ...(typed.length
+              ? [
+                  change<Player[] | undefined>(keys.players(groupId), (list) =>
+                    list && [
+                      ...list,
+                      ...typed
+                        .filter(({ id }) => !list.some((player) => player.id === id))
+                        .map((player) => ({ ...player, groupId, createdBy: userId, createdAt: at })),
+                    ]),
+                ]
+              : []),
           ]
         : []),
     ],
     write: async () => {
-      await createMatch(team1, team2, sets, userId, newEvents, groupId, { live, id });
+      const savedId = groupId ? await saveTypedPlayers({ groupId, userId, typed }) : (playerId: PlayerId) => playerId;
+      const teams = [team1.map(savedId), team2.map(savedId)] as const;
+      // A typed name someone else added meanwhile may be a player already picked for this match.
+      if (validateMatchTeams(...teams)) throw new Error("A match needs four different players");
+      const savedEvents = newEvents.map((event) => ({ ...event, playerId: savedId(event.playerId) }));
+      await createMatch(...teams, sets, userId, savedEvents, groupId, { live, id });
       // A Shortcut token follows the newest live match; no-op without one.
       if (live) await repointScoreToken(userId, id);
     },

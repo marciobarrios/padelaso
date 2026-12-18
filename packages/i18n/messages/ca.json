@@ -501,10 +501,6 @@
       "winners": "Guanyen",
       "creator": "Creat per {name}"
     },
-    "new": {
-      "needPlayers": "Necessites com a mínim 4 jugadors",
-      "addMore": "Ves a Jugadors i afegeix-ne {count} més"
-    },
     "wizard": {
       "steps": {
         "players": "Jugadors",
@@ -514,6 +510,14 @@
         "confirm": "Confirma"
       },
       "pickPlayers": "Tria 4 jugadors ({selected}/4)",
+      "newPlayer": {
+        "label": "Falta algú? Escriu-ne el nom",
+        "add": "Afegeix",
+        "exists": "{name} ja és al grup.",
+        "pick": "Tria {name}",
+        "picked": "Ja has triat {name}.",
+        "hint": "Els jugadors nous es creen quan deses el partit."
+      },
       "currentOdds": "<muted>Amb aquestes parelles: </muted><team1>Equip 1</team1> <percent>{team1Percent}%</percent><muted> · </muted><team2>Equip 2</team2> <percent>{team2Percent}%</percent>",
       "versus": "vs",
       "startLive": "Comença el partit en directe",

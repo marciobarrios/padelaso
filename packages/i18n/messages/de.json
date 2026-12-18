@@ -501,10 +501,6 @@
       "winners": "Sieger",
       "creator": "Erstellt von {name}"
     },
-    "new": {
-      "needPlayers": "Du brauchst mindestens 4 Spieler",
-      "addMore": "Geh zu Spieler und füge {count} weitere hinzu"
-    },
     "wizard": {
       "steps": {
         "players": "Spieler",
@@ -514,6 +510,14 @@
         "confirm": "Bestätigen"
       },
       "pickPlayers": "Wähle 4 Spieler ({selected}/4)",
+      "newPlayer": {
+        "label": "Fehlt jemand? Gib den Namen ein",
+        "add": "Hinzufügen",
+        "exists": "{name} ist schon in der Gruppe.",
+        "pick": "{name} auswählen",
+        "picked": "Du hast {name} schon ausgewählt.",
+        "hint": "Neue Spieler werden angelegt, wenn du das Match speicherst."
+      },
       "currentOdds": "<muted>Mit diesen Duos: </muted><team1>Team 1</team1> <percent>{team1Percent}%</percent><muted> · </muted><team2>Team 2</team2> <percent>{team2Percent}%</percent>",
       "versus": "vs",
       "startLive": "Live-Match starten",

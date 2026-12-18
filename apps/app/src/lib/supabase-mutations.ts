@@ -1,4 +1,4 @@
-import { castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, saveTypedPlayers as saveTypedPlayersQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -95,6 +95,11 @@ export async function regenerateInviteCode(groupId: GroupId): Promise<string> {
 /** Adds a player or edits one with the rules the phone shares; null once saved, or why not. */
 export function savePlayer(details: Parameters<typeof saveGroupPlayer>[1]) {
   return saveGroupPlayer(supabase(), details);
+}
+
+/** Saves the players typed into the match form; maps the form's player IDs to the saved ones. */
+export function saveTypedPlayers(details: Parameters<typeof saveTypedPlayersQuery>[1]) {
+  return saveTypedPlayersQuery(supabase(), details);
 }
 
 export function deletePlayer(playerId: PlayerId) {

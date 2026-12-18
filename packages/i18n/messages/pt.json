@@ -501,10 +501,6 @@
       "winners": "Ganham",
       "creator": "Criada por {name}"
     },
-    "new": {
-      "needPlayers": "Precisas de pelo menos 4 jogadores",
-      "addMore": "Vai a Jogadores e adiciona mais {count}"
-    },
     "wizard": {
       "steps": {
         "players": "Jogadores",
@@ -514,6 +510,14 @@
         "confirm": "Confirmar"
       },
       "pickPlayers": "Escolhe 4 jogadores ({selected}/4)",
+      "newPlayer": {
+        "label": "Falta alguém? Escreve o nome",
+        "add": "Adicionar",
+        "exists": "{name} já está no grupo.",
+        "pick": "Escolher {name}",
+        "picked": "Já escolheste {name}.",
+        "hint": "Os novos jogadores são criados quando guardas a partida."
+      },
       "currentOdds": "<muted>Com estas duplas: </muted><team1>Equipa 1</team1> <percent>{team1Percent}%</percent><muted> · </muted><team2>Equipa 2</team2> <percent>{team2Percent}%</percent>",
       "versus": "vs",
       "startLive": "Começar partida em direto",
