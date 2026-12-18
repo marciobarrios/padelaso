@@ -10,7 +10,8 @@ import { useAuth } from "../auth/provider";
 import { Action, Body, Card, useStyles as useUIStyles } from "../components/ui";
 import { useMounted } from "../groups/use-mounted";
 import { inBackground, reportWriteFailure, settled } from "../writes/background";
-import { theme, themedStyles } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
+import { Icon } from "../components/icon";
 
 /** The only category the web's match page shows. */
 const MVP = VOTE_CONFIGS.find((config) => config.type === "mvp")!;
@@ -115,11 +116,13 @@ function MvpVote({
 }) {
   const ui = useUIStyles();
   const styles = useStyles();
+  const colors = useColors();
   const config = MVP;
   const voting = useTranslations("matches.voting");
   const t = useTranslations("native.match");
   const mounted = useMounted();
   const [changing, setChanging] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const total = votes.length;
   const decided = total >= MIN_VOTES_FOR_WINNER;
@@ -157,99 +160,135 @@ function MvpVote({
     );
   };
 
+  const summary = decided && winnerNames !== "" ? winnerNames : !decided && total > 0 ? voting("progress", { count: total }) : null;
+
   return (
-    <Card>
-      <View style={styles.header}>
+    <View style={[ui.card, styles.card]}>
+      {/* Folded until tapped, as on the web: the emoji tile, the title, who won or how many voted. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={summary ? `${title}, ${summary}` : title}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((value) => !value)}
+        style={({ pressed }) => [styles.header, pressed && ui.pressed]}
+      >
+        <View style={styles.tile}>
+          <Text style={styles.tileEmoji}>{config.emoji}</Text>
+        </View>
         <Text accessibilityRole="header" style={styles.title}>
-          {config.emoji} {title}
+          {title}
         </Text>
-        {decided && winnerNames !== "" && <Text style={styles.winners}>{winnerNames}</Text>}
+        {decided && winnerNames !== "" && (
+          <Text numberOfLines={1} style={styles.winners}>
+            {winnerNames}
+          </Text>
+        )}
         {!decided && total > 0 && <Text style={styles.count}>{voting("progress", { count: total })}</Text>}
-      </View>
-      <View accessibilityRole={picking ? "radiogroup" : undefined} style={styles.rows}>
-        {players.map((player) => {
-          const count = tally.get(player.id) ?? 0;
-          const countLabel = voting("votes", { count });
-          if (picking) {
-            const mine = myVote?.votedForPlayerId === player.id;
-            return (
-              <Pressable
-                key={player.id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: mine }}
-                accessibilityLabel={`${player.name}, ${countLabel}`}
-                accessibilityHint={mine ? t("voteRetractHint") : undefined}
-                onPress={() => vote(player.id)}
-                style={({ pressed }) => [styles.row, styles.choice, mine && styles.mine, pressed && ui.pressed]}
-              >
-                <Avatar emoji={player.emoji} size="sm" />
-                <View style={styles.text}>
-                  <Text style={styles.name}>{player.name}</Text>
-                  {count > 0 && <Text style={styles.count}>{countLabel}</Text>}
+        <View style={open && styles.flipped}>
+          <Icon name="chevronDown" color={colors.text} size={20} strokeWidth={3} />
+        </View>
+      </Pressable>
+      {open && (
+        <View style={styles.body}>
+          <View accessibilityRole={picking ? "radiogroup" : undefined} style={picking ? styles.grid : styles.rows}>
+            {players.map((player) => {
+              const count = tally.get(player.id) ?? 0;
+              const countLabel = voting("votes", { count });
+              if (picking) {
+                const mine = myVote?.votedForPlayerId === player.id;
+                return (
+                  <Pressable
+                    key={player.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: mine }}
+                    accessibilityLabel={`${player.name}, ${countLabel}`}
+                    accessibilityHint={mine ? t("voteRetractHint") : undefined}
+                    onPress={() => vote(player.id)}
+                    style={({ pressed }) => [styles.choice, mine && styles.mine, pressed && ui.pressed]}
+                  >
+                    <Avatar emoji={player.emoji} size="sm" />
+                    <View style={styles.text}>
+                      <Text numberOfLines={1} style={styles.name}>{player.name}</Text>
+                      {count > 0 && <Text style={styles.count}>{countLabel}</Text>}
+                    </View>
+                    {mine && <Text style={styles.check}>✓</Text>}
+                  </Pressable>
+                );
+              }
+              const winner = decided && winners.includes(player.id);
+              return (
+                <View
+                  key={player.id}
+                  accessible
+                  accessibilityLabel={`${player.name}, ${countLabel}`}
+                  style={[styles.row, winner && styles.winnerRow]}
+                >
+                  <Avatar emoji={player.emoji} size="sm" />
+                  <Text style={[styles.name, styles.text, winner && styles.winnerName]}>{player.name}</Text>
+                  {winner && <Text style={styles.emoji}>{config.emoji}</Text>}
+                  <Text style={styles.tally}>{count}</Text>
                 </View>
-                <Text style={styles.check}>{mine ? "✓" : ""}</Text>
-              </Pressable>
-            );
-          }
-          const winner = decided && winners.includes(player.id);
-          return (
-            <View
-              key={player.id}
-              accessible
-              accessibilityLabel={`${player.name}, ${countLabel}`}
-              style={[styles.row, winner && styles.mine]}
+              );
+            })}
+          </View>
+          {picking && total > 0 && !decided && (
+            <Text style={[styles.count, styles.centred]}>{voting("needed", { count: MIN_VOTES_FOR_WINNER })}</Text>
+          )}
+          {/* Once decided, a player of the match can still vote, or change their vote. */}
+          {viewerPlayerId !== null && decided && !changing && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setChanging(true)}
+              style={({ pressed }) => [styles.ghost, pressed && styles.ghostPressed]}
             >
-              <Avatar emoji={player.emoji} size="sm" />
-              <Text style={[styles.name, styles.text, winner && styles.winnerName]}>{player.name}</Text>
-              {winner && <Text style={styles.emoji}>{config.emoji}</Text>}
-              <Text style={styles.tally}>{count}</Text>
-            </View>
-          );
-        })}
-      </View>
-      {picking && total > 0 && !decided && <Body muted>{voting("needed", { count: MIN_VOTES_FOR_WINNER })}</Body>}
-      {/* Once decided, a player of the match can still vote, or change their vote. */}
-      {viewerPlayerId !== null && decided && !changing && (
-        <Action
-          outline
-          label={myVote ? voting("change") : voting("cast")}
-          onPress={() => setChanging(true)}
-        />
+              <Text style={styles.ghostText}>{myVote ? voting("change") : voting("cast")}</Text>
+            </Pressable>
+          )}
+        </View>
       )}
-    </Card>
+    </View>
   );
 }
 
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({
-    header: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: theme.space.sm },
-    title: {
-      color: colors.muted,
-      fontFamily: theme.font.body,
-      fontSize: 15,
-      lineHeight: 22,
-      textTransform: "uppercase",
-      letterSpacing: 1,
-      flexShrink: 1,
-    },
-    winners: { color: colors.accent, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24, marginLeft: "auto" },
+    card: { padding: 0, gap: 0 },
+    header: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 12 },
+    tile: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.sun, alignItems: "center", justifyContent: "center" },
+    tileEmoji: { fontSize: 20 },
+    title: { flex: 1, minWidth: 0, color: colors.text, fontFamily: theme.font.bold, fontSize: 16, lineHeight: 22 },
+    winners: { flexShrink: 1, color: colors.accent, fontFamily: theme.font.bold, fontSize: 14 },
+    flipped: { transform: [{ rotate: "180deg" }] },
+    body: { gap: 12, padding: 16, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.border },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     rows: { gap: theme.space.sm },
-    row: {
+    // Two columns: each choice takes half the row, less the gap.
+    choice: {
+      flexBasis: "45%",
+      flexGrow: 1,
       flexDirection: "row",
       alignItems: "center",
       gap: theme.space.sm,
       minHeight: 48,
-      paddingHorizontal: theme.space.sm,
-      borderRadius: theme.radius,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
-    choice: { borderWidth: 1, borderColor: colors.border, paddingVertical: theme.space.sm },
-    mine: { borderColor: colors.accent, backgroundColor: "rgba(163, 230, 53, 0.12)" },
-    emoji: { fontSize: 20, lineHeight: 26 },
-    text: { flex: 1 },
-    name: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
-    winnerName: { color: colors.accent },
-    count: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
-    tally: { color: colors.muted, fontFamily: theme.font.body, fontSize: 17, fontVariant: ["tabular-nums"] },
-    check: { color: colors.accent, fontSize: 18, width: 20, textAlign: "center" },
+    mine: { borderColor: colors.accent, backgroundColor: `${colors.accent}1a` },
+    row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, minHeight: 44, padding: theme.space.sm, borderRadius: 12 },
+    winnerRow: { backgroundColor: `${colors.accent}1a` },
+    emoji: { fontSize: 16, lineHeight: 22 },
+    text: { flex: 1, minWidth: 0 },
+    name: { color: colors.text, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
+    winnerName: { color: colors.accent, fontFamily: theme.font.bold },
+    count: { color: colors.muted, fontFamily: theme.font.body, fontSize: 12, lineHeight: 16 },
+    centred: { textAlign: "center" },
+    tally: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, fontVariant: ["tabular-nums"] },
+    check: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 16 },
+    // The web's small ghost button: no border or fill until pressed.
+    ghost: { minHeight: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+    ghostPressed: { backgroundColor: colors.tint },
+    ghostText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 14 },
   }),
 );

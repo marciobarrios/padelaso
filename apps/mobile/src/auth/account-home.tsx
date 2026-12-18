@@ -7,7 +7,7 @@ import { theme, themedStyles } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 import { useTranslations } from "use-intl";
-import { isGroupDestination } from "./links";
+import { opensOverHome } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
 import { rememberGroup, useRememberedGroup } from "../groups/active-group";
 import { TabFrame } from "../components/tab-frame";
@@ -105,14 +105,14 @@ export function AccountHome() {
   const settled = fresh && groups !== null && rememberedId !== undefined;
   const active = settled ? chooseActiveGroup(groups, rememberedId) : null;
   const others = active ? groups!.filter((group) => group.id !== active.id) : [];
-  // A group link opens over this screen, so back returns here; the layout clears it once reached.
-  const groupLink = state.pending && isGroupDestination(state.pending) ? state.pending : null;
+  // A group or match link opens over this screen, so back returns here; the layout clears it once reached.
+  const linkOverHome = state.pending && opensOverHome(state.pending) ? state.pending : null;
   useFocusEffect(
     useCallback(() => {
-      if (groupLink) router.push(groupLink as Href);
-    }, [groupLink]),
+      if (linkOverHome) router.push(linkOverHome as Href);
+    }, [linkOverHome]),
   );
-  if (state.pending && !groupLink) return <Redirect href={state.pending as Href} />;
+  if (state.pending && !linkOverHome) return <Redirect href={state.pending as Href} />;
   if (!settled && !failed && pick !== "1") {
     return (
       <Screen>

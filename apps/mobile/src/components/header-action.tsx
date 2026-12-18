@@ -1,12 +1,24 @@
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { Path } from "react-native-svg";
 import { themedStyles, useColors } from "../theme";
+import { Icon, type IconName } from "./icon";
 
 /**
- * The round white «+» at a header's right edge, as on the web's headers: a 3 px
+ * A round white button at a header's right edge, as on the web's headers: a 3 px
  * outline and the print shadow. `label` is what screen readers say.
  */
-export function HeaderAction({ label, onPress }: { label: string; onPress: () => void }) {
+export function HeaderAction({
+  label,
+  onPress,
+  icon = "plus",
+  color,
+}: {
+  label: string;
+  onPress: () => void;
+  /** The «+» by default, as on Partidos. */
+  icon?: IconName;
+  /** The icon's colour; ink by default. */
+  color?: string;
+}) {
   const styles = useStyles();
   const colors = useColors();
   return (
@@ -17,9 +29,7 @@ export function HeaderAction({ label, onPress }: { label: string; onPress: () =>
       hitSlop={4}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}
     >
-      <Svg width={22} height={22} viewBox="0 0 24 24">
-        <Path d="M12 4v16M4 12h16" stroke={colors.ink} strokeWidth={2.5} strokeLinecap="round" />
-      </Svg>
+      <Icon name={icon} color={color ?? colors.ink} size={icon === "plus" ? 22 : 18} strokeWidth={2.5} />
     </Pressable>
   );
 }

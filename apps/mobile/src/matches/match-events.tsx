@@ -11,7 +11,8 @@ import { supabase } from "../auth/client";
 import { useMessage } from "../i18n/message";
 import { useMounted } from "../groups/use-mounted";
 import { inBackground, reportWriteFailure, settled } from "../writes/background";
-import { theme, themedStyles } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
+import { Icon } from "../components/icon";
 import { winnerOf } from "./matches";
 
 type Event = { id: string; playerId: string; type: string };
@@ -35,6 +36,7 @@ export function MatchEvents({
   onEvents?: (events: readonly Event[]) => void;
 }) {
   const styles = useStyles();
+  const colors = useColors();
   const t = useTranslations("matches");
   const m = useMessage();
   const [detail, setDetailState] = useState<{ events: Event[]; version: number } | null>(null);
@@ -154,7 +156,8 @@ export function MatchEvents({
           hitSlop={8}
           style={({ pressed }) => [styles.add, pressed && styles.pressed]}
         >
-          <Text style={styles.addLabel}>+ {t("detail.add").toUpperCase()}</Text>
+          <Icon name="plus" color={colors.accent} size={14} strokeWidth={3} />
+          <Text style={styles.addLabel}>{t("detail.add").toUpperCase()}</Text>
         </Pressable>
       </View>
       {detail && events.length === 0 && <Text style={styles.empty}>{t("events.empty")}</Text>}
@@ -336,8 +339,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: 12 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
   heading: { flexShrink: 1, color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 28 },
-  add: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
-  addLabel: { color: colors.accent, fontFamily: theme.font.mono, fontSize: 12, letterSpacing: 0.9 },
+  add: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 },
+  addLabel: { color: colors.accent, fontFamily: theme.font.semibold, fontSize: 11, letterSpacing: 0.9 },
   empty: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center", paddingVertical: theme.space.md },
   list: {
     overflow: "hidden", backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 3, borderRadius: 18,
@@ -351,7 +354,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   tileEmoji: { fontSize: 30, lineHeight: 36 },
   text: { flex: 1, minWidth: 0 },
   label: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 15, lineHeight: 20 },
-  sentence: { color: colors.text, fontFamily: theme.font.body, fontSize: 15, lineHeight: 20 },
+  sentence: { color: colors.text, fontFamily: theme.font.semibold, fontSize: 15, lineHeight: 20 },
   removeButton: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.tint },
   removeMark: { color: colors.muted, fontSize: 13 },
   pressed: { opacity: 0.7 },
@@ -363,7 +366,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: {
     width: "31.5%", minHeight: 92, alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 4,
-    borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, boxShadow: colors.shadow,
+    borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, boxShadow: `3px 3px 0 ${colors.line}`,
   },
   choiceLabel: { color: colors.text, fontFamily: theme.font.bold, fontSize: 12, lineHeight: 14, textAlign: "center" },
   count: {
@@ -377,10 +380,10 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     borderWidth: 2.5, borderStyle: "dashed", borderColor: colors.muted, borderRadius: 14,
   },
   group: { gap: 8 },
-  caption: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.8 },
+  caption: { color: colors.muted, fontFamily: theme.font.semibold, fontSize: 10.5, letterSpacing: 0.8 },
   player: {
     flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12,
-    borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, boxShadow: colors.shadow,
+    borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, boxShadow: `3px 3px 0 ${colors.line}`,
   },
   close: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: theme.space.md, marginTop: theme.space.sm },
   closeLabel: { color: colors.muted, fontFamily: theme.font.bold, fontSize: 15 },

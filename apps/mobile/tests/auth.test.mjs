@@ -4,11 +4,11 @@ import { Buffer } from "node:buffer";
 import { AuthController } from "../src/auth/controller.ts";
 import {
   appPathForWebLink,
-  isGroupDestination,
+  opensOverHome,
   opensFromAccount,
   parseIncomingLink,
   pendingPath,
-  reachedGroupDestination,
+  reachedPendingLink,
 } from "../src/auth/links.ts";
 import { createSessionStorage } from "../src/auth/storage.ts";
 
@@ -388,7 +388,7 @@ test("group competition links open their screen, with only a valid season as que
   const player = `${group}/players/87654321-4321-4321-4321-cba987654321`;
   for (const path of [group, `${group}/elo`, `${group}/hall-of-fame`, player, `${group}?temporada=2026-Q1`]) {
     assert.deepEqual(parseIncomingLink(`padelaso-dev:/${path}`, "padelaso-dev"), { kind: "destination", path });
-    assert.equal(isGroupDestination(path), true, path);
+    assert.equal(opensOverHome(path), true, path);
   }
   for (const raw of [
     `padelaso-dev:/${group}?temporada=2026-Q5`,
@@ -402,18 +402,19 @@ test("group competition links open their screen, with only a valid season as que
     `padelaso-test:/${group}`,
   ])
     assert.equal(parseIncomingLink(raw, "padelaso-dev").kind, "ignore", raw);
-  assert.equal(isGroupDestination(matchPath), false);
-  assert.equal(isGroupDestination("/join/ABCD1234"), false);
-  assert.equal(reachedGroupDestination(`${group}?temporada=2026-Q1`, group, "2026-Q1"), true);
+  // A match link opens over Home too, now that its screen has no «Volver a mi cuenta» (MAR-622).
+  assert.equal(opensOverHome(matchPath), true);
+  assert.equal(opensOverHome("/join/ABCD1234"), false);
+  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q1`, group, "2026-Q1"), true);
   // The group screen on another season hasn't reached a link to this one yet.
-  assert.equal(reachedGroupDestination(`${group}?temporada=2026-Q2`, group, "2026-Q1"), false);
-  assert.equal(reachedGroupDestination(`${group}?temporada=2026-Q2`, group, undefined), false);
-  assert.equal(reachedGroupDestination(group, group, "2026-Q1"), false);
-  assert.equal(reachedGroupDestination(group, group, undefined), true);
-  assert.equal(reachedGroupDestination(`${group}/elo`, `${group}/elo`, undefined), true);
-  assert.equal(reachedGroupDestination(`${group}/elo`, group, undefined), false);
-  assert.equal(reachedGroupDestination(matchPath, matchPath, undefined), false);
-  assert.equal(reachedGroupDestination(null, group, undefined), false);
+  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, "2026-Q1"), false);
+  assert.equal(reachedPendingLink(`${group}?temporada=2026-Q2`, group, undefined), false);
+  assert.equal(reachedPendingLink(group, group, "2026-Q1"), false);
+  assert.equal(reachedPendingLink(group, group, undefined), true);
+  assert.equal(reachedPendingLink(`${group}/elo`, `${group}/elo`, undefined), true);
+  assert.equal(reachedPendingLink(`${group}/elo`, group, undefined), false);
+  assert.equal(reachedPendingLink(matchPath, matchPath, undefined), true);
+  assert.equal(reachedPendingLink(null, group, undefined), false);
 });
 
 test("shared web season links open the season screen, only on the build's own origin", () => {
