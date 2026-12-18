@@ -43,7 +43,8 @@ export function CreatorPlayerStep({ saving, error, onBack, onCreate }: CreatorPl
         placeholder={who("namePlaceholder")}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && submit()}
+        // Not a repeat: Enter held down on the group's name must not skip this step.
+        onKeyDown={(e) => e.key === "Enter" && !e.repeat && submit()}
         readOnly={saving}
         aria-invalid={problem === "tooLong"}
         autoFocus

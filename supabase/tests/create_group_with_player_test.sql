@@ -1,7 +1,8 @@
--- A new group and its creator's player are one step (MAR-541).
+-- A new group and its creator's player are one step (MAR-541). Two tries
+-- at once are in apps/app/src/lib/group-entry.integration.test.ts.
 BEGIN;
 
-SELECT plan(8);
+SELECT plan(7);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -22,17 +23,6 @@ SELECT results_eq(
      FROM public.players AS p WHERE p.group_id = (SELECT id FROM made WHERE label = 'first') $$,
   $$ VALUES ('Lucía'::text, 'L'::text, '10000000-0000-0000-0000-000000000541'::uuid, '10000000-0000-0000-0000-000000000541'::uuid, true) $$,
   'the creator gets a player linked to their account, and their profile points to it'
-);
-
--- The reply was lost and the same creation is sent again.
-INSERT INTO made
-SELECT 'retry', g.id
-FROM public.create_group_with_player('Jueves', 'J', 'Europe/Madrid', 'creation-541', 'Lucía', 'L') AS g;
-
-SELECT is(
-  (SELECT array[count(DISTINCT made.id), (SELECT count(*) FROM public.players WHERE group_id IN (SELECT id FROM made))] FROM made),
-  array[1, 1]::bigint[],
-  'a retry returns the same group and makes no second player'
 );
 
 -- «Later» made the group but its reply was lost; the creator then gives a name.
