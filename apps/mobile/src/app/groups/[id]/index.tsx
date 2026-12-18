@@ -6,6 +6,7 @@ export { RouteError as ErrorBoundary } from "../../../components/route-error";
 
 export default function GroupScreen() {
   // `temporada` («2026-Q1») opens that season, as the web's season links do.
-  const { id, temporada } = useLocalSearchParams<{ id: string; temporada?: string }>();
-  return <GroupSeasonScreen key={id} id={id} season={parseSeasonParam(temporada)} />;
+  // `opened` marks each time Campeones sends someone here.
+  const { id, temporada, opened } = useLocalSearchParams<{ id: string; temporada?: string; opened?: string }>();
+  return <GroupSeasonScreen key={id} id={id} season={parseSeasonParam(temporada)} opened={opened} />;
 }

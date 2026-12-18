@@ -1,8 +1,7 @@
 import { TabFrame } from "../components/tab-frame";
-import { Avatar } from "../components/avatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Stack, router, useFocusEffect, useNavigation } from "expo-router";
+import { Stack, useFocusEffect, useNavigation } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { PlayerRating } from "@padelaso/domain/elo";
 import {
@@ -34,29 +33,29 @@ import {
   seasonStandingRows,
   type SeasonStandingRow,
 } from "@padelaso/domain/seasons";
-import { Action, Body, Card, GroupScreen, Heading, LoadingStatus, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, GroupScreen, LoadingStatus, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
 import { useGroupChange } from "../groups/group-changes";
-import { GroupSettingsLink } from "../groups/group-settings";
-import { MatchesLink } from "../matches/matches";
-import { PlayersLink } from "../players/players";
-import { theme, themedStyles } from "../theme";
+import { theme, themedStyles, useColors } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
 import { useMessage } from "../i18n/message";
-import { StatsLink } from "../stats/stats-screen";
+import { HowItWorks } from "../stats/how-it-works";
+import { ON_SUN_MUTED, openPlayer, RankingRow, StatsHeading, useStyles as useSharedStyles } from "../stats/shared";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
 import { ShareSeasonImageButton } from "./season-card";
-import { SeasonSelector, SeasonStatusChip } from "./season-selector";
-import { StatsPanel } from "./stats-panel";
+import { SeasonStatusChip, SeasonSteps } from "./season-selector";
+import { StatsPanel, type SeasonSlots } from "./stats-panel";
 import { useGroupSeason, type GroupSeasonData, type GroupStatsData } from "./use-group-season";
 
 /**
  * `season`: the selected quarter («2026-Q1»), kept in the route's `temporada`
  * param so links and the Hall of Fame can open one; null for the current one.
+ * `opened` changes each time the Hall of Fame opens a season, so Stats starts
+ * over on Temporada instead of keeping the tab and filters it had.
  */
-export function GroupSeasonScreen({ id, season }: { id: string; season?: string | null }) {
+export function GroupSeasonScreen({ id, season, opened }: { id: string; season?: string | null; opened?: string }) {
   // This screen's own route: a late update must not change another screen's params.
   const navigation = useNavigation<{ setParams(params: { temporada: string }): void }>();
   // Opening a group the person belongs to makes it their active group: after
@@ -68,6 +67,15 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
   const { state, refreshing, refresh, retry } = useGroupSeason(id, setConfirmed);
   // Renamed or left in its settings: read again, so back shows the new name or that it's gone.
   useGroupChange(id, refresh);
+  // Read again on the way back: a match opened from here can have new votes or events.
+  const shown = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (shown.current) refresh();
+      shown.current = true;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `refresh` is a new function every render; the load it runs is keyed by `id`.
+    }, [id]),
+  );
   // A refresh that finds them no longer a member withdraws the confirmation.
   const member = state.status !== "missing";
   useFocusEffect(
@@ -92,33 +100,27 @@ export function GroupSeasonScreen({ id, season }: { id: string; season?: string 
     );
   if (state.status === "failed")
     return (
-      <Screen>
-        <Body>{t("season.failed")}</Body>
-        <Action label={common("retry")} onPress={retry} />
-        {/* The Elo screen loads on its own and checks membership itself. */}
-        <EloLink groupId={id} />
-        {/* Stats loads on its own and checks membership itself. */}
-        <StatsLink groupId={id} />
-        <MatchesLink groupId={id} />
-        <PlayersLink groupId={id} />
-        <GroupSettingsLink groupId={id} />
-      </Screen>
+      <TabFrame tab="stats" id={id}>
+        <Screen>
+          <Body>{t("season.failed")}</Body>
+          <Action label={common("retry")} onPress={retry} />
+          {/* The Elo screen loads on its own and checks membership itself. */}
+          <EloLink groupId={id} />
+        </Screen>
+      </TabFrame>
     );
   const { group } = state.data;
   return (
     <TabFrame tab="stats" id={id} name={group.name}>
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       <SeasonView
+        key={opened}
         data={state.data}
         seasonKey={season ?? null}
         onSelectSeason={(key) => navigation.setParams({ temporada: key ?? "" })}
         refreshing={refreshing}
         onRefresh={refresh}
       />
-      <StatsLink groupId={group.id} />
-      <MatchesLink groupId={group.id} />
-      <PlayersLink groupId={group.id} />
-      <GroupSettingsLink groupId={group.id} />
     </GroupScreen>
     </TabFrame>
   );
@@ -216,23 +218,35 @@ function SeasonView({
   );
   const selected = history && !seasonKey ? null : view;
   return (
-    <StatsPanel data={data} season={selected?.season}
-      picker={data.seasons.seasonsEnabled && (
-        <SeasonSelector options={options} selectedId={selected?.season.id} onSelect={select} />
-      )}>
-      {!data.seasons.seasonsEnabled ? <Body muted>{copy("disabledNotice")}</Body>
-        : selected ? <SeasonDetails data={data} view={selected} options={options} select={select} />
-        : !history ? <Body>{t("failed")}</Body> : <HallOfFameLink groupId={data.group.id} />}
+    <StatsPanel
+      data={data}
+      userId={userId}
+      season={selected?.season}
+      options={options}
+      onSelectSeason={select}
+      notice={
+        !data.seasons.seasonsEnabled ? (
+          <Body muted>{copy("disabledNotice")}</Body>
+        ) : (
+          !history && <Body>{t("failed")}</Body>
+        )
+      }
+    >
+      {(slots) =>
+        selected && <SeasonDetails data={data} view={selected} options={options} select={select} slots={slots} />
+      }
     </StatsPanel>
   );
 }
 
-function SeasonDetails({ data, view, options, select }: {
+function SeasonDetails({ data, view, options, select, slots }: {
   data: GroupSeasonData;
   view: NonNullable<ReturnType<typeof seasonView>>;
   options: SeasonOption[];
   select: (id: string) => void;
+  slots: SeasonSlots;
 }) {
+  const shared = useSharedStyles();
   const styles = useStyles();
   const ui = useUIStyles();
   const t = useTranslations("native.season");
@@ -250,7 +264,6 @@ function SeasonDetails({ data, view, options, select }: {
 
   return (
     <>
-
       {closing && (season.status === "active" || season.id === closing.id) && (
         <View accessibilityRole="summary" style={styles.note}>
           <Body>{m(graceBanner(closing, locale))}</Body>
@@ -265,18 +278,24 @@ function SeasonDetails({ data, view, options, select }: {
           )}
         </View>
       )}
-      <Card>
+      <View style={[ui.card, styles.seasonBox]}>
         <View style={styles.titleRow}>
-          <Heading>{m(seasonName(season))}</Heading>
-          <SeasonStatusChip season={season} />
+          <Text accessibilityRole="header" style={styles.seasonTitle}>
+            {m(seasonName(season))}
+          </Text>
+          <SeasonSteps options={options} selectedId={season.id} onSelect={select} />
         </View>
+        <SeasonStatusChip season={season} />
         <Text style={[styles.small, styles.muted]}>
           {t("dates", { start: formatLocalDay(season.startsOn, locale), end: formatLocalDay(season.endsOn, locale) })}
           {remaining != null && ` · ${t("daysLeft", { count: remaining })}`}
         </Text>
         {corrected && <Text style={[styles.small, styles.muted]}>{m(corrected)}</Text>}
-        <Body>{copy("pointsShort")}</Body>
-      </Card>
+        <View style={styles.pointsRow}>
+          <Text style={styles.pointsText}>{copy("pointsShort")}</Text>
+          <HowItWorks label={copy("pointsHelp")} />
+        </View>
+      </View>
 
       {season.status === "closed" && !final && standings.length > 0 && (
         <View accessibilityRole="alert" style={styles.note}>
@@ -305,25 +324,25 @@ function SeasonDetails({ data, view, options, select }: {
 
       {mine && (
         <View style={[ui.card, styles.mine]}>
-          <Text style={ui.body}>
-            <Text style={styles.you}>{t("you")} </Text>
+          <Text style={[ui.body, shared.onSun]}>
+            <Text style={styles.youInline}>{t("you")} </Text>
             {m(ordinal(mine.rank))} · {t("points", { points: mine.points })}
             {myHint && ` · ${m(nextPositionText(myHint, nameOf))}`}
           </Text>
           {myHint?.kind === "gap" && myHint.points <= 3 && (
-            <Text style={[styles.small, styles.muted]}>{copy("oneWinGap")}</Text>
+            <Text style={[styles.small, shared.onSunMuted]}>{copy("oneWinGap")}</Text>
           )}
-          {season.status !== "closed" && <MyAwardProgress standing={mine} />}
+          {season.status !== "closed" && <MyAwardProgress standing={mine} style={shared.onSunMuted} />}
         </View>
       )}
+
+      {slots.combosPreview}
 
       {standings.length === 0 ? (
         <EmptySeason players={data.players} />
       ) : (
         <View style={styles.list}>
-          <Text accessibilityRole="header" style={[styles.small, styles.muted, styles.section]}>
-            {m(standingsHeading(season.status, Boolean(final)))}
-          </Text>
+          <StatsHeading>{m(standingsHeading(season.status, Boolean(final)))}</StatsHeading>
           {rows.map((row) => (
             <StandingRow
               key={row.standing.playerId}
@@ -332,20 +351,12 @@ function SeasonDetails({ data, view, options, select }: {
               rating={ratings.get(row.standing.playerId)}
               movement={movement.get(row.standing.playerId)}
               isMe={row.standing.playerId === myPlayerId}
+              highlighted={row.standing.playerId === slots.selectedPlayer}
               onPress={
-                players.has(row.standing.playerId)
-                  ? () =>
-                      router.push({
-                        pathname: "/groups/[id]/players/[playerId]",
-                        params: { id: data.group.id, playerId: row.standing.playerId },
-                      })
-                  : undefined
+                players.has(row.standing.playerId) ? () => openPlayer(data.group.id, row.standing.playerId) : undefined
               }
             />
           ))}
-          {rows.some((row) => row.tiebreak) && (
-            <Text style={[styles.small, styles.muted]}>{copy("tiebreakExplainer")}</Text>
-          )}
         </View>
       )}
 
@@ -361,6 +372,8 @@ function SeasonDetails({ data, view, options, select }: {
         />
       )}
 
+      {slots.combos}
+
       <HallOfFameLink groupId={data.group.id} />
     </>
   );
@@ -372,6 +385,7 @@ function StandingRow({
   rating,
   movement,
   isMe,
+  highlighted,
   onPress,
 }: {
   row: SeasonStandingRow;
@@ -379,11 +393,17 @@ function StandingRow({
   rating: PlayerRating | undefined;
   movement: number | null | undefined;
   isMe: boolean;
+  /** The player chosen in the sentence. */
+  highlighted: boolean;
   /** Opens the player's Elo card; absent for a deleted player. */
   onPress?: () => void;
 }) {
   const styles = useStyles();
-  const ui = useUIStyles();
+  const text = useSharedStyles();
+  const colors = useColors();
+  // Yellow, as the web's: the viewer's row and the chosen player's.
+  const onSun = isMe || highlighted;
+  const muted = onSun ? text.onSunMuted : text.muted;
   const medal = standing.rank <= 3 ? PODIUM_MEDALS[standing.rank - 1] : null;
   const moved = rankMovementCopy(movement);
   const t = useTranslations("native");
@@ -411,44 +431,44 @@ function StandingRow({
     .filter(Boolean)
     .join(". ");
   return (
-    <Pressable
-      accessible
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={spoken}
-      accessibilityHint={onPress ? t("elo.playerHint") : undefined}
-      disabled={!onPress}
+    <RankingRow
+      player={player}
+      name={name}
+      rank={standing.rank}
+      medal={medal}
+      highlighted={onSun}
+      label={spoken}
+      hint={t("elo.playerHint")}
       onPress={onPress}
-      style={({ pressed }) => [ui.card, styles.row, medal && styles.podium, isMe && styles.mine, pressed && styles.pressed]}
-    >
-      <View style={styles.rank}>
-        <Text style={styles.rankText}>{standing.rank}</Text>
-        {medal && <Text style={styles.small}>{medal}</Text>}
-      </View>
-      <Avatar emoji={player?.emoji ?? null} size="sm" />
-      <View style={styles.middle}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={2}>
-            {name}
-          </Text>
+      badges={
+        <>
           {isMe && <Text style={styles.you}>{t("season.you")}</Text>}
-          {moved && <Text style={[styles.small, moved.up ? styles.up : styles.muted]}>{moved.text}</Text>}
-        </View>
-        <Text style={[styles.small, styles.muted]}>
-          {m(standingRecordLine(standing, rating?.rating))}
+          {moved && <Text style={[text.small, onSun ? text.onSun : moved.up ? text.up : text.muted]}>{moved.text}</Text>}
+        </>
+      }
+      detail={<Text style={[text.small, muted]}>{m(standingRecordLine(standing, rating?.rating))}</Text>}
+      figure={
+        <Text style={[text.strong, onSun && text.onSun]}>
+          {standing.points} <Text style={[text.small, muted]}>{t("season.pointsUnit")}</Text>
         </Text>
-        {tiebreak && <Text style={[styles.small, styles.muted]}>{t("season.tiebreakTag")}</Text>}
-      </View>
-      <Text style={styles.points}>
-        {standing.points} <Text style={[styles.small, styles.muted]}>{t("season.pointsUnit")}</Text>
-      </Text>
-    </Pressable>
+      }
+      note={
+        tiebreak && (
+          <HowItWorks
+            label={copy("tiebreakHelp")}
+            text={copy("tiebreak")}
+            color={onSun ? ON_SUN_MUTED : colors.muted}
+          />
+        )
+      }
+    />
   );
 }
 
 /** `low.data`: everyone at 0 pts, alphabetical, rank «—». */
 function EmptySeason({ players }: { players: PlayerSummary[] }) {
   const styles = useStyles();
-  const ui = useUIStyles();
+  const text = useSharedStyles();
   const t = useTranslations("native.season");
   const copy = useTranslations("seasons");
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, "es"));
@@ -458,25 +478,18 @@ function EmptySeason({ players }: { players: PlayerSummary[] }) {
         <Body>{copy("lowData")}</Body>
       </View>
       {sorted.map((player) => (
-        <View
+        <RankingRow
           key={player.id}
-          accessible
-          accessibilityLabel={t("spokenUnranked", { name: player.name, pointsName: copy("pointsName") })}
-          style={[ui.card, styles.row]}
-        >
-          <View style={styles.rank}>
-            <Text style={styles.rankText}>—</Text>
-          </View>
-          <Avatar emoji={player.emoji} size="sm" />
-          <View style={styles.middle}>
-            <Text style={styles.name} numberOfLines={1}>
-              {player.name}
+          player={player}
+          name={player.name}
+          rank="—"
+          label={t("spokenUnranked", { name: player.name, pointsName: copy("pointsName") })}
+          figure={
+            <Text style={text.strong}>
+              0 <Text style={[text.small, text.muted]}>{t("pointsUnit")}</Text>
             </Text>
-          </View>
-          <Text style={styles.points}>
-            0 <Text style={[styles.small, styles.muted]}>{t("pointsUnit")}</Text>
-          </Text>
-        </View>
+          }
+        />
       ))}
     </View>
   );
@@ -488,54 +501,29 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     borderRadius: theme.radius,
     padding: theme.space.md,
   },
-  mine: { borderColor: colors.accent, borderWidth: 2 },
-  podium: { backgroundColor: colors.podium },
-  titleRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.space.sm,
-  },
+  mine: { backgroundColor: colors.sun, borderColor: colors.ink, gap: 4 },
+  seasonBox: { gap: 4, paddingTop: 8, paddingRight: 6, paddingBottom: 4, paddingLeft: 16 },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm, minHeight: 44 },
+  seasonTitle: { flexShrink: 1, color: colors.text, fontFamily: theme.font.heading, fontSize: 22, lineHeight: 28 },
+  pointsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+  pointsText: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   linkText: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 17 },
   pressed: { opacity: 0.75 },
   list: { gap: theme.space.sm },
-  section: { textTransform: "uppercase", letterSpacing: 1 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.sm,
-    padding: theme.space.sm + 4,
-  },
-  rank: { width: 28, alignItems: "center" },
-  rankText: {
-    color: colors.muted,
-    fontFamily: theme.font.heading,
-    fontSize: 18,
-    fontVariant: ["tabular-nums"],
-  },
-  middle: { flex: 1, minWidth: 0, gap: 2 },
-  nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.xs + 2 },
-  name: {
-    flexShrink: 1,
-    color: colors.text,
-    fontFamily: theme.font.bold,
-    fontSize: 16,
-  },
+  // «Tú» on the yellow row: ink with yellow text, readable in light and dark mode.
   you: {
-    color: colors.accent,
+    overflow: "hidden",
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    backgroundColor: colors.ink,
+    color: colors.sun,
     fontFamily: theme.font.bold,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 16,
     textTransform: "uppercase",
   },
-  up: { color: colors.accent },
-  points: {
-    color: colors.text,
-    fontFamily: theme.font.bold,
-    fontSize: 17,
-    fontVariant: ["tabular-nums"],
-  },
+  youInline: { fontFamily: theme.font.bold, textTransform: "uppercase" },
   small: { color: colors.text, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   muted: { color: colors.muted },
 }));

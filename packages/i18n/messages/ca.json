@@ -686,8 +686,6 @@
       "voteRetractHint": "Toca un altre cop per treure el teu vot."
     },
     "matches": {
-      "open": "Partits",
-      "openHint": "Obre la llista de partits del grup",
       "loading": "Carregant els partits…",
       "failed": "No hem pogut carregar els partits. Revisa la connexió.",
       "rowHint": "Obre el partit",
@@ -776,7 +774,6 @@
       "you": "Tu",
       "points": "{points} pts",
       "pointsUnit": "pts",
-      "tiebreakTag": "desempat",
       "spokenRank": "Lloc {rank}",
       "spokenRankShared": "Lloc {rank}, empatat",
       "spokenMe": "{name}, tu",
@@ -822,12 +819,7 @@
       "spokenMove": "Nivell Elo de {before} a {after}"
     },
     "stats": {
-      "loading": "Carregant les estadístiques…",
       "failed": "No hem pogut carregar les estadístiques. Revisa la connexió.",
-      "open": "Estadístiques",
-      "openHint": "General, parelles i esdeveniments, per jugador i temporada",
-      "view": "Quines estadístiques veure",
-      "period": "Període de les estadístiques",
       "filter": "Jugador: {name}",
       "filterHint": "Tria de qui vols veure les estadístiques"
     },
@@ -839,8 +831,6 @@
     "groupSettings": {
       "loading": "Carregant el grup…",
       "failed": "No hem pogut carregar el grup. Revisa la connexió.",
-      "open": "Configuració del grup",
-      "openHint": "Obre el nom, el codi d'invitació i els membres del grup",
       "edit": "Canvia el nom i la icona",
       "saving": "Desant…",
       "adminOnly": "Només els admins poden canviar el nom, la icona i el codi d'invitació.",
@@ -858,8 +848,6 @@
     "players": {
       "loading": "Carregant els jugadors…",
       "failed": "No hem pogut carregar els jugadors. Revisa la connexió.",
-      "open": "Jugadors",
-      "openHint": "Obre la llista de jugadors del grup",
       "add": "Afegeix un jugador",
       "rowHint": "Obre la seva fitxa",
       "linkedToYou": "Vinculat al teu compte",

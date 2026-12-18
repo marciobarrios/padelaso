@@ -8,7 +8,7 @@ import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer 
 import type { Match } from "@padelaso/domain/types";
 import type { MatchCombo } from "@padelaso/domain/stats";
 import { useMessage } from "../i18n/message";
-import { Action, Body, LoadingStatus, GroupScreen, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, LoadingStatus, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useDeletingMatches } from "./unsaved-matches";
@@ -357,18 +357,6 @@ export function MatchCardContent({ match, players }: { match: Match; players: Pl
         {match.finishedAt === null && <Text style={styles.detail}>{t("match.live")}</Text>}
       </View>
     </>
-  );
-}
-
-/** The group screen's way in to its matches. */
-export function MatchesLink({ groupId }: { groupId: string }) {
-  const t = useTranslations("native.matches");
-  return (
-    <TextLink
-      label={t("open")}
-      hint={t("openHint")}
-      onPress={() => router.push({ pathname: "/groups/[id]/matches", params: { id: groupId } })}
-    />
   );
 }
 

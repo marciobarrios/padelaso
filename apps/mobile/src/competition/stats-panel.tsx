@@ -1,142 +1,124 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
-import { FUN_AWARD_CONFIGS, getEventConfig } from "@padelaso/domain/events";
-import {
-  computeFunAwards,
-  filterEventsToMatches,
-  getEventLeaderboards,
-  getGroupResults,
-  getMvpRankings,
-  getPairStats,
-} from "@padelaso/domain/stats";
-import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
-import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
-import { daysLeft } from "@padelaso/domain/season-copy";
-import { Ball } from "../components/ball";
-import { Action, Body, Card, Heading, useScrollIntoView } from "../components/ui";
+import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
+import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
+import { seasonKeyOf } from "@padelaso/domain/seasons";
+import { Body, useScrollIntoView } from "../components/ui";
 import { useMessage } from "../i18n/message";
+import { Combos, CombosPreview } from "../stats/combos";
+import { Events } from "../stats/events";
+import { Pairs } from "../stats/pairs";
+import { PlayerFilter } from "../stats/player-filter";
+import { Results } from "../stats/results";
+import { SeasonNotice, useSeasonNotice } from "../stats/season-notice";
+import { Sentence } from "../stats/sentence";
+import { buildStatsView } from "../stats/stats-view";
 import { theme, themedStyles } from "../theme";
-import { Sheet } from "../components/sheet";
 import { EloSection } from "./elo";
-import { Combos, CombosPreview, MvpAndAwards } from "../stats/stats-screen";
+import { SeasonSelector } from "./season-selector";
 import type { GroupStatsData } from "./use-group-season";
 
 const tabs = ["ranking", "pairs", "events"] as const;
 
+/** What Temporada needs from the panel: the chosen player, and the Combos to place between its own parts. */
+export interface SeasonSlots {
+  selectedPlayer: string | null;
+  combosPreview: ReactNode;
+  combos: ReactNode;
+}
+
 export function StatsPanel({
   data,
+  userId,
   season,
-  picker,
+  options,
+  onSelectSeason,
+  notice,
   children,
 }: {
   data: GroupStatsData;
+  userId: string | undefined;
+  /** The season to count; undefined for the whole history. */
   season?: GroupSeason;
-  picker: ReactNode;
-  children: ReactNode;
+  options: SeasonOption[];
+  onSelectSeason: (seasonId: string) => void;
+  /** Above the toggle: why there is no season to show. */
+  notice?: ReactNode;
+  /** Temporada's content. */
+  children: (slots: SeasonSlots) => ReactNode;
 }) {
   const t = useTranslations("stats");
-  const common = useTranslations("common");
+  const native = useTranslations("native.stats");
+  const format = useFormatter();
+  const m = useMessage();
+  const styles = useStyles();
   const combosList = useRef<HostInstance>(null);
   const scrollIntoView = useScrollIntoView();
-  const native = useTranslations("native.season");
-  const format = useFormatter();
-  const styles = useStyles();
-  const m = useMessage();
   const [tab, setTab] = useState<(typeof tabs)[number]>("ranking");
   const [playerId, setPlayer] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
   // Ranking's parts, one at a time, as on the web: the season, the Elo table, the period's results.
   const [rawSection, setSection] = useState<"season" | "elo" | "results">("season");
   const sections = season ? (["season", "elo", "results"] as const) : (["elo", "results"] as const);
   const section = (sections as readonly string[]).includes(rawSection) ? rawSection : sections[0];
   const sectionLabel = { season: t("tabs.season"), elo: t("elo.title"), results: t("general.results") };
-  const players = useMemo(() => new Map(data.players.map((p) => [p.id, p])), [data.players]);
-  const player = playerId ? players.get(playerId) : undefined;
-  const name = (id: string) => {
-    const p = players.get(id);
-    return p ? p.emoji + " " + p.name : common("deletedPlayer");
-  };
-  const choose = (id: string | null) => {
-    setOpen(false);
-    setPlayer(id);
-  };
-  const matches = useMemo(
+
+  const players = useMemo(() => new Map(data.players.map((player) => [player.id, player])), [data.players]);
+  // A chosen player who has since been deleted counts as nobody chosen.
+  const selectedPlayer = playerId !== null && players.has(playerId) ? playerId : null;
+  const player = selectedPlayer ? players.get(selectedPlayer) : undefined;
+  const view = useMemo(
     () =>
-      season
-        ? getSeasonMatches(data.matches, { season: seasonKeyOf(season), timeZone: season.timezone })
-        : data.matches,
-    [data.matches, season],
+      buildStatsView({
+        playerIds: [...players.keys()],
+        matches: data.matches,
+        events: data.events ?? [],
+        votes: data.votes ?? [],
+        selectedPlayer,
+        period: season ? { season: seasonKeyOf(season), timeZone: season.timezone } : null,
+      }),
+    [players, data.matches, data.events, data.votes, selectedPlayer, season],
   );
-  const events = useMemo(
-    () => data.events && filterEventsToMatches(data.events, matches).filter((e) => !player || e.playerId === player.id),
-    [data.events, matches, player],
+  const seasonNotice = useSeasonNotice(
+    userId,
+    data.seasons,
+    tab === "ranking" && section === "season" && Boolean(season),
   );
-  const results = useMemo(
-    () => getGroupResults(player ? [player.id] : [...players.keys()], matches),
-    [player, players, matches],
-  );
-  const pairs = useMemo(
-    () =>
-      tab === "pairs"
-        ? getPairStats(matches).filter((p) => !player || p.player1Id === player.id || p.player2Id === player.id)
-        : [],
-    [matches, player, tab],
-  );
-  // Resultados' MVP, and Combos (in Temporada when there is one), for the period and the chosen player's events, as on the web.
-  const mvp = useMemo(() => {
-    if (section !== "results" || !data.votes) return [];
-    const ids = new Set(matches.map((match) => match.id));
-    return getMvpRankings(data.votes.filter((vote) => ids.has(vote.matchId)));
-  }, [data.votes, matches, section]);
-  const awards = useMemo(
-    () =>
-      section !== "elo" && events
-        ? computeFunAwards(events, FUN_AWARD_CONFIGS).filter((award) => award.leaders.length > 0)
-        : [],
-    [events, section],
-  );
-  const boards = useMemo(
-    () => (tab === "events" && events ? getEventLeaderboards(events, matches) : []),
-    [events, matches, tab],
-  );
-  const count = player
-    ? matches.filter((match) => match.team1.includes(player.id) || match.team2.includes(player.id)).length
-    : matches.length;
+
   // Two boxes about the period, two more about the chosen player or, for everyone, the group.
-  const mine = player ? results[0] : undefined;
   const remaining = season?.status === "active" ? daysLeft(season) : null;
   const counters = [
-    { label: t("counters.matches"), value: format.number(count) },
-    { label: t("counters.events"), value: events ? format.number(events.length) : "—" },
+    { label: t("counters.matches"), value: format.number(view.matchCount) },
+    { label: t("counters.events"), value: data.events ? format.number(view.eventCount) : "—" },
     ...(player
       ? [
-          { label: t("counters.winRate"), value: mine ? format.number(mine.winRate, { style: "percent" }) : "—" },
-          { label: t("counters.streak"), value: format.number(Math.max(mine?.currentStreak ?? 0, 0)) },
+          {
+            label: t("counters.winRate"),
+            value: view.playerStats ? format.number(view.playerStats.winRate, { style: "percent" }) : "—",
+          },
+          { label: t("counters.streak"), value: format.number(Math.max(view.playerStats?.currentStreak ?? 0, 0)) },
         ]
       : [
-          { label: t("counters.players"), value: format.number(results.length) },
+          { label: t("counters.players"), value: format.number(view.results.length) },
           ...(remaining != null ? [{ label: t("counters.daysLeft"), value: format.number(remaining) }] : []),
         ]),
   ];
+  // Events and votes can fail on their own: say so instead of showing nothing, and pull to refresh tries again.
+  const combos = data.events ? (
+    <Combos awards={view.awards} players={players} selectedPlayer={selectedPlayer} anchor={combosList} />
+  ) : (
+    <Body>{native("failed")}</Body>
+  );
+  const period = season ? m(seasonName(season)) : t("period.all");
+  const sentence = !data.seasons.seasonsEnabled
+    ? "sentence.noPeriod"
+    : season
+      ? "sentence.season"
+      : "sentence.allTime";
+
   return (
     <>
       <View style={styles.header}>
-        <View style={styles.row}>
-          {picker}
-          <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.filter}>
-            <Text style={styles.filterText} numberOfLines={1}>
-              {player?.name ?? t("playerFilter.all")}
-            </Text>
-            <Text style={styles.filterText}>▾</Text>
-          </Pressable>
-        </View>
-        <Sheet title={t("playerFilter.title")} visible={open} onClose={() => setOpen(false)}>
-          <Action label={t("playerFilter.all")} outline={!!player} onPress={() => choose(null)} />
-          {data.players.map((p) => (
-            <Action key={p.id} label={name(p.id)} outline={player?.id !== p.id} onPress={() => choose(p.id)} />
-          ))}
-        </Sheet>
         <View accessibilityRole="tablist" style={styles.tabs}>
           {tabs.map((key) => (
             <Pressable
@@ -144,12 +126,38 @@ export function StatsPanel({
               accessibilityState={{ selected: key === tab }}
               key={key}
               onPress={() => setTab(key)}
-              style={[styles.tab, key === tab && styles.active]}
+              style={[styles.tab, key === tab && styles.tabActive]}
             >
-              <Text style={[styles.label, key === tab && styles.selected]}>{t(`tabs.${key}`)}</Text>
+              <Text style={[styles.tabText, key === tab && styles.tabTextActive]} maxFontSizeMultiplier={1.3}>
+                {t(`tabs.${key}`)}
+              </Text>
             </Pressable>
           ))}
         </View>
+        {/* One sentence holds the choices; each yellow word opens its picker. */}
+        <Sentence>
+          {t.rich(sentence, {
+            view: t(`tabs.${tab}`),
+            player: player?.name ?? t("sentence.everyone"),
+            period,
+            who: (chunks) => (
+              <PlayerFilter key="who" players={data.players} selected={player} onSelect={setPlayer}>
+                {chunks}
+              </PlayerFilter>
+            ),
+            when: (chunks) => (
+              <SeasonSelector
+                key="when"
+                groupId={data.group.id}
+                options={options}
+                selectedId={season?.id}
+                onSelect={onSelectSeason}
+              >
+                {chunks}
+              </SeasonSelector>
+            ),
+          })}
+        </Sentence>
         <View style={styles.counters}>
           {counters.map(({ label, value }) => (
             <View key={label} accessible accessibilityLabel={`${value} ${label}`} style={styles.counter}>
@@ -165,18 +173,21 @@ export function StatsPanel({
       </View>
       {tab === "ranking" && (
         <>
-          {/* Without a season, its notice or the Hall of Fame link sits above the toggle. */}
-          {!season && children}
-          <View accessibilityRole="radiogroup" accessibilityLabel={t("tabs.ranking")} style={styles.tabs}>
+          {!season && notice}
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("tabs.ranking")} style={styles.sections}>
             {sections.map((key) => (
               <Pressable
                 accessibilityRole="radio"
                 accessibilityState={{ checked: key === section }}
                 key={key}
                 onPress={() => setSection(key)}
-                style={[styles.tab, key === section && styles.active]}
+                style={[styles.section, key === section && styles.sectionActive]}
               >
-                <Text style={[styles.label, key === section && styles.selected]} numberOfLines={1}>
+                <Text
+                  style={[styles.sectionText, key === section && styles.sectionTextActive]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                >
                   {sectionLabel[key]}
                 </Text>
               </Pressable>
@@ -184,89 +195,42 @@ export function StatsPanel({
           </View>
           {section === "season" && (
             <>
-              <CombosPreview
-                awards={awards}
-                players={players}
-                selectedPlayer={playerId}
-                onSeeAll={scrollIntoView ? () => scrollIntoView(combosList.current) : undefined}
-              />
-              {children}
-              <Combos awards={awards} players={players} selectedPlayer={playerId} anchor={combosList} />
+              {seasonNotice.notice && (
+                <SeasonNotice groupId={data.group.id} notice={seasonNotice.notice} onDismiss={seasonNotice.dismiss} />
+              )}
+              {children({
+                selectedPlayer,
+                combos,
+                combosPreview: (
+                  <CombosPreview
+                    awards={view.awards}
+                    players={players}
+                    selectedPlayer={selectedPlayer}
+                    onSeeAll={scrollIntoView ? () => scrollIntoView(combosList.current) : undefined}
+                  />
+                ),
+              })}
             </>
           )}
-          {section === "elo" && <EloSection groupId={data.group.id} />}
+          {section === "elo" && <EloSection data={data} selectedPlayer={selectedPlayer} />}
           {section === "results" && (
             <>
-              <Heading>{t("general.results")}</Heading>
-              {!results.length && <Body muted>{t("general.noResults")}</Body>}
-              {results.map((r) => (
-                <Card key={r.playerId}>
-                  <Body>{name(r.playerId)}</Body>
-                  <Body muted>{t("general.record", { wins: r.wins, losses: r.losses, matches: r.matches })}</Body>
-                </Card>
-              ))}
-              <MvpAndAwards
-                groupId={data.group.id}
-                mvp={mvp}
-                awards={season ? [] : awards}
-                players={players}
-                selectedPlayer={playerId}
-              />
+              <Results groupId={data.group.id} view={view} players={players} player={player} period={period} />
+              {!data.votes && <Body>{native("failed")}</Body>}
+              {/* Combos live in Temporada when there is one. */}
+              {!season && (data.events || data.votes) && combos}
             </>
           )}
         </>
       )}
       {tab === "pairs" && (
-        <>
-          <Heading>{t("pairs.ranking")}</Heading>
-          {!pairs.length && (
-            <>
-              <Ball />
-              <Body muted>{t("pairs.empty")}</Body>
-            </>
-          )}
-          {pairs.map((pair, i) => (
-            <Card key={pair.player1Id + ":" + pair.player2Id}>
-              <Body>
-                {i + 1} · {name(pair.player1Id)} · {name(pair.player2Id)}
-              </Body>
-              <Body muted>{t("general.record", { wins: pair.wins, losses: pair.losses, matches: pair.matches })}</Body>
-            </Card>
-          ))}
-        </>
+        <Pairs groupId={data.group.id} view={view} players={players} selectedPlayer={selectedPlayer} />
       )}
       {tab === "events" &&
-        (!events ? (
-          <Body>{native("failed")}</Body>
-        ) : !boards.length ? (
-          <>
-            <Ball />
-            <Body muted>{t("events.empty")}</Body>
-          </>
+        (data.events ? (
+          <Events groupId={data.group.id} view={view} players={players} selectedPlayer={selectedPlayer} />
         ) : (
-          boards.map((board) => {
-            const config = getEventConfig(board.type);
-            return (
-              <Card key={board.type}>
-                <Heading>
-                  {config.emoji} {m(config.label)}
-                </Heading>
-                {board.entries.map((entry) => (
-                  <View key={entry.playerId} style={styles.row}>
-                    <View style={styles.flex}>
-                      <Body>{name(entry.playerId)}</Body>
-                    </View>
-                    <Body>
-                      {entry.count} ·{" "}
-                      {entry.eligible
-                        ? t("events.perMatch", { value: format.number(entry.perMatch, { maximumFractionDigits: 1 }) })
-                        : "—"}
-                    </Body>
-                  </View>
-                ))}
-              </Card>
-            );
-          })
+          <Body>{native("failed")}</Body>
         ))}
     </>
   );
@@ -276,44 +240,26 @@ const useStyles = themedStyles((colors) =>
   StyleSheet.create({
     header: {
       backgroundColor: colors.court,
-      gap: 16,
+      gap: 20,
       marginTop: -22,
       marginHorizontal: -16,
       paddingHorizontal: 16,
-      paddingTop: 8,
-      paddingBottom: 22,
+      paddingBottom: 24,
       borderBottomWidth: colors.headerRule,
       borderColor: colors.line,
     },
-    row: { flexDirection: "row", alignItems: "stretch", gap: 12 },
-    flex: { flex: 1 },
-    filter: {
-      flex: 1,
-      flexDirection: "row",
+    tabs: { flexDirection: "row", gap: 24, borderBottomWidth: 2, borderBottomColor: "rgba(255, 255, 255, 0.3)" },
+    // The underline sits over the row's own line.
+    tab: {
+      minHeight: 44,
       justifyContent: "center",
-      alignItems: "center",
-      gap: 6,
-      backgroundColor: "white",
-      minHeight: 48,
-      borderWidth: 3,
-      borderColor: colors.ink,
-      borderRadius: 28,
-      paddingHorizontal: 10,
-      boxShadow: colors.shadow,
+      marginBottom: -2,
+      borderBottomWidth: 4,
+      borderBottomColor: "transparent",
     },
-    filterText: { flexShrink: 1, color: colors.ink, fontFamily: theme.font.bold, fontSize: 15 },
-    tabs: {
-      flexDirection: "row",
-      borderRadius: 999,
-      borderColor: colors.line,
-      borderWidth: 3,
-      padding: theme.space.xs,
-      backgroundColor: colors.surface,
-    },
-    tab: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 40, borderRadius: 999 },
-    active: { backgroundColor: colors.text },
-    label: { fontFamily: theme.font.bold, fontSize: 14, color: colors.muted },
-    selected: { color: colors.background },
+    tabActive: { borderBottomColor: colors.sun },
+    tabText: { fontFamily: theme.font.bold, fontSize: 16, color: "rgba(255, 255, 255, 0.8)" },
+    tabTextActive: { color: "#ffffff" },
     counters: { flexDirection: "row", alignItems: "stretch", gap: 8 },
     counter: {
       flex: 1,
@@ -327,5 +273,17 @@ const useStyles = themedStyles((colors) =>
     },
     count: { fontFamily: theme.font.heading, fontSize: 24, color: "white", fontVariant: ["tabular-nums"] },
     caption: { fontFamily: theme.font.body, fontSize: 12, color: "white" },
+    sections: {
+      flexDirection: "row",
+      borderRadius: 999,
+      borderColor: colors.line,
+      borderWidth: 3,
+      padding: theme.space.xs,
+      backgroundColor: colors.surface,
+    },
+    section: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 44, borderRadius: 999 },
+    sectionActive: { backgroundColor: colors.text },
+    sectionText: { fontFamily: theme.font.bold, fontSize: 13, color: colors.muted },
+    sectionTextActive: { color: colors.background },
   }),
 );

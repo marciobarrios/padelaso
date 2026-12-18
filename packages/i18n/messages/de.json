@@ -686,8 +686,6 @@
       "voteRetractHint": "Tipp noch mal, um deine Stimme zurückzunehmen."
     },
     "matches": {
-      "open": "Matches",
-      "openHint": "Öffnet die Matchliste der Gruppe",
       "loading": "Matches werden geladen…",
       "failed": "Die Matches konnten nicht geladen werden. Prüf die Verbindung.",
       "rowHint": "Öffnet das Match",
@@ -776,7 +774,6 @@
       "you": "Du",
       "points": "{points} Pkt.",
       "pointsUnit": "Pkt.",
-      "tiebreakTag": "Tiebreak",
       "spokenRank": "Platz {rank}",
       "spokenRankShared": "Platz {rank}, gleichauf",
       "spokenMe": "{name}, du",
@@ -822,12 +819,7 @@
       "spokenMove": "Elo-Zahl von {before} auf {after}"
     },
     "stats": {
-      "loading": "Statistiken werden geladen…",
       "failed": "Die Statistiken konnten nicht geladen werden. Prüf die Verbindung.",
-      "open": "Statistiken",
-      "openHint": "Allgemein, Duos und Events, nach Spieler und Saison",
-      "view": "Welche Statistiken",
-      "period": "Zeitraum der Statistiken",
       "filter": "Spieler: {name}",
       "filterHint": "Wähl, wessen Statistiken du sehen willst"
     },
@@ -839,8 +831,6 @@
     "groupSettings": {
       "loading": "Gruppe wird geladen…",
       "failed": "Wir konnten die Gruppe nicht laden. Prüf die Verbindung.",
-      "open": "Gruppeneinstellungen",
-      "openHint": "Öffnet Name, Einladungscode und Mitglieder der Gruppe",
       "edit": "Name und Icon ändern",
       "saving": "Wird gespeichert…",
       "adminOnly": "Nur Admins können Name, Icon und Einladungscode ändern.",
@@ -858,8 +848,6 @@
     "players": {
       "loading": "Spieler werden geladen…",
       "failed": "Die Spieler konnten nicht geladen werden. Prüf die Verbindung.",
-      "open": "Spieler",
-      "openHint": "Öffnet die Spielerliste der Gruppe",
       "add": "Spieler hinzufügen",
       "rowHint": "Öffnet sein Profil",
       "linkedToYou": "Mit deinem Konto verknüpft",
