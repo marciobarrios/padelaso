@@ -122,7 +122,11 @@ function Navigation() {
           <Stack.Screen name="groups/[id]/matches/[matchId]/edit" options={{ title: t("titles.editMatch") }} />
           <Stack.Screen name="groups/[id]/players/index" options={{ title: t("titles.players") }} />
           <Stack.Screen name="groups/[id]/players/new" options={{ title: t("titles.newPlayer") }} />
-          <Stack.Screen name="groups/[id]/players/[playerId]/index" options={{ title: t("titles.player") }} />
+          {/* Back only from the screen's edge: iOS 26's swipe from anywhere takes a slide across the player card. */}
+          <Stack.Screen
+            name="groups/[id]/players/[playerId]/index"
+            options={{ title: t("titles.player"), fullScreenGestureEnabled: false }}
+          />
           <Stack.Screen name="groups/[id]/players/[playerId]/edit" options={{ title: t("titles.editPlayer") }} />
           <Stack.Screen name="groups/new" options={{ title: t("titles.createGroup") }} />
           <Stack.Screen name="groups/join" options={{ title: t("titles.joinGroup") }} />
