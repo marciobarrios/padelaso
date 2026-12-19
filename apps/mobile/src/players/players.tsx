@@ -27,6 +27,7 @@ import {
   Screen,
   useStyles as useUIStyles,
 } from "../components/ui";
+import { Sheet } from "../components/sheet";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
 import { useGroupRoster } from "../competition/use-group-season";
@@ -182,14 +183,18 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
 }
 
 /**
- * «Invitar a Juan por WhatsApp» (MAR-411), as on the web (MAR-309): whoever
- * joins with the link is linked to this player. The token is made on the
- * tap, not on render, so opening a card writes nothing; the server gives the
- * same link again while the group's code stays the same.
+ * «Invitar a Juan» (MAR-411), one button as on the web (MAR-309); its sheet has
+ * WhatsApp and the other ways to send the link. Whoever joins with the link is
+ * linked to this player. The token is made on a tap in the sheet, not on
+ * render, so opening a card writes nothing; the server gives the same link
+ * again while the group's code stays the same.
  */
 export function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
+  const styles = useStyles();
   const t = useTranslations("players.invite");
+  const tInvite = useTranslations("groups.invite");
   const m = useMessage();
+  const [open, setOpen] = useState(false);
 
   async function link(): Promise<InviteLink> {
     if (!supabase) throw new Error("Supabase is not configured");
@@ -198,15 +203,22 @@ export function PlayerInvite({ group, player }: { group: GroupSummary; player: G
     return { url: inviteUrl(inviteCode, token), text: m(personalInviteShareText(group, player.name)) };
   }
 
+  const label = t("button", { name: player.name });
   return (
-    <InviteActions
-      outline
-      whatsAppLabel={t("whatsapp", { name: player.name })}
-      group={group}
-      link={link}
-      qrHint={t("qrHint", { name: player.name })}
-      failed={t("failed")}
-    />
+    <>
+      <Action outline short icon="userPlus" label={label} onPress={() => setOpen(true)} />
+      <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
+        <View style={styles.inviteActions}>
+          <InviteActions
+            whatsAppLabel={tInvite("whatsapp")}
+            group={group}
+            link={link}
+            qrHint={t("qrHint", { name: player.name })}
+            failed={t("failed")}
+          />
+        </View>
+      </Sheet>
+    </>
   );
 }
 
@@ -269,6 +281,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     backgroundColor: "white",
   },
   linkedText: { color: colors.ink, fontFamily: theme.font.mono, fontSize: 11 },
+  inviteActions: { gap: 12 },
   invite: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 },
   invitePressed: { opacity: 0.5 },
   inviteText: { color: colors.courtText, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" },

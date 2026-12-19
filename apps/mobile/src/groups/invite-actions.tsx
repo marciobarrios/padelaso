@@ -37,7 +37,6 @@ export function InviteActions({
   link,
   qrHint,
   failed,
-  outline = false,
 }: {
   whatsAppLabel: string;
   group: { name: string; emoji: string };
@@ -45,8 +44,6 @@ export function InviteActions({
   /** What to say under the QR code, when it isn't for the whole group. */
   qrHint?: string;
   failed?: string;
-  /** The WhatsApp button as a secondary action too, as on a player's card. */
-  outline?: boolean;
 }) {
   const t = useTranslations("groups.invite");
   const [busy, setBusy] = useState(false);
@@ -111,7 +108,7 @@ export function InviteActions({
 
   return (
     <>
-      <Action label={whatsAppLabel} outline={outline} disabled={busy} onPress={() => void withLink(openWhatsApp)} />
+      <Action label={whatsAppLabel} disabled={busy} onPress={() => void withLink(openWhatsApp)} />
       <Action
         label={copied ? t("linkCopied") : t("copyLink")}
         outline

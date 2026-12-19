@@ -1086,6 +1086,7 @@
       "funAwards": "Erfolge"
     },
     "invite": {
+      "button": "{name} einladen",
       "whatsapp": "{name} per WhatsApp einladen",
       "short": "Einladen",
       "failed": "Wir konnten die Einladung nicht erstellen. Versuch es noch mal.",
