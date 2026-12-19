@@ -183,7 +183,7 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
 }
 
 /**
- * «Invitar a Juan» (MAR-411), one button as on the web (MAR-309); its sheet has
+ * «Invitar a Juan» (MAR-411): one button on the card (MAR-631); its sheet has
  * WhatsApp and the other ways to send the link. Whoever joins with the link is
  * linked to this player. The token is made on a tap in the sheet, not on
  * render, so opening a card writes nothing; the server gives the same link
