@@ -32,13 +32,11 @@ export interface InviteLink {
  * so it runs on tap; `failed` is what to say when it can't.
  */
 export function InviteActions({
-  whatsAppLabel,
   group,
   link,
   qrHint,
   failed,
 }: {
-  whatsAppLabel: string;
   group: { name: string; emoji: string };
   link: () => Promise<InviteLink>;
   /** What to say under the QR code, when it isn't for the whole group. */
@@ -108,7 +106,7 @@ export function InviteActions({
 
   return (
     <>
-      <Action label={whatsAppLabel} disabled={busy} onPress={() => void withLink(openWhatsApp)} />
+      <Action label={t("whatsapp")} disabled={busy} onPress={() => void withLink(openWhatsApp)} />
       <Action
         label={copied ? t("linkCopied") : t("copyLink")}
         outline

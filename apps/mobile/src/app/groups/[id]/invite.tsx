@@ -92,7 +92,6 @@ export default function InviteStepScreen() {
         <Body muted>{t("intro")}</Body>
       </View>
       <InviteActions
-        whatsAppLabel={t("whatsapp")}
         group={group}
         link={() => Promise.resolve({ url, text })}
       />

@@ -192,7 +192,6 @@ function PlayerForm({ groupId, player }: { groupId: string; player?: GroupPlayer
 export function PlayerInvite({ group, player }: { group: GroupSummary; player: GroupPlayer }) {
   const styles = useStyles();
   const t = useTranslations("players.invite");
-  const tInvite = useTranslations("groups.invite");
   const m = useMessage();
   const [open, setOpen] = useState(false);
 
@@ -210,7 +209,6 @@ export function PlayerInvite({ group, player }: { group: GroupSummary; player: G
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
         <View style={styles.inviteActions}>
           <InviteActions
-            whatsAppLabel={tInvite("whatsapp")}
             group={group}
             link={link}
             qrHint={t("qrHint", { name: player.name })}
