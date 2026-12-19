@@ -13,6 +13,7 @@ import {
   type UpdateMatchRequest,
 } from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
+import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
 import { Icon } from "../components/icon";
@@ -24,8 +25,9 @@ import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles, useColors } from "../theme";
 import { DayCalendar } from "./day-calendar";
-import { MAX_DAYS_AGO, daysSince } from "./match-day";
+import { MAX_DAYS_AGO, dayAgo, daysSince } from "./match-day";
 import { MATCH_CARD, MatchCardContent } from "./matches";
+import { CurrentOdds, PairingSuggestionCard, useEloLabel, useRatingsBefore } from "./pairing-suggestion";
 import { saveMatch, type RecordDraft } from "./unsaved-matches";
 import { useAuth } from "../auth/provider";
 
@@ -73,13 +75,6 @@ const REFUSALS: Record<string, Failure> = {
 type ScoreText = { team1: string; team2: string };
 
 const toScore = (text: string) => (text.trim() === "" ? 0 : /^\d+$/.test(text.trim()) ? Number(text) : NaN);
-
-/** A day `daysAgo` before now, at the current time, so ordering among today's matches stays the recording order. */
-function dayAgo(daysAgo: number) {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  return date;
-}
 
 /** `date` moved by `days` on this phone's calendar, at the same time of day, but never later than now. */
 function shiftDays(date: string | Date, days: number) {
@@ -210,6 +205,11 @@ export function RecordMatchForm({
 
   // A player removed from the group since they were picked is no longer picked.
   const selected = chosen.filter((playerId) => byId.has(playerId));
+  // Advice for a new match only, as on the web: the teams change only when the user taps it (MAR-265).
+  const ratings = useRatingsBefore(groupId, daysAgo, !edit && step !== "when");
+  const pairing = ratings && selected.length === 4 ? suggestPairings(selected, ratings) : null;
+  const eloLabel = useEloLabel();
+  const elo = new Map(pairing?.players.map((player) => [player.playerId, eloLabel(player)]));
   const index = STEPS.indexOf(step);
   const courtNumber = court.trim() === "" ? null : /^\d+$/.test(court.trim()) ? Number(court) : NaN;
   const scores: MatchSet[] = sets.map((set) => ({ team1Score: toScore(set.team1), team2Score: toScore(set.team2) }));
@@ -580,6 +580,18 @@ export function RecordMatchForm({
 
       {step === "teams" && (
         <View style={styles.list}>
+          {pairing && (
+            <PairingSuggestionCard
+              suggestion={pairing}
+              nameOf={(playerId) => byId.get(playerId)?.name ?? common("deletedPlayer")}
+              team1={team1}
+              team2={team2}
+              onUse={(suggested1, suggested2) => {
+                setTeam1(suggested1);
+                setTeam2(suggested2);
+              }}
+            />
+          )}
           <Body muted>{copy("teamPicker.hint")}</Body>
           {([
             [copy("team1"), team1],
@@ -591,23 +603,28 @@ export function RecordMatchForm({
               </Text>
               {team.map((playerId) => {
                 const player = byId.get(playerId);
+                const level = elo.get(playerId);
                 return (
                   <Pressable
                     key={playerId}
                     accessibilityRole="button"
-                    accessibilityLabel={`${player?.name ?? ""}. ${label}`}
+                    accessibilityLabel={[player?.name ?? "", level, label].filter(Boolean).join(". ")}
                     accessibilityHint={t("switchTeam")}
                     onPress={() => switchTeam(playerId)}
                     style={({ pressed }) => [styles.row, styles.teamRow, pressed && ui.pressed]}
                   >
                     <Avatar emoji={player?.emoji ?? null} size="md" />
-                    <Text style={styles.name}>{player?.name}</Text>
+                    <View style={styles.teamPlayer}>
+                      <Text style={styles.teamPlayerName}>{player?.name}</Text>
+                      {level && <Text style={styles.level}>{level}</Text>}
+                    </View>
                     <Text style={styles.check}>⇅</Text>
                   </Pressable>
                 );
               })}
             </Card>
           ))}
+          {pairing && <CurrentOdds players={pairing.players} team1={team1} team2={team2} />}
         </View>
       )}
 
@@ -829,6 +846,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   tick: { color: colors.ink, fontFamily: theme.font.bold, fontSize: 16 },
   teamRow: { minHeight: 48 },
   name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+  teamPlayer: { flex: 1 },
+  teamPlayerName: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+  level: { color: colors.muted, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
   teamLabel: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
   stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
