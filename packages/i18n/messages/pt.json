@@ -1455,7 +1455,7 @@
       "record": "{wins}V {losses}D · {matches, plural, =1 {# partida} other {# partidas}}",
       "results": "Resultados",
       "resultsIntro": "{period}, de mais para menos partidas. Para comparar níveis, vê o nível Elo.",
-      "streak": "{result, select, win {Série de {count} vitórias} other {Série de {count} derrotas}}",
+      "streak": "{result, select, win {Série de {count, plural, one {# vitória} other {# vitórias}}} other {Série de {count, plural, one {# derrota} other {# derrotas}}}}",
       "times": "{count, plural, =1 {# vez} other {# vezes}}",
       "votes": "{count, plural, =1 {# voto} other {# votos}}",
       "winRate": "{percent}% de vitórias",

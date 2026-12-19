@@ -1455,7 +1455,7 @@
       "record": "{wins}V {losses}D · {matches, plural, one {# match} other {# matchs}}",
       "results": "Résultats",
       "resultsIntro": "{period}, du plus grand au plus petit nombre de matchs. Pour comparer les niveaux, regarde le niveau Elo.",
-      "streak": "{result, select, win {Série de {count} victoires} other {Série de {count} défaites}}",
+      "streak": "{result, select, win {Série de {count, plural, one {# victoire} other {# victoires}}} other {Série de {count, plural, one {# défaite} other {# défaites}}}}",
       "times": "{count, plural, one {# fois} other {# fois}}",
       "votes": "{count, plural, one {# vote} other {# votes}}",
       "winRate": "{percent}\u00a0% de victoires",

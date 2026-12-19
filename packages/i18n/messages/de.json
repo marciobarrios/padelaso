@@ -1455,7 +1455,7 @@
       "record": "{wins}S {losses}N · {matches, plural, one {# Match} other {# Matches}}",
       "results": "Ergebnisse",
       "resultsIntro": "{period}, nach Anzahl der Matches sortiert. Um Niveaus zu vergleichen, schau auf die Elo-Zahl.",
-      "streak": "{result, select, win {{count} Siege in Folge} other {{count} Niederlagen in Folge}}",
+      "streak": "{result, select, win {{count, plural, one {# Sieg} other {# Siege}} in Folge} other {{count, plural, one {# Niederlage} other {# Niederlagen}} in Folge}}",
       "times": "{count, plural, one {# Mal} other {# Mal}}",
       "votes": "{count, plural, one {# Stimme} other {# Stimmen}}",
       "winRate": "{percent}% Siege",
