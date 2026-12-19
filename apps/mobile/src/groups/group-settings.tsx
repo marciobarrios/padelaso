@@ -406,25 +406,23 @@ export function GroupSettingsScreen({ id }: { id: string }) {
               </View>
               {isAdmin && member.userId !== userId && (
                 <View style={styles.memberActions}>
-                  <View style={styles.memberAction}>
-                    <Action
-                      outline
-                      short
-                      label={groupsT(member.role === "admin" ? "memberActions.removeAdmin" : "memberActions.makeAdmin")}
-                      disabled={!!busy}
-                      onPress={() => void setRole(member.userId, member.role === "admin" ? "member" : "admin")}
-                    />
-                  </View>
-                  <View style={styles.memberAction}>
-                    <Action
-                      outline
-                      short
-                      destructive
-                      label={groupsT("memberActions.remove")}
-                      disabled={!!busy}
-                      onPress={() => confirmRemove(member.userId, memberName)}
-                    />
-                  </View>
+                  <Action
+                    outline
+                    short
+                    inRow
+                    label={groupsT(member.role === "admin" ? "memberActions.removeAdmin" : "memberActions.makeAdmin")}
+                    disabled={!!busy}
+                    onPress={() => void setRole(member.userId, member.role === "admin" ? "member" : "admin")}
+                  />
+                  <Action
+                    outline
+                    short
+                    inRow
+                    destructive
+                    label={groupsT("memberActions.remove")}
+                    disabled={!!busy}
+                    onPress={() => confirmRemove(member.userId, memberName)}
+                  />
                 </View>
               )}
             </Card>
@@ -468,7 +466,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   membersTitle: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 13, letterSpacing: 0.8 },
   memberRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   memberActions: { flexDirection: "row", gap: theme.space.sm },
-  memberAction: { flex: 1 },
   memberEmoji: { fontSize: 22 },
   memberName: { flex: 1, minWidth: 0 },
   badge: {
