@@ -169,6 +169,10 @@ const match = z.object({
   team2: team,
   sets: z.array(z.object({ team1: z.number(), team2: z.number() })),
   winner: z.enum(["team1", "team2"]).nullable().describe("Null for ties and unfinished matches."),
+  finished: z.boolean().describe(
+    "False while the match is being scored live: it counts for season points and Elo only once finished. " +
+    "It finishes when someone ends it, when another match with any of its players starts, or after 2 hours without a score change.",
+  ),
 });
 
 const score = z.number().int().min(0).max(MAX_SET_SCORE);
@@ -500,6 +504,7 @@ function toPlayer(p: PlayerSummary, userId: string): z.infer<typeof player> {
 function toMatch(m: Match, names: Map<string, string>): z.infer<typeof match> {
   const { team1Wins, team2Wins } = getSetWins(m.sets);
   const members = (ids: string[]) => ids.map((id) => ({ id, name: names.get(id) ?? null }));
+  const finished = m.finishedAt !== null;
   return {
     id: m.id,
     date: new Date(m.date).toISOString(),
@@ -507,7 +512,8 @@ function toMatch(m: Match, names: Map<string, string>): z.infer<typeof match> {
     team1: { players: members(m.team1), setsWon: team1Wins },
     team2: { players: members(m.team2), setsWon: team2Wins },
     sets: m.sets.map((s) => ({ team1: s.team1Score, team2: s.team2Score })),
-    winner: team1Wins === team2Wins ? null : team1Wins > team2Wins ? "team1" : "team2",
+    winner: !finished || team1Wins === team2Wins ? null : team1Wins > team2Wins ? "team1" : "team2",
+    finished,
   };
 }
 

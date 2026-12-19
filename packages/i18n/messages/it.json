@@ -257,7 +257,7 @@
       "elo": "il rating Elo"
     },
     "liveNote": {
-      "scored": "Conta per {target} quando la chiudi.",
+      "scored": "Conta per {target} quando la chiudi. Altrimenti si chiude da sola quando inizia un'altra partita con uno dei suoi giocatori o dopo 2 ore senza cambi nel punteggio.",
       "noScore": "Non ha ancora un risultato: se la chiudi così, non conterà per {target}."
     },
     "expectedResult": "Risultato atteso prima della partita: {teams}. {note}",
