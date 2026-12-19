@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
@@ -180,10 +180,18 @@ export function MatchWizard({ players: roster, groupId }: MatchWizardProps) {
     eventCounts.set(e.type, (eventCounts.get(e.type) ?? 0) + 1);
   }
 
+  // The draft this form left behind. A save that fails at once leaves the form
+  // open, so nothing reads that draft back: saving again has to forget it (MAR-638).
+  const ownDraft = useRef<string>(null);
+
   // Save match: the match page opens at once with the new match, and the
   // insert follows. If it fails, the wizard comes back with what was entered.
   function save({ live = false }: { live?: boolean } = {}) {
     if (!user) return null;
+    // Another form's draft stays: that match is still unsaved.
+    if (ownDraft.current && sessionStorage.getItem(DRAFT_KEY) === ownDraft.current) {
+      sessionStorage.removeItem(DRAFT_KEY);
+    }
     const draft: Draft = { typed, selectedIds, team1, team2, sets, pendingEvents };
     return recordMatch({
       userId: user.id,
@@ -195,7 +203,8 @@ export function MatchWizard({ players: roster, groupId }: MatchWizardProps) {
       typed,
       live,
       onError: () => {
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        ownDraft.current = JSON.stringify(draft);
+        sessionStorage.setItem(DRAFT_KEY, ownDraft.current);
         router.push("/matches/new");
       },
     });
