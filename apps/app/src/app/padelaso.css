@@ -201,12 +201,12 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
 .player-card-sheen { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .player-card {
+  .player-card > article {
     transform: perspective(900px) rotateX(calc(var(--tilt-y, 0) * -7deg)) rotateY(calc(var(--tilt-x, 0) * 9deg));
     /* Let go: it swings back a little past flat. */
     transition: transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .player-card[data-held] { transition: transform 140ms ease-out; }
+  .player-card[data-held] > article { transition: transform 140ms ease-out; }
   .player-card-portrait {
     transform: translate(calc(var(--tilt-x, 0) * 7px), calc(var(--tilt-y, 0) * 5px));
     transition: transform 200ms ease-out;

@@ -1,8 +1,8 @@
 import { useState, type PointerEvent } from "react";
 
 /**
- * Where the pointer is on a card, as `--tilt-x` and `--tilt-y` from -1 to 1 on
- * the card itself, so moving doesn't render. A mouse counts while it's over the
+ * Where the pointer is on a card's frame, as `--tilt-x` and `--tilt-y` from -1
+ * to 1 on the frame itself, so moving doesn't render. A mouse counts while it's over the
  * card, a finger while it's down; a vertical swipe scrolls and lets go.
  */
 export function useCardTilt() {

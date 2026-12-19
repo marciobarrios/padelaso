@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, View } from "react-native";
+import { Animated, Image, StyleSheet, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useReduceMotion } from "../../components/use-reduce-motion";
 
@@ -32,6 +32,8 @@ const frames = [
 ];
 const FRAME_MS = 1500;
 const FAST_FRAME_MS = 250;
+/** Each fade moves in this many steps: four redraws a second at rest, not one per screen refresh. */
+const FADE_STEPS = 6;
 
 /**
  * The slow dithered grain on a player card's court, as on the web (MAR-649).
@@ -42,17 +44,28 @@ export function CourtGrain({ fast }: { fast: boolean }) {
   const reduce = useReduceMotion();
   const focused = useIsFocused();
   const [time] = useState(() => new Animated.Value(0));
+  // In over one step, whole under the next one's fade, then gone.
+  const [opacities] = useState(() =>
+    frames.map((_, index) =>
+      time.interpolate({
+        inputRange: [index, index + 1, index + 2, index + 2.01],
+        outputRange: [0, 1, 1, 0],
+        extrapolate: "clamp",
+      }),
+    ),
+  );
   const playing = focused && !reduce;
 
   useEffect(() => {
     if (!playing) return;
     let stopped = false;
     const play = (from: number) => {
+      const steps = Math.ceil((frames.length - from) * FADE_STEPS);
       time.setValue(from);
       Animated.timing(time, {
         toValue: frames.length,
         duration: (frames.length - from) * (fast ? FAST_FRAME_MS : FRAME_MS),
-        easing: Easing.linear,
+        easing: (progress) => Math.floor(progress * steps) / steps,
         isInteraction: false,
         useNativeDriver: true,
       }).start(({ finished }) => {
@@ -75,22 +88,7 @@ export function CourtGrain({ fast }: { fast: boolean }) {
       {/* The first frame again at the end, over the last one, closes the loop. */}
       {!reduce &&
         [...frames.slice(1), frames[0]].map((source, index) => (
-          <Animated.Image
-            key={index}
-            source={source}
-            fadeDuration={0}
-            style={[
-              styles.frame,
-              {
-                // In over one step, whole under the next one's fade, then gone.
-                opacity: time.interpolate({
-                  inputRange: [index, index + 1, index + 2, index + 2.01],
-                  outputRange: [0, 1, 1, 0],
-                  extrapolate: "clamp",
-                }),
-              },
-            ]}
-          />
+          <Animated.Image key={index} source={source} fadeDuration={0} style={[styles.frame, { opacity: opacities[index] }]} />
         ))}
     </View>
   );
