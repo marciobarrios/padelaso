@@ -1086,6 +1086,7 @@
       "funAwards": "Assoliments"
     },
     "invite": {
+      "button": "Convida {name}",
       "whatsapp": "Convida {name} per WhatsApp",
       "short": "Convida",
       "failed": "No hem pogut crear la invitació. Torna-ho a provar.",

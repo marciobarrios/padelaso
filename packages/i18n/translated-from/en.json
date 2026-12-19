@@ -844,6 +844,7 @@
   "players.cardImage.winRate": "% de victorias",
   "players.cardImage.noSignature": "Sello por estrenar",
   "players.cardImage.funAwards": "Logros",
+  "players.invite.button": "Invitar a {name}",
   "players.invite.whatsapp": "Invitar a {name} por WhatsApp",
   "players.invite.short": "Invitar",
   "players.invite.failed": "No pudimos crear la invitación. Inténtalo de nuevo.",

@@ -1086,6 +1086,7 @@
       "funAwards": "Conquistas"
     },
     "invite": {
+      "button": "Convidar {name}",
       "whatsapp": "Convidar {name} por WhatsApp",
       "short": "Convidar",
       "failed": "Não conseguimos criar o convite. Tenta novamente.",
