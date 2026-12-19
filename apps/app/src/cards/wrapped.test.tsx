@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Locale } from "@padelaso/i18n";
 import type { CardFormat } from "@padelaso/data/cards";
 import type { Match, MatchEvent, MatchEventType } from "@padelaso/domain/types";
@@ -8,6 +8,10 @@ import { computeGroupWrapped, computePlayerWrapped, type WrappedInput } from "@p
 import { getMessageWriter, getTranslator } from "@/i18n/translator";
 import { cardLayout } from "./theme";
 import { GROUP_WRAPPED_SLIDES, groupWrappedImage, PLAYER_WRAPPED_SLIDES, playerWrappedImage } from "./wrapped";
+
+// These tests read the cards' text. Drawing the 44 backgrounds fell on the first case and
+// timed out on a busy runner (MAR-632); wrapped.integration.test.ts draws them for real.
+vi.mock("./dither", () => ({ ditherBackground: () => "data:," }));
 
 const group = { id: "g", name: "Los del jueves", emoji: "🎾" };
 const LONG = "Bea de los Santos Inocentes y Martínez-Villanueva";
