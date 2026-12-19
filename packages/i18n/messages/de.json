@@ -1450,6 +1450,8 @@
       "matches": "Matches",
       "noResults": "Keine Matches in diesem Zeitraum.",
       "personalStats": "Persönliche Statistiken",
+      "recentForm": "Letzte Ergebnisse, das neueste am Ende: {results}",
+      "recentResult": "{result, select, win {Sieg} other {Niederlage}}",
       "record": "{wins}S {losses}N · {matches, plural, one {# Match} other {# Matches}}",
       "results": "Ergebnisse",
       "resultsIntro": "{period}, nach Anzahl der Matches sortiert. Um Niveaus zu vergleichen, schau auf die Elo-Zahl.",

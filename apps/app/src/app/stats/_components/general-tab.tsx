@@ -262,21 +262,26 @@ function RecentFormDots({
   playerId: PlayerId;
   matches: Match[];
 }) {
+  const t = useTranslations("stats.general");
   const form = useMemo(
     () => getRecentForm(playerId, matches),
     [playerId, matches],
   );
   if (form.length === 0) return null;
+  const results = form.map((result) => t("recentResult", { result: result === "W" ? "win" : "loss" }));
   return (
-    <span className="flex shrink-0 gap-0.5">
-      {form.map((result, i) => (
-        <span
-          key={i}
-          className={`size-1.5 rounded-full ${
-            result === "W" ? "bg-primary" : "bg-destructive"
-          }`}
-        />
-      ))}
-    </span>
+    <>
+      <span className="sr-only">{t("recentForm", { results: results.join(", ") })}</span>
+      <span aria-hidden="true" className="flex shrink-0 gap-0.5">
+        {form.map((result, i) => (
+          <span
+            key={i}
+            className={`size-1.5 rounded-full ${
+              result === "W" ? "bg-primary" : "bg-destructive"
+            }`}
+          />
+        ))}
+      </span>
+    </>
   );
 }

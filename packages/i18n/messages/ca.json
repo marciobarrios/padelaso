@@ -1450,6 +1450,8 @@
       "matches": "Partits",
       "noResults": "Sense partits en aquest període.",
       "personalStats": "Estadístiques personals",
+      "recentForm": "Últims resultats, el més recent al final: {results}",
+      "recentResult": "{result, select, win {victòria} other {derrota}}",
       "record": "{wins}V {losses}D · {matches, plural, one {# partit} other {# partits}}",
       "results": "Resultats",
       "resultsIntro": "{period}, de més a menys partits. Per comparar nivells, mira el nivell Elo.",

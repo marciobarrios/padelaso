@@ -132,11 +132,17 @@ function ResultRow({
   const { currentStreak } = stats;
   const streak =
     currentStreak !== 0 && t("streak", { count: Math.abs(currentStreak), result: currentStreak > 0 ? "win" : "loss" });
+  const form = getRecentForm(player.id, matches);
+  const recentForm =
+    form.length > 0 &&
+    t("recentForm", {
+      results: form.map((result) => t("recentResult", { result: result === "W" ? "win" : "loss" })).join(", "),
+    });
   return (
     <RankingRow
       player={player}
       name={player.name}
-      label={[player.name, record, t("winRate", { percent: Math.round(stats.winRate * 100) }), streak]
+      label={[player.name, record, recentForm, t("winRate", { percent: Math.round(stats.winRate * 100) }), streak]
         .filter(Boolean)
         .join(". ")}
       hint={hint("rowHint")}
@@ -145,7 +151,7 @@ function ResultRow({
         <View style={styles.detail}>
           <Text style={[shared.small, shared.muted]}>{record}</Text>
           <View style={styles.dots}>
-            {getRecentForm(player.id, matches).map((result, index) => (
+            {form.map((result, index) => (
               <View key={index} style={[styles.dot, result === "W" ? styles.win : styles.loss]} />
             ))}
           </View>
