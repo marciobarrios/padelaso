@@ -63,6 +63,13 @@ function fixture(initial = null, storage = memory()) {
       calls.push(["link", args]);
       return { data: { session: current }, error: null };
     },
+    updateUser: async ({ data }) => {
+      current = {
+        ...current,
+        user: { ...current.user, user_metadata: { ...current.user.user_metadata, ...data } },
+      };
+      return { data: { user: current.user }, error: null };
+    },
     signOut: async () => {
       calls.push(["signOut"]);
       current = null;
@@ -260,6 +267,36 @@ test("native Apple exchanges ID token and raw nonce; explicit linking keeps the 
     fresh.controller.getSnapshot().session.user.id,
     "new-apple-user",
   );
+});
+
+test("the name Apple shares is saved once, never over the account's own, and never blocks sign-in", async () => {
+  const cases = [
+    // [shared by Apple, already on the account, does the save fail, name after signing in]
+    ["Ana Prueba", undefined, false, "Ana Prueba"],
+    ["Ana Prueba", "Ana de Google", false, "Ana de Google"],
+    [null, undefined, false, undefined],
+    ["Ana Prueba", undefined, true, undefined],
+  ];
+  for (const [shared, existing, fails, expected] of cases) {
+    const f = fixture();
+    await f.controller.start(null);
+    f.native.appleCredential = async () => ({ token: "apple-id-token", nonce: "raw-nonce", fullName: shared });
+    f.auth.signInWithIdToken = async () => {
+      const signedIn = session("apple-user");
+      signedIn.user.user_metadata = existing ? { full_name: existing } : {};
+      f.setSession(signedIn);
+      return { data: { session: signedIn }, error: null };
+    };
+    if (fails)
+      f.auth.updateUser = async () => {
+        throw new Error("offline");
+      };
+    await f.controller.signIn("apple");
+    const state = f.controller.getSnapshot();
+    assert.equal(state.status, "ready");
+    assert.equal(state.message, null);
+    assert.equal(state.session.user.user_metadata.full_name, expected);
+  }
 });
 
 test("private-relay linking failure retains the original session and explains recovery", async () => {
