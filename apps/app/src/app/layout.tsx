@@ -15,7 +15,12 @@ import "./padelaso.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common");
-  return { title: t("appName"), description: t("tagline") };
+  return {
+    title: t("appName"),
+    description: t("tagline"),
+    // The Home Screen app draws under the status bar with white text, over our blue strip, instead of fading white into it.
+    appleWebApp: { statusBarStyle: "black-translucent" },
+  };
 }
 
 const bricolage = localFont({
