@@ -15,7 +15,7 @@ import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useDeletingMatches } from "./unsaved-matches";
 import { useTeamName } from "../i18n/team";
-import { HeaderAction } from "../components/header-action";
+import { HeaderAction, headerActions } from "../components/header-action";
 import { theme, themedStyles } from "../theme";
 
 /** `userId` names who recorded a match, as «Creado por Ana». */
@@ -252,14 +252,12 @@ export function MatchesScreen({ id }: { id: string }) {
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
       {/* The web's header action: the round white «+» beside the title. */}
       <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderAction
-              label={matches("newMatch")}
-              onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
-            />
-          ),
-        }}
+        options={headerActions(
+          <HeaderAction
+            label={matches("newMatch")}
+            onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
+          />,
+        )}
       />
       {data.matches.length === 0 ? (
         <><Ball /><Body muted>{matches("list.empty")}</Body></>
