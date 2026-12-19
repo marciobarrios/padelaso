@@ -1086,6 +1086,7 @@
       "funAwards": "Traguardi"
     },
     "invite": {
+      "button": "Invita {name}",
       "whatsapp": "Invita {name} su WhatsApp",
       "short": "Invita",
       "failed": "Non siamo riusciti a creare l'invito. Riprova.",
