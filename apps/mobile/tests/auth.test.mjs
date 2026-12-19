@@ -832,9 +832,48 @@ test("sign-out immediately discards user context and pending links; late reads c
 test("interrupted sign-out tombstone prevents restoring a previously saved session", async () => {
   const f = fixture(session());
   await f.storage.setItem("auth.signed-out", "1");
+  await f.storage.setItem("auth.pending", matchPath);
   await f.controller.start(null);
   assert.equal(f.controller.getSnapshot().status, "signedOut");
   assert.equal(f.controller.getSnapshot().session, null);
+  // Saved before the sign-out, so it mustn't reach the next account.
+  assert.equal(f.controller.getSnapshot().pending, null);
+  assert.equal(f.storage.values.has("auth.pending"), false);
+});
+
+test("no sign-in starts while a relaunch finishes an interrupted sign-out, which would undo it", async () => {
+  const f = fixture(session());
+  await f.storage.setItem("auth.signed-out", "1");
+  const revoking = deferred();
+  const reached = deferred();
+  f.auth.signOut = () => {
+    reached.resolve();
+    return revoking.promise;
+  };
+  const starting = f.controller.start(null);
+  await reached.promise;
+  await f.controller.signIn("google");
+  assert.equal(f.calls.some(([name]) => name === "oauth"), false);
+  f.setSession(null);
+  revoking.resolve({ error: null });
+  await starting;
+  await f.controller.signIn("google");
+  assert.equal(f.controller.getSnapshot().status, "ready");
+  assert.equal(f.storage.values.has("auth.signed-out"), false);
+});
+
+test("a link opened after signing out survives relaunches and the next sign-in (MAR-635)", async () => {
+  const f = fixture(session());
+  await f.controller.start(null);
+  await f.controller.signOut();
+  await f.controller.handleUrl(`padelaso-dev:/${matchPath}`);
+  await fixture(null, f.storage).controller.start(null);
+  const restored = fixture(null, f.storage);
+  await restored.controller.start(null);
+  assert.equal(restored.controller.getSnapshot().pending, matchPath);
+  await restored.controller.signIn("google");
+  assert.equal(restored.controller.getSnapshot().status, "ready");
+  assert.equal(restored.controller.getSnapshot().pending, matchPath);
 });
 
 test("offline sign-out still removes credentials from persistent storage", async () => {
@@ -887,7 +926,7 @@ test("sign-out clears credentials even when remote revocation throws", async () 
   };
   await f.controller.signOut();
   assert.equal(f.storage.values.has("auth"), false);
-  assert.equal(f.storage.values.get("auth.signed-out"), "1");
+  assert.ok(f.storage.values.has("auth.signed-out"));
   assert.equal(f.controller.getSnapshot().status, "signedOut");
 });
 
