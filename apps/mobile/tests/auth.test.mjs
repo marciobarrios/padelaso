@@ -4,6 +4,7 @@ import { Buffer } from "node:buffer";
 import { AuthController } from "../src/auth/controller.ts";
 import {
   appPathForWebLink,
+  linkRoute,
   linkedHref,
   opensOverHome,
   opensFromAccount,
@@ -541,6 +542,19 @@ test("links the app keeps, and every group and web link, route through the accou
   ])
     assert.equal(opensFromAccount(raw, "padelaso", origin), false, raw);
   assert.equal(opensFromAccount(`${origin}/temporada`, "padelaso-dev", null), false);
+});
+
+test("signed out, every link but the sign-in callback opens the sign-in screen (MAR-636)", () => {
+  const origin = "https://app.padelaso.com";
+  const match = `padelaso:/${matchPath}`;
+  const badMatch = "padelaso://matches/not-a-uuid";
+  const signIn = "padelaso://auth/callback?code=x";
+  const route = (raw, signedOut) => linkRoute(raw, "padelaso", origin, signedOut);
+  for (const raw of [match, badMatch, "padelaso://settings", "padelaso://", `${origin}/join/ABCD1234`])
+    assert.equal(route(raw, true), "/sign-in", raw);
+  assert.equal(route(signIn, true), signIn);
+  assert.equal(route(match, false), "/");
+  for (const raw of [badMatch, signIn]) assert.equal(route(raw, false), raw);
 });
 
 test("a new link removes the screens earlier links opened, and only those (MAR-617)", () => {

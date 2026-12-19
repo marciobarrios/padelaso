@@ -67,6 +67,17 @@ export function opensFromAccount(raw: string, scheme: string, webOrigin: string 
 }
 
 /**
+ * Where the router goes for an incoming URL. Signed out, every link but the
+ * sign-in callback goes to the sign-in screen: the other screens are closed, and
+ * the router would show one empty on the way there (MAR-636). The auth
+ * controller keeps a valid link either way.
+ */
+export function linkRoute(raw: string, scheme: string, webOrigin: string | null, signedOut: boolean): string {
+  if (signedOut && parseIncomingLink(raw, scheme).kind !== "callback") return "/sign-in";
+  return opensFromAccount(raw, scheme, webOrigin) ? "/" : raw;
+}
+
+/**
  * The app path for a web link the app opens on `origin`: the link «Compartir
  * resumen» shares (`/temporada?grupo=…&temporada=…`), the links shared with
  * image cards (`/compartido/<kind>?grupo=…&…`) and group invites
