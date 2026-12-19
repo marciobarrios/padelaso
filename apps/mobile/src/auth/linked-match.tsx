@@ -304,7 +304,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         )}
         {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
         {match && !saving && <MatchVoting match={match} players={players} revision={attempt} onVoted={() => announceToOthers(match.groupId)} />}
-        {match && !saving && <MatchEvents match={match} players={players} revision={attempt} onEvents={onEvents} />}
+        {match && !saving && <MatchEvents match={match} players={players} revision={attempt} onEvents={onEvents} onSaved={() => announceToOthers(match.groupId)} />}
         {unlocked && (
           <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />
         )}

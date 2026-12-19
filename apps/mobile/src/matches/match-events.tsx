@@ -28,12 +28,15 @@ export function MatchEvents({
   players,
   revision,
   onEvents,
+  onSaved,
 }: {
   match: Match;
   players: Players;
   revision: number;
   /** The events shown, each time they change (for the match's combos); not called before they're read. */
   onEvents?: (events: readonly Event[]) => void;
+  /** An event was added or removed on the server, even if this screen was left meanwhile. */
+  onSaved: () => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -93,6 +96,7 @@ export function MatchEvents({
       const savedId = result.addedEventIds[0];
       if (savedId) savedIds.current.set(shownId, savedId);
       setDetail({ events: result.events, version: result.version });
+      onSaved();
     }).then(
       () => mounted.current && setAdding((list) => list.filter((event) => event.id !== shownId)),
       () => {
@@ -123,6 +127,7 @@ export function MatchEvents({
       });
       if (result.status === "rejected") throw new Error(result.code);
       setDetail({ events: result.events, version: result.version });
+      onSaved();
     }).then(unhide, () => {
       unhide();
       reportWriteFailure();
