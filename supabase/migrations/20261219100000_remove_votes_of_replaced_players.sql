@@ -37,7 +37,11 @@ $$;
 
 revoke all on function private.remove_votes_of_replaced_players() from public, anon, authenticated;
 
-create trigger matches_remove_replaced_votes
+-- Triggers fire in name order, and this one must come after
+-- native_match_updated: that locks the match's native_private.match_state row
+-- before the votes, the order delete_player_atomic takes them in (events, then
+-- votes). The other way round, the two could deadlock.
+create trigger remove_votes_of_replaced_players
   after update on public.matches
   for each row
   when (old.team1 is distinct from new.team1 or old.team2 is distinct from new.team2)
