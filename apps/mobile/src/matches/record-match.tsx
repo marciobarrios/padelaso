@@ -15,6 +15,7 @@ import {
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
+import { Icon } from "../components/icon";
 import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStyles as useUIStyles } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
@@ -22,6 +23,8 @@ import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles, useColors } from "../theme";
+import { DayCalendar } from "./day-calendar";
+import { MAX_DAYS_AGO, daysSince } from "./match-day";
 import { MATCH_CARD, MatchCardContent } from "./matches";
 import { saveMatch, type RecordDraft } from "./unsaved-matches";
 import { useAuth } from "../auth/provider";
@@ -36,8 +39,6 @@ export interface FailedSave {
 const STEPS = ["when", "players", "teams", "score", "confirm"] as const;
 type Step = (typeof STEPS)[number];
 
-/** The database refuses a match played more than a year ago; a day less keeps clear of that edge. */
-const MAX_DAYS_AGO = 364;
 const MATCH_DAY = { weekday: "long", day: "numeric", month: "long" } as const;
 
 type Failure =
@@ -78,12 +79,6 @@ function dayAgo(daysAgo: number) {
   const date = new Date();
   date.setDate(date.getDate() - daysAgo);
   return date;
-}
-
-/** Calendar days from `date`'s day to today, on this phone's calendar. */
-function daysSince(date: Date) {
-  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-  return Math.max(0, Math.round((day(new Date()) - day(date)) / 86_400_000));
 }
 
 /** `date` moved by `days` on this phone's calendar, at the same time of day, but never later than now. */
@@ -190,6 +185,7 @@ export function RecordMatchForm({
   const draft = restored?.draft;
   const [step, setStep] = useState<Step>(edit || draft ? "confirm" : "when");
   const [daysAgo, setDaysAgo] = useState(draft?.daysAgo ?? originalDaysAgo);
+  const [calendar, setCalendar] = useState(false);
   const [court, setCourt] = useState(draft?.court ?? (original?.courtNumber ? String(original.courtNumber) : ""));
   const [chosen, setSelected] = useState<string[]>(draft?.chosen ?? (original ? [...original.team1, ...original.team2] : []));
   const [team1, setTeam1] = useState<string[]>(draft?.team1 ?? original?.team1 ?? []);
@@ -497,9 +493,20 @@ export function RecordMatchForm({
               disabled={daysAgo >= MAX_DAYS_AGO}
               onPress={() => setDaysAgo((days) => Math.min(MAX_DAYS_AGO, days + 1))}
             />
-            <Text style={styles.day} accessibilityLiveRegion="polite">
-              {dayLabel}
-            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint={t("openCalendar")}
+              accessibilityLiveRegion="polite"
+              onPress={() => {
+                // The court's keyboard would cover the calendar.
+                Keyboard.dismiss();
+                setCalendar(true);
+              }}
+              style={({ pressed }) => [styles.day, pressed && ui.pressed]}
+            >
+              <Text style={styles.dayText}>{dayLabel}</Text>
+              <Icon name="chevronDown" color={colors.accent} size={18} />
+            </Pressable>
             <StepperButton
               label="›"
               accessibilityLabel={t("laterDay")}
@@ -507,6 +514,15 @@ export function RecordMatchForm({
               onPress={() => setDaysAgo((days) => Math.max(0, days - 1))}
             />
           </View>
+          <DayCalendar
+            visible={calendar}
+            daysAgo={daysAgo}
+            onPick={(days) => {
+              setDaysAgo(days);
+              setCalendar(false);
+            }}
+            onClose={() => setCalendar(false)}
+          />
           <Field
             label={t("court")}
             value={court}
@@ -828,8 +844,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   // ‹ and › are small in this font.
   stepperText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 40, lineHeight: 44 },
   disabledText: { color: colors.muted },
-  day: {
-    flex: 1,
+  day: { flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: theme.space.xs },
+  dayText: {
+    flexShrink: 1,
     textAlign: "center",
     color: colors.text,
     fontFamily: theme.font.body,
