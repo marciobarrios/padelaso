@@ -16,12 +16,19 @@ export function useCardTilt() {
   const box = useRef({ x: 0, y: 0, width: 0, height: 0 });
   const target = useRef({ x: 0, y: 0 });
   const frame = useRef(0);
+  const down = useRef(false);
   const [held, setHeld] = useState(false);
   // -1 to 1 from the card's centre.
   const [lean] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
   const [light] = useState(() => new Animated.Value(0));
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      down.current = false;
+      cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
 
   const aim = (pageX: number, pageY: number) => {
     const { x, y, width, height } = box.current;
@@ -31,9 +38,9 @@ export function useCardTilt() {
   };
   // Eased here, not with a spring per move: Android sends a move every frame,
   // and a native animation started again every frame never gets going.
-  const follow = () => {
+  const follow = (from: { x: number; y: number }) => {
     cancelAnimationFrame(frame.current);
-    let at = { x: 0, y: 0 };
+    let at = from;
     let before = performance.now();
     const step = (now: number) => {
       const share = 1 - Math.exp(Math.min(0, before - now) / CATCH_UP_MS);
@@ -46,6 +53,7 @@ export function useCardTilt() {
   };
   const shine = (toValue: number) => Animated.timing(light, { toValue, duration: 250, useNativeDriver: true }).start();
   const release = () => {
+    down.current = false;
     cancelAnimationFrame(frame.current);
     setHeld(false);
     shine(0);
@@ -61,6 +69,7 @@ export function useCardTilt() {
       ref: card,
       onTouchStart: ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) => {
         if (reduce) return;
+        down.current = true;
         setHeld(true);
         shine(1);
         target.current = { x: 0, y: 0 };
@@ -68,7 +77,9 @@ export function useCardTilt() {
           box.current = { x, y, width, height };
           aim(pageX, pageY);
         });
-        follow();
+        // From where it is: it may still be swinging back. Each axis alone, as
+        // ValueXY's own callback doesn't read the native value.
+        lean.x.stopAnimation((x) => lean.y.stopAnimation((y) => down.current && follow({ x, y })));
       },
       onTouchMove: ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) => aim(pageX, pageY),
       onTouchEnd: release,
