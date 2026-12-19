@@ -77,6 +77,7 @@ function Navigation() {
       </SafeAreaProvider>
     );
   }
+  const open = state.status === "ready" || settings.status === "sample";
   // A font load failure uses the platform font so navigation remains usable.
   return (
     <SafeAreaProvider>
@@ -94,10 +95,17 @@ function Navigation() {
             fontFamily: loaded ? theme.font.heading : undefined,
             fontSize: 30,
           },
+          // Signed out, the app starts on the closed account screen and goes on to sign-in: make that step look like
+          // the sign-in screen's background, not an empty screen with a header (MAR-636).
+          ...(!open && {
+            headerShown: false,
+            animation: "none" as const,
+            contentStyle: { backgroundColor: colors.court },
+          }),
         }}
       >
         <Stack.Protected
-          guard={state.status === "ready" || settings.status === "sample"}
+          guard={open}
         >
           <Stack.Screen name="index" options={{ title: common("appName") }} />
           <Stack.Screen name="matches/[id]" options={{ title: t("titles.match") }} />
@@ -141,7 +149,7 @@ function Navigation() {
             options={{ title: t("titles.signIn"), headerShown: false }}
           />
         </Stack.Protected>
-        <Stack.Screen name="auth/callback" options={{ title: t("titles.authCallback") }} />
+        <Stack.Screen name="auth/callback" options={{ title: t("titles.authCallback"), headerShown: true }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false }} />
       </Stack>
       <WriteFailureNotice />

@@ -50,7 +50,7 @@ export function withoutLinkedScreens<Route extends { name: string; params?: obje
  * they always open over it, and an invalid group or web link can't reach a
  * screen.
  */
-export function opensFromAccount(raw: string, scheme: string, webOrigin: string | null): boolean {
+function opensFromAccount(raw: string, scheme: string, webOrigin: string | null): boolean {
   try {
     const url = new URL(raw);
     if (webOrigin && url.origin === webOrigin) return true;
@@ -64,6 +64,17 @@ export function opensFromAccount(raw: string, scheme: string, webOrigin: string 
   } catch {
     return false;
   }
+}
+
+/**
+ * Where the router goes for an incoming URL. Signed out, every link but the
+ * sign-in callback goes to the sign-in screen: the other screens are closed, and
+ * the router would show one empty on the way there (MAR-636). The auth
+ * controller keeps a valid link either way.
+ */
+export function linkRoute(raw: string, scheme: string, webOrigin: string | null, signedOut: boolean): string {
+  if (signedOut && parseIncomingLink(raw, scheme).kind !== "callback") return "/sign-in";
+  return opensFromAccount(raw, scheme, webOrigin) ? "/" : raw;
 }
 
 /**

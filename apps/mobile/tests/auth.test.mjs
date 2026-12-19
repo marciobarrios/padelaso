@@ -4,9 +4,9 @@ import { Buffer } from "node:buffer";
 import { AuthController } from "../src/auth/controller.ts";
 import {
   appPathForWebLink,
+  linkRoute,
   linkedHref,
   opensOverHome,
-  opensFromAccount,
   parseIncomingLink,
   pendingPath,
   withoutLinkedScreens,
@@ -529,7 +529,7 @@ test("links the app keeps, and every group and web link, route through the accou
     `padelaso:/${matchPath}`,
     "padelaso://join/ABCD1234",
   ])
-    assert.equal(opensFromAccount(raw, "padelaso", origin), true, raw);
+    assert.equal(linkRoute(raw, "padelaso", origin, false), "/", raw);
   for (const raw of [
     // Their own screens say these are wrong.
     "padelaso://matches/not-a-uuid",
@@ -539,8 +539,18 @@ test("links the app keeps, and every group and web link, route through the accou
     `https://evil.com/temporada?grupo=${group}&temporada=2026-Q3`,
     "/groups/x",
   ])
-    assert.equal(opensFromAccount(raw, "padelaso", origin), false, raw);
-  assert.equal(opensFromAccount(`${origin}/temporada`, "padelaso-dev", null), false);
+    assert.equal(linkRoute(raw, "padelaso", origin, false), raw, raw);
+  assert.equal(linkRoute(`${origin}/temporada`, "padelaso-dev", null, false), `${origin}/temporada`);
+});
+
+test("signed out, every link but the sign-in callback opens the sign-in screen (MAR-636)", () => {
+  const origin = "https://app.padelaso.com";
+  const match = `padelaso:/${matchPath}`;
+  const badMatch = "padelaso://matches/not-a-uuid";
+  const signIn = "padelaso://auth/callback?code=x";
+  for (const raw of [match, badMatch, `${origin}/join/ABCD1234`])
+    assert.equal(linkRoute(raw, "padelaso", origin, true), "/sign-in", raw);
+  assert.equal(linkRoute(signIn, "padelaso", origin, true), signIn);
 });
 
 test("a new link removes the screens earlier links opened, and only those (MAR-617)", () => {
