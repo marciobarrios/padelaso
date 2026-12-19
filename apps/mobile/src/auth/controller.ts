@@ -152,11 +152,9 @@ export class AuthController {
     if (!preservePending) {
       // From here on, a saved link was opened after the sign-out: later starts
       // keep it (MAR-635). Only now, with the session erased, because replacing
-      // the tombstone deletes it first. A sign-in that removed it meanwhile wins.
+      // the tombstone deletes it first.
       try {
-        const tombstone = `${this.key}.signed-out`;
-        if (await this.storage.getItem(tombstone))
-          await this.storage.setItem(tombstone, "expired");
+        await this.storage.setItem(`${this.key}.signed-out`, "expired");
       } catch {
         // Signed out all the same; at worst the next start discards the link.
       }
@@ -197,7 +195,15 @@ export class AuthController {
     this.unsubscribe = () => data.subscription.unsubscribe();
     try {
       const tombstone = await this.storage.getItem(`${this.key}.signed-out`);
-      if (tombstone) await this.clearLocal(tombstone === "expired");
+      if (tombstone) {
+        // Busy, so no sign-in can start that this would then undo.
+        this.update({ busy: true });
+        try {
+          await this.clearLocal(tombstone === "expired");
+        } finally {
+          this.update({ busy: false });
+        }
+      }
       const [path, id = null] = (await this.storage.getItem(`${this.key}.pending`))?.split(" ") ?? [];
       // An opening already reached whose delete failed (dismissPending) stays closed.
       const consumed = path ? await this.storage.getItem(`${this.key}.consumed`).catch(() => null) : null;
