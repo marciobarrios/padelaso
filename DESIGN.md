@@ -44,6 +44,15 @@ Tasks that end in saving or leaving hide it: Nuevo partido, editing a match or a
 
 The period and player controls apply across Ranking, Parejas and Eventos. Default to the current quarter when seasons are enabled and offer the full history in the same picker. Elo always spans the group's history. Leave at least 20 px between the title row and filters and 16 px between each row of controls.
 
+## Player card
+
+The player's card («cromo») is the one collectible object in the app, so it's the one that moves (MAR-649).
+
+- The court behind the portrait has a slow dithered grain, the landing page's: `#5278ff` on the court blue, close enough to read as texture. The name, the stats and the matches pill never sit under moving light.
+- The card leans towards the mouse, or a finger held on it. While it leans, light crosses the court and the grain runs faster; let go and it swings back. A vertical swipe always scrolls. On iPhone, the player screen goes back only from the screen's edge, so a slide across the card stays with the card.
+- With reduced motion the card stays still and the grain is a single frame.
+- The web draws the grain with Paper's Dithering shader. The phone app has no WebGL, so it fades between frames drawn by `apps/mobile/src/players/grain/generate.mjs`: change the colours in both.
+
 ## Logo in the app
 
 The app's screens use a flat version of the ball from the app icon. Its files are in `apps/app/public/brand/`:

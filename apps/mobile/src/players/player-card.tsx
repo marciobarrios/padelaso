@@ -1,16 +1,26 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useTranslations } from "use-intl";
 import type { GroupPlayer } from "@padelaso/data/queries";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent } from "@padelaso/domain/types";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
+import { CourtGrain } from "./grain/court-grain";
+import { useCardTilt } from "./use-card-tilt";
 
-/** A player's card («cromo»), as the web's PlayerTradingCard: results, attributes, streaks and their most repeated event. */
+/**
+ * A player's card («cromo»), as the web's PlayerTradingCard: results, attributes,
+ * streaks and their most repeated event. It leans towards a finger held on it,
+ * light crosses the court and its grain runs faster (MAR-649).
+ */
 export function PlayerCard({ player, matches, events }: { player: GroupPlayer; matches: Match[]; events: MatchEvent[] }) {
   const styles = useStyles();
   const t = useTranslations("players.card");
   const m = useMessage();
+  const { held, lean, light, touches } = useCardTilt();
+  const along = (value: Animated.Value, to: [number, number] | [string, string]) =>
+    value.interpolate({ inputRange: [-1, 1], outputRange: to as number[], extrapolate: "clamp" });
   const { results, aciertos, fallos, espectaculo, signature } = calculatePlayerCardStats(player.id, matches, events);
   const streak = results.currentStreak;
   const attributes = [
@@ -27,7 +37,21 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
   ];
 
   return (
-    <View accessibilityLabel={t("label", { name: player.name })} style={styles.card}>
+    <Animated.View
+      {...touches}
+      accessibilityLabel={t("label", { name: player.name })}
+      style={[
+        styles.card,
+        {
+          transform: [
+            { perspective: 900 },
+            { rotate: "-1deg" },
+            { rotateX: along(lean.y, ["7deg", "-7deg"]) },
+            { rotateY: along(lean.x, ["-9deg", "9deg"]) },
+          ],
+        },
+      ]}
+    >
       {/* Clipped apart from the card, whose shadow falls outside it. */}
       <View style={styles.clip}>
         <View style={styles.band}>
@@ -38,15 +62,23 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
         </View>
 
         <View style={styles.court}>
+          <CourtGrain fast={held} />
           <View style={styles.lines}>
             <View style={styles.net} />
             <View style={styles.centre} />
           </View>
-          <View style={styles.portrait} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Animated.View
+            style={[styles.portrait, { transform: [{ translateX: along(lean.x, [-7, 7]) }, { translateY: along(lean.y, [-5, 5]) }] }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
             <Text style={styles.portraitEmoji} allowFontScaling={false}>
               {player.emoji}
             </Text>
-          </View>
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.sheen, { opacity: light, transform: [{ translateX: along(lean.x, [-150, 150]) }] }]}>
+            <Sheen />
+          </Animated.View>
           <Text style={styles.matches}>{t("matches", { count: results.matches })}</Text>
         </View>
 
@@ -102,7 +134,23 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
           </View>
         </View>
       </View>
-    </View>
+    </Animated.View>
+  );
+}
+
+/** A slanted band of light, like a foil card. */
+function Sheen() {
+  return (
+    <Svg width="100%" height="100%">
+      <Defs>
+        <LinearGradient id="sheen" x1="0.3" y1="0.4" x2="0.7" y2="0.6">
+          <Stop offset="0" stopColor="white" stopOpacity={0} />
+          <Stop offset="0.5" stopColor="white" stopOpacity={0.45} />
+          <Stop offset="1" stopColor="white" stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#sheen)" />
+    </Svg>
   );
 }
 
@@ -119,7 +167,6 @@ const useStyles = themedStyles((colors) =>
       borderColor: colors.line,
       backgroundColor: colors.surface,
       boxShadow: colors.shadow,
-      transform: [{ rotate: "-1deg" }],
     },
     clip: { overflow: "hidden", borderRadius: 19 },
     band: {
@@ -155,6 +202,7 @@ const useStyles = themedStyles((colors) =>
       alignItems: "center",
       justifyContent: "center",
     },
+    sheen: { position: "absolute", top: 0, bottom: 0, left: -60, right: -60 },
     portraitEmoji: { fontSize: 56, lineHeight: 70 },
     matches: {
       position: "absolute",

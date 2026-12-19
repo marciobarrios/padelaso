@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pause, Play, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Dithering } from "@paper-design/shaders-react";
 import { WRAPPED_DITHER, type WrappedColor } from "@padelaso/domain/wrapped-palette";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 /** How long a slide stays before the next, unless paused. */
@@ -32,18 +33,6 @@ interface WrappedStoryProps {
   closeHref: string;
   /** Pauses the story while something on top of it (the share sheet) is open. */
   held?: boolean;
-}
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(change: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-}
-
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(subscribeReducedMotion, () => window.matchMedia(REDUCED_MOTION).matches, () => false);
 }
 
 /**
