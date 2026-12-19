@@ -130,6 +130,7 @@ export class AuthController {
       this.update({ pending: null });
     }
     // A durable tombstone prevents restoring a session if sign-out is interrupted.
+    // «1»: the saved link is from before the sign-out, so discard it. «expired»: keep it.
     await this.storage.setItem(
       `${this.key}.signed-out`,
       preservePending ? "expired" : "1",
@@ -148,6 +149,18 @@ export class AuthController {
     // Even offline, erase the refresh token. No privileged revocation endpoint.
     await this.storage.removeItem(this.key);
     await this.storage.removeItem(`${this.key}-user`);
+    if (!preservePending) {
+      // From here on, a saved link was opened after the sign-out: later starts
+      // keep it (MAR-635). Only now, with the session erased, because replacing
+      // the tombstone deletes it first. A sign-in that removed it meanwhile wins.
+      try {
+        const tombstone = `${this.key}.signed-out`;
+        if (await this.storage.getItem(tombstone))
+          await this.storage.setItem(tombstone, "expired");
+      } catch {
+        // Signed out all the same; at worst the next start discards the link.
+      }
+    }
     if (revocationFailed)
       this.update({
         message: "signedOutLocally",
