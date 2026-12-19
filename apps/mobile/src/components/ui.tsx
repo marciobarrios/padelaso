@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { Ball } from "./ball";
 import { isLoaded } from "expo-font";
 import {
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -35,6 +36,20 @@ export const useScrollIntoView = () => useContext(ScrollIntoView);
 /** True on the blue cover (`Cover`), where text is white and centred. Cards on it go back to false. */
 export const OnCover = createContext(false);
 
+function watchKeyboard(changed: () => void) {
+  const events = [Keyboard.addListener("keyboardDidShow", changed), Keyboard.addListener("keyboardDidHide", changed)];
+  return () => events.forEach((event) => event.remove());
+}
+/**
+ * Where the open keyboard starts on screen, on Android: edge to edge, its window no longer shrinks
+ * for the keyboard. Unlike `KeyboardAvoidingView`, it also sees a keyboard that was already open
+ * when the screen appeared, as in a form's second step. Always null on iOS.
+ */
+const useAndroidKeyboardTop = () =>
+  useSyncExternalStore(watchKeyboard, () =>
+    Platform.OS === "android" ? (Keyboard.metrics()?.screenY ?? null) : null,
+  );
+
 export function Screen({
   children,
   refreshControl,
@@ -52,6 +67,10 @@ export function Screen({
   const keepsBottom = !header && !tabBarBelow;
   // The keyboard's position is on screen, the avoider's within the screen under the header.
   const [headerOffset, setHeaderOffset] = useState(0);
+  // Android: padding shrinks the list, which then scrolls to the focused field by itself.
+  const keyboardTop = useAndroidKeyboardTop();
+  const [bottomEdge, setBottomEdge] = useState(0);
+  const covered = keyboardTop === null ? 0 : Math.max(0, bottomEdge - keyboardTop);
   const scroll = useRef<ScrollViewInstance>(null);
   const frame = useRef<HostInstance>(null);
   const offset = useRef(0);
@@ -82,14 +101,18 @@ export function Screen({
   return (
     <SafeAreaView style={styles.fill} edges={keepsBottom && !footer ? ["left", "right", "bottom"] : ["left", "right"]}>
       <KeyboardAvoidingView
-        style={styles.fill}
-        // Android too: edge to edge, its window no longer shrinks for the keyboard.
-        behavior="padding"
+        // iOS pads the screen here; Android, with `covered`.
+        style={[styles.fill, { paddingBottom: covered }]}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={headerOffset}
-        enabled={!!footer}
+        enabled={hasFooter}
         onLayout={(event) => {
-          const { y } = event.nativeEvent.layout;
-          if (footer) frame.current?.measureInWindow((_x, top) => setHeaderOffset(top - y));
+          const { y, height } = event.nativeEvent.layout;
+          if (!hasFooter && Platform.OS === "ios") return;
+          frame.current?.measureInWindow((_x, top) => {
+            setHeaderOffset(top - y);
+            setBottomEdge(top + height);
+          });
         }}
       >
         <View ref={frame} collapsable={false} style={styles.fill}>
