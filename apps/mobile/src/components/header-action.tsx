@@ -38,7 +38,7 @@ export function HeaderAction({
 /** The light theme's red in both: dark mode's lighter red is too faint on the white button. */
 export const headerDanger = "#be174e";
 
-/** A detail screen's header options for its buttons; null clears them, as the header keeps the last ones it was given. */
+/** A screen's header options for its buttons; null clears them, as the header keeps the last ones it was given. */
 export function headerActions(buttons: ReactElement | null) {
   if (!buttons) return { headerRight: () => null, unstable_headerRightItems: () => [] };
   const element = <View style={row.actions}>{buttons}</View>;
