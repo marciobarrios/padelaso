@@ -29,8 +29,11 @@ export const TabHeader = createContext<ReactNode>(null);
 /** True on a detail screen drawn above the tab bar, which keeps the bottom safe area. */
 export const TabBarBelow = createContext(false);
 
-/** Scrolls the screen so a view inside it sits at the top, as an in-page link does on the web. */
-const ScrollIntoView = createContext<((target: HostInstance | null) => void) | null>(null);
+/**
+ * Scrolls the screen so a view inside it sits at the top, as an in-page link does on the web.
+ * With `onlyIfHidden`, a view already in full view stays where it is.
+ */
+const ScrollIntoView = createContext<((target: HostInstance | null, onlyIfHidden?: boolean) => void) | null>(null);
 export const useScrollIntoView = () => useContext(ScrollIntoView);
 
 /** True on the blue cover (`Cover`), where text is white and centred. Cards on it go back to false. */
@@ -76,11 +79,12 @@ export function Screen({
   const offset = useRef(0);
   // Both positions are on screen, so the target's place in the list is its distance from the
   // list's top plus how far the list has scrolled.
-  const scrollIntoView = useCallback((target: HostInstance | null) => {
-    target?.measureInWindow((_x, targetY) =>
-      frame.current?.measureInWindow((_fx, frameY) =>
-        scroll.current?.scrollTo({ y: Math.max(0, offset.current + targetY - frameY - theme.space.md), animated: true }),
-      ),
+  const scrollIntoView = useCallback((target: HostInstance | null, onlyIfHidden = false) => {
+    target?.measureInWindow((_x, targetY, _w, targetHeight) =>
+      frame.current?.measureInWindow((_fx, frameY, _fw, frameHeight) => {
+        if (onlyIfHidden && targetY >= frameY && targetY + targetHeight <= frameY + frameHeight) return;
+        scroll.current?.scrollTo({ y: Math.max(0, offset.current + targetY - frameY - theme.space.md), animated: true });
+      }),
     );
   }, []);
   // With a footer the avoider shrinks the list instead of iOS insetting it, so a field the
@@ -88,14 +92,9 @@ export function Screen({
   const hasFooter = !!footer;
   useEffect(() => {
     if (!hasFooter) return;
-    const shown = Keyboard.addListener("keyboardDidShow", () => {
-      const input = TextInput.State.currentlyFocusedInput();
-      input?.measureInWindow((_x, inputY, _w, inputHeight) =>
-        frame.current?.measureInWindow((_fx, frameY, _fw, frameHeight) => {
-          if (inputY < frameY || inputY + inputHeight > frameY + frameHeight) scrollIntoView(input);
-        }),
-      );
-    });
+    const shown = Keyboard.addListener("keyboardDidShow", () =>
+      scrollIntoView(TextInput.State.currentlyFocusedInput() ?? null, true),
+    );
     return () => shown.remove();
   }, [hasFooter, scrollIntoView]);
   return (
@@ -402,6 +401,7 @@ export function TextLink({
 /** A labelled text input; the label is also what screen readers announce. */
 export function Field({
   label,
+  onChangeText,
   ...input
 }: { label: string } & Pick<
   TextInputProps,
@@ -422,14 +422,21 @@ export function Field({
 >) {
   const styles = useStyles();
   const colors = useColors();
+  const field = useRef<HostInstance>(null);
+  const scrollIntoView = useScrollIntoView();
   return (
-    <View style={styles.field}>
+    <View ref={field} collapsable={false} style={styles.field}>
       <Body muted>{label}</Body>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
         style={[styles.input, !isLoaded(theme.font.body) && { fontFamily: undefined }]}
         {...input}
+        onChangeText={(value) => {
+          onChangeText?.(value);
+          // Scrolled away, as after an error at the submit button, iOS leaves it out of view.
+          scrollIntoView?.(field.current, true);
+        }}
       />
     </View>
   );
