@@ -12,9 +12,11 @@ import { getMatchCombos, type MatchCombo } from "@padelaso/domain/stats";
 import { useAllMatchEvents } from "@/lib/db-hooks";
 import { useMessage } from "@/i18n/message";
 import { cn, getSetWins } from "@/lib/utils";
+import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
+import { yearIfEarlier } from "@padelaso/domain/seasons";
+import { TIME_ZONE } from "@padelaso/i18n";
 
 const shortMatchDay = { weekday: "short", day: "numeric", month: "short" } as const;
-import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 
 interface MatchCardProps {
   match: Match;
@@ -63,6 +65,7 @@ export function Scoreboard({
   const t = useTranslations("matches.card");
   const matchesT = useTranslations("matches");
   const common = useTranslations("common");
+  const day = format.dateTime(new Date(match.date), { ...shortMatchDay, ...yearIfEarlier(match.date, TIME_ZONE) }).replace(",", "");
   const creator = match.createdBy && [...playerMap.values()].find((p) => p.userId === match.createdBy);
   const { team1Wins, team2Wins } = getSetWins(match.sets);
   const winner = team1Wins === team2Wins ? null : team1Wins > team2Wins ? 0 : 1;
@@ -85,12 +88,12 @@ export function Scoreboard({
       {detail ? (
         // Cape's kicker: the short day in yellow, then who logged it.
         <span className="min-w-0 break-words">
-          <b className="font-semibold text-sun">{format.dateTime(new Date(match.date), shortMatchDay).replace(",", "")}</b>
+          <b className="font-semibold text-sun">{day}</b>
           {creator && <> · {t("creator", { name: creator.name })}</>}
         </span>
       ) : (
         <>
-          <span className="shrink-0 font-mono first-letter:uppercase">{format.dateTime(new Date(match.date), shortMatchDay).replace(",", "")}</span>
+          <span className="shrink-0 font-mono first-letter:uppercase">{day}</span>
           {(creator || match.courtNumber) && (
             <span className="min-w-0 truncate text-right text-[11.5px]">
               {[creator && t("creator", { name: creator.name }), match.courtNumber && t("court", { number: match.courtNumber })].filter(Boolean).join(" · ")}
