@@ -1,8 +1,10 @@
+import type { ReactElement } from "react";
 import { ImageResponse } from "next/og";
 import * as Sentry from "@sentry/nextjs";
 import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
 import { getRequestLocale } from "@/i18n/request-locale";
 import { getMessageWriter, getTranslator } from "@/i18n/translator";
+import { fontCodePoints, keepTextCovered } from "@/cards/glyphs";
 import { readCardFont } from "@/cards/theme";
 import { readInvitePreview } from "./_lib/invite-preview";
 
@@ -25,6 +27,12 @@ const geistBold = await readCardFont("Geist-Bold.ttf").catch((error: unknown) =>
   return null;
 });
 
+// Text the font lacks would be sent to Google Fonts: see glyphs.ts. The default
+// font can't be read from here, so without Geist only Latin-1 is kept.
+const covered = geistBold
+  ? fontCodePoints(new Uint8Array(geistBold).buffer)
+  : new Set(Array.from({ length: 0x100 }, (_, point) => point).filter((p) => p >= 0x20 && (p < 0x7f || p > 0xa0) && p !== 0xad));
+
 export default async function Image({ params }: { params: Promise<{ code: string }> }) {
   const code = normalizeInviteCode((await params).code);
   // The language of the request that fetches the image, as for the page's
@@ -37,7 +45,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
 
   return new ImageResponse(
-    (
+    keepTextCovered(
       <div
         style={{
           width: "100%",
@@ -105,8 +113,9 @@ export default async function Image({ params }: { params: Promise<{ code: string
           <span style={{ color: "#f5f5f0", fontFamily: "Geist" }}>Padelaso</span>
           <span>{t("join.image.tagline")}</span>
         </div>
-      </div>
-    ),
+      </div>,
+      covered,
+    ) as ReactElement,
     {
       ...size,
       fonts: geistBold ? [{ name: "Geist", data: geistBold, weight: 700, style: "normal" }] : undefined,
