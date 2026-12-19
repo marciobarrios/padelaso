@@ -192,7 +192,38 @@ body:has([data-wrapped-story]) :is([data-slot="drawer-overlay"], [data-slot="dra
   z-index: 70;
 }
 
+/* The player's card leans towards the pointer (use-card-tilt.ts sets --tilt-x and
+   --tilt-y, -1 to 1). Vertical swipes still scroll the page. */
+.player-card { touch-action: pan-y pinch-zoom; }
+@media (hover: none) {
+  .player-card { -webkit-touch-callout: none; user-select: none; }
+}
+.player-card-sheen { display: none; }
+
 @media (prefers-reduced-motion: no-preference) {
+  .player-card {
+    transform: perspective(900px) rotateX(calc(var(--tilt-y, 0) * -7deg)) rotateY(calc(var(--tilt-x, 0) * 9deg));
+    /* Let go: it swings back a little past flat. */
+    transition: transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .player-card[data-held] { transition: transform 140ms ease-out; }
+  .player-card-portrait {
+    transform: translate(calc(var(--tilt-x, 0) * 7px), calc(var(--tilt-y, 0) * 5px));
+    transition: transform 200ms ease-out;
+  }
+  /* Foil: a band of light that follows the lean. */
+  .player-card-sheen {
+    display: block;
+    position: absolute;
+    inset: 0 -60%;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 45%) 50%, transparent 62%);
+    opacity: 0;
+    transform: translateX(calc(var(--tilt-x, 0) * 32%));
+    transition: opacity 300ms ease-out, transform 140ms ease-out;
+  }
+  .player-card[data-held] .player-card-sheen { opacity: 1; }
+
   /* A just-added event drops into the top of the list with a small bounce. */
   /* A combo just unlocked: confetti bursts up from the banner and falls (combo-celebration.tsx). */
   .confetti-piece { animation: confetti-fall var(--duration) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay) both; }

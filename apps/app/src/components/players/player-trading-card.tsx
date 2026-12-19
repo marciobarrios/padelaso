@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent, Player } from "@padelaso/domain/types";
@@ -5,6 +6,10 @@ import type { SeasonStanding } from "@padelaso/domain/seasons";
 import { standingRecordLine } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
 import { SeasonPlace } from "@/components/season/season-place";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { useCardTilt } from "./use-card-tilt";
+
+const Dithering = dynamic(() => import("@paper-design/shaders-react").then((m) => ({ default: m.Dithering })), { ssr: false });
 
 /** The group's current season, when seasons are enabled (see currentSeasonStandings). */
 export interface CurrentSeasonStandings {
@@ -20,6 +25,11 @@ interface PlayerTradingCardProps {
   season?: CurrentSeasonStandings | null;
 }
 
+/**
+ * A player's card («cromo»). It leans towards the pointer, or a finger held on
+ * it, like a card in the hand: light crosses the court and its dithered grain,
+ * the landing page's, runs faster (MAR-649). Still with reduced motion.
+ */
 export function PlayerTradingCard({
   player,
   matches,
@@ -30,6 +40,8 @@ export function PlayerTradingCard({
   const t = useTranslations("players.card");
   const seasons = useTranslations("seasons");
   const m = useMessage();
+  const still = usePrefersReducedMotion();
+  const { held, tilt } = useCardTilt();
   const { results, aciertos, fallos, espectaculo, signature } =
     calculatePlayerCardStats(player.id, matches, events);
   const standing = season?.standings.find((s) => s.playerId === player.id);
@@ -46,7 +58,8 @@ export function PlayerTradingCard({
   return (
     <article
       aria-label={t("label", { name: player.name })}
-      className="mx-auto w-full max-w-md -rotate-1 overflow-hidden rounded-[22px] border-[3px] border-line bg-card text-card-foreground shadow-print"
+      {...tilt}
+      className="player-card mx-auto w-full max-w-md -rotate-1 overflow-hidden rounded-[22px] border-[3px] border-line bg-card text-card-foreground shadow-print"
     >
       <div className="overflow-hidden">
         <div className="flex items-center justify-between gap-3 bg-sun text-ink px-4 py-3">
@@ -55,11 +68,23 @@ export function PlayerTradingCard({
         </div>
 
         <div className="relative isolate flex min-h-40 items-center justify-center overflow-hidden border-y-2 border-line bg-court">
+          {/* Close to the court's blue, so it reads as texture and the lines stay clear. */}
+          <Dithering
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            colorBack="#2f57f5"
+            colorFront="#5278ff"
+            shape="warp"
+            type="4x4"
+            size={2}
+            speed={still ? 0 : held ? 1.6 : 0.25}
+          />
           <div aria-hidden="true" className="absolute inset-4 border-2 border-white/60">
             <div className="absolute inset-x-0 top-1/2 border-t-2 border-white/60" />
             <div className="absolute inset-y-0 left-1/2 border-l-2 border-white/60" />
           </div>
-          <span aria-hidden="true" className="relative grid size-24 place-items-center rounded-full border-2 border-ink bg-[#c9f5e2] text-6xl">{player.emoji}</span>
+          <span aria-hidden="true" className="player-card-portrait relative grid size-24 place-items-center rounded-full border-2 border-ink bg-[#c9f5e2] text-6xl">{player.emoji}</span>
+          <div aria-hidden="true" className="player-card-sheen" />
           <span className="absolute bottom-2 right-3 rounded-full bg-ink px-3 py-1 font-mono text-xs text-white">
             {t("matches", { count: results.matches })}
           </span>
