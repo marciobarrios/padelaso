@@ -502,7 +502,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
   withIcon: { flexDirection: "row", gap: 6 },
   withIconText: { flexShrink: 1 },
   short: { minHeight: 44, paddingVertical: 8 },
-  inRow: { flexGrow: 1, flexShrink: 1 },
+  inRow: { flexGrow: 1, flexShrink: 1, paddingHorizontal: theme.space.sm },
   outline: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 2 },
   outlineText: { color: colors.text },
   destructive: { backgroundColor: colors.dangerTint, borderColor: colors.danger, borderWidth: 2, boxShadow: "none" },
