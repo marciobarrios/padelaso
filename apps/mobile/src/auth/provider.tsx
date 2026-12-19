@@ -18,19 +18,28 @@ const controller = supabase
   ? new AuthController(supabase, sessionStorage, storageKey, scheme, {
       openBrowser: (url, redirect) =>
         WebBrowser.openAuthSessionAsync(url, redirect),
-      appleCredential: async () => {
+      appleCredential: async (askName) => {
         const nonce = Crypto.randomUUID();
         const hashedNonce = await Crypto.digestStringAsync(
           Crypto.CryptoDigestAlgorithm.SHA256,
           nonce,
         );
         const credential = await Apple.signInAsync({
-          requestedScopes: [Apple.AppleAuthenticationScope.EMAIL],
+          requestedScopes: askName
+            ? [
+                Apple.AppleAuthenticationScope.FULL_NAME,
+                Apple.AppleAuthenticationScope.EMAIL,
+              ]
+            : [Apple.AppleAuthenticationScope.EMAIL],
           nonce: hashedNonce,
         });
         if (!credential.identityToken)
           throw new Error("Missing Apple identity token");
-        return { token: credential.identityToken, nonce };
+        return {
+          token: credential.identityToken,
+          nonce,
+          fullName: credential.fullName && Apple.formatFullName(credential.fullName),
+        };
       },
     }, webOrigin)
   : null;
