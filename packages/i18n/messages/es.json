@@ -426,7 +426,8 @@
       "joining": "Uniéndote…",
       "opening": "Abriendo el grupo…",
       "signingIn": "Abriendo Google…",
-      "idleAs": "Unirme como {player}"
+      "idleAs": "Unirme como {player}",
+      "claim": "Soy {player}"
     },
     "goToApp": "Ir a Padelaso",
     "googleAccount": "Entrarás con tu cuenta de Google.",
@@ -465,7 +466,8 @@
       "title": "¿Quién eres?"
     },
     "invitedAs": "{inviter} te invita a {group} como {player}",
-    "invitedAsNoInviter": "Te invitan a {group} como {player}"
+    "invitedAsNoInviter": "Te invitan a {group} como {player}",
+    "claimIntro": "¿Eres {player}? Vincula tu jugador para que tus partidos y estadísticas cuenten como tuyos."
   },
   "matches": {
     "title": "Partidos",

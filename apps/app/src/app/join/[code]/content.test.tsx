@@ -37,7 +37,7 @@ vi.mock("@/components/group/group-provider", () => ({
     setActiveGroupId: (id: string) => calls.activeGroup.push(id),
   }),
 }));
-vi.mock("@/lib/db-hooks", () => ({ invalidate: async () => {}, keys: { groups: () => ["groups"] } }));
+vi.mock("@/lib/db-hooks", () => ({ invalidate: async () => {}, keys: { groups: () => ["groups"] }, matchAll: { players: ["players"] } }));
 vi.mock("@/lib/supabase-mutations", () => ({
   joinGroupByCode: async (code: string) => {
     calls.join.push(code);
@@ -162,6 +162,22 @@ describe("InviteContent", () => {
     await waitFor(() => expect(calls.replace).toEqual(["/"]));
     expect(calls.activeGroup).toEqual(["g1"]);
     expect(calls.join).toEqual([]);
+  });
+
+  it("offers a member without a player the link's one, and links it only on a tap (MAR-641)", async () => {
+    const token = "0123456789abcdef0123456789abcdef";
+    const user = userEvent.setup();
+    renderWithIntl(
+      <InviteContent code="ABC123" preview={preview} signedIn memberGroupId="g1"
+        playerToken={token} personal={{ playerName: "Juan", inviterName: "Marcio" }} />,
+    );
+    const claim = await screen.findByRole("button", { name: "Soy Juan" });
+    expect(calls.personalJoin).toEqual([]);
+    expect(calls.replace).toEqual([]);
+
+    await user.click(claim);
+    await waitFor(() => expect(calls.replace).toEqual(["/"]));
+    expect(calls.personalJoin).toEqual([["ABC123", token]]);
   });
 
   it("explains a code that stopped working and lets the visitor retry", async () => {
