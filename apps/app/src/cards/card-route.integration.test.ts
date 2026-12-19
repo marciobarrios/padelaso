@@ -10,7 +10,7 @@ const GET = cardRoute(sampleCard);
 
 // Scripts Geist lacks, odd spaces, ♥ and an unassigned code point: next/og
 // would send these to Google Fonts if `renderCard` let them through.
-const GROUP_NAME = "Cards 木曜日 Ελλάς ש ع ไ 🎾 Àlex\u202FЖора ♥ soft\u00ADhyphen \u{1F02C}";
+const GROUP_NAME = "Cards 木曜日 Ελλάς ש ع ไ 🦭 Àlex\u202FЖора ♥ soft\u00ADhyphen \u{1F02C}";
 
 let groupId: string;
 /**
@@ -85,7 +85,7 @@ describe("card images", () => {
   });
 
   it("sent no name text to Google Fonts in any render, whatever the script", async () => {
-    expect(outbound.length).toBeGreaterThan(0); // the Twemoji downloads
+    expect(outbound.length).toBeGreaterThan(0); // 🦭, which twemoji.json lacks
     expect(outbound.filter((url) => !url.includes("twemoji"))).toEqual([]);
   });
 });

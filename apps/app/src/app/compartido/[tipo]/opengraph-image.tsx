@@ -1,6 +1,6 @@
-import { ImageResponse } from "next/og";
 import { CARD_FORMATS } from "@padelaso/data/cards";
 import { SHARE_KIND_EMOJI, shareKindForSegment } from "@padelaso/domain/share-links";
+import { drawImage } from "@/cards/emoji";
 import { CARD_COLORS, CARD_FONT, cardFonts } from "@/cards/theme";
 import { getRequestLocale } from "@/i18n/request-locale";
 import { getTranslator } from "@/i18n/translator";
@@ -21,7 +21,7 @@ export default async function Image({ params }: { params: Promise<{ tipo: string
   if (!kind) return new Response(null, { status: 404 });
   const [t, { fonts }] = await Promise.all([getTranslator(await getRequestLocale()), cardFonts()]);
 
-  return new ImageResponse(
+  return drawImage(
     (
       <div
         style={{
