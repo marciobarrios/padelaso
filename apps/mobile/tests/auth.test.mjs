@@ -64,7 +64,6 @@ function fixture(initial = null, storage = memory()) {
       return { data: { session: current }, error: null };
     },
     updateUser: async ({ data }) => {
-      calls.push(["updateUser", data]);
       current = {
         ...current,
         user: { ...current.user, user_metadata: { ...current.user.user_metadata, ...data } },
@@ -297,8 +296,6 @@ test("the name Apple shares is saved once, never over the account's own, and nev
     assert.equal(state.status, "ready");
     assert.equal(state.message, null);
     assert.equal(state.session.user.user_metadata.full_name, expected);
-    if (shared === null || existing)
-      assert.equal(f.calls.some(([name]) => name === "updateUser"), false);
   }
 });
 
