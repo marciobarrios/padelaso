@@ -59,12 +59,13 @@ export function matchInviteMessage(intro: string, links: readonly MatchInviteLin
 }
 
 /**
- * A wa.me link that opens WhatsApp (the app, or WhatsApp Web on a computer)
- * with the invite message and link ready to send to any chat. Without `url`,
- * the text already holds its links.
+ * A link that opens WhatsApp (the app, or WhatsApp Web on a computer) with the
+ * invite message and link ready to send to any chat. Without `url`, the text
+ * already holds its links. Not the shorter wa.me: its redirect to this same
+ * page turns the group's emoji into U+FFFD (MAR-578).
  */
 export function whatsAppShareUrl(text: string, url?: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(url ? `${text} ${url}` : text)}`;
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(url ? `${text} ${url}` : text)}`;
 }
 
 /** «1 miembro», «5 miembros». */
