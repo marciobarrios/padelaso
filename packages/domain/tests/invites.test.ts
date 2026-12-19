@@ -58,7 +58,8 @@ describe("whatsAppShareUrl", () => {
       "¡Únete a Pádel & Co 🎾 en Padelaso!",
       "https://app.padelaso.com/join/ABC123?x=1#y",
     );
-    expect(href.startsWith("https://wa.me/?text=")).toBe(true);
+    // Not wa.me: its redirect replaces emoji with U+FFFD (MAR-578).
+    expect(href.startsWith("https://api.whatsapp.com/send?text=")).toBe(true);
     const params = new URL(href).searchParams;
     expect([...params.keys()]).toEqual(["text"]);
     expect(params.get("text")).toBe(
