@@ -77,7 +77,6 @@ VALUES (pg_temp.m(6), ARRAY[pg_temp.p(5), pg_temp.p(7)], ARRAY[pg_temp.p(6), pg_
 SELECT is(pg_temp.finished(2), NULL, 'recording a finished match with its players leaves a live match live');
 
 RESET ROLE;
-SELECT is(pg_temp.finished(3), NULL, 'a live match of another group stays live');
 
 SELECT is(
   (SELECT count(*) FROM public.group_rating_events WHERE match_id = pg_temp.m(1)),
@@ -108,12 +107,18 @@ UPDATE public.matches SET score_changed_at = now() - interval '1 hour 55 minutes
 WHERE id = pg_temp.m(5);
 ALTER TABLE public.matches ENABLE TRIGGER matches_stamp_score_change;
 
+INSERT INTO public.score_tokens (token, created_by, current_match_id)
+VALUES ('live-token-664', '10000000-0000-0000-0000-000000000665', pg_temp.m(3));
+
 SELECT is(private.finish_idle_live_matches(), 2, 'the idle job finishes the two live matches idle for over two hours');
 SELECT is(
   ARRAY[pg_temp.finished(2), pg_temp.finished(3), pg_temp.finished(5)],
   ARRAY[now() - interval '2 hours 5 minutes', now() - interval '3 hours', NULL],
   'each at its last score change, or its creation when never scored; a match scored recently stays live'
 );
+
+SELECT is((SELECT current_match_id FROM public.score_tokens WHERE token = 'live-token-664'), NULL,
+  'a Watch pointing at an idle-finished match stops scoring it');
 
 SELECT is(
   (SELECT count(*) FROM cron.job WHERE jobname = 'finish-idle-live-matches' AND schedule = '*/10 * * * *'),

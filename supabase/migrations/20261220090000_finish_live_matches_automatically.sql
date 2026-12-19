@@ -13,7 +13,8 @@
 --    Recording an already finished match leaves live matches to rule 2.
 -- 2. Two hours without a score change. Every 10 minutes, pg_cron finishes
 --    each live match whose score last changed (or, never scored, that was
---    created) more than two hours ago, at that last change.
+--    created) more than two hours ago, at that last change, and detaches any
+--    Watch score token still pointing at it.
 --
 -- matches.score_changed_at records the last score change. Only the trigger
 -- writes it: null on insert, now() when sets change, otherwise unchanged.
@@ -100,6 +101,13 @@ as $$
     where m.finished_at is null
       and coalesce(m.score_changed_at, m.created_at) < pg_catalog.now() - interval '2 hours'
     returning m.id
+  ),
+  -- As finish_match does: a Watch still pointing at the match stops scoring
+  -- it, so a later tap can't change a match that already counts.
+  detached as (
+    update public.score_tokens as t
+    set current_match_id = null
+    where t.current_match_id in (select id from finished)
   )
   select count(*)::integer from finished;
 $$;
