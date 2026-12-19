@@ -50,7 +50,7 @@ export function withoutLinkedScreens<Route extends { name: string; params?: obje
  * they always open over it, and an invalid group or web link can't reach a
  * screen.
  */
-export function opensFromAccount(raw: string, scheme: string, webOrigin: string | null): boolean {
+function opensFromAccount(raw: string, scheme: string, webOrigin: string | null): boolean {
   try {
     const url = new URL(raw);
     if (webOrigin && url.origin === webOrigin) return true;
