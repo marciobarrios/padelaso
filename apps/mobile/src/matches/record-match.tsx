@@ -511,7 +511,7 @@ export function RecordMatchForm({
               label="›"
               accessibilityLabel={t("laterDay")}
               disabled={daysAgo === 0}
-              onPress={() => setDaysAgo((days) => Math.max(0, days - 1))}
+              onPress={() => setDaysAgo((days) => Math.max(0, Math.min(MAX_DAYS_AGO, days - 1)))}
             />
           </View>
           <DayCalendar

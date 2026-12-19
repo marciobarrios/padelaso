@@ -32,7 +32,8 @@ function Month({ daysAgo, onPick }: { daysAgo: number; onPick: (daysAgo: number)
   const styles = useStyles();
   const t = useTranslations("native.record");
   const format = useFormatter();
-  const [monthsAgo, setMonthsAgo] = useState(() => monthsSince(daysAgo));
+  // A match being edited may be older than the days that can be picked.
+  const [monthsAgo, setMonthsAgo] = useState(() => monthsSince(Math.min(daysAgo, MAX_DAYS_AGO)));
   // expo-localization counts from 1, Sunday.
   const firstWeekday = (getCalendars()[0]?.firstWeekday ?? 2) - 1;
   const weeks = monthWeeks(monthsAgo, firstWeekday);
