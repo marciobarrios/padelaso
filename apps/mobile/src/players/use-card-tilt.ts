@@ -78,8 +78,15 @@ export function useCardTilt() {
           aim(pageX, pageY);
         });
         // From where it is: it may still be swinging back. Each axis alone, as
-        // ValueXY's own callback doesn't read the native value.
-        lean.x.stopAnimation((x) => lean.y.stopAnimation((y) => down.current && follow({ x, y })));
+        // ValueXY's own callback doesn't read the native value. Both stop now:
+        // the answers can come after the finger has lifted.
+        const from = { x: 0, y: 0 };
+        lean.x.stopAnimation((x) => {
+          from.x = x;
+        });
+        lean.y.stopAnimation((y) => {
+          if (down.current) follow({ x: from.x, y });
+        });
       },
       onTouchMove: ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) => aim(pageX, pageY),
       onTouchEnd: release,
