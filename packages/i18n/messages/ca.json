@@ -1455,7 +1455,7 @@
       "record": "{wins}V {losses}D · {matches, plural, one {# partit} other {# partits}}",
       "results": "Resultats",
       "resultsIntro": "{period}, de més a menys partits. Per comparar nivells, mira el nivell Elo.",
-      "streak": "{result, select, win {Ratxa de {count} victòries} other {Ratxa de {count} derrotes}}",
+      "streak": "{result, select, win {Ratxa de {count, plural, one {# victòria} other {# victòries}}} other {Ratxa de {count, plural, one {# derrota} other {# derrotes}}}}",
       "times": "{count, plural, one {# vegada} other {# vegades}}",
       "votes": "{count, plural, one {# vot} other {# vots}}",
       "winRate": "{percent}% de victòries",
