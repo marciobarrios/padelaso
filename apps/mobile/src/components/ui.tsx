@@ -300,6 +300,7 @@ export function Action({
   destructive = false,
   icon,
   short = false,
+  inRow = false,
 }: {
   label: string;
   onPress: () => void;
@@ -312,6 +313,8 @@ export function Action({
   icon?: IconName;
   /** 44 points tall, like the web's `min-h-11` buttons. */
   short?: boolean;
+  /** Beside another action: as tall as it, and the longer label gets more of the row. */
+  inRow?: boolean;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -325,6 +328,7 @@ export function Action({
         styles.action,
         icon && styles.withIcon,
         short && styles.short,
+        inRow && styles.inRow,
         outline && styles.outline,
         destructive && !outline && styles.destructive,
         (pressed || disabled) && styles.pressed,
@@ -498,6 +502,7 @@ export const useStyles = themedStyles((colors) => StyleSheet.create({
   withIcon: { flexDirection: "row", gap: 6 },
   withIconText: { flexShrink: 1 },
   short: { minHeight: 44, paddingVertical: 8 },
+  inRow: { flexGrow: 1, flexShrink: 1, paddingHorizontal: theme.space.sm },
   outline: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 2 },
   outlineText: { color: colors.text },
   destructive: { backgroundColor: colors.dangerTint, borderColor: colors.danger, borderWidth: 2, boxShadow: "none" },

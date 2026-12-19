@@ -163,7 +163,12 @@ export function TabBar({ tab, id, atRoot = false }: { tab: Tab | null; id: strin
                 </Svg>
               </View>
               {!add && (
-                <Text style={[styles.label, selected && styles.active]} maxFontSizeMultiplier={1.4}>
+                <Text
+                  style={[styles.label, selected && styles.active]}
+                  maxFontSizeMultiplier={1.4}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {label}
                 </Text>
               )}
