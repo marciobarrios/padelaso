@@ -215,10 +215,15 @@ Rules for Satori: only flexbox, every element with more than one child needs
   characters in the URL, leaking bits of private names. `renderCard` replaces
   them with «?» first (`glyphs.ts`), so Greek, CJK, Hebrew, Arabic or Thai
   names show as «?». Don't bypass `renderCard`.
-- Emojis are Twemoji SVGs that Satori downloads from jsDelivr while rendering
-  (only the emoji's code point is sent), as the invite preview does. All
-  event, fun award, award and medal emojis render, including skin tones (🦵🏽)
-  and variation selectors (🕸️). If jsDelivr can't be reached, the render
-  fails and the route answers 500.
+- Emojis are Twemoji SVGs. Satori would download each one from jsDelivr while
+  rendering and fail the image if it couldn't, so draw images with `drawImage`
+  (`emoji.ts`), not `ImageResponse`. The emojis Padelaso itself uses (events,
+  awards, medals, the footer, the emojis people can pick) come from
+  `twemoji.json`; after adding one, run `pnpm --filter @padelaso/app twemoji`
+  (a test fails until you do). Any other emoji, such as one in a group's name,
+  is still downloaded (only its code point is sent) and left blank if that
+  fails; the server keeps it blank until it restarts, because `next/og`
+  remembers it. Twemoji's graphics are © Twitter, Inc and other contributors,
+  CC-BY 4.0: https://github.com/twitter/twemoji.
 - Text comes from `@padelaso/i18n`. Only «Padelaso» and `padelaso.com` are
   fixed.

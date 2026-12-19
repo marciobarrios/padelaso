@@ -1,9 +1,9 @@
 import type { ReactElement } from "react";
-import { ImageResponse } from "next/og";
 import * as Sentry from "@sentry/nextjs";
 import { memberCountLabel, normalizeInviteCode } from "@padelaso/domain/invites";
 import { getRequestLocale } from "@/i18n/request-locale";
 import { getMessageWriter, getTranslator } from "@/i18n/translator";
+import { drawImage } from "@/cards/emoji";
 import { fontCodePoints, keepTextCovered } from "@/cards/glyphs";
 import { readCardFont } from "@/cards/theme";
 import { readInvitePreview } from "./_lib/invite-preview";
@@ -44,7 +44,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
   const preview = typeof lookup === "string" ? null : lookup;
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
 
-  return new ImageResponse(
+  return drawImage(
     keepTextCovered(
       <div
         style={{

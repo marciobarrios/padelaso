@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 // A real render: for a character its fonts lack, next/og asks Google Fonts
 // with that character in the URL (MAR-486).
 it("draws a group name in any script without sending it to Google Fonts", async () => {
-  readInvitePreview.mockResolvedValue({ name: "Los 木曜日 Ελλάς ש ع ไ Àlex Жора ♥", emoji: "🎾", memberCount: 4 });
+  readInvitePreview.mockResolvedValue({ name: "Los 木曜日 Ελλάς ש ع ไ Àlex Жора ♥ 🦭", emoji: "🎾", memberCount: 4 });
   const outbound: string[] = [];
   const realFetch = globalThis.fetch;
   vi.stubGlobal("fetch", (url: string | URL | Request, init?: RequestInit) => {
@@ -28,6 +28,6 @@ it("draws a group name in any script without sending it to Google Fonts", async 
   const image = await Image({ params: Promise.resolve({ code: "ABC123" }) });
   expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(0);
 
-  expect(outbound.length).toBeGreaterThan(0); // the Twemoji downloads
+  expect(outbound.length).toBeGreaterThan(0); // 🦭, which twemoji.json lacks
   expect(outbound.filter((url) => !url.includes("twemoji"))).toEqual([]);
 });

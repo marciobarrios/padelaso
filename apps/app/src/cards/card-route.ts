@@ -1,5 +1,4 @@
 import type { ReactElement } from "react";
-import { ImageResponse } from "next/og";
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -11,6 +10,7 @@ import { resolveLocale } from "@/i18n/locale";
 import { getMessageWriter, getTranslator } from "@/i18n/translator";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { createAnonSupabaseClient, createUserSupabaseClient } from "@/lib/supabase-user";
+import { drawImage } from "./emoji";
 import { keepTextCovered } from "./glyphs";
 import { cardFonts, cardLayout, type CardLayout } from "./theme";
 
@@ -91,7 +91,7 @@ export async function renderCard(element: ReactElement, format: CardFormat, file
   const { width, height } = cardLayout(format);
   const { fonts, covered } = await cardFonts();
   // Text the fonts lack would be sent to Google Fonts: see glyphs.ts.
-  const image = new ImageResponse(keepTextCovered(element, covered) as ReactElement, {
+  const image = drawImage(keepTextCovered(element, covered) as ReactElement, {
     width,
     height,
     fonts,
