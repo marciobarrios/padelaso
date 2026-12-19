@@ -132,7 +132,7 @@ function RivalryCard({
           <span
             className={cn(
               "text-2xl font-heading font-bold tabular-nums",
-              kind === "dominates" && "text-primary",
+              kind === "dominates" && cn("text-primary", expanded && "dark:text-ink"),
             )}
           >
             {t("record", { wins: rivalry.wins, losses: rivalry.losses })}
