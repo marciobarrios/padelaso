@@ -1450,6 +1450,8 @@
       "matches": "Matches",
       "noResults": "No matches in this period.",
       "personalStats": "Personal stats",
+      "recentForm": "Last results, newest at the end: {results}",
+      "recentResult": "{result, select, win {win} other {loss}}",
       "record": "{wins}W {losses}L · {matches, plural, one {# match} other {# matches}}",
       "results": "Results",
       "resultsIntro": "{period}, most matches first. To compare levels, look at the Elo rating.",

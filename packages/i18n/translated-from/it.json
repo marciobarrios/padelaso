@@ -1140,6 +1140,8 @@
   "stats.general.matches": "Partidos",
   "stats.general.noResults": "Sin partidos en este periodo.",
   "stats.general.personalStats": "Estadísticas personales",
+  "stats.general.recentForm": "Últimos resultados, el más reciente al final: {results}",
+  "stats.general.recentResult": "{result, select, win {victoria} other {derrota}}",
   "stats.general.record": "{wins}V {losses}D · {matches, plural, one {# partido} other {# partidos}}",
   "stats.general.results": "Resultados",
   "stats.general.resultsIntro": "{period}, de más a menos partidos. Para comparar niveles, mira el nivel Elo.",
