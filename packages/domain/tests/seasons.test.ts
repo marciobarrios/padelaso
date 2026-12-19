@@ -10,6 +10,7 @@ import {
   getSeasonDates,
   getSeasonKey,
   getLocalDate,
+  yearIfEarlier,
   getNextPosition,
   getRankMovement,
   getStandingsMovement,
@@ -44,6 +45,16 @@ const q4 = (matches: SeasonMatch[]) => computeSeasonStandings(matches, { timeZon
 
 const row = (table: ReturnType<typeof computeSeasonStandings>, playerId: string) =>
   table.standings.find((standing) => standing.playerId === playerId);
+
+describe("yearIfEarlier", () => {
+  it("adds the year only to days before this year in the time zone", () => {
+    // 1 January 2026, 00:30 in Madrid; still 2025 in UTC.
+    const now = new Date("2025-12-31T23:30:00Z");
+    expect(yearIfEarlier("2025-12-31T22:30:00Z", TZ, now)).toEqual({ year: "numeric" });
+    expect(yearIfEarlier("2025-12-31T23:10:00Z", TZ, now)).toEqual({});
+    expect(yearIfEarlier("2025-12-31T22:30:00Z", "UTC", now)).toEqual({});
+  });
+});
 
 describe("getEligibleMatchResult", () => {
   it("decides by sets won, whatever the format", () => {

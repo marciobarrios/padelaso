@@ -5,8 +5,10 @@ import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, Stack } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
+import { yearIfEarlier } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
 import type { MatchCombo } from "@padelaso/domain/stats";
+import { TIME_ZONE } from "@padelaso/i18n";
 import { useMessage } from "../i18n/message";
 import { Action, Body, LoadingStatus, MissingGroup, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
@@ -193,7 +195,7 @@ function useMatchSummary() {
   const score = useScoreSummary();
   return (match: Match, players: Players) =>
     [
-      format.dateTime(new Date(match.date), MATCH_DAY),
+      format.dateTime(new Date(match.date), { ...MATCH_DAY, ...yearIfEarlier(match.date, TIME_ZONE) }),
       creatorOf(match, players) && card("creator", { name: creatorOf(match, players)!.name }),
       match.courtNumber ? t("court", { number: match.courtNumber }) : null,
       score(match, players),
@@ -336,7 +338,7 @@ export function MatchCardContent({ match, players }: { match: Match; players: Pl
   const card = useTranslations("matches.card");
   const format = useFormatter();
   const creator = creatorOf(match, players);
-  const day = format.dateTime(new Date(match.date), SHORT_MATCH_DAY).replace(",", "");
+  const day = format.dateTime(new Date(match.date), { ...SHORT_MATCH_DAY, ...yearIfEarlier(match.date, TIME_ZONE) }).replace(",", "");
   const by = [
     creator && card("creator", { name: creator.name }),
     match.courtNumber && card("court", { number: match.courtNumber }),

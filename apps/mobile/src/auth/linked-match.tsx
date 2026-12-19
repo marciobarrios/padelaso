@@ -3,7 +3,9 @@ import { Alert, AppState, RefreshControl, StyleSheet, Text, View } from "react-n
 import { useColors, theme, themedStyles } from "../theme";
 import { router, Stack } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
+import { yearIfEarlier } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
+import { TIME_ZONE } from "@padelaso/i18n";
 import { Action, Body, Screen } from "../components/ui";
 import { HeaderAction, headerActions, headerDanger } from "../components/header-action";
 import { useFormatter, useTranslations } from "use-intl";
@@ -193,7 +195,14 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   const colors = useColors();
   const styles = useStyles();
   const creator = match?.createdBy && [...players.values()].find((player) => player.userId === match.createdBy);
-  const date = match && format.dateTime(new Date(match.date), { weekday: "short", day: "numeric", month: "short" });
+  const date =
+    match &&
+    format.dateTime(new Date(match.date), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      ...yearIfEarlier(match.date, TIME_ZONE),
+    });
   const refresh = () => {
     // Elo too: another device may have changed the group's matches.
     groupChanged.current = true;
