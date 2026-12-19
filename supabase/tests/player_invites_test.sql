@@ -3,7 +3,7 @@
 -- tokens fall back to a plain group join.
 BEGIN;
 
-SELECT plan(23);
+SELECT plan(24);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -245,6 +245,20 @@ SELECT results_eq(
               ->> 'linked_player_id' $$,
   $$ VALUES (0::bigint, NULL::text) $$,
   'a personal link for a player linked another way, then unlinked, shows and links nothing'
+);
+RESET ROLE;
+
+-- MAR-641: 396 joined earlier without choosing a player; a fresh personal link
+-- still links them.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('10000000-0000-0000-0000-000000000391');
+INSERT INTO tokens VALUES
+  ('claimed', public.create_player_invite('30000000-0000-0000-0000-000000000395') ->> 'token');
+SELECT pg_temp.as_user('10000000-0000-0000-0000-000000000396');
+SELECT is(
+  public.join_group_by_player_invite((SELECT code FROM new_code), (SELECT token FROM tokens WHERE player = 'claimed')) ->> 'linked_player_id',
+  '30000000-0000-0000-0000-000000000395',
+  'a member with no player claims the link''s one'
 );
 RESET ROLE;
 

@@ -12,6 +12,7 @@ import {
 import {
   getGroupInvitePreview,
   getPlayerInvite,
+  hasPlayerInGroup,
   joinGroupByCode,
   joinGroupByPlayerInvite,
   type GroupInvitePreview,
@@ -23,6 +24,7 @@ import { supabase } from "../../auth/client";
 import { linkedHref } from "../../auth/links";
 import { useAuth } from "../../auth/provider";
 import { useMessage } from "../../i18n/message";
+import { announceGroupChange } from "../../groups/group-changes";
 import { useMounted } from "../../groups/use-mounted";
 
 export { RouteError as ErrorBoundary } from "../../components/route-error";
@@ -34,19 +36,23 @@ type Load =
   | { kind: "failed" }
   | { kind: "member" }
   /** personal: the personal invite behind `?p=` while it still links its player (MAR-309). */
-  | { kind: "ready"; preview: GroupInvitePreview; personal: PlayerInvite | null };
+  | { kind: "ready"; preview: GroupInvitePreview; personal: PlayerInvite | null }
+  /** A member with no player here: the link offers its player instead of opening the group (MAR-641). */
+  | { kind: "claim"; preview: GroupInvitePreview; personal: PlayerInvite; groupId: string };
 
 /**
  * An invite link (`/join/CODE`), as on the web: the group's name and
  * member count, then one «Unirme al grupo». A personal invite (`?p=TOKEN`)
- * names the player and joins already linked to them. Only signed-in people
- * reach it; opening the link never joins anyone by itself.
+ * names the player and joins already linked to them; a member without a player
+ * claims it instead. Only signed-in people reach it; opening the link never
+ * joins or links anyone by itself.
  */
 export default function InviteScreen() {
   const { code: raw, p } = useLocalSearchParams<{ code: string; p?: string }>();
   const code = normalizeInviteCode(raw ?? "");
   const playerToken = normalizePlayerInviteToken(typeof p === "string" ? p : null);
-  const { controller } = useAuth();
+  const { controller, state } = useAuth();
+  const userId = state.session?.user.id;
   const t = useTranslations("join");
   const native = useTranslations("native");
   const common = useTranslations("common");
@@ -57,7 +63,7 @@ export default function InviteScreen() {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [joining, setJoining] = useState(false);
-  const [error, setError] = useState<"noLongerValid" | "joinFailed" | "tooManyAttempts" | null>(null);
+  const [error, setError] = useState<"noLongerValid" | "joinFailed" | "who.failed" | "tooManyAttempts" | null>(null);
 
   // The group, or «¿Quién eres?» before it, opens over the account screen, so
   // back returns there. The link is cleared first, or the account screen would
@@ -70,7 +76,7 @@ export default function InviteScreen() {
   }
 
   useEffect(() => {
-    if (!supabase || !code) {
+    if (!supabase || !code || !userId) {
       setLoad({ kind: "invalid" });
       return;
     }
@@ -84,11 +90,16 @@ export default function InviteScreen() {
       // A token that no longer links anyone leaves a plain group invite.
       playerToken ? getPlayerInvite(client, code, playerToken) : null,
     ])
-      .then(([preview, membership, personal]) => {
+      .then(async ([preview, membership, personal]) => {
         if (abort.signal.aborted) return;
         if (membership.error) throw membership.error;
         const memberGroupId = (membership.data?.id as string | undefined) ?? null;
         if (memberGroupId) {
+          if (preview && personal && !(await hasPlayerInGroup(client, memberGroupId, userId))) {
+            if (!abort.signal.aborted) setLoad({ kind: "claim", preview, personal, groupId: memberGroupId });
+            return;
+          }
+          if (abort.signal.aborted) return;
           setLoad({ kind: "member" });
           void openGroup(memberGroupId);
         } else setLoad(preview ? { kind: "ready", preview, personal } : { kind: "invalid" });
@@ -100,7 +111,7 @@ export default function InviteScreen() {
     return () => abort.abort();
     // openGroup only reads refs and the stable controller.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, playerToken, attempt]);
+  }, [code, playerToken, userId, attempt]);
 
   async function join() {
     if (!supabase || !code || joining) return;
@@ -109,18 +120,19 @@ export default function InviteScreen() {
     try {
       // The server adds the caller as a member, never an admin, and links the
       // personal invite's player while nobody else has taken it.
-      const personal = load.kind === "ready" && load.personal && playerToken;
+      const personal = (load.kind === "ready" || load.kind === "claim") && load.personal && playerToken;
       const joined = personal ? await joinGroupByPlayerInvite(supabase, code, playerToken) : null;
       const group = personal ? joined?.group : await joinGroupByCode(supabase, code);
       if (!mounted.current) return;
       if (group) {
+        if (joined?.linkedPlayerId) announceGroupChange(group.id);
         // Linked already: no «¿Quién eres?». A plain join, or a player taken meanwhile: ask.
         await openGroup(group.id, { ask: !joined?.linkedPlayerId });
         return;
       }
       setError("noLongerValid");
     } catch (e) {
-      if (mounted.current) setError(inviteCodeFailure(e) === "too-many-attempts" ? "tooManyAttempts" : "joinFailed");
+      if (mounted.current) setError(inviteCodeFailure(e) === "too-many-attempts" ? "tooManyAttempts" : load.kind === "claim" ? "who.failed" : "joinFailed");
     }
     if (mounted.current) setJoining(false);
   }
@@ -168,11 +180,32 @@ export default function InviteScreen() {
     );
   }
 
-  if (load.kind !== "ready") {
+  if (load.kind === "loading" || load.kind === "member") {
     return (
       <Cover>
         <Ball size={96} />
         <Body>{load.kind === "member" ? t("button.opening") : native("invite.loading")}</Body>
+      </Cover>
+    );
+  }
+
+  if (load.kind === "claim") {
+    const { preview, personal, groupId } = load;
+    return (
+      <Cover>
+        <Ball size={96} />
+        <View style={styles.copy}>
+          <Body muted>{t("alreadyMember")}</Body>
+          <Heading>{preview.name}</Heading>
+          <Body muted>{t("claimIntro", { player: personal.playerName })}</Body>
+        </View>
+        <Action
+          label={joining ? t("who.linking") : t("button.claim", { player: personal.playerName })}
+          disabled={joining}
+          onPress={() => void join()}
+        />
+        {error && <ErrorText>{error === "tooManyAttempts" ? invites("tooManyAttempts") : t(error)}</ErrorText>}
+        <TextLink label={t("who.later")} disabled={joining} onPress={() => void openGroup(groupId)} />
       </Cover>
     );
   }

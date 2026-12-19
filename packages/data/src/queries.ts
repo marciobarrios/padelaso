@@ -1225,6 +1225,14 @@ export async function getPlayerInvite(client: SupabaseClient, rawCode: string, r
   return row ? { playerName: row.player_name, inviterName: row.inviter_name } : null;
 }
 
+/** Whether the user already has a player in the group: a personal invite then links nothing (MAR-641). */
+export async function hasPlayerInGroup(client: SupabaseClient, groupId: string, userId: string): Promise<boolean> {
+  const { data, error } = await client.from('players').select('id')
+    .eq('group_id', uuid.parse(groupId)).eq('user_id', uuid.parse(userId)).maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
 /**
  * Joins like joinGroupByCode, and links the invite's player to the caller
  * when the token still links and they have no player in the group yet.

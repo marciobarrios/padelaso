@@ -13,7 +13,7 @@ import { useMessage } from "@/i18n/message";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
-import { invalidate, keys } from "@/lib/db-hooks";
+import { invalidate, keys, matchAll } from "@/lib/db-hooks";
 import { joinGroupByCode, joinGroupByPlayerInvite } from "@/lib/supabase-mutations";
 import { cn, whoAreYouPath } from "@/lib/utils";
 
@@ -75,7 +75,9 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
   const router = useRouter();
   const { signInWithGoogle } = useAuth();
   const { setActiveGroup, setActiveGroupId } = useGroup();
-  const [status, setStatus] = useState<Status>(memberGroupId ? "opening" : "idle");
+  /** A member with no player here: the link offers its player instead of opening the group (MAR-641). */
+  const claiming = !!memberGroupId && !!personal;
+  const [status, setStatus] = useState<Status>(memberGroupId && !claiming ? "opening" : "idle");
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
   const link = invitePath(code, playerToken);
@@ -86,13 +88,18 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
     try {
       if (choice === "personal" && personal && playerToken) {
         const { group, linkedPlayerId } = await joinGroupByPlayerInvite(code, playerToken);
-        posthog.capture("group_joined", {
-          group_id: group.id,
-          source: "invite_link",
-          method: "personal_invite",
-          player_linked: !!linkedPlayerId,
-        });
+        if (!claiming) {
+          posthog.capture("group_joined", {
+            group_id: group.id,
+            source: "invite_link",
+            method: "personal_invite",
+            player_linked: !!linkedPlayerId,
+          });
+        } else if (linkedPlayerId) {
+          posthog.capture("player_claimed", { group_id: group.id, method: "personal_invite" });
+        }
         invalidate(keys.groups());
+        invalidate(matchAll.players);
         setActiveGroup(group);
         // Linked already: no «¿Quién eres?». Fell back (used meanwhile): ask.
         router.replace(linkedPlayerId ? "/" : whoAreYouPath(group.id));
@@ -110,22 +117,27 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
           ? tInvites("tooManyAttempts")
           : failure === "unknown-code"
             ? t("noLongerValid")
-            : t("joinFailed"),
+            : t(claiming ? "who.failed" : "joinFailed"),
       );
       setStatus("idle");
     }
   }
 
+  function openGroup(groupId: string) {
+    setActiveGroupId(groupId);
+    router.replace("/");
+  }
+
   useEffect(() => {
     if (started.current) return;
-    if (memberGroupId) {
+    if (memberGroupId && !claiming) {
       started.current = true;
       takeJoinIntent(link);
-      setActiveGroupId(memberGroupId);
-      router.replace("/");
+      openGroup(memberGroupId);
     } else if (signedIn) {
       const choice = takeJoinIntent(link);
-      if (choice) {
+      // A member who tapped a plain «Unirme» never chose the player: ask.
+      if (choice === "personal" || (choice && !claiming)) {
         started.current = true;
         void join(choice);
       }
@@ -152,8 +164,8 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
 
   const busy = status !== "idle";
   const label = {
-    idle: personal ? t("button.idleAs", { player: personal.playerName }) : t("button.idle"),
-    joining: t("button.joining"),
+    idle: claiming ? t("button.claim", { player: personal.playerName }) : personal ? t("button.idleAs", { player: personal.playerName }) : t("button.idle"),
+    joining: claiming ? t("who.linking") : t("button.joining"),
     "signing-in": t("button.signingIn"),
     opening: t("button.opening"),
   }[status];
@@ -163,7 +175,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
           <Ball size={96} />
-          {personal ? (
+          {personal && !claiming ? (
             <p className="text-sm text-muted-foreground text-balance">
               {personal.inviterName
                 ? t("invitedAs", { inviter: personal.inviterName, group: preview.name, player: personal.playerName })
@@ -177,8 +189,10 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
           <h1 className="text-3xl font-bold font-heading text-balance break-words">
             {preview.name}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}
+          <p className="text-sm text-muted-foreground text-balance">
+            {claiming
+              ? t("claimIntro", { player: personal.playerName })
+              : t("membersOnPadelaso", { members: m(memberCountLabel(preview.memberCount)) })}
           </p>
         </div>
 
@@ -201,6 +215,16 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
+          )}
+          {claiming && (
+            <button
+              type="button"
+              onClick={() => openGroup(memberGroupId)}
+              disabled={busy}
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {t("who.later")}
+            </button>
           )}
         </div>
       </div>
