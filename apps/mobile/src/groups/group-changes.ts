@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useFocusEffect, useNavigation } from "expo-router";
 
-// A group renamed or left in its settings, a player added or edited, or a match
-// recorded, corrected, finished, deleted or voted on, so the screens under it read
-// again on the way back instead of showing what they loaded.
+// A group renamed or left in its settings, a player added or edited, a match
+// recorded, corrected, finished, deleted or voted on, or a highlight added or removed,
+// so the screens under it read again on the way back instead of showing what they loaded.
 const listeners = new Set<(groupId: string) => void>();
 
 export function announceGroupChange(groupId: string, except?: (groupId: string) => void) {
