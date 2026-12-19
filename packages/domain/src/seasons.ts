@@ -54,6 +54,15 @@ export function getLocalDate(date: string | Date, timeZone: string): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/**
+ * Date format options that add the year to a day from an earlier calendar year
+ * in `timeZone`, and nothing to this year's days: spread them into the format.
+ */
+export function yearIfEarlier(date: string | Date, timeZone: string, now = new Date()): { year?: "numeric" } {
+  const year = (value: string | Date) => Number(getLocalDate(value, timeZone).slice(0, 4));
+  return year(date) < year(now) ? { year: "numeric" } : {};
+}
+
 /** A season's key, e.g. "2026-Q4": what standings tables are keyed by. */
 export function seasonKeyOf(season: { year: number; quarter: number }): string {
   return `${season.year}-Q${season.quarter}`;
