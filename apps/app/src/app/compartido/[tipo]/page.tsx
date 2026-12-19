@@ -73,7 +73,7 @@ export default async function SharedLinkPage({ params, searchParams }: Props) {
     <SharedLinkLanding
       kind={target.kind}
       signedIn={!!user}
-      signInPath={`/login?redirectTo=${encodeURIComponent(shareLandingPath(target))}`}
+      landingPath={shareLandingPath(target)}
     />
   );
 }

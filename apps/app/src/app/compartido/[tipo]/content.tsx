@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SHARE_KIND_EMOJI, type ShareTargetKind } from "@padelaso/domain/share-links";
-import { buttonVariants } from "@/components/ui/button";
+import { useAuth } from "@/components/auth/auth-provider";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
 import { useGroup } from "@/components/group/group-provider";
 import { cn } from "@/lib/utils";
@@ -28,13 +29,15 @@ export function OpenSharedLink({ groupId, path }: { groupId: string; path: strin
 export function SharedLinkLanding({
   kind,
   signedIn,
-  signInPath,
+  landingPath,
 }: {
   kind: ShareTargetKind;
   signedIn: boolean;
-  signInPath: string;
+  /** This page, to come back to after signing in. */
+  landingPath: string;
 }) {
   const t = useTranslations("cards.landing");
+  const { signInWithGoogle } = useAuth();
   return (
     <main className="court-cover min-h-dvh flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm space-y-6 text-center">
@@ -48,11 +51,20 @@ export function SharedLinkLanding({
           </p>
         </div>
         {signedIn ? (
-          <Link href="/" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
-            {t("goToApp")}
-          </Link>
+          <div className="space-y-3">
+            {/* Doesn't sign out first: whoever backs out of Google's picker keeps their session. */}
+            <Button size="lg" className="w-full" onClick={() => signInWithGoogle(landingPath, { chooseAccount: true })}>
+              {t("useAnotherAccount")}
+            </Button>
+            <Link href="/" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
+              {t("goToApp")}
+            </Link>
+          </div>
         ) : (
-          <Link href={signInPath} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+          <Link
+            href={`/login?redirectTo=${encodeURIComponent(landingPath)}`}
+            className={cn(buttonVariants({ size: "lg" }), "w-full")}
+          >
             {t("signIn")}
           </Link>
         )}
