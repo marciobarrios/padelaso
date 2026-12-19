@@ -1,7 +1,8 @@
 -- MAR-615: only the players of a match vote in it, and only for one of them.
+-- MAR-646: correcting the teams removes the votes by or for a replaced player.
 BEGIN;
 
-SELECT plan(11);
+SELECT plan(16);
 
 -- ------------------------------------------------------------
 -- Fixtures: three members of one group with linked players. Ana and Pablo
@@ -130,6 +131,70 @@ SELECT results_eq(
     ('50000000-0000-0000-0000-000000006152'::uuid, '50000000-0000-0000-0000-000000006151'::uuid) $$,
   'only the valid votes were saved'
 );
+
+-- ------------------------------------------------------------
+-- Correcting the teams (MAR-646). Ana voted for Marta, and Pablo for Ana.
+-- Jose corrects the match each time: none of the votes are his to delete.
+-- ------------------------------------------------------------
+CREATE FUNCTION pg_temp.votes()
+RETURNS text[]
+LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT coalesce(array_agg(voter.name || ' > ' || voted_for.name ORDER BY voter.name), '{}')
+  FROM public.match_votes AS vote
+  JOIN public.players AS voter ON voter.id = vote.voter_player_id
+  JOIN public.players AS voted_for ON voted_for.id = vote.voted_for_player_id
+  WHERE vote.match_id = '60000000-0000-0000-0000-000000000615'
+$$;
+
+CREATE FUNCTION pg_temp.version()
+RETURNS bigint
+LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT revision FROM native_private.match_state WHERE match_id = '60000000-0000-0000-0000-000000000615'
+$$;
+
+SET LOCAL ROLE authenticated;
+
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000006156';
+UPDATE public.matches
+SET team2 = ARRAY['50000000-0000-0000-0000-000000006155', '50000000-0000-0000-0000-000000006153']::uuid[]
+WHERE id = '60000000-0000-0000-0000-000000000615';
+SELECT is(pg_temp.votes(), ARRAY['Ana > Marta', 'Pablo > Ana'],
+  'a non-member cannot remove votes by changing the teams');
+
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000006155';
+UPDATE public.matches
+SET team1 = ARRAY['50000000-0000-0000-0000-000000006151', '50000000-0000-0000-0000-000000006154']::uuid[],
+    team2 = ARRAY['50000000-0000-0000-0000-000000006152', '50000000-0000-0000-0000-000000006153']::uuid[]
+WHERE id = '60000000-0000-0000-0000-000000000615';
+SELECT is(pg_temp.votes(), ARRAY['Ana > Marta', 'Pablo > Ana'],
+  'the same four players in other pairs keep their votes');
+
+-- update_match (the phone and the assistant): Jose played instead of Marta.
+SELECT is(
+  public.update_match(jsonb_build_object(
+    'groupId', '20000000-0000-0000-0000-000000000615',
+    'matchId', '60000000-0000-0000-0000-000000000615',
+    'expectedVersion', pg_temp.version(),
+    'idempotencyKey', 'votes-team-change',
+    'patch', jsonb_build_object(
+      'team1', jsonb_build_array('50000000-0000-0000-0000-000000006151', '50000000-0000-0000-0000-000000006155'),
+      'team2', jsonb_build_array('50000000-0000-0000-0000-000000006152', '50000000-0000-0000-0000-000000006153')
+    )
+  )) ->> 'status',
+  'updated',
+  'update_match replaces a player who has a vote'
+);
+SELECT is(pg_temp.votes(), ARRAY['Pablo > Ana'],
+  'the vote for the replaced player is removed, and the other is kept');
+
+-- A direct write: Marta played instead of Pablo.
+UPDATE public.matches
+SET team2 = ARRAY['50000000-0000-0000-0000-000000006154', '50000000-0000-0000-0000-000000006153']::uuid[]
+WHERE id = '60000000-0000-0000-0000-000000000615';
+SELECT is(pg_temp.votes(), '{}'::text[],
+  'the vote by the replaced player is removed');
+
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
