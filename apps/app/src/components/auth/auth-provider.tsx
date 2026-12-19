@@ -12,7 +12,7 @@ import { clearActiveGroupCookie } from "@/lib/active-group-cookie";
 interface AuthContextValue {
   user: Pick<User, "id" | "user_metadata"> | null;
   loading: boolean;
-  signInWithGoogle: (next?: string) => Promise<void>;
+  signInWithGoogle: (next?: string, options?: { chooseAccount?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -76,7 +76,11 @@ export function AuthProvider({
     return () => subscription.unsubscribe();
   }, [supabase, initialUserId]);
 
-  async function signInWithGoogle(next?: string) {
+  /**
+   * `chooseAccount` makes Google ask which account to use instead of reusing
+   * the last one, for someone signed in with the wrong account (MAR-490).
+   */
+  async function signInWithGoogle(next?: string, { chooseAccount = false } = {}) {
     const callback = new URL("/auth/callback", window.location.origin);
     if (next) callback.searchParams.set("next", next);
     posthog.capture("login_started", { provider: "google" });
@@ -84,6 +88,7 @@ export function AuthProvider({
       provider: "google",
       options: {
         redirectTo: callback.toString(),
+        ...(chooseAccount && { queryParams: { prompt: "select_account" } }),
       },
     });
   }
