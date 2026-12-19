@@ -1455,7 +1455,7 @@
       "record": "{wins}V {losses}S · {matches, plural, one {# partita} other {# partite}}",
       "results": "Risultati",
       "resultsIntro": "{period}, da chi ha giocato più partite a chi meno. Per confrontare i livelli, guarda il rating Elo.",
-      "streak": "{result, select, win {Serie di {count} vittorie} other {Serie di {count} sconfitte}}",
+      "streak": "{result, select, win {Serie di {count, plural, one {# vittoria} other {# vittorie}}} other {Serie di {count, plural, one {# sconfitta} other {# sconfitte}}}}",
       "times": "{count, plural, one {# volta} other {# volte}}",
       "votes": "{count, plural, one {# voto} other {# voti}}",
       "winRate": "{percent}% di vittorie",

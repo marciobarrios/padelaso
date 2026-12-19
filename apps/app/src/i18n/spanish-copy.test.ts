@@ -31,7 +31,7 @@ describe("Spanish plurals and selects", async () => {
 
   it("reads streaks and ties as before", () => {
     expect(t("stats.general.streak", { count: 3, result: "win" })).toBe("Racha de 3 victorias");
-    expect(t("stats.general.streak", { count: 1, result: "loss" })).toBe("Racha de 1 derrotas");
+    expect(t("stats.general.streak", { count: 1, result: "loss" })).toBe("Racha de 1 derrota");
     expect(t("seasons.rank", { rank: 2, tied: "true" })).toBe("Puesto 2, empatado");
     expect(t("seasons.rank", { rank: 2, tied: "false" })).toBe("Puesto 2");
   });
