@@ -8,11 +8,12 @@ import { TIME_ZONE } from "@padelaso/i18n";
 import { getMatchRatingSummary, type MatchRatingChange } from "@padelaso/domain/elo-display";
 import { getEventConfig, matchHighlights, voteWinners, type MatchHighlight } from "@padelaso/domain/events";
 import { getMatchTeamSlots, getSetWins } from "@padelaso/domain/matches";
+import { yearIfEarlier } from "@padelaso/domain/seasons";
 import { getMatchCombos, pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_EMOJI, type RivalryMoment } from "@padelaso/domain/stats";
 import type { Match, MatchEvent, MatchVote, PlayerId } from "@padelaso/domain/types";
 import { mapMatch, mapMatchEvent, mapMatchVote } from "@padelaso/data/mappers";
 import { getGroupElo, getMemberGroupSettings, listAllGroupMatches, listGroupPlayers, type PlayerSummary } from "@padelaso/data/queries";
-import { matchDay } from "@/i18n/config";
+import { matchDay, shortMatchDay } from "@/i18n/config";
 import type { CardContext, CardDefinition } from "./card-route";
 import { CardFrame, CardPanel, MomentChip, MomentChips, PlayerRow, SetScore, oneLine } from "./components";
 import { CARD_COLORS, CARD_FONT } from "./theme";
@@ -99,7 +100,9 @@ export function MatchCardView({
       ? `🤝 ${t("matches.shareCard.draw")}`
       : `🏆 ${pairName(team1Wins > team2Wins ? team1 : team2)}`;
 
-  const day = new Intl.DateTimeFormat(locale, { ...matchDay, timeZone: TIME_ZONE }).format(new Date(match.date));
+  // The long day with a year doesn't fit the story's one line in Spanish, so an earlier year's day is short.
+  const year = yearIfEarlier(match.date, TIME_ZONE);
+  const day = new Intl.DateTimeFormat(locale, { ...(year.year ? shortMatchDay : matchDay), ...year, timeZone: TIME_ZONE }).format(new Date(match.date));
   const subtitle = match.courtNumber ? `${day} · ${t("matches.card.court", { number: match.courtNumber })}` : day;
 
   const mvps = new Set(voteWinners(votes, "mvp"));
