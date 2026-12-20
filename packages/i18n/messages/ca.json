@@ -257,7 +257,7 @@
       "elo": "el nivell Elo"
     },
     "liveNote": {
-      "scored": "Compta per a {target} quan el finalitzis.",
+      "scored": "Compta per a {target} quan el finalitzis. Si no, es finalitza sol quan comença un altre partit amb algun dels seus jugadors o després de 2 hores sense canvis al marcador.",
       "noScore": "Encara no té resultat: si el finalitzes així, no comptarà per a {target}."
     },
     "expectedResult": "Resultat esperat abans del partit: {teams}. {note}",

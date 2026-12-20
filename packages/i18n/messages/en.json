@@ -257,7 +257,7 @@
       "elo": "the Elo rating"
     },
     "liveNote": {
-      "scored": "Counts for {target} once you finish it.",
+      "scored": "Counts for {target} once you finish it. Otherwise it finishes itself when another match with any of its players starts, or after 2 hours with no change to the score.",
       "noScore": "No score yet: if you finish it like this, it won't count for {target}."
     },
     "expectedResult": "Expected result before the match: {teams}. {note}",

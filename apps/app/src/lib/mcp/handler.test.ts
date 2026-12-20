@@ -583,6 +583,7 @@ describe("MCP protocol and tools", () => {
       team2: { players: [{ id: LUCIA, name: "Lucía" }, { id: MARTA, name: "Marta" }], setsWon: 0 },
       sets: [{ team1: 6, team2: 4 }, { team1: 6, team2: 3 }],
       winner: "team1",
+      finished: true,
     });
     expect(listed[1].team2.players[1]).toEqual({ id: GONE, name: null });
 
@@ -590,6 +591,19 @@ describe("MCP protocol and tools", () => {
     const url = new URL(String(input));
     expect(url.searchParams.get("group_id")).toBe(`eq.${GROUP_ID}`);
     expect(url.searchParams.get("order")).toBe("date.desc,created_at.desc,id.desc");
+  });
+
+  it("says a live match is unfinished and names no winner yet (MAR-664)", async () => {
+    const live = { ...match("live", "2026-11-12T19:00:00Z", [ANA, PABLO], [LUCIA, MARTA], [[6, 1]]), finished_at: null };
+    matches.unshift(live);
+    try {
+      const result = await callTool("list_matches", { group_id: GROUP_ID, limit: 2 });
+      const [first, second] = result.structuredContent.matches;
+      expect([first.id, first.finished, first.winner]).toEqual(["live", false, null]);
+      expect([second.id, second.finished, second.winner]).toEqual(["m3", true, "team1"]);
+    } finally {
+      matches.shift();
+    }
   });
 
   it("filters matches by player inside the database query", async () => {
@@ -1067,6 +1081,7 @@ describe("create_match", () => {
         team2: { players: [{ id: LUCIA, name: "Lucía" }, { id: MARTA, name: "Marta" }], setsWon: 1 },
         sets: [{ team1: 6, team2: 4 }, { team1: 3, team2: 6 }, { team1: 7, team2: 5 }],
         winner: "team1",
+        finished: true,
       },
       events: [
         { player: { id: ANA, name: "Ana" }, type: "ace", label: "Ace" },
@@ -1169,6 +1184,7 @@ describe("get_match", () => {
         team2: { players: [{ id: LUCIA, name: "Lucía" }, { id: GONE, name: null }], setsWon: 1 },
         sets: [{ team1: 6, team2: 3 }, { team1: 4, team2: 6 }, { team1: 7, team2: 5 }],
         winner: "team1",
+        finished: true,
       },
       events: [
         { id: EVENT_IDS[0], player: { id: ANA, name: "Ana" }, type: "ace", label: "Ace" },
@@ -1262,6 +1278,7 @@ describe("add_match_events", () => {
         team2: { players: [{ id: LUCIA, name: "Lucía" }, { id: GONE, name: null }], setsWon: 1 },
         sets: [{ team1: 6, team2: 3 }, { team1: 4, team2: 6 }, { team1: 7, team2: 5 }],
         winner: "team1",
+        finished: true,
       },
       added: [ace(ADDED_IDS[0]), ace(ADDED_IDS[1])],
       events: [
@@ -1372,6 +1389,7 @@ describe("remove_match_event", () => {
         team2: { players: [{ id: LUCIA, name: "Lucía" }, { id: GONE, name: null }], setsWon: 1 },
         sets: [{ team1: 6, team2: 3 }, { team1: 4, team2: 6 }, { team1: 7, team2: 5 }],
         winner: "team1",
+        finished: true,
       },
       removed: { id: EVENT_IDS[0], player: { id: ANA, name: "Ana" }, type: "ace", label: "Ace" },
       events: [{ id: EVENT_IDS[1], player: { id: GONE, name: null }, type: "old_event", label: "old_event" }],
@@ -1495,6 +1513,7 @@ describe("update_match", () => {
         team2: { players: [{ id: LUCIA, name: "Lucía" }, { id: GONE, name: null }], setsWon: 0 },
         sets: [{ team1: 6, team2: 4 }, { team1: 6, team2: 2 }],
         winner: "team1",
+        finished: true,
       },
       events: [
         { id: EVENT_IDS[0], player: { id: ANA, name: "Ana" }, type: "ace", label: "Ace" },

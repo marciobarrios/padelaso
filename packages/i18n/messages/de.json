@@ -257,7 +257,7 @@
       "elo": "die Elo-Zahl"
     },
     "liveNote": {
-      "scored": "Zählt für {target}, sobald du es beendest.",
+      "scored": "Zählt für {target}, sobald du es beendest. Sonst endet es von selbst, wenn ein anderes Match mit einem seiner Spieler beginnt, oder nach 2 Stunden ohne Änderung am Spielstand.",
       "noScore": "Noch kein Ergebnis: Wenn du es so beendest, zählt es nicht für {target}."
     },
     "expectedResult": "Erwartetes Ergebnis vor dem Match: {teams}. {note}",
