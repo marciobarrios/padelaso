@@ -18,8 +18,9 @@ import {
   type RefreshControlProps,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams, usePathname } from "expo-router";
 import { useTranslations } from "use-intl";
+import { useAuth } from "../auth/provider";
 import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
 import { Icon, type IconName } from "./icon";
@@ -165,9 +166,39 @@ export function LoadingStatus({ label }: { label: string }) {
 }
 
 /** «Volver a mi cuenta», under a message that leaves nothing else to do: the way out when a link opened the screen. */
-export function BackToAccount() {
+export function BackToAccount({
+  onPress = () => router.dismissTo("/"),
+  outline = false,
+}: {
+  onPress?: () => void;
+  outline?: boolean;
+}) {
   const t = useTranslations("native.app");
-  return <Action label={t("backToAccount")} onPress={() => router.dismissTo("/")} />;
+  return <Action outline={outline} label={t("backToAccount")} onPress={onPress} />;
+}
+
+/**
+ * The ways out of a screen this account can't see. When a link opened it
+ * (`linkedHref`), «Usar otra cuenta» comes first: it signs out and opens the
+ * same link after signing in again (MAR-663).
+ */
+export function NoAccessActions({ onBack }: { onBack?: () => void }) {
+  const t = useTranslations("cards.landing");
+  const { controller, state } = useAuth();
+  const { linked, temporada } = useLocalSearchParams<{ linked?: string; temporada?: string }>();
+  const pathname = usePathname();
+  return (
+    <>
+      {linked && (
+        <Action
+          label={t("useAnotherAccount")}
+          disabled={state.busy}
+          onPress={() => void controller?.switchAccount(temporada ? `${pathname}?temporada=${temporada}` : pathname)}
+        />
+      )}
+      <BackToAccount outline={!!linked} onPress={onBack} />
+    </>
+  );
 }
 
 /** The group is gone, or the user isn't in it. */
@@ -178,7 +209,7 @@ export function MissingGroup() {
       {/* A tab hides it while it loads, under its own header. */}
       <Stack.Screen options={{ headerShown: true }} />
       <Body>{t("missingGroup")}</Body>
-      <BackToAccount />
+      <NoAccessActions />
     </>
   );
 }

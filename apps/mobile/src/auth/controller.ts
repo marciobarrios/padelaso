@@ -290,24 +290,25 @@ export class AuthController {
     });
     return this.validating;
   };
+  /** Keeps a link's destination until it's opened, also across a restart. */
+  private async keepLink(path: string) {
+    const id = openingId();
+    // Pending before it's saved: the router is already on its way to the
+    // account screen, which would otherwise open the previous link (MAR-614).
+    this.pendingId = id;
+    this.update({ pending: path });
+    this.saving = this.storage.setItem(`${this.key}.pending`, `${path} ${id}`).then(
+      () => {},
+      () => {
+        this.unsaved = id;
+        this.update({ message: "storage" });
+      },
+    );
+    await this.saving;
+  }
   async handleUrl(raw: string) {
     const link = parseIncomingLink(raw, this.scheme, this.webOrigin);
-    if (link.kind === "destination") {
-      const id = openingId();
-      // Pending before it's saved: the router is already on its way to the
-      // account screen, which would otherwise open the previous link (MAR-614).
-      this.pendingId = id;
-      this.update({ pending: link.path });
-      this.saving = this.storage.setItem(`${this.key}.pending`, `${link.path} ${id}`).then(
-        () => {},
-        () => {
-          this.unsaved = id;
-          this.update({ message: "storage" });
-        },
-      );
-      await this.saving;
-      return;
-    }
+    if (link.kind === "destination") return this.keepLink(link.path);
     if (link.kind !== "callback") return;
     // Browser completion and the native Linking event can deliver the same URL.
     if (this.lastCallback === raw) return this.exchanging;
@@ -502,6 +503,27 @@ export class AuthController {
     this.update({ busy: true, message: null });
     try {
       await this.clearLocal();
+    } catch {
+      this.update({
+        status: "error",
+        session: null,
+        message: "storage",
+      });
+    } finally {
+      this.update({ busy: false });
+    }
+  };
+  /**
+   * Signs out to enter with another account, and keeps the link this one can't
+   * open: it opens after the next sign-in (MAR-663).
+   */
+  switchAccount = async (path: string) => {
+    const destination = pendingPath(path);
+    if (this.state.busy || !destination) return;
+    this.update({ busy: true, message: null });
+    try {
+      await this.keepLink(destination);
+      await this.clearLocal(true);
     } catch {
       this.update({
         status: "error",

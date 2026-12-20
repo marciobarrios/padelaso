@@ -876,6 +876,23 @@ test("a link opened after signing out survives relaunches and the next sign-in (
   assert.equal(restored.controller.getSnapshot().pending, matchPath);
 });
 
+test("switching account keeps the link for the next one, also across a restart, and drops the session (MAR-663)", async () => {
+  const f = fixture(session("outsider"));
+  await f.controller.start(null);
+  f.storage.values.set("auth", "refresh-token");
+  await f.controller.switchAccount(matchPath);
+  assert.equal(f.controller.getSnapshot().status, "signedOut");
+  assert.equal(f.controller.getSnapshot().pending, matchPath);
+  assert.equal(f.storage.values.has("auth"), false);
+
+  const next = fixture(null, f.storage);
+  await next.controller.start(null);
+  await next.controller.signIn("google");
+  const state = next.controller.getSnapshot();
+  assert.equal(state.session.user.id, "original-google-user");
+  assert.equal(state.pending, matchPath);
+});
+
 test("offline sign-out still removes credentials from persistent storage", async () => {
   const f = fixture(session());
   await f.controller.start(null);
