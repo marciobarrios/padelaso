@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Animated, type GestureResponderEvent, type View } from "react-native";
+import { lowEndDevice } from "../components/low-end-device";
 import { useReduceMotion } from "../components/use-reduce-motion";
 
 /** How long the card takes to catch up with the finger, roughly. */
@@ -8,7 +9,8 @@ const CATCH_UP_MS = 60;
 /**
  * Leans a card towards the finger on it, as the web's use-card-tilt.ts. It only
  * listens to the touches, so a vertical swipe still scrolls the page, which
- * cancels them and lets the card go. Nothing moves with Reduce Motion.
+ * cancels them and lets the card go. Nothing moves with Reduce Motion or on a
+ * low-end phone.
  */
 export function useCardTilt() {
   const reduce = useReduceMotion();
@@ -68,7 +70,7 @@ export function useCardTilt() {
     touches: {
       ref: card,
       onTouchStart: ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) => {
-        if (reduce) return;
+        if (reduce || lowEndDevice) return;
         down.current = true;
         setHeld(true);
         shine(1);
