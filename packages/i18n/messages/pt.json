@@ -257,7 +257,7 @@
       "elo": "o nível Elo"
     },
     "liveNote": {
-      "scored": "Conta para {target} quando a terminares.",
+      "scored": "Conta para {target} quando a terminares. Se não, termina sozinha quando começa outra partida com algum dos seus jogadores ou após 2 horas sem mudanças no marcador.",
       "noScore": "Ainda não tem resultado: se a terminares assim, não conta para {target}."
     },
     "expectedResult": "Resultado esperado antes da partida: {teams}. {note}",

@@ -193,6 +193,10 @@ export function Scoreboard({
               <span key={i}>{t("setScore", { number: i + 1, team1: set.team1Score, team2: set.team2Score })}</span>
             ))}
           </div>
+          {/* A live match doesn't count yet: say so in lists, as the phone does. */}
+          {!detail && match.finishedAt === null && (
+            <p className="border-t-2 border-dashed px-3.5 py-2 text-sm font-semibold">{matchesT("detail.live")}</p>
+          )}
           {detail && winner !== null && (
             <div className="flex items-center gap-2 border-t-2 border-dashed px-4 py-2.5 text-sm font-bold">
               <Trophy className="size-[18px] shrink-0" aria-hidden="true" />

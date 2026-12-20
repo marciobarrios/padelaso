@@ -173,7 +173,7 @@
   "elo.matchTitle.elo": "Nivel Elo",
   "elo.countsFor.seasonAndElo": "la temporada y el nivel Elo",
   "elo.countsFor.elo": "el nivel Elo",
-  "elo.liveNote.scored": "Cuenta para {target} cuando lo finalices.",
+  "elo.liveNote.scored": "Cuenta para {target} cuando lo finalices. Si no, se finaliza solo al empezar otro partido con alguno de sus jugadores o tras 2 horas sin cambios en el marcador.",
   "elo.liveNote.noScore": "Aún no tiene resultado: si lo finalizas así, no contará para {target}.",
   "elo.expectedResult": "Resultado esperado antes del partido: {teams}. {note}",
   "elo.expectedTeam": "{team} {percent} %",
