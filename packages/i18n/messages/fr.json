@@ -165,6 +165,7 @@
       "signInToOpen": "Seuls les membres du groupe peuvent le voir. Connecte-toi pour l'ouvrir.",
       "notMember": "Ce lien appartient à un groupe dont tu ne fais pas partie.",
       "signIn": "Se connecter",
+      "useAnotherAccount": "Utiliser un autre compte",
       "goToApp": "Aller sur Padelaso"
     }
   },
@@ -256,7 +257,7 @@
       "elo": "le niveau Elo"
     },
     "liveNote": {
-      "scored": "Compte pour {target} une fois que tu l'auras terminé.",
+      "scored": "Compte pour {target} une fois que tu l'auras terminé. Sinon, il se termine tout seul quand un autre match avec l'un de ses joueurs commence, ou après 2 heures sans changement au score.",
       "noScore": "Pas encore de score\u00a0: si tu le termines ainsi, il ne comptera pas pour {target}."
     },
     "expectedResult": "Résultat attendu avant le match\u00a0: {teams}. {note}",

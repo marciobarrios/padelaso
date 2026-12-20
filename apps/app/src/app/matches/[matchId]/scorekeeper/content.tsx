@@ -26,6 +26,8 @@ import {
   fetchUserScoreToken,
 } from "@/lib/supabase-mutations";
 import { buildPlayerMap, cn } from "@/lib/utils";
+import { yearIfEarlier } from "@padelaso/domain/seasons";
+import { TIME_ZONE } from "@padelaso/i18n";
 import { matchDay } from "@/i18n/config";
 import { getBrowserClient } from "@/lib/supabase";
 import { EVENT_CONFIGS } from "@padelaso/domain/events";
@@ -198,7 +200,7 @@ function SetupView({ matchId }: { matchId: string }) {
               </p>
               <p className="mt-1.5 text-[17px] font-extrabold leading-snug">{matchLabel}</p>
               <p className="font-mono text-[13px] text-muted-foreground">
-                {format.dateTime(new Date(match.date), matchDay)}
+                {format.dateTime(new Date(match.date), { ...matchDay, ...yearIfEarlier(match.date, TIME_ZONE) })}
               </p>
             </CardContent>
           </Card>

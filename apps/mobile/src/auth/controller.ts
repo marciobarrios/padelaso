@@ -130,6 +130,7 @@ export class AuthController {
       this.update({ pending: null });
     }
     // A durable tombstone prevents restoring a session if sign-out is interrupted.
+    // «1»: the saved link is from before the sign-out, so discard it. «expired»: keep it.
     await this.storage.setItem(
       `${this.key}.signed-out`,
       preservePending ? "expired" : "1",
@@ -148,6 +149,16 @@ export class AuthController {
     // Even offline, erase the refresh token. No privileged revocation endpoint.
     await this.storage.removeItem(this.key);
     await this.storage.removeItem(`${this.key}-user`);
+    if (!preservePending) {
+      // From here on, a saved link was opened after the sign-out: later starts
+      // keep it (MAR-635). Only now, with the session erased, because replacing
+      // the tombstone deletes it first.
+      try {
+        await this.storage.setItem(`${this.key}.signed-out`, "expired");
+      } catch {
+        // Signed out all the same; at worst the next start discards the link.
+      }
+    }
     if (revocationFailed)
       this.update({
         message: "signedOutLocally",
@@ -184,7 +195,15 @@ export class AuthController {
     this.unsubscribe = () => data.subscription.unsubscribe();
     try {
       const tombstone = await this.storage.getItem(`${this.key}.signed-out`);
-      if (tombstone) await this.clearLocal(tombstone === "expired");
+      if (tombstone) {
+        // Busy, so no sign-in can start that this would then undo.
+        this.update({ busy: true });
+        try {
+          await this.clearLocal(tombstone === "expired");
+        } finally {
+          this.update({ busy: false });
+        }
+      }
       const [path, id = null] = (await this.storage.getItem(`${this.key}.pending`))?.split(" ") ?? [];
       // An opening already reached whose delete failed (dismissPending) stays closed.
       const consumed = path ? await this.storage.getItem(`${this.key}.consumed`).catch(() => null) : null;
@@ -271,24 +290,25 @@ export class AuthController {
     });
     return this.validating;
   };
+  /** Keeps a link's destination until it's opened, also across a restart. */
+  private async keepLink(path: string) {
+    const id = openingId();
+    // Pending before it's saved: the router is already on its way to the
+    // account screen, which would otherwise open the previous link (MAR-614).
+    this.pendingId = id;
+    this.update({ pending: path });
+    this.saving = this.storage.setItem(`${this.key}.pending`, `${path} ${id}`).then(
+      () => {},
+      () => {
+        this.unsaved = id;
+        this.update({ message: "storage" });
+      },
+    );
+    await this.saving;
+  }
   async handleUrl(raw: string) {
     const link = parseIncomingLink(raw, this.scheme, this.webOrigin);
-    if (link.kind === "destination") {
-      const id = openingId();
-      // Pending before it's saved: the router is already on its way to the
-      // account screen, which would otherwise open the previous link (MAR-614).
-      this.pendingId = id;
-      this.update({ pending: link.path });
-      this.saving = this.storage.setItem(`${this.key}.pending`, `${link.path} ${id}`).then(
-        () => {},
-        () => {
-          this.unsaved = id;
-          this.update({ message: "storage" });
-        },
-      );
-      await this.saving;
-      return;
-    }
+    if (link.kind === "destination") return this.keepLink(link.path);
     if (link.kind !== "callback") return;
     // Browser completion and the native Linking event can deliver the same URL.
     if (this.lastCallback === raw) return this.exchanging;
@@ -483,6 +503,28 @@ export class AuthController {
     this.update({ busy: true, message: null });
     try {
       await this.clearLocal();
+    } catch {
+      this.update({
+        status: "error",
+        session: null,
+        message: "storage",
+      });
+    } finally {
+      this.update({ busy: false });
+    }
+  };
+  /**
+   * Signs out to enter with another account, and keeps the link this one can't
+   * open: it opens after the next sign-in (MAR-663).
+   */
+  switchAccount = async (path: string) => {
+    const destination = pendingPath(path);
+    if (this.state.busy || !destination) return;
+    this.update({ busy: true, message: null });
+    try {
+      // Signed out first: the old account must never see the link as pending.
+      await this.clearLocal();
+      await this.keepLink(destination);
     } catch {
       this.update({
         status: "error",

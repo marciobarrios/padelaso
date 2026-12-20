@@ -214,12 +214,18 @@ describe("legacy completion check (read-only)", () => {
       team1: players.slice(0, 2), team2: players.slice(2, 4), sets: [{ team1Score: 6, team2Score: 3 }], finished_at: null,
     }).select("id").single()) as { id: string };
 
-    const after = legacy();
-    expect(after.unfinished_match_ids).toContain(legacyMatch.id);
-    expect(after.unfinished_with_played_set).toBe(before.unfinished_with_played_set + 1);
-    expect(after.ok).toBe(false);
-    // Why reconciliation can't catch it: an unfinished match is in neither side.
-    expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 27 });
+    try {
+      const after = legacy();
+      expect(after.unfinished_match_ids).toContain(legacyMatch.id);
+      expect(after.unfinished_with_played_set).toBe(before.unfinished_with_played_set + 1);
+      expect(after.ok).toBe(false);
+      // Why reconciliation can't catch it: an unfinished match is in neither side.
+      expect(reconcile()).toMatchObject({ ...NO_DIFFERENCES, eligible_matches: 27 });
+    } finally {
+      // The idle-match cron job (MAR-664) would finish it on its next run and add it
+      // to the counts the later tests expect.
+      must(await admin.from("matches").delete().eq("id", legacyMatch.id));
+    }
   });
 });
 

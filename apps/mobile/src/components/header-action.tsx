@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { themedStyles, useColors } from "../theme";
 import { Icon, type IconName } from "./icon";
 
@@ -35,13 +35,21 @@ export function HeaderAction({
   );
 }
 
+const android = Platform.OS === "android";
+
 /** The light theme's red in both: dark mode's lighter red is too faint on the white button. */
 export const headerDanger = "#be174e";
 
-/** A detail screen's header options for its buttons; null clears them, as the header keeps the last ones it was given. */
+/** A screen's header options for its buttons; null clears them, as the header keeps the last ones it was given. */
 export function headerActions(buttons: ReactElement | null) {
   if (!buttons) return { headerRight: () => null, unstable_headerRightItems: () => [] };
-  const element = <View style={row.actions}>{buttons}</View>;
+  // Android's header cuts each of its children at its edges, shadow included. Left collapsable,
+  // this row would be flattened away and each button cut on its own.
+  const element = (
+    <View collapsable={!android} style={row.actions}>
+      {buttons}
+    </View>
+  );
   return {
     headerRight: () => element,
     // iOS 26 would draw its glass capsule behind them.
@@ -49,7 +57,14 @@ export function headerActions(buttons: ReactElement | null) {
   };
 }
 
-const row = StyleSheet.create({ actions: { flexDirection: "row", gap: 8 } });
+const row = StyleSheet.create({
+  actions: {
+    flexDirection: "row",
+    gap: 8,
+    // Room for the 4 px print shadow, taken back off the margins so the buttons stay put.
+    ...(android && { paddingRight: 4, paddingBottom: 4, marginRight: -4, marginBottom: -4 }),
+  },
+});
 
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({

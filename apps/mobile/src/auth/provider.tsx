@@ -12,7 +12,7 @@ import * as Apple from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { AuthController, type AuthState } from "./controller";
 import { supabase, sessionStorage, storageKey, scheme } from "./client";
-import { webOrigin } from "../config/settings";
+import { settings, webOrigin } from "../config/settings";
 
 const controller = supabase
   ? new AuthController(supabase, sessionStorage, storageKey, scheme, {
@@ -48,6 +48,12 @@ const AuthContext = createContext<{
   state: AuthState;
   controller: AuthController | null;
 } | null>(null);
+
+/** Whether only the sign-in screens are open; false while the session is still being restored. */
+export function isSignedOut() {
+  const { status } = controller?.getSnapshot() ?? unconfigured;
+  return settings.status !== "sample" && status !== "ready" && status !== "loading";
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(

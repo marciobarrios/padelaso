@@ -96,12 +96,8 @@ export function GroupPicker({
           })
         )}
         <View style={styles.row}>
-          <View style={styles.half}>
-            <Action outline short icon="plus" label={t("createGroup")} onPress={() => open(() => router.push("/groups/new"))} />
-          </View>
-          <View style={styles.half}>
-            <Action outline short icon="userPlus" label={t("join")} onPress={() => open(() => router.push("/groups/join"))} />
-          </View>
+          <Action outline short inRow icon="plus" label={t("createGroup")} onPress={() => open(() => router.push("/groups/new"))} />
+          <Action outline short inRow icon="userPlus" label={t("join")} onPress={() => open(() => router.push("/groups/join"))} />
         </View>
         <Action outline short icon="settings" label={t("settings")} onPress={() => open(() => router.push(`/groups/${activeId}/settings`))} />
       </View>
@@ -128,7 +124,6 @@ const useStyles = themedStyles((colors) =>
     pressed: { opacity: 0.75 },
     emoji: { fontSize: 20 },
     name: { flex: 1, minWidth: 0, color: colors.text, fontFamily: theme.font.semibold, fontSize: 16 },
-    row: { flexDirection: "row", gap: 12, paddingTop: theme.space.xs },
-    half: { flex: 1 },
+    row: { flexDirection: "row", flexWrap: "wrap", gap: 12, paddingTop: theme.space.xs },
   }),
 );

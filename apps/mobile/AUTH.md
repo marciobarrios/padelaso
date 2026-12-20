@@ -198,7 +198,10 @@ process restart. A match is fetched with the authenticated client and RLS;
 a valid UUID alone grants no access. An invite is displayed after sign-in and
 requires **Aceptar invitación**; only the existing `join_group_by_code` RPC can
 authorize membership. No automatic mutation retries are added. Sign-out clears
-the destination to prevent carrying it into another account.
+the destination to prevent carrying it into another account; one opened after
+signing out is kept like any other, also across restarts. «Usar otra cuenta», on
+a link this account can't open, is the exception: it signs out and keeps that
+link for the next sign-in.
 
 ## Review and device acceptance
 

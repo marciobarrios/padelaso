@@ -165,6 +165,7 @@
       "signInToOpen": "Only the group's members can see it. Sign in to open it.",
       "notMember": "This link belongs to a group you're not in.",
       "signIn": "Sign in",
+      "useAnotherAccount": "Use another account",
       "goToApp": "Go to Padelaso"
     }
   },
@@ -256,7 +257,7 @@
       "elo": "the Elo rating"
     },
     "liveNote": {
-      "scored": "Counts for {target} once you finish it.",
+      "scored": "Counts for {target} once you finish it. Otherwise it finishes itself when another match with any of its players starts, or after 2 hours with no change to the score.",
       "noScore": "No score yet: if you finish it like this, it won't count for {target}."
     },
     "expectedResult": "Expected result before the match: {teams}. {note}",

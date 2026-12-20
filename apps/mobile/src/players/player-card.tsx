@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import type { GroupPlayer } from "@padelaso/data/queries";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent } from "@padelaso/domain/types";
+import { lowEndDevice } from "../components/low-end-device";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 import { CourtGrain } from "./grain/court-grain";
@@ -12,7 +13,7 @@ import { useCardTilt } from "./use-card-tilt";
 /**
  * A player's card («cromo»), as the web's PlayerTradingCard: results, attributes,
  * streaks and their most repeated event. It leans towards a finger held on it,
- * light crosses the court and its grain runs faster (MAR-649).
+ * light crosses the court and its grain runs faster (MAR-649). Plain on a low-end phone.
  */
 export function PlayerCard({ player, matches, events }: { player: GroupPlayer; matches: Match[]; events: MatchEvent[] }) {
   const styles = useStyles();
@@ -38,7 +39,7 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
 
   return (
     <Animated.View
-      {...touches}
+      {...(lowEndDevice ? null : touches)}
       accessibilityLabel={t("label", { name: player.name })}
       style={[
         styles.card,
@@ -62,7 +63,7 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
         </View>
 
         <View style={styles.court}>
-          <CourtGrain fast={held} />
+          {!lowEndDevice && <CourtGrain fast={held} />}
           <View style={styles.lines}>
             <View style={styles.net} />
             <View style={styles.centre} />
