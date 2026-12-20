@@ -358,7 +358,8 @@ body:has(.tab-header)::before {
 .stats-controls, .wizard-progress, .score-cover {
   background: var(--court);
   box-shadow: 0 0 0 100vmax var(--court);
-  clip-path: inset(0 -100vmax);
+  /* 1px up over the header: its height can end mid-pixel, and the page would show through as a thin line. */
+  clip-path: inset(-1px -100vmax 0);
   /* Like the header: no rule in light mode; in dark mode it parts the blue from the page. */
   @variant dark {
     border-bottom: 3px solid var(--line);
