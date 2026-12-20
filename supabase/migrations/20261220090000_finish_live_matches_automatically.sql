@@ -11,6 +11,7 @@
 --    it: a player can't be on two courts at once. Matches on another court
 --    with other players stay live. The finished time is the new match's date.
 --    Recording an already finished match leaves live matches to rule 2.
+--    A Watch score token still pointing at a finished match is detached.
 -- 2. Two hours without a score change. Every 10 minutes, pg_cron finishes
 --    each live match whose score last changed (or, never scored, that was
 --    created) more than two hours ago, at that last change, and detaches any
@@ -19,9 +20,12 @@
 -- matches.score_changed_at records the last score change. Only the trigger
 -- writes it: null on insert, now() when sets change, otherwise unchanged.
 --
--- Security: both trigger functions are security invoker. Rule 1's update runs
--- as whoever inserts the match, under the same policy that lets any member
--- update their group's matches (as finish_match does). The cron job runs as
+-- Security: rule 1's trigger function is security definer on purpose. A
+-- member may update their group's matches but only their own score tokens,
+-- and the Watch scoring the finished match is often someone else's. It runs
+-- only after an insert the caller was allowed to make, and touches only live
+-- matches of that match's group and the tokens pointing at the ones it
+-- finished. The score stamp is security invoker; the cron job runs as
 -- postgres. No policy, grant, or existing function changes.
 --
 -- Existing rows: the column starts null everywhere. The first cron run
@@ -66,17 +70,25 @@ create trigger matches_stamp_score_change
 create function private.finish_live_matches_of_next_match()
 returns trigger
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 begin
-  update public.matches as m
-  set finished_at = new.date
-  where m.group_id = new.group_id
-    and m.id <> new.id
-    and m.finished_at is null
-    and m.date <= new.date
-    and (m.team1 || m.team2) operator(pg_catalog.&&) (new.team1 || new.team2);
+  with finished as (
+    update public.matches as m
+    set finished_at = new.date
+    where m.group_id = new.group_id
+      and m.id <> new.id
+      and m.finished_at is null
+      and m.date <= new.date
+      and (m.team1 || m.team2) operator(pg_catalog.&&) (new.team1 || new.team2)
+    returning m.id
+  )
+  -- Whoever was scoring the finished match from a Watch stops scoring it,
+  -- also when someone else started the next match.
+  update public.score_tokens as t
+  set current_match_id = null
+  where t.current_match_id in (select id from finished);
   return null;
 end;
 $$;

@@ -3,7 +3,7 @@ BEGIN;
 -- MAR-664: a live match finishes itself when the next match with one of its
 -- players starts, or after two hours without a score change.
 
-SELECT plan(13);
+SELECT plan(14);
 
 INSERT INTO auth.users (id, email) VALUES
   ('10000000-0000-0000-0000-000000000664', 'live-member@example.com'),
@@ -56,6 +56,13 @@ SELECT is(
   'live matches stay live while nothing new starts'
 );
 
+-- Another member's Watch is scoring match 1.
+INSERT INTO auth.users (id, email) VALUES ('10000000-0000-0000-0000-000000000666', 'live-scorer@example.com');
+INSERT INTO public.group_members (group_id, user_id, role)
+VALUES ('20000000-0000-0000-0000-000000000664', '10000000-0000-0000-0000-000000000666', 'member');
+INSERT INTO public.score_tokens (token, created_by, current_match_id)
+VALUES ('next-token-664', '10000000-0000-0000-0000-000000000666', pg_temp.m(1));
+
 -- Rule 1, as a member starting the next match from the app.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000664';
@@ -67,6 +74,12 @@ VALUES (pg_temp.m(5), ARRAY[pg_temp.p(1), pg_temp.p(3)], ARRAY[pg_temp.p(2), pg_
 SELECT is(pg_temp.finished(1), (SELECT date FROM public.matches WHERE id = pg_temp.m(5)),
   'starting the next match with its players finishes a live match, at the new match''s start');
 SELECT is(pg_temp.finished(2), NULL, 'a live match on another court with other players stays live');
+
+RESET ROLE;
+SELECT is((SELECT current_match_id FROM public.score_tokens WHERE token = 'next-token-664'), NULL,
+  'another member''s Watch stops scoring the match the next one finished');
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000664';
 SELECT is(pg_temp.finished(4), NULL, 'a live match that starts after the new one stays live');
 SELECT is(pg_temp.finished(5), NULL, 'the new match itself stays live');
 
