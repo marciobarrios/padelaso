@@ -124,6 +124,6 @@ const useStyles = themedStyles((colors) =>
     pressed: { opacity: 0.75 },
     emoji: { fontSize: 20 },
     name: { flex: 1, minWidth: 0, color: colors.text, fontFamily: theme.font.semibold, fontSize: 16 },
-    row: { flexDirection: "row", gap: 12, paddingTop: theme.space.xs },
+    row: { flexDirection: "row", flexWrap: "wrap", gap: 12, paddingTop: theme.space.xs },
   }),
 );

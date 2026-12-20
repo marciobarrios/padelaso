@@ -465,7 +465,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: 12 },
   membersTitle: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 13, letterSpacing: 0.8 },
   memberRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
-  memberActions: { flexDirection: "row", gap: theme.space.sm },
+  memberActions: { flexDirection: "row", flexWrap: "wrap", columnGap: theme.space.sm, rowGap: 12 },
   memberEmoji: { fontSize: 22 },
   memberName: { flex: 1, minWidth: 0 },
   badge: {
