@@ -6,7 +6,7 @@ import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/
 import { yearIfEarlier } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
 import { TIME_ZONE } from "@padelaso/i18n";
-import { Action, Body, Screen } from "../components/ui";
+import { Action, BackToAccount, Body, NoAccessActions, Screen } from "../components/ui";
 import { HeaderAction, headerActions, headerDanger } from "../components/header-action";
 import { useFormatter, useTranslations } from "use-intl";
 import { useAuth } from "./provider";
@@ -317,14 +317,8 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         {unlocked && (
           <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />
         )}
-        {!match && !saving && (!valid || status === "missing" || status === "failed") && (
-          <Action
-            label={t("app.backToAccount")}
-            onPress={() => {
-              void back();
-            }}
-          />
-        )}
+        {!match && !saving && (!valid || status === "missing") && <NoAccessActions onBack={() => void back()} />}
+        {!match && !saving && valid && status === "failed" && <BackToAccount onPress={() => void back()} />}
       </Screen>
     </WithTabBar>
   );
