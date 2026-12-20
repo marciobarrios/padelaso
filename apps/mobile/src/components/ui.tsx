@@ -335,7 +335,10 @@ export function Action({
   icon?: IconName;
   /** 44 points tall, like the web's `min-h-11` buttons. */
   short?: boolean;
-  /** Beside another action: as tall as it, and the longer label gets more of the row. */
+  /**
+   * Beside another action: as tall as it, and the longer label gets more of the row.
+   * With `flexWrap: "wrap"` on the row, they stack when the labels don't fit on one line each.
+   */
   inRow?: boolean;
 }) {
   const styles = useStyles();
