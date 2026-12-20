@@ -522,8 +522,9 @@ export class AuthController {
     if (this.state.busy || !destination) return;
     this.update({ busy: true, message: null });
     try {
+      // Signed out first: the old account must never see the link as pending.
+      await this.clearLocal();
       await this.keepLink(destination);
-      await this.clearLocal(true);
     } catch {
       this.update({
         status: "error",

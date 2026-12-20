@@ -880,6 +880,12 @@ test("switching account keeps the link for the next one, also across a restart, 
   const f = fixture(session("outsider"));
   await f.controller.start(null);
   f.storage.values.set("auth", "refresh-token");
+  const save = f.storage.setItem;
+  f.storage.setItem = async (key, value) => {
+    // Closing the app here must not leave the link with the old account.
+    if (key === "auth.pending") assert.equal(f.storage.values.has("auth"), false);
+    return save(key, value);
+  };
   await f.controller.switchAccount(matchPath);
   assert.equal(f.controller.getSnapshot().status, "signedOut");
   assert.equal(f.controller.getSnapshot().pending, matchPath);
