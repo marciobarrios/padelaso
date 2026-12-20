@@ -39,7 +39,7 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
 
   return (
     <Animated.View
-      {...touches}
+      {...(lowEndDevice ? null : touches)}
       accessibilityLabel={t("label", { name: player.name })}
       style={[
         styles.card,
