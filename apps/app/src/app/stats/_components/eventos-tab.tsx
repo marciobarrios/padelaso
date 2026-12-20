@@ -7,6 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { PlayerLink } from "@/components/players/player-link";
 import { getEventConfig } from "@padelaso/domain/events";
+import { yearIfEarlier } from "@padelaso/domain/seasons";
+import { TIME_ZONE } from "@padelaso/i18n";
 import { useMessage } from "@/i18n/message";
 import type {
   EventLeaderboard,
@@ -144,7 +146,11 @@ export function EventosTab({
                         {t.rich("record", {
                           name: recordPlayer.name,
                           count: record.count,
-                          date: format.dateTime(new Date(record.date), { day: "numeric", month: "short" }),
+                          date: format.dateTime(new Date(record.date), {
+                            day: "numeric",
+                            month: "short",
+                            ...yearIfEarlier(record.date, TIME_ZONE),
+                          }),
                           player: (chunks) => (
                             <PlayerLink player={recordPlayer} className="inline-flex min-h-0 font-medium text-foreground underline underline-offset-2">
                               {chunks}

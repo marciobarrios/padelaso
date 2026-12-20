@@ -15,8 +15,7 @@ import { cn, getSetWins } from "@/lib/utils";
 import { getMatchTeamLabel, getMatchTeamSlots } from "@padelaso/domain/matches";
 import { yearIfEarlier } from "@padelaso/domain/seasons";
 import { TIME_ZONE } from "@padelaso/i18n";
-
-const shortMatchDay = { weekday: "short", day: "numeric", month: "short" } as const;
+import { shortMatchDay } from "@/i18n/config";
 
 interface MatchCardProps {
   match: Match;

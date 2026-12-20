@@ -12,6 +12,13 @@ export const matchDay = {
   month: "long",
 } as const satisfies DateTimeFormatOptions;
 
+/** The same day where space is short, as in "jue, 3 dic". */
+export const shortMatchDay = {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+} as const satisfies DateTimeFormatOptions;
+
 /**
  * A missing message is logged in development only. Other errors (a broken
  * ICU message, a bad format) are always logged.
