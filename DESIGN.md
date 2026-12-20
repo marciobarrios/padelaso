@@ -51,6 +51,7 @@ The player's card («cromo») is the one collectible object in the app, so it's 
 - The court behind the portrait has a slow dithered grain, the landing page's: `#5278ff` on the court blue, close enough to read as texture. The name, the stats and the matches pill never sit under moving light.
 - The card leans towards the mouse, or a finger held on it. While it leans, light crosses the court and the grain runs faster; let go and it swings back. A vertical swipe always scrolls. On iPhone, the player screen goes back only from the screen's edge, so a slide across the card stays with the card.
 - With reduced motion the card stays still and the grain is a single frame.
+- On a low-end device the card stays still and the court is plain blue, with no grain: an Android phone with 4 GB of memory or less in the app, and on the web a browser that reports 4 GB or less, which takes in some 6 GB phones. iPhones, Safari and Firefox always get the full card.
 - The web draws the grain with Paper's Dithering shader. The phone app has no WebGL, so it fades between frames drawn by `apps/mobile/src/players/grain/generate.mjs`: change the colours in both.
 
 ## Logo in the app
