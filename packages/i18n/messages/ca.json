@@ -1493,7 +1493,7 @@
       "ranking": "Rànquing de parelles",
       "record": "{wins}V {losses}D · {matches} partits",
       "rivalries": "Rivalitats",
-      "streak": "{count} ratxa"
+      "streak": "Ratxa de {count}"
     },
     "period": {
       "all": "Tot l'historial",

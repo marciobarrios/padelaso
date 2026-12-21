@@ -1493,7 +1493,7 @@
       "ranking": "Ranking de parejas",
       "record": "{wins}V {losses}D · {matches} partidos",
       "rivalries": "Rivalidades",
-      "streak": "{count} racha"
+      "streak": "Racha de {count}"
     },
     "period": {
       "all": "Todo el historial",
