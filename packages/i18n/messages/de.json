@@ -227,6 +227,12 @@
       "up": "Elo-Veränderung: plus {points}",
       "down": "Elo-Veränderung: minus {points}"
     },
+    "stakes": {
+      "label": "Bei einem Sieg steigt die Elo-Zahl um {win}, bei einer Niederlage sinkt sie um {loss}",
+      "hint": "So viel steigt oder sinkt die Elo-Zahl bei Sieg oder Niederlage. {draw}",
+      "drawEven": "Ein Unentschieden ändert nichts daran.",
+      "drawUneven": "Bei einem Unentschieden steigt das Duo mit der niedrigeren Elo-Zahl und das andere sinkt."
+    },
     "calibrationBadge": "Kalibrierung · {matches}/{total}",
     "provisionalChangeNote": "Größere Veränderung: {name} wird noch kalibriert.",
     "reasons": {

@@ -2,13 +2,20 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
 import { getGroupRatingsBefore } from "@padelaso/data/queries";
-import type { PlayerRating } from "@padelaso/domain/elo";
-import { calibrationBadge, shownElo } from "@padelaso/domain/elo-display";
+import type { PreMatchRating } from "@padelaso/domain/elo";
+import {
+  calibrationBadge,
+  eloStakesHint,
+  formatEloChange,
+  shownElo,
+  type EloStake,
+} from "@padelaso/domain/elo-display";
 import { pairWinProbability, type PairingPlayer, type PairingSuggestion } from "@padelaso/domain/pairings";
 import type { PlayerId } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Icon } from "../components/icon";
 import { Action } from "../components/ui";
+import { EloHelpButton } from "../competition/elo";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles, useColors } from "../theme";
 import { dayAgo } from "./match-day";
@@ -18,8 +25,8 @@ import { dayAgo } from "./match-day";
  * an earlier day never uses later results. Null until read, or when the read
  * fails: the teams step works without it.
  */
-export function useRatingsBefore(groupId: string, daysAgo: number, enabled: boolean): PlayerRating[] | null {
-  const [read, setRead] = useState<{ groupId: string; daysAgo: number; ratings: PlayerRating[] } | null>(null);
+export function useRatingsBefore(groupId: string, daysAgo: number, enabled: boolean): PreMatchRating[] | null {
+  const [read, setRead] = useState<{ groupId: string; daysAgo: number; ratings: PreMatchRating[] } | null>(null);
   useEffect(() => {
     if (!supabase || !enabled) return;
     let current = true;
@@ -147,6 +154,30 @@ export function CurrentOdds({ players, team1, team2 }: { players: PairingPlayer[
   );
 }
 
+/** «+11 / −22»: what a player's Elo gains if their team wins and drops if it loses (MAR-555). The row's label says it aloud. */
+export function EloStakePills({ stake }: { stake: EloStake }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.stake}>
+      <Text style={[styles.pill, styles.up]}>{formatEloChange(stake.win)}</Text>
+      <Text style={styles.small}>/</Text>
+      <Text style={[styles.pill, styles.down]}>{formatEloChange(stake.loss)}</Text>
+    </View>
+  );
+}
+
+/** What the stakes mean, with the Elo help that explains why some are bigger, as on the web. */
+export function EloStakesHint({ stakes, seasonsEnabled }: { stakes: ReadonlyMap<PlayerId, EloStake>; seasonsEnabled: boolean }) {
+  const styles = useStyles();
+  const m = useMessage();
+  return (
+    <View style={styles.line}>
+      <Text style={[styles.small, styles.hint]}>{m(eloStakesHint(stakes))}</Text>
+      <EloHelpButton seasonsEnabled={seasonsEnabled} />
+    </View>
+  );
+}
+
 const useStyles = themedStyles((colors) => StyleSheet.create({
   card: {
     gap: 12,
@@ -165,5 +196,14 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   percent: { fontFamily: theme.font.semibold },
   muted: { color: colors.muted },
   small: { color: colors.muted, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
+  hint: { flex: 1 },
+  stake: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // Cape's pills, as on the match page: mint up, pink down, dark ink in light and dark.
+  pill: {
+    overflow: "hidden", borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2,
+    color: colors.ink, fontFamily: theme.font.mono, fontSize: 13, fontVariant: ["tabular-nums"],
+  },
+  up: { backgroundColor: "#c9f5e2" },
+  down: { backgroundColor: "#ffd0e6" },
   inUse: { flex: 1, color: colors.accent, fontFamily: theme.font.bold, fontSize: 14, lineHeight: 20 },
 }));

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type RatingEvent } from '@padelaso/domain/elo';
+import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type PreMatchRating, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
 import { mapGroup, mapMatch, mapMatchEvent, mapMatchVote } from './mappers';
@@ -362,16 +362,18 @@ const latestRatingRow = z.object({
 /**
  * The group's rating table as it stood before `before` (ISO), like
  * ratingsBefore(getGroupElo(…).events, before), from one row per player
- * instead of the whole history (MAR-266). Members only (RLS).
+ * instead of the whole history (MAR-266), plus the unrounded rating the
+ * match's Elo changes start from (MAR-555). Members only (RLS).
  */
 export async function getGroupRatingsBefore(client: SupabaseClient, groupId: string,
-  before: string): Promise<PlayerRating[]> {
+  before: string): Promise<PreMatchRating[]> {
   const { data, error } = await client.rpc('get_group_ratings_before', {
     p_group_id: uuid.parse(groupId), p_before: before,
   });
   if (error) throw error;
-  return ratingTable(z.array(latestRatingRow).parse(data).map((row) => [row.player_id,
+  const players = new Map(z.array(latestRatingRow).parse(data).map((row) => [row.player_id,
     { rating: row.rating, matches: row.matches, lastMatchId: row.last_match_id }]));
+  return ratingTable(players).map((row) => ({ ...row, exactRating: players.get(row.playerId)!.rating }));
 }
 
 /** Rating event rows, in getGroupElo's order, as the group's Elo. */

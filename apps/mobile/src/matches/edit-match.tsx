@@ -100,6 +100,7 @@ export function EditMatchScreen({ groupId, matchId }: { groupId: string; matchId
       key={detail.version}
       groupId={groupId}
       players={roster.state.data.players}
+      seasonsEnabled={roster.state.data.group.seasonsEnabled}
       onPlayersChanged={roster.refresh}
       edit={{
         match: detail.match,

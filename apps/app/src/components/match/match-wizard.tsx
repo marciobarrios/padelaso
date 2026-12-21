@@ -11,7 +11,9 @@ import { NewPlayerField } from "./new-player-field";
 import { TeamPicker } from "./team-picker";
 import { PairingSuggestionCard, team1Percent, useEloLabel } from "./pairing-suggestion";
 import { useGroupRatingsBefore } from "@/lib/db-hooks";
+import { eloStakes } from "@padelaso/domain/elo-display";
 import { suggestPairings } from "@padelaso/domain/pairings";
+import { EloStakePills, EloStakesHint } from "@/components/elo/elo-stakes";
 import { typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import { ScoreInput } from "./score-input";
 import { EventGrid } from "@/components/events/event-grid";
@@ -52,9 +54,11 @@ const DRAFT_KEY = "padelaso:unsaved-match";
 interface MatchWizardProps {
   players: Player[];
   groupId?: GroupId;
+  /** Whether the Elo help also explains season points. */
+  seasonsEnabled?: boolean;
 }
 
-export function MatchWizard({ players: roster, groupId }: MatchWizardProps) {
+export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }: MatchWizardProps) {
   const router = useRouter();
   const { user } = useAuth();
   const t = useTranslations("matches");
@@ -120,9 +124,18 @@ export function MatchWizard({ players: roster, groupId }: MatchWizardProps) {
         : undefined,
     [ratings, selectedIds]
   );
-  const eloSubtitles = pairing && new Map(pairing.players.map((p) => [p.playerId, eloLabel(p)]));
   const currentPercent =
     pairing && team1.length === 2 && team2.length === 2 ? team1Percent(pairing.players, team1, team2) : undefined;
+  // What each player's Elo gains or loses with these teams (MAR-555).
+  const stakes = ratings && team1.length === 2 && team2.length === 2 ? eloStakes(ratings, team1, team2) : undefined;
+  const eloSubtitles =
+    pairing &&
+    new Map(
+      pairing.players.map((p) => {
+        const stake = stakes?.get(p.playerId);
+        return [p.playerId, <>{eloLabel(p)}{stake && <EloStakePills stake={stake} />}</>];
+      })
+    );
   const allMatchPlayers = [...team1, ...team2]
     .map((id) => players.find((p) => p.id === id))
     .filter(Boolean) as Player[];
@@ -353,16 +366,19 @@ export function MatchWizard({ players: roster, groupId }: MatchWizardProps) {
               subtitles={eloSubtitles}
               footer={
                 currentPercent !== undefined && (
-                  <p className="text-sm text-center tabular-nums">
-                    {t.rich("wizard.currentOdds", {
-                      team1Percent: currentPercent,
-                      team2Percent: 100 - currentPercent,
-                      muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
-                      team1: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[1])}>{chunks}</span>,
-                      team2: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[2])}>{chunks}</span>,
-                      percent: (chunks) => <span className="font-medium">{chunks}</span>,
-                    })}
-                  </p>
+                  <div className="space-y-2">
+                    <p className="text-sm text-center tabular-nums">
+                      {t.rich("wizard.currentOdds", {
+                        team1Percent: currentPercent,
+                        team2Percent: 100 - currentPercent,
+                        muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
+                        team1: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[1])}>{chunks}</span>,
+                        team2: (chunks) => <span className={cn("rounded-md px-1.5 py-0.5 font-bold box-decoration-clone", teamTint[2])}>{chunks}</span>,
+                        percent: (chunks) => <span className="font-medium">{chunks}</span>,
+                      })}
+                    </p>
+                    {stakes && <EloStakesHint stakes={stakes} seasonsEnabled={seasonsEnabled} />}
+                  </div>
                 )
               }
             />

@@ -227,6 +227,12 @@
       "up": "Variació d'Elo: més {points}",
       "down": "Variació d'Elo: menys {points}"
     },
+    "stakes": {
+      "label": "Si guanya, el seu Elo puja {win}; si perd, baixa {loss}",
+      "hint": "El que puja o baixa el nivell Elo de cadascú si guanya o si perd. {draw}",
+      "drawEven": "Un empat no el canvia.",
+      "drawUneven": "Amb un empat, puja la parella amb menys nivell Elo i baixa l'altra."
+    },
     "calibrationBadge": "Nivell en calibratge · {matches}/{total}",
     "provisionalChangeNote": "Variació més gran: {name} està en calibratge.",
     "reasons": {

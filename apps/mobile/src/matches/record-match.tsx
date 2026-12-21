@@ -13,6 +13,7 @@ import {
   type UpdateMatchRequest,
 } from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
+import { eloStakeLabel, eloStakes } from "@padelaso/domain/elo-display";
 import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
@@ -22,12 +23,13 @@ import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
+import { useMessage } from "../i18n/message";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles, useColors } from "../theme";
 import { DayCalendar } from "./day-calendar";
 import { MAX_DAYS_AGO, dayAgo, daysSince } from "./match-day";
 import { MATCH_CARD, MatchCardContent } from "./matches";
-import { CurrentOdds, PairingSuggestionCard, useEloLabel, useRatingsBefore } from "./pairing-suggestion";
+import { CurrentOdds, EloStakePills, EloStakesHint, PairingSuggestionCard, useEloLabel, useRatingsBefore } from "./pairing-suggestion";
 import { saveMatch, type RecordDraft } from "./unsaved-matches";
 import { useAuth } from "../auth/provider";
 
@@ -127,19 +129,22 @@ export function RecordMatchScreen({ id, restored }: { id: string; restored?: Fai
         <Action label={common("retry")} onPress={retry} />
       </Screen>
     );
-  const { players } = state.data;
-  return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} restored={restored} />;
+  const { players, group } = state.data;
+  return <RecordMatchForm groupId={id} players={players} seasonsEnabled={group.seasonsEnabled} onPlayersChanged={refresh} restored={restored} />;
 }
 
 export function RecordMatchForm({
   groupId,
   players: roster,
+  seasonsEnabled,
   onPlayersChanged,
   edit,
   restored,
 }: {
   groupId: string;
   players: GroupPlayer[];
+  /** Whether the Elo help also explains season points. */
+  seasonsEnabled: boolean;
   /** Reads the roster again, so a player removed elsewhere drops out of the choices. */
   onPlayersChanged: () => void;
   /** Corrects this match through update_match instead of recording a new one. */
@@ -156,6 +161,7 @@ export function RecordMatchForm({
   const native = useTranslations("native");
   const common = useTranslations("common");
   const format = useFormatter();
+  const m = useMessage();
   const teamName = useTeamName();
   const mounted = useMounted();
   const original = edit?.match;
@@ -208,6 +214,8 @@ export function RecordMatchForm({
   // Advice for a new match only, as on the web: the teams change only when the user taps it (MAR-265).
   const ratings = useRatingsBefore(groupId, daysAgo, !edit && step !== "when");
   const pairing = ratings && selected.length === 4 ? suggestPairings(selected, ratings) : null;
+  // What each player's Elo gains or loses with these teams (MAR-555).
+  const stakes = ratings && !validateMatchTeams(team1, team2) ? eloStakes(ratings, team1, team2) : null;
   const eloLabel = useEloLabel();
   const elo = new Map(pairing?.players.map((player) => [player.playerId, eloLabel(player)]));
   const index = STEPS.indexOf(step);
@@ -604,11 +612,12 @@ export function RecordMatchForm({
               {team.map((playerId) => {
                 const player = byId.get(playerId);
                 const level = elo.get(playerId);
+                const stake = stakes?.get(playerId);
                 return (
                   <Pressable
                     key={playerId}
                     accessibilityRole="button"
-                    accessibilityLabel={[player?.name ?? "", level, label].filter(Boolean).join(". ")}
+                    accessibilityLabel={[player?.name ?? "", level, stake && m(eloStakeLabel(stake)), label].filter(Boolean).join(". ")}
                     accessibilityHint={t("switchTeam")}
                     onPress={() => switchTeam(playerId)}
                     style={({ pressed }) => [styles.row, styles.teamRow, pressed && ui.pressed]}
@@ -617,6 +626,7 @@ export function RecordMatchForm({
                     <View style={styles.teamPlayer}>
                       <Text style={styles.teamPlayerName}>{player?.name}</Text>
                       {level && <Text style={styles.level}>{level}</Text>}
+                      {stake && <EloStakePills stake={stake} />}
                     </View>
                     <Text style={styles.check}>⇅</Text>
                   </Pressable>
@@ -625,6 +635,7 @@ export function RecordMatchForm({
             </Card>
           ))}
           {pairing && <CurrentOdds players={pairing.players} team1={team1} team2={team2} />}
+          {stakes && <EloStakesHint stakes={stakes} seasonsEnabled={seasonsEnabled} />}
         </View>
       )}
 
@@ -846,7 +857,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   tick: { color: colors.ink, fontFamily: theme.font.bold, fontSize: 16 },
   teamRow: { minHeight: 48 },
   name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
-  teamPlayer: { flex: 1 },
+  teamPlayer: { flex: 1, gap: 2 },
   teamPlayerName: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
   level: { color: colors.muted, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },

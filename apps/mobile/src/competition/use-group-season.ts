@@ -104,7 +104,7 @@ async function loadElo(groupId: string): Promise<GroupEloData | null> {
 
 /** The players screens' reads: the group, and its players with who created each one. */
 export interface GroupRosterData {
-  group: GroupSummary;
+  group: GroupSummary & { seasonsEnabled: boolean };
   players: GroupPlayer[];
 }
 
@@ -114,13 +114,15 @@ async function loadRoster(groupId: string): Promise<GroupRosterData | null> {
   const playersRead = listGroupPlayers(client, groupId);
   // A non-member reads no players: membership decides «missing».
   playersRead.catch(() => {});
-  const group = await getMemberGroup(client, groupId);
+  const group = await getMemberGroupSettings(client, groupId);
   if (!group) return null;
   return { group, players: await playersRead };
 }
 
 /** The match list's reads: the group, its players and its matches. */
-export interface GroupMatchesData extends GroupRosterData {
+export interface GroupMatchesData {
+  group: GroupSummary;
+  players: GroupPlayer[];
   matches: Match[];
   /** Each match's combos, for the list's emojis; empty when the events couldn't be read. */
   combos: ReadonlyMap<string, MatchCombo[]>;

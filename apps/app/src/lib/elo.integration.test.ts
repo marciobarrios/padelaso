@@ -1,5 +1,6 @@
 import { getGroupElo, getGroupRatingsBefore } from "@padelaso/data/queries";
 import { ratingsBefore } from "@padelaso/domain/elo";
+import { eloStakes, shownEloChange } from "@padelaso/domain/elo-display";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationFixtures, must, type TestUser } from "@/test/integration";
 
@@ -66,10 +67,21 @@ describe("group Elo on the real stack", () => {
     const { events } = await getGroupElo(member.client, groupId);
     // Between the sixth and seventh match, and after the last one.
     for (const before of [new Date(Date.UTC(2026, 8, 25) + 6.5 * 86_400_000).toISOString(), new Date().toISOString()]) {
-      expect(await getGroupRatingsBefore(member.client, groupId, before)).toEqual(ratingsBefore(events, before));
+      expect(await getGroupRatingsBefore(member.client, groupId, before)).toMatchObject(ratingsBefore(events, before));
     }
     expect(await getGroupRatingsBefore(member.client, groupId, "2026-10-01T12:00:00.000Z"))
       .toMatchObject(Array(4).fill({ matches: 6 }));
     expect(await getGroupRatingsBefore(stranger.client, groupId, new Date().toISOString())).toEqual([]);
+  });
+
+  it("forecasts each match's stored Elo change from the ratings before it (MAR-555)", async () => {
+    const { events } = await getGroupElo(member.client, groupId);
+    const matches = Map.groupBy(events, (event) => event.matchId);
+    expect(matches.size).toBe(12);
+    for (const played of matches.values()) {
+      const team = (side: 1 | 2) => played.filter((event) => event.team === side).map((event) => event.playerId);
+      const stakes = eloStakes(await getGroupRatingsBefore(member.client, groupId, played[0].playedAt), team(1), team(2));
+      expect(played.map((event) => stakes.get(event.playerId)![event.result])).toEqual(played.map(shownEloChange));
+    }
   });
 });

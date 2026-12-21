@@ -12,8 +12,8 @@ interface TeamPickerProps {
   team1: PlayerId[];
   team2: PlayerId[];
   onToggle: (playerId: PlayerId) => void;
-  /** A short line under each player's name. */
-  subtitles?: Map<PlayerId, string>;
+  /** Shown under each player's name. */
+  subtitles?: Map<PlayerId, ReactNode>;
   /** Shown under the teams. */
   footer?: ReactNode;
 }
