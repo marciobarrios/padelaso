@@ -390,7 +390,7 @@
     "metaTitle": "Informativa sulla privacy · Padelaso",
     "metaDescription": "Quali dati tratta Padelaso, per quali scopi, con chi li condividiamo e come esercitare i tuoi diritti, comprese le connessioni con assistenti IA.",
     "title": "Informativa sulla privacy",
-    "updated": "Aggiornata il 7 dicembre 2026",
+    "updated": "Aggiornata il 21 dicembre 2026",
     "intro": "Padelaso è un'app per seguire le partite di padel del tuo gruppo di amici. Questa informativa spiega quali dati trattiamo quando usi padelaso.com, l'app web, l'app mobile o le connessioni con assistenti IA, e cosa puoi fare con essi.",
     "controller": {
       "heading": "Chi è il titolare",
@@ -403,7 +403,7 @@
       "players": "Un giocatore può comparire in un gruppo anche se non ha un account: lo aggiunge un altro membro con il nome che usa il gruppo. Se colleghi quel giocatore al tuo account, le sue partite entrano a far parte del tuo storico.",
       "preferences": "Le tue preferenze, come la lingua dell'app.",
       "technical": "Dati tecnici: i log del server (indirizzo IP, browser, data e pagina richiesta) necessari per servire il sito e proteggerlo dagli abusi.",
-      "errors": "Segnalazioni di errore: quando qualcosa non funziona nell'app web, inviamo a Sentry una segnalazione con l'errore e il browser. Può includere una registrazione dei momenti precedenti al problema, con tutto il testo mascherato e senza immagini. Non alleghiamo il tuo nome né la tua email.",
+      "errors": "Segnalazioni di errore: quando qualcosa non funziona nell'app web, inviamo a Sentry una segnalazione con l'errore e il browser. Può includere una registrazione dei momenti precedenti al problema, con tutto il testo mascherato e senza immagini. Non alleghiamo il tuo nome né la tua email. Nell'app mobile, la segnalazione contiene solo il tipo di errore, il punto del codice in cui si è verificato, la versione dell'app e il modello e il sistema del telefono. Prima di inviarla, togliamo il messaggio dell'errore e qualsiasi nome, email, link o dato delle partite, e non registriamo lo schermo.",
       "analytics": "Statistiche delle visite: Vercel Web Analytics conta le visite in forma aggregata, senza cookie e senza seguirti tra un sito e l'altro."
     },
     "uses": {

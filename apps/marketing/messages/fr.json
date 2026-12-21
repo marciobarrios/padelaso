@@ -390,7 +390,7 @@
     "metaTitle": "Politique de confidentialité · Padelaso",
     "metaDescription": "Quelles données Padelaso traite, dans quel but, avec qui nous les partageons et comment exercer tes droits, y compris pour les connexions avec des assistants IA.",
     "title": "Politique de confidentialité",
-    "updated": "Mis à jour le 7 décembre 2026",
+    "updated": "Mis à jour le 21 décembre 2026",
     "intro": "Padelaso est une app pour suivre les matchs de padel de ton groupe d'amis. Cette politique explique quelles données nous traitons quand tu utilises padelaso.com, l'app web, l'app mobile ou les connexions avec des assistants IA, et ce que tu peux en faire.",
     "controller": {
       "heading": "Qui est responsable",
@@ -403,7 +403,7 @@
       "players": "Un joueur peut apparaître dans un groupe même s'il n'a pas de compte\u00a0: un autre membre l'ajoute avec le nom utilisé par le groupe. Si tu associes ce joueur à ton compte, ses matchs font désormais partie de ton historique.",
       "preferences": "Tes préférences, comme la langue de l'app.",
       "technical": "Données techniques\u00a0: les journaux du serveur (adresse IP, navigateur, date et page demandée) nécessaires pour servir le site et le protéger contre les abus.",
-      "errors": "Rapports d'erreurs\u00a0: quand quelque chose plante dans l'app web, nous envoyons à Sentry un rapport avec l'erreur et le navigateur. Il peut inclure un enregistrement des instants précédant le plantage, avec tout le texte masqué et sans images. Nous n'y joignons ni ton nom ni ton adresse e-mail.",
+      "errors": "Rapports d'erreurs\u00a0: quand quelque chose plante dans l'app web, nous envoyons à Sentry un rapport avec l'erreur et le navigateur. Il peut inclure un enregistrement des instants précédant le plantage, avec tout le texte masqué et sans images. Nous n'y joignons ni ton nom ni ton adresse e-mail. Dans l'app mobile, le rapport contient seulement le type d'erreur, l'endroit du code où elle s'est produite, la version de l'app, ainsi que le modèle et le système du téléphone. Avant l'envoi, nous retirons le message de l'erreur et tout nom, adresse e-mail, lien ou donnée de match, et nous n'enregistrons pas l'écran.",
       "analytics": "Statistiques de visites\u00a0: Vercel Web Analytics compte les visites de manière agrégée, sans cookies et sans te suivre d'un site à l'autre."
     },
     "uses": {

@@ -390,7 +390,7 @@
     "metaTitle": "Privacy policy · Padelaso",
     "metaDescription": "What data Padelaso handles, why, who we share it with and how to use your rights, including connections to AI assistants.",
     "title": "Privacy policy",
-    "updated": "Updated December 7, 2026",
+    "updated": "Updated December 21, 2026",
     "intro": "Padelaso is an app for following your friends' padel matches. This policy explains what data we handle when you use padelaso.com, the web app, the mobile app or connections to AI assistants, and what you can do about it.",
     "controller": {
       "heading": "Who's responsible",
@@ -403,7 +403,7 @@
       "players": "A player can appear in a group without having an account: another member adds them under the name the group uses. If you link that player to your account, their matches become part of your history.",
       "preferences": "Your preferences, such as the app language.",
       "technical": "Technical data: the server logs (IP address, browser, date and requested page) needed to serve the site and protect it from abuse.",
-      "errors": "Error reports: when something breaks in the web app, we send Sentry a report with the error and the browser. It can include a recording of the moments before the error, with all text masked and no images. We don't attach your name or email.",
+      "errors": "Error reports: when something breaks in the web app, we send Sentry a report with the error and the browser. It can include a recording of the moments before the error, with all text masked and no images. We don't attach your name or email. In the mobile app, the report only carries the type of error, where in the code it failed, the app version, and the phone's model and system. Before sending it, we remove the error's message and any name, email, link or match data, and we don't record the screen.",
       "analytics": "Visit stats: Vercel Web Analytics counts visits in aggregate, without cookies and without tracking you across websites."
     },
     "uses": {

@@ -2,12 +2,11 @@
 
 How Padelaso's iPhone app, its embedded Apple Watch app and the Android app
 are built for testing and release. This file covers the build profiles,
-versions and runtime policy (MAR-167). Signing, TestFlight
-([MAR-170](https://linear.app/marciobarrios/issue/MAR-170)), Android internal
-testing ([MAR-171](https://linear.app/marciobarrios/issue/MAR-171)), native CI
-builds ([MAR-168](https://linear.app/marciobarrios/issue/MAR-168)) and crash
-reporting ([MAR-169](https://linear.app/marciobarrios/issue/MAR-169)) add
-their sections here as they land.
+versions and runtime policy (MAR-167), native CI builds and crash reports.
+Signing, TestFlight
+([MAR-170](https://linear.app/marciobarrios/issue/MAR-170)) and Android
+internal testing ([MAR-171](https://linear.app/marciobarrios/issue/MAR-171))
+add their sections here as they land.
 
 ## Environments
 
@@ -128,6 +127,51 @@ xcodebuild build -workspace ios/Padelaso.xcworkspace -scheme Padelaso \
   -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO
 ```
 
+## Crash and error reports
+
+Release builds send crashes and unhandled errors to Sentry: organization
+`marciobarrios` (EU region), project `padelaso-mobile` (MAR-169). One project
+and one DSN serve every environment; the `environment` field tells them apart.
+Debug builds never report, and neither does a build made without
+`EXPO_PUBLIC_SENTRY_DSN`. The Watch app doesn't report.
+
+**What a report has.** The type of error, its stack trace, the platform, the
+environment, `release` (`<app ID>@<version>+<build number>`), `dist` (the
+build number), the `runtime_version` tag (the native fingerprint, taken when
+the native project is generated), and the phone's model and system.
+
+**What it never has.** The app strips a report on the phone, before sending
+it: the error's message (only the JavaScript engine's own messages stay,
+without the names in them), breadcrumbs, the user, links, extra data and the
+phone's name. Session recordings, screenshots, traces and usage sessions are
+off. Native crashes never pass through JavaScript, so three files do this and
+must stay alike:
+
+- `src/diagnostics/redact.ts` for JavaScript errors
+- `plugins/crash-reports/CrashReports.swift` for iPhone crashes
+- `plugins/crash-reports/CrashReports.kt` for Android crashes
+
+**Setup, once per place that builds** (the EAS environment, or the shell for a
+local Release build). Set both before `native:generate`, since the native
+project keeps them:
+
+1. `EXPO_PUBLIC_SENTRY_DSN`: Sentry → `padelaso-mobile` → Settings → Client
+   Keys (DSN). It's public and ships in the app.
+2. `SENTRY_AUTH_TOKEN`: Sentry → Settings → Organization Tokens → create one.
+   It's a secret: it only uploads the source maps, iPhone dSYMs and Android R8
+   mapping that make stack traces readable. Without it the build works, but
+   uploads nothing.
+
+**Check a build.** Add a line that throws to a screen of a local `test`
+Release build, open that screen, and open the app again: a report can wait for
+the next launch. In Sentry, the issue should show `environment: test`, the tag
+`runtime_version`, a readable stack trace, and `[Filtered]` for the message.
+Don't commit the line.
+
+Before the store release, declare **Crash data** (not linked to the person,
+not for tracking) in App Store Connect's privacy section and in the Play
+Console's data safety form.
+
 ## Store listings
 
 The App Store and Google Play text lives here, so it's reviewed like code
@@ -210,6 +254,8 @@ not a publishable key.
 | --- | --- | --- |
 | `EXPO_PUBLIC_APP_ENV` | Environment above | Profile `env` in `eas.json`, or the shell |
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public backend settings, shipped in the app | `apps/mobile/.env.local`, or the EAS environment |
+| `EXPO_PUBLIC_SENTRY_DSN` | Where crash reports go. Public, shipped in the app | EAS environment, or the shell for a local Release build |
+| `SENTRY_AUTH_TOKEN` | Sentry organization token that uploads source maps, dSYMs and the R8 mapping | EAS environment (secret) or a password manager; never the repository |
 | `APP_BUILD_NUMBER` | Build number above | Shell or EAS environment, per build |
 | `APPLE_TEAM_ID` | Apple Developer team ID (not a secret) | Shell, `.env.local` or EAS environment |
 | `EAS_PROJECT_ID` | Expo project UUID, for EAS builds and `eas metadata` | Shell or EAS environment |

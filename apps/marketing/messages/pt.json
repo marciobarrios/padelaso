@@ -390,7 +390,7 @@
     "metaTitle": "Política de privacidade · Padelaso",
     "metaDescription": "Que dados o Padelaso trata, para quê, com quem os partilhamos e como exercer os teus direitos, incluindo as ligações a assistentes de IA.",
     "title": "Política de privacidade",
-    "updated": "Atualizado a 7 de dezembro de 2026",
+    "updated": "Atualizado a 21 de dezembro de 2026",
     "intro": "O Padelaso é uma app para acompanhar as partidas de padel do teu grupo de amigos. Esta política explica que dados tratamos quando usas o padelaso.com, a app web, a app móvel ou as ligações a assistentes de IA, e o que podes fazer com eles.",
     "controller": {
       "heading": "Quem é o responsável",
@@ -403,7 +403,7 @@
       "players": "Um jogador pode aparecer num grupo mesmo sem ter conta: é adicionado por outro membro com o nome que o grupo usa. Se associares esse jogador à tua conta, as partidas dele passam a fazer parte do teu histórico.",
       "preferences": "As tuas preferências, como o idioma da app.",
       "technical": "Dados técnicos: os registos do servidor (endereço IP, navegador, data e página pedida) necessários para servir o site e protegê-lo de abusos.",
-      "errors": "Relatórios de erros: quando algo falha na app web, enviamos ao Sentry um relatório com o erro e o navegador. Pode incluir uma gravação dos momentos anteriores à falha, com todo o texto mascarado e sem imagens. Não anexamos o teu nome nem o teu e-mail.",
+      "errors": "Relatórios de erros: quando algo falha na app web, enviamos ao Sentry um relatório com o erro e o navegador. Pode incluir uma gravação dos momentos anteriores à falha, com todo o texto mascarado e sem imagens. Não anexamos o teu nome nem o teu e-mail. Na app móvel, o relatório só leva o tipo de erro, em que ponto do código falhou, a versão da app e o modelo e o sistema do telemóvel. Antes de o enviar, retiramos a mensagem do erro e qualquer nome, e-mail, ligação ou dado das partidas, e não gravamos o ecrã.",
       "analytics": "Estatísticas de visitas: o Vercel Web Analytics conta as visitas de forma agregada, sem cookies e sem te seguir entre sites."
     },
     "uses": {
