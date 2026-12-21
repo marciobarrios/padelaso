@@ -13,8 +13,9 @@
 -- create or replace keeps its owner and grants: no client role can call it
 -- directly. No table, policy, grant or row changes.
 --
--- Rollback: run the previous definition again with create or replace. The app
--- reads a missing `deleted` as not deleted.
+-- Rollback: run the previous definition again with create or replace, after
+-- going back to an app that recognises the placeholder by name: without the
+-- flag, the scorer offers deleted players again and the server refuses them.
 
 create or replace function native_private.build_snapshot(p_match_id uuid)
 returns jsonb

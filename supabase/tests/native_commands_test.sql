@@ -76,7 +76,7 @@ AS $function$
   SELECT public.native_apply_command(command) FROM pg_temp.sent WHERE name = p_name;
 $function$;
 
-SELECT plan(64);
+SELECT plan(63);
 
 INSERT INTO auth.users (id, email)
 VALUES
@@ -163,12 +163,6 @@ SELECT is(
     'activeSetId', 'set-2'
   ),
   'a member reads the canonical snapshot with stable set identity'
-);
-
-SELECT is(
-  jsonb_array_length(public.native_match_snapshot('30000000-0000-0000-0000-000000000021') -> 'roster'),
-  2,
-  'the snapshot carries the match roster'
 );
 
 SELECT is(
@@ -405,7 +399,7 @@ SELECT is(
     FROM jsonb_array_elements(public.native_match_snapshot('30000000-0000-0000-0000-000000000021') -> 'roster') AS entry
   ),
   '{"50000000-0000-0000-0000-000000000021": false, "50000000-0000-0000-0000-000000000022": true}'::jsonb,
-  'the snapshot marks which roster players were deleted'
+  'the snapshot carries the match roster and marks which players were deleted'
 );
 
 SELECT is(
