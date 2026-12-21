@@ -266,8 +266,8 @@ export function GroupScreen({
   const styles = useStyles();
   const colors = useColors();
   const t = useTranslations("native.season");
-  // Only a pull shows the spinner. A refresh on the way back to a screen starts before iOS puts it
-  // in the window: iOS moves the content down but never starts the spinner, so nothing moves it back (MAR-714).
+  // Only a pull shows the spinner. A refresh on the way back to a screen starts before it's in the window:
+  // React Native moves the content down, iOS ignores the start, and nothing moves it back (MAR-714).
   const [pulled, setPulled] = useState(false);
   if (pulled && !refreshing) setPulled(false);
   return (
