@@ -185,8 +185,15 @@ export class AuthController {
   /**
    * Retries a sign-out that failed halfway (MAR-669). A link that's pending now
    * was opened after it, so it's saved again once the old session is gone.
+   * False if there was none to finish after all.
    */
   private async finishLeaving() {
+    if (this.leaving === "unread") {
+      // «expired» also stays after a finished sign-out, so only «1» is one to finish.
+      this.leaving =
+        (await this.storage.getItem(`${this.key}.signed-out`)) === "1";
+      if (!this.leaving) return false;
+    }
     const link = this.state.pending;
     const id = this.pendingId;
     try {
@@ -200,6 +207,7 @@ export class AuthController {
     }
     const pending = this.state.pending ?? link;
     if (pending) await this.keepLink(pending);
+    return true;
   }
   /**
    * Linking issues a new session. Revoke the one it replaced so sign-out leaves
@@ -290,14 +298,7 @@ export class AuthController {
         // Finish the sign-out instead of restoring its account.
         this.update({ busy: true, message: null });
         try {
-          if (this.leaving === "unread")
-            // «expired» also stays after a finished sign-out, so only «1» is one to finish.
-            this.leaving =
-              (await this.storage.getItem(`${this.key}.signed-out`)) === "1";
-          if (this.leaving) {
-            await this.finishLeaving();
-            return;
-          }
+          if (await this.finishLeaving()) return;
         } catch {
           this.update({ status: "error", session: null, message: "storage" });
           return;
