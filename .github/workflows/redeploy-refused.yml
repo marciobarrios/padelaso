@@ -1,0 +1,36 @@
+name: Redeploy refused
+
+# Vercel's free plan refuses deploys after 100 in 24 hours and doesn't retry
+# them, which left production behind main (MAR-659). Each hour this looks for a
+# refused production deploy, tells the owner in an issue, and tries it again
+# (see AUTOPILOT.md, "Vercel Preview").
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 * * * *"
+
+permissions:
+  contents: read
+  statuses: read
+  issues: write
+
+concurrency:
+  group: redeploy-refused
+
+jobs:
+  redeploy-refused:
+    name: Redeploy refused
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Redeploy what Vercel refused
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_OWNER: ${{ github.repository_owner }}
+          HOOK_PADELASO: ${{ secrets.VERCEL_DEPLOY_HOOK_PADELASO }}
+          HOOK_PADELASO_MARKETING: ${{ secrets.VERCEL_DEPLOY_HOOK_PADELASO_MARKETING }}
+        run: .github/scripts/redeploy-refused.sh

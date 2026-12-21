@@ -120,6 +120,21 @@ hosted project never show it.
   no Git Preview and no Vercel checks. The free plan allows 100
   deployments a day across the team, and Previews for every push used
   them up. Daily deployment budget: 80.
+- Keep **Skip deployment** off in both Vercel projects (Build and
+  Deployment → Root Directory). When it's on, Vercel records a cancelled
+  deployment for every push that doesn't affect a project, PR branches
+  included, before it reads `git.deploymentEnabled`, and those use up the
+  daily limit too (MAR-659). Off, a push to a branch makes no deployment
+  and a merge to `main` builds both projects (about 1 minute each).
+- When Vercel refuses a production deploy over the limit, the hourly
+  `Redeploy refused` workflow (`.github/workflows/redeploy-refused.yml`)
+  opens a GitHub issue assigned to the owner, asks Vercel to deploy `main`
+  again until it accepts, and closes the issue. To try at once:
+  `gh workflow run redeploy-refused.yml`. It calls one Vercel deploy hook
+  per project, for `main`, kept in the `VERCEL_DEPLOY_HOOK_PADELASO` and
+  `VERCEL_DEPLOY_HOOK_PADELASO_MARKETING` Actions secrets. A hook URL can
+  only start a deploy of `main`, but anyone who has it can use up the
+  limit: never print or commit it.
 - `vercel-watch` deploys a Preview only when the PR changes what people
   see, and only for the affected projects: `padelaso` from `apps/app`,
   `padelaso-marketing` from `apps/marketing`. A change to a shared package
