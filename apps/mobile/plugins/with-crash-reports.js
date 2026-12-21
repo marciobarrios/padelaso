@@ -83,12 +83,13 @@ function withAndroid(config) {
 }
 
 module.exports = (config) => {
-  // Uploads source maps and dSYMs from Release builds. Without a token there is
-  // nothing to upload with, and Sentry's build steps would fail the build.
+  // Uploads source maps, dSYMs and Android's R8 mapping from Release builds.
+  // Without a token there is nothing to upload with, and the build would fail.
   config = withSentry(config, {
     organization: "marciobarrios",
     project: "padelaso-mobile",
     disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
+    experimental_android: { enableAndroidGradlePlugin: true, includeNativeSources: false },
   });
   return withAndroid(withIos(config));
 };

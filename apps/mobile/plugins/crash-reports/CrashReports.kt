@@ -4,12 +4,13 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import io.sentry.Sentry
 import io.sentry.SentryEvent
+import io.sentry.protocol.App
 import io.sentry.protocol.Device
+import io.sentry.protocol.OperatingSystem
 import io.sentry.react.RNSentrySDK
 
 object CrashReports {
   // Keep these lists and the ones in CrashReports.swift and src/diagnostics/redact.ts alike.
-  private val contexts = setOf("app", "device", "os")
   private val tags = setOf("runtime_version", "event.origin", "event.environment")
 
   fun start(application: Application) {
@@ -45,8 +46,24 @@ object CrashReports {
     event.serverName = null
     event.transaction = null
     event.tags = event.tags?.filterKeys { it in tags }
-    event.contexts.keys().toList().filter { it !in contexts }.forEach { event.contexts.remove(it) }
-    event.contexts.device?.let { full ->
+    val (app, device, os) = event.contexts.run { Triple(app, device, operatingSystem) }
+    event.contexts.keys().toList().forEach { event.contexts.remove(it) }
+    app?.let { full ->
+      event.contexts.setApp(App().apply {
+        appIdentifier = full.appIdentifier
+        appVersion = full.appVersion
+        appBuild = full.appBuild
+        inForeground = full.inForeground
+      })
+    }
+    os?.let { full ->
+      event.contexts.setOperatingSystem(OperatingSystem().apply {
+        name = full.name
+        version = full.version
+        build = full.build
+      })
+    }
+    device?.let { full ->
       event.contexts.setDevice(Device().apply {
         archs = full.archs
         brand = full.brand
