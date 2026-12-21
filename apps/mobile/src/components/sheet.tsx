@@ -107,8 +107,8 @@ const useStyles = themedStyles((colors) =>
       padding: theme.space.lg,
       paddingBottom: theme.space.md,
     },
-    // «Cerrar» goes above the title, still on the right.
-    stackedHeader: { flexDirection: "column-reverse", alignItems: "stretch" },
+    // «Cerrar» goes above the title, still on the right; the list's narrower sides leave longer words room.
+    stackedHeader: { flexDirection: "column-reverse", alignItems: "stretch", paddingHorizontal: theme.space.md },
     title: { flex: 1, minWidth: 0 },
     close: { minHeight: 44, justifyContent: "center", paddingHorizontal: theme.space.sm },
     stackedClose: { alignSelf: "flex-end" },
