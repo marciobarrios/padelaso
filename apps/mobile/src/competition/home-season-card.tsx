@@ -105,14 +105,19 @@ function PlaceRow({
 }) {
   const styles = useStyles();
   const ui = useUIStyles();
+  const stacked = useStacked();
+  const nameAndPoints = (
+    <>
+      <WholeWords label={name} numberOfLines={stacked ? undefined : 1} style={[ui.body, styles.name, stacked && styles.nameStacked]} />
+      <Text style={ui.body}>{points}</Text>
+    </>
+  );
   return (
     <View style={styles.row} accessible accessibilityLabel={`${placeLabel ?? place}, ${name}, ${points}`}>
       <Text style={[ui.body, ui.muted, styles.place]}>{place}</Text>
       <Avatar emoji={player?.emoji ?? null} size="sm" />
-      <Text style={[ui.body, styles.name]} numberOfLines={1}>
-        {name}
-      </Text>
-      <Text style={ui.body}>{points}</Text>
+      {/* At the large text sizes the points go under the name, which wraps instead of being cut. */}
+      {stacked ? <View style={styles.stacked}>{nameAndPoints}</View> : nameAndPoints}
     </View>
   );
 }
@@ -136,8 +141,10 @@ const useStyles = themedStyles((colors) =>
     },
     list: { gap: theme.space.xs },
     row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-    place: { width: 32, fontVariant: ["tabular-nums"] },
+    place: { minWidth: 32, fontVariant: ["tabular-nums"] },
+    stacked: { flex: 1, minWidth: 0 },
     name: { flex: 1, minWidth: 0, fontFamily: theme.font.bold },
+    nameStacked: { flex: 0 },
     mine: { flex: 1, minWidth: 0, fontFamily: theme.font.bold, fontSize: 15, fontVariant: ["tabular-nums"] },
     you: {
       alignSelf: "flex-start",
