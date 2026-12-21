@@ -391,18 +391,20 @@ export function GroupSettingsScreen({ id }: { id: string }) {
                 <Text style={styles.memberEmoji} maxFontSizeMultiplier={1.5}>
                   {player?.emoji ?? "👤"}
                 </Text>
-                <View style={styles.memberName}>
-                  <Body>
-                    {memberName}
-                    {member.userId === userId && ` ${groupsT("you")}`}
-                  </Body>
-                </View>
-                {member.role === "admin" && (
-                  <View style={styles.badge}>
-                    <Icon name="crown" size={12} color={colors.text} />
-                    <Text style={styles.badgeText}>{groupsT("admin")}</Text>
+                <View style={styles.memberInfo}>
+                  <View style={styles.memberName}>
+                    <Body>
+                      {memberName}
+                      {member.userId === userId && ` ${groupsT("you")}`}
+                    </Body>
                   </View>
-                )}
+                  {member.role === "admin" && (
+                    <View style={styles.badge}>
+                      <Icon name="crown" size={12} color={colors.text} />
+                      <Text style={styles.badgeText}>{groupsT("admin")}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
               {isAdmin && member.userId !== userId && (
                 <View style={styles.memberActions}>
@@ -467,7 +469,17 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   memberRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   memberActions: { flexDirection: "row", flexWrap: "wrap", columnGap: theme.space.sm, rowGap: 12 },
   memberEmoji: { fontSize: 22 },
-  memberName: { flex: 1, minWidth: 0 },
+  // The badge goes under a name that doesn't fit beside it.
+  memberInfo: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: theme.space.md,
+    rowGap: theme.space.xs,
+  },
+  memberName: { flexGrow: 1, flexShrink: 1 },
   badge: {
     flexDirection: "row",
     alignItems: "center",

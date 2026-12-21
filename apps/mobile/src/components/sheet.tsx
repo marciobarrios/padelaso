@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
 import { Heading, OnCover } from "./ui";
@@ -25,6 +25,9 @@ export function Sheet({
 }) {
   const styles = useStyles();
   const common = useTranslations("common");
+  const { width, fontScale } = useWindowDimensions();
+  // At iOS's accessibility text sizes, a title beside «Cerrar» would break inside a word.
+  const stacked = ios && width / fontScale < 240;
   return (
     <Modal
       visible={visible}
@@ -44,9 +47,9 @@ export function Sheet({
               edges={ios ? ["top", "bottom", "left", "right"] : ["bottom", "left", "right"]}
             >
               {!ios && <View style={styles.grabber} />}
-              <View style={[styles.header, !ios && styles.floatingHeader]}>
+              <View style={[styles.header, !ios && styles.floatingHeader, stacked && styles.stackedHeader]}>
                 {!ios && <View style={styles.side} />}
-                <View style={styles.title}>
+                <View style={!stacked && styles.title}>
                   {ios ? (
                     <Heading>{title}</Heading>
                   ) : (
@@ -60,7 +63,7 @@ export function Sheet({
                   accessibilityLabel={common("close")}
                   onPress={onClose}
                   hitSlop={8}
-                  style={({ pressed }) => [ios ? styles.close : styles.side, pressed && styles.pressed]}
+                  style={({ pressed }) => [ios ? styles.close : styles.side, stacked && styles.stackedClose, pressed && styles.pressed]}
                 >
                   <Text style={ios ? styles.closeText : styles.closeIcon}>{ios ? common("close") : "✕"}</Text>
                 </Pressable>
@@ -104,8 +107,11 @@ const useStyles = themedStyles((colors) =>
       padding: theme.space.lg,
       paddingBottom: theme.space.md,
     },
+    // «Cerrar» goes above the title, still on the right.
+    stackedHeader: { flexDirection: "column-reverse", alignItems: "stretch" },
     title: { flex: 1, minWidth: 0 },
     close: { minHeight: 44, justifyContent: "center", paddingHorizontal: theme.space.sm },
+    stackedClose: { alignSelf: "flex-end" },
     closeText: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 17 },
     list: { paddingHorizontal: theme.space.md, paddingBottom: theme.space.lg, gap: theme.space.xs },
   }),
