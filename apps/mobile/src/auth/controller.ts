@@ -127,8 +127,8 @@ export class AuthController {
     await this.storage.removeItem(`${this.key}.attempt`);
     await this.storage.removeItem(`${this.key}-code-verifier`);
   }
-  /** `stored`: the sign-out mark already in storage, when finishing an interrupted sign-out. */
-  private async clearLocal(preservePending = false, stored: string | null = null) {
+  /** `stored`: the sign-out mark in storage, if the caller has just read it. */
+  private async clearLocal(preservePending = false, stored?: string) {
     this.epoch++;
     if (!preservePending) this.leaving = true;
     this.accept(null); // Unmount user-owned state before any async cleanup.
@@ -142,7 +142,10 @@ export class AuthController {
     try {
       // Rewriting deletes it first, so one that's already there stays untouched:
       // closing the app in between would restore the session (MAR-708).
-      if (stored !== mark)
+      const current =
+        stored ??
+        (await this.storage.getItem(`${this.key}.signed-out`).catch(() => null));
+      if (current !== mark)
         await this.storage.setItem(`${this.key}.signed-out`, mark);
     } finally {
       // Without the tombstone, only erasing the session keeps a relaunch from restoring it.
@@ -190,15 +193,11 @@ export class AuthController {
    * False if there was none to finish after all.
    */
   private async finishLeaving() {
-    const unread = this.leaving === "unread";
-    const stored = await this.storage
-      .getItem(`${this.key}.signed-out`)
-      .catch((error) => {
-        if (unread) throw error;
-        return null; // There is a sign-out to finish, whatever the mark says.
-      });
-    if (unread) {
+    let stored: string | undefined;
+    if (this.leaving === "unread") {
       // «expired» also stays after a finished sign-out, so only «1» is one to finish.
+      stored =
+        (await this.storage.getItem(`${this.key}.signed-out`)) ?? undefined;
       this.leaving = stored === "1";
       if (!this.leaving) return false;
     }
