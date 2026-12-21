@@ -899,6 +899,86 @@ test("switching account keeps the link for the next one, also across a restart, 
   assert.equal(state.pending, matchPath);
 });
 
+/** A fixture whose session lives in storage, so a relaunch on the same storage finds it. */
+function withStoredSession(storage) {
+  const f = fixture(null, storage);
+  f.auth.getSession = async () => ({
+    data: { session: storage.values.has("auth") ? session() : null },
+    error: null,
+  });
+  f.auth.getUser = async () => ({ data: { user: session().user }, error: null });
+  return f;
+}
+/** Storage with a saved session, whose changes fail while `refuses(operation, key)` says so. */
+function refusingStorage() {
+  const storage = memory();
+  storage.values.set("auth", "refresh-token");
+  storage.refuses = () => false;
+  for (const operation of ["setItem", "removeItem"]) {
+    const change = storage[operation];
+    storage[operation] = async (key, value) => {
+      if (storage.refuses(operation, key)) throw new Error("Keychain unavailable");
+      return change(key, value);
+    };
+  }
+  return storage;
+}
+
+test("a sign-out that storage interrupted is finished by the next check, never undone (MAR-669)", async () => {
+  for (const [name, leave, check] of [
+    ["signOut, validate", (c) => c.signOut(), (c) => c.validate()],
+    ["switchAccount, foreground", (c) => c.switchAccount(matchPath), (c) => c.foreground(true)],
+  ]) {
+    const storage = refusingStorage();
+    storage.values.set("auth.pending", matchPath);
+    const { controller } = withStoredSession(storage);
+    await controller.start(null);
+    assert.equal(controller.getSnapshot().status, "ready", name);
+    storage.refuses = () => true;
+    await leave(controller);
+    // Opened after the sign-out, so it's for the next account.
+    await controller.handleUrl("padelaso-dev://join/ABCD1234");
+    await check(controller);
+    assert.equal(controller.getSnapshot().status, "error", name);
+    assert.equal(controller.getSnapshot().message, "storage", name);
+    storage.refuses = () => false;
+    await check(controller);
+    const state = controller.getSnapshot();
+    assert.equal(state.status, "signedOut", name);
+    assert.equal(state.busy, false, name);
+    assert.equal(state.pending, "/join/ABCD1234", name);
+    assert.equal(storage.values.has("auth"), false, name);
+    assert.match(storage.values.get("auth.pending"), /^\/join\/ABCD1234 /, name);
+  }
+});
+
+test("a sign-out still erases the session when another key can't change (MAR-669)", async () => {
+  for (const refused of ["setItem auth.signed-out", "removeItem auth.pending"]) {
+    const storage = refusingStorage();
+    const { controller } = withStoredSession(storage);
+    await controller.start(null);
+    storage.refuses = (operation, key) => `${operation} ${key}` === refused;
+    await controller.signOut();
+    assert.equal(storage.values.has("auth"), false, refused);
+  }
+});
+
+test("a sign-out whose session can't be erased is also finished after a relaunch (MAR-669)", async () => {
+  const storage = refusingStorage();
+  const before = withStoredSession(storage);
+  await before.controller.start(null);
+  storage.refuses = (operation, key) => operation === "removeItem" && key === "auth";
+  await before.controller.signOut();
+  await before.controller.handleUrl(`padelaso-dev:/${matchPath}`);
+  await before.controller.validate();
+  const { controller } = withStoredSession(storage);
+  await controller.start(null);
+  storage.refuses = () => false;
+  await controller.validate();
+  assert.equal(controller.getSnapshot().status, "signedOut");
+  assert.equal(storage.values.has("auth"), false);
+});
+
 test("offline sign-out still removes credentials from persistent storage", async () => {
   const f = fixture(session());
   await f.controller.start(null);
