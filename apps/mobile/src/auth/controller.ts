@@ -69,7 +69,7 @@ export class AuthController {
   private validating: Promise<void> | null = null;
   private exchanging: Promise<void> | null = null;
   private interactive = false;
-  /** A sign-out hasn't erased the session yet; if it failed, `validate` finishes it. */
+  /** A sign-out hasn't erased everything yet; if it failed, `validate` finishes it. */
   private leaving = false;
   private lastCallback: string | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -145,20 +145,24 @@ export class AuthController {
     }
   }
   private async eraseLocal(preservePending: boolean) {
-    if (!preservePending) {
-      await this.storage.removeItem(`${this.key}.pending`);
-    }
-    await this.clearAttempt();
     let revocationFailed = false;
     try {
-      const { error } = await this.client.auth.signOut({ scope: "local" });
-      revocationFailed = !!error;
-    } catch {
-      revocationFailed = true;
+      if (!preservePending) {
+        await this.storage.removeItem(`${this.key}.pending`);
+      }
+      await this.clearAttempt();
+    } finally {
+      // The session goes even when the rest can't.
+      try {
+        const { error } = await this.client.auth.signOut({ scope: "local" });
+        revocationFailed = !!error;
+      } catch {
+        revocationFailed = true;
+      }
+      // Even offline, erase the refresh token. No privileged revocation endpoint.
+      await this.storage.removeItem(this.key);
+      await this.storage.removeItem(`${this.key}-user`);
     }
-    // Even offline, erase the refresh token. No privileged revocation endpoint.
-    await this.storage.removeItem(this.key);
-    await this.storage.removeItem(`${this.key}-user`);
     this.leaving = false;
     if (!preservePending) {
       // From here on, a saved link was opened after the sign-out: later starts
@@ -175,17 +179,24 @@ export class AuthController {
         message: "signedOutLocally",
       });
   }
-  /** Retries a sign-out that failed halfway, instead of restoring its account (MAR-669). */
-  private async finishSignOut() {
-    this.update({ busy: true, message: null });
+  /**
+   * Retries a sign-out that failed halfway (MAR-669). A link that's pending now
+   * was opened after it, so it's saved again once the old session is gone.
+   */
+  private async finishLeaving() {
+    const link = this.state.pending;
+    const id = this.pendingId;
     try {
-      // A link that's pending now was opened after the sign-out: keep it.
-      await this.clearLocal(this.state.pending !== null);
-    } catch {
-      this.update({ status: "error", session: null, message: "storage" });
-    } finally {
-      this.update({ busy: false });
+      await this.clearLocal();
+    } catch (error) {
+      if (link && !this.state.pending) {
+        this.pendingId = id;
+        this.update({ pending: link });
+      }
+      throw error;
     }
+    const pending = this.state.pending ?? link;
+    if (pending) await this.keepLink(pending);
   }
   /**
    * Linking issues a new session. Revoke the one it replaced so sign-out leaves
@@ -267,7 +278,18 @@ export class AuthController {
     if (this.validating) return this.validating;
     const epoch = this.epoch;
     this.validating = (async () => {
-      if (this.leaving) return this.finishSignOut();
+      if (this.leaving) {
+        // Finish the sign-out instead of restoring its account.
+        this.update({ busy: true, message: null });
+        try {
+          await this.finishLeaving();
+        } catch {
+          this.update({ status: "error", session: null, message: "storage" });
+        } finally {
+          this.update({ busy: false });
+        }
+        return;
+      }
       try {
         const { data, error } = await this.client.auth.getSession();
         if (epoch !== this.epoch) return;
@@ -407,7 +429,7 @@ export class AuthController {
       )
         return;
       // Finish it first, or the next check would sign the new account out.
-      if (this.leaving) await this.clearLocal(true);
+      if (this.leaving) await this.finishLeaving();
       await this.clearAttempt();
       await this.storage.removeItem(`${this.key}.signed-out`);
       if (provider === "apple") {
@@ -501,7 +523,7 @@ export class AuthController {
       if (this.validating) await this.validating;
       if (this.state.status !== "signedOut") return;
       // Finish it first, or the next check would sign the new account out.
-      if (this.leaving) await this.clearLocal(true);
+      if (this.leaving) await this.finishLeaving();
       await this.clearAttempt();
       await this.storage.removeItem(`${this.key}.signed-out`);
       const { data, error } = await this.client.auth.signInWithPassword({
