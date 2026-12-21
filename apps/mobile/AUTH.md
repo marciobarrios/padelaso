@@ -127,7 +127,8 @@ gate.
 - Sign-out clears chunks, verifier, pending destination and user navigation state.
   A durable signed-out marker prevents restoring credentials after interruption.
   If secure storage fails halfway, checking the session or returning to the app
-  finishes the sign-out instead of restoring the account.
+  finishes the sign-out instead of restoring the account. The same check reads
+  the marker again when launch couldn't.
   If remote revocation cannot be confirmed offline, local credentials are still
   removed and the UI says so. It does not claim global account revocation.
 - SecureStore on iOS may survive uninstall; uninstall is not a sign-out mechanism.
