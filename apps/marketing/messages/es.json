@@ -390,7 +390,7 @@
     "metaTitle": "Política de privacidad · Padelaso",
     "metaDescription": "Qué datos trata Padelaso, para qué, con quién los compartimos y cómo ejercer tus derechos, incluidas las conexiones con asistentes de IA.",
     "title": "Política de privacidad",
-    "updated": "Actualizado el 7 de diciembre de 2026",
+    "updated": "Actualizado el 21 de diciembre de 2026",
     "intro": "Padelaso es una app para seguir los partidos de pádel de tu grupo de amigos. Esta política explica qué datos tratamos cuando usas padelaso.com, la app web, la app móvil o las conexiones con asistentes de IA, y qué puedes hacer con ellos.",
     "controller": {
       "heading": "Quién es responsable",
@@ -403,7 +403,7 @@
       "players": "Un jugador puede aparecer en un grupo aunque no tenga cuenta: lo añade otro miembro con el nombre que usa el grupo. Si vinculas ese jugador a tu cuenta, sus partidos pasan a formar parte de tu historial.",
       "preferences": "Tus preferencias, como el idioma de la app.",
       "technical": "Datos técnicos: los registros del servidor (dirección IP, navegador, fecha y página solicitada) que hacen falta para servir la web y protegerla de abusos.",
-      "errors": "Informes de errores: cuando algo falla en la app web, enviamos a Sentry un informe con el error y el navegador. Puede incluir una grabación de los momentos anteriores al fallo, con todo el texto enmascarado y sin imágenes. No adjuntamos tu nombre ni tu correo.",
+      "errors": "Informes de errores: cuando algo falla en la app web, enviamos a Sentry un informe con el error y el navegador. Puede incluir una grabación de los momentos anteriores al fallo, con todo el texto enmascarado y sin imágenes. No adjuntamos tu nombre ni tu correo. En la app móvil, el informe lleva la fecha, el tipo de error, en qué punto del código falló, la versión de la app y datos técnicos del teléfono, como el modelo, el sistema y la memoria. Antes de enviarlo, quitamos los textos que pueden llevar datos tuyos o del grupo: nombres, correos, enlaces y partidos. No grabamos la pantalla.",
       "analytics": "Estadísticas de visitas: Vercel Web Analytics cuenta las visitas de forma agregada, sin cookies y sin seguirte entre sitios web."
     },
     "uses": {
