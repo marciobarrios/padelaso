@@ -138,7 +138,7 @@ const useStyles = themedStyles((colors) =>
     },
     list: { gap: theme.space.xs },
     row: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-    place: { minWidth: 32, flexShrink: 0, fontVariant: ["tabular-nums"] },
+    place: { minWidth: 32, fontVariant: ["tabular-nums"] },
     who: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: theme.space.sm },
     whoStacked: { flexDirection: "column", alignItems: "stretch", gap: 0 },
     name: { flex: 1, minWidth: 0, fontFamily: theme.font.bold },
