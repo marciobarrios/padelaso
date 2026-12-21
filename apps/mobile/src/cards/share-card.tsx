@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { Directory, File, Paths } from "expo-file-system";
@@ -9,7 +9,7 @@ import { recordCardShare, SHARE_FORMATS, type CardShareEvent, type ShareFormat }
 import type { Locale } from "@padelaso/i18n";
 import { shareLinkPath, type ShareTarget } from "@padelaso/domain/share-links";
 import { supabase } from "../auth/client";
-import { Action, Body, ErrorText, Heading } from "../components/ui";
+import { Action, Body, ErrorText, Heading, useStacked } from "../components/ui";
 import { serverOrigin, webOrigin } from "../config/settings";
 import { theme, themedStyles, useColors } from "../theme";
 import { cardImageSource } from "./card-image";
@@ -93,6 +93,7 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
   const colors = useColors();
   const t = useTranslations("cards.share");
   const locale = useLocale() as Locale;
+  const stacked = useStacked();
   const [request] = useState(() => props);
   const [format, setFormat] = useState<ShareFormat>("story");
   const [images, setImages] = useState<Partial<Record<ShareFormat, Loaded>>>({});
@@ -175,11 +176,16 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
 
   const ready = image?.status === "ready" ? image : null;
 
-  return (
-    <SafeAreaView style={styles.sheet} edges={["top", "left", "right", "bottom"]}>
-      <View style={styles.header}>
-        <Heading>{t("title")}</Heading>
-        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.close}>
+  // Its message and «Reintentar» don't fit the card's shape at the largest text sizes.
+  const shapeless = stacked && image?.status === "failed";
+
+  const content = (
+    <>
+      <View style={[styles.header, stacked && styles.stackedHeader]}>
+        <View style={styles.title}>
+          <Heading>{t("title")}</Heading>
+        </View>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={[styles.close, stacked && styles.stackedClose]}>
           <Text style={styles.closeText}>{t("close")}</Text>
         </Pressable>
       </View>
@@ -197,15 +203,16 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
             }}
             style={[styles.format, format === option && styles.formatChosen]}
           >
-            <Text style={[styles.formatText, format === option && styles.formatTextChosen]}>
+            {/* Up to here «Estado 9:16» fits its half of the row. */}
+            <Text maxFontSizeMultiplier={2} style={[styles.formatText, format === option && styles.formatTextChosen]}>
               {t(`formats.${option}`)}
             </Text>
           </Pressable>
         ))}
       </View>
 
-      <View style={styles.previewArea}>
-        <View style={[styles.preview, format === "story" ? styles.previewStory : styles.previewSquare]}>
+      <View style={[styles.previewArea, stacked && (shapeless ? styles.shapeless : styles.previewAreaStacked)]}>
+        <View style={[styles.preview, !shapeless && (format === "story" ? styles.previewStory : styles.previewSquare)]}>
           {ready ? (
             <Image
               source={{ uri: ready.file.uri }}
@@ -214,7 +221,7 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
               accessibilityLabel={t("previewAlt")}
             />
           ) : image?.status === "failed" ? (
-            <View style={styles.centered}>
+            <View style={[styles.centered, shapeless && styles.shapeless]}>
               <ErrorText>{t("loadFailed")}</ErrorText>
               <Action
                 outline
@@ -240,6 +247,13 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
           {status ?? ""}
         </Text>
       </View>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={styles.sheet} edges={["top", "left", "right", "bottom"]}>
+      {/* At the largest text sizes it all takes more than the screen. */}
+      {stacked ? <ScrollView contentContainerStyle={styles.scrolled}>{content}</ScrollView> : content}
     </SafeAreaView>
   );
 }
@@ -247,6 +261,10 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
 const useStyles = themedStyles((colors) => StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.background, padding: theme.space.md, gap: theme.space.md },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.md },
+  // «Cerrar» goes above the title, still on the right, as in `Sheet`.
+  stackedHeader: { flexDirection: "column-reverse", alignItems: "stretch", gap: 0 },
+  title: { flexShrink: 1 },
+  stackedClose: { alignSelf: "flex-end" },
   close: { minHeight: 44, justifyContent: "center" },
   closeText: { color: colors.accent, fontFamily: theme.font.body, fontSize: 16 },
   formats: {
@@ -263,6 +281,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   formatText: { color: colors.muted, fontFamily: theme.font.bold, fontSize: 15 },
   formatTextChosen: { color: colors.background },
   previewArea: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
+  scrolled: { gap: theme.space.md },
+  previewAreaStacked: { flex: 0, height: 420 },
+  shapeless: { flex: 0 },
   preview: {
     maxHeight: "100%",
     maxWidth: "100%",

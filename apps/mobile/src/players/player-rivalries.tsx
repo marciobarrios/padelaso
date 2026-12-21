@@ -12,7 +12,7 @@ import {
 } from "@padelaso/domain/stats";
 import type { Match } from "@padelaso/domain/types";
 import { useAuth } from "../auth/provider";
-import { Card, useStyles as useUIStyles } from "../components/ui";
+import { Card, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { MatchRow } from "../matches/matches";
 import { theme, themedStyles } from "../theme";
 
@@ -41,6 +41,7 @@ export function PlayerRivalries({
   const t = useTranslations("players.profile.rivalries");
   const userId = useAuth().state.session?.user.id;
   const [open, setOpen] = useState<Kind | null>(null);
+  const stacked = useStacked();
   const own = player.userId !== null && player.userId === userId;
   const byId = new Map(players.map((candidate) => [candidate.id, candidate]));
 
@@ -58,7 +59,7 @@ export function PlayerRivalries({
       own ? t(kind) : t(kind === "dominates" ? "dominatesOf" : "nemesisOf", { name: player.name });
     content = (
       <>
-        <View style={styles.cards}>
+        <View key={String(stacked)} style={[styles.cards, stacked && styles.cardsStacked]}>
           {(["dominates", "nemesis"] as const).map((kind) => (
             <RivalryCard
               key={kind}
@@ -71,7 +72,7 @@ export function PlayerRivalries({
             />
           ))}
         </View>
-        <Text style={[styles.small, styles.muted]}>{t("rule", { count: MIN_MATCHES_FOR_RATE })}</Text>
+        <WholeWords label={t("rule", { count: MIN_MATCHES_FOR_RATE })} style={[styles.small, styles.muted]} />
         {openRival && (
           <View style={styles.list}>
             <Text accessibilityRole="header" style={styles.subheading}>
@@ -88,9 +89,7 @@ export function PlayerRivalries({
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.title}>
-        {t("title")}
-      </Text>
+      <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />
       {content}
     </View>
   );
@@ -114,9 +113,11 @@ function RivalryCard({
   const styles = useStyles();
   const ui = useUIStyles();
   const t = useTranslations("players.profile.rivalries");
+  const stacked = useStacked();
+  const card = [ui.card, styles.card, stacked && styles.cardStacked];
   if (!rivalry || !rival)
     return (
-      <View accessible accessibilityLabel={t("spokenNone", { rivalry: label })} style={[ui.card, styles.card]}>
+      <View accessible accessibilityLabel={t("spokenNone", { rivalry: label })} style={card}>
         <Text style={styles.label}>{label}</Text>
         <Text style={[ui.body, styles.muted]}>{t("noClearRival")}</Text>
       </View>
@@ -128,14 +129,12 @@ function RivalryCard({
       accessibilityLabel={t("spoken", { rivalry: label, name: rival.name, wins: rivalry.wins, losses: rivalry.losses })}
       accessibilityHint={t("showMatches")}
       onPress={onToggle}
-      style={({ pressed }) => [ui.card, styles.card, expanded && styles.expanded, pressed && ui.pressed]}
+      style={({ pressed }) => [card, expanded && styles.expanded, pressed && ui.pressed]}
     >
       <Text style={[styles.label, expanded && styles.onSunMuted]}>{label}</Text>
       <View style={styles.rival}>
         <Avatar emoji={rival.emoji} size="sm" />
-        <Text style={[styles.name, expanded && styles.onSun]} numberOfLines={2}>
-          {rival.name}
-        </Text>
+        <WholeWords label={rival.name} style={[styles.name, expanded && styles.onSun]} numberOfLines={stacked ? undefined : 2} />
       </View>
       <Text style={[styles.record, expanded && styles.onSun, kind === "dominates" && (expanded ? styles.upOnSun : styles.up)]}>
         {t("record", { wins: rivalry.wins, losses: rivalry.losses })}
@@ -149,6 +148,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   title: { paddingHorizontal: 4, color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 30 },
   label: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 11, lineHeight: 16, letterSpacing: 0.9, textTransform: "uppercase" },
   cards: { flexDirection: "row", gap: theme.space.sm },
+  cardsStacked: { flexDirection: "column" },
+  cardStacked: { flex: 0 },
   card: { flex: 1, gap: theme.space.sm, padding: theme.space.md - 4 },
   expanded: { backgroundColor: colors.sun },
   onSun: { color: colors.ink },
