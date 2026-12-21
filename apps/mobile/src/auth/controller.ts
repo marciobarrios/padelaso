@@ -127,7 +127,8 @@ export class AuthController {
     await this.storage.removeItem(`${this.key}.attempt`);
     await this.storage.removeItem(`${this.key}-code-verifier`);
   }
-  private async clearLocal(preservePending = false) {
+  /** `stored`: the sign-out mark already in storage, when finishing an interrupted sign-out. */
+  private async clearLocal(preservePending = false, stored: string | null = null) {
     this.epoch++;
     if (!preservePending) this.leaving = true;
     this.accept(null); // Unmount user-owned state before any async cleanup.
@@ -137,13 +138,12 @@ export class AuthController {
     }
     // A durable tombstone prevents restoring a session if sign-out is interrupted.
     // «1»: the saved link is from before the sign-out, so discard it. «expired»: keep it.
-    const key = `${this.key}.signed-out`;
     const mark = preservePending ? "expired" : "1";
     try {
       // Rewriting deletes it first, so one that's already there stays untouched:
       // closing the app in between would restore the session (MAR-708).
-      const saved = await this.storage.getItem(key).catch(() => null);
-      if (saved !== mark) await this.storage.setItem(key, mark);
+      if (stored !== mark)
+        await this.storage.setItem(`${this.key}.signed-out`, mark);
     } finally {
       // Without the tombstone, only erasing the session keeps a relaunch from restoring it.
       await this.eraseLocal(preservePending);
@@ -190,16 +190,22 @@ export class AuthController {
    * False if there was none to finish after all.
    */
   private async finishLeaving() {
-    if (this.leaving === "unread") {
+    const unread = this.leaving === "unread";
+    const stored = await this.storage
+      .getItem(`${this.key}.signed-out`)
+      .catch((error) => {
+        if (unread) throw error;
+        return null; // There is a sign-out to finish, whatever the mark says.
+      });
+    if (unread) {
       // «expired» also stays after a finished sign-out, so only «1» is one to finish.
-      this.leaving =
-        (await this.storage.getItem(`${this.key}.signed-out`)) === "1";
+      this.leaving = stored === "1";
       if (!this.leaving) return false;
     }
     const link = this.state.pending;
     const id = this.pendingId;
     try {
-      await this.clearLocal();
+      await this.clearLocal(false, stored);
     } catch (error) {
       if (link && !this.state.pending) {
         this.pendingId = id;
@@ -251,7 +257,7 @@ export class AuthController {
         // Busy, so no sign-in can start that this would then undo.
         this.update({ busy: true });
         try {
-          await this.clearLocal(tombstone === "expired");
+          await this.clearLocal(tombstone === "expired", tombstone);
         } finally {
           this.update({ busy: false });
         }
