@@ -1175,7 +1175,7 @@
   "stats.loadingStandings": "Cargando clasificación",
   "stats.pairs.empty": "No hay datos de parejas todavía",
   "stats.pairs.ranking": "Ranking de parejas",
-  "stats.pairs.record": "{wins}V {losses}D · {matches} partidos",
+  "stats.pairs.record": "{wins}V {losses}D · {matches, plural, one {# partido} other {# partidos}}",
   "stats.pairs.rivalries": "Rivalidades",
   "stats.pairs.streak": "Racha de {count}",
   "stats.period.all": "Todo el historial",
