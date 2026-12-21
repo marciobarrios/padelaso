@@ -94,8 +94,8 @@ function Navigation() {
           contentStyle: { backgroundColor: colors.background },
           headerTitleStyle: {
             fontFamily: loaded ? theme.font.heading : undefined,
-            // iOS keeps it as is. Android grows it to 38 dp at 2×, its largest text size, where every
-            // title fits; a phone set above that would keep growing it and cut it.
+            // iOS keeps it as is. Android grows it to 38 dp at 2×, its largest text size; a phone set
+            // above that would keep growing it and cut «Nuevo partido», so it stays at 38 dp there.
             fontSize: Platform.OS === "android" && fontScale > 2 ? 38 / fontScale : 30,
           },
           // Signed out, the app starts on the closed account screen and goes on to sign-in: make that step look like
