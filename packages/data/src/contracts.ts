@@ -19,7 +19,8 @@ export const snapshotSchema = z.object({
   ...envelope, groupId: id, revision: integer, generatedAt: timestamp,
   authorizationExpiresAt: timestamp.nullable(), date: timestamp,
   courtNumber: integer.nullable(),
-  roster: z.array(z.object({ id, name: z.string(), emoji: z.string() })),
+  // `deleted` (MAR-611) is missing before its migration.
+  roster: z.array(z.object({ id, name: z.string(), emoji: z.string(), deleted: z.boolean().optional() })),
   team1: z.array(id), team2: z.array(id),
   sets: z.array(setSchema.extend({ id })).max(MAX_MATCH_SETS), activeSetId: id.nullable(),
   events: z.array(z.object({ id, playerId: id, type: historicalEventType,

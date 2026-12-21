@@ -63,6 +63,8 @@ error per malformed score field. This requires the pinned Zod version 4.6.6 or l
 Snapshots carry the full roster, team IDs, stable set IDs, current set ID, ordered
 events and canonical revision missing from Shortcut options. Event order is strictly
 increasing sequence; gaps are allowed after undo. Array order defines set order.
+A roster entry with `deleted: true` is a deleted player's placeholder: `event.create`
+refuses it, so don't offer it (MAR-611). Servers without that migration omit the field.
 A null active set means no active scoring target. A null auth expiry means the server
 did not supply one; it does not promise indefinite authorization.
 
