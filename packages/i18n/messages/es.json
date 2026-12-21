@@ -1491,7 +1491,7 @@
     "pairs": {
       "empty": "No hay datos de parejas todavía",
       "ranking": "Ranking de parejas",
-      "record": "{wins}V {losses}D · {matches} partidos",
+      "record": "{wins}V {losses}D · {matches, plural, one {# partido} other {# partidos}}",
       "rivalries": "Rivalidades",
       "streak": "Racha de {count}"
     },

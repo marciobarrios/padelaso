@@ -1491,7 +1491,7 @@
     "pairs": {
       "empty": "Encara no hi ha dades de parelles",
       "ranking": "Rànquing de parelles",
-      "record": "{wins}V {losses}D · {matches} partits",
+      "record": "{wins}V {losses}D · {matches, plural, one {# partit} other {# partits}}",
       "rivalries": "Rivalitats",
       "streak": "Ratxa de {count}"
     },

@@ -1491,7 +1491,7 @@
     "pairs": {
       "empty": "Non ci sono ancora dati sulle coppie",
       "ranking": "Ranking delle coppie",
-      "record": "{wins}V {losses}S · {matches} partite",
+      "record": "{wins}V {losses}S · {matches, plural, one {# partita} other {# partite}}",
       "rivalries": "Rivalità",
       "streak": "Serie di {count}"
     },
