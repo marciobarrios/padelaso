@@ -158,7 +158,12 @@ function PromptCard({
           {!image ? (
             // The message can still be sent on its own.
             <View style={styles.imageFailed}>
-              <ErrorText>{tShare("loadFailed")}</ErrorText>
+              <WholeWords
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                label={tShare("loadFailed")}
+                style={[ui.body, ui.error]}
+              />
               <Action
                 outline
                 label={tShare("retry")}

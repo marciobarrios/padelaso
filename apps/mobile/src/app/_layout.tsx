@@ -42,7 +42,7 @@ export default function RootLayout() {
 function Navigation() {
   const styles = useStyles();
   const colors = useColors();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const { state } = useAuth();
   useStoredScoreQueues(state.session?.user.id, state.status);
   const t = useTranslations("native");
@@ -78,6 +78,26 @@ function Navigation() {
       </SafeAreaProvider>
     );
   }
+  const headerTitleStyle = {
+    fontFamily: loaded ? theme.font.heading : undefined,
+    // iOS keeps it as is. Android grows it to 38 dp at 2×, its largest text size; a phone set
+    // above that would keep growing it and cut «Nuevo partido», so it stays at 38 dp there.
+    fontSize: Platform.OS === "android" && fontScale > 2 ? 38 / fontScale : 30,
+  };
+  /**
+   * A screen's title. Android would cut a long one, such as «Configuració del grup», at its largest text
+   * sizes, so there it stays at about its default 30 dp. (Up to 1.5×, Android doesn't grow it.) A letter
+   * is about 0.42 of the text size wide, and 88 dp go to the back button and the margins.
+   */
+  const titled = (title: string) => ({
+    title,
+    ...(Platform.OS === "android" &&
+      fontScale > 1.5 &&
+      title.length * 38 * 0.42 > width - 88 && {
+        // Up to 2×, Android grows small text more than large: it draws 18 at 28 dp at 1.8× and at 30 dp at 2×.
+        headerTitleStyle: { ...headerTitleStyle, fontSize: fontScale > 2 ? 30 / fontScale : 18 },
+      }),
+  });
   const open = state.status === "ready" || settings.status === "sample";
   // A font load failure uses the platform font so navigation remains usable.
   return (
@@ -92,12 +112,7 @@ function Navigation() {
           headerBackButtonDisplayMode: "minimal",
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
-          headerTitleStyle: {
-            fontFamily: loaded ? theme.font.heading : undefined,
-            // iOS keeps it as is. Android grows it to 38 dp at 2×, its largest text size; a phone set
-            // above that would keep growing it and cut «Nuevo partido», so it stays at 38 dp there.
-            fontSize: Platform.OS === "android" && fontScale > 2 ? 38 / fontScale : 30,
-          },
+          headerTitleStyle,
           // Signed out, the app starts on the closed account screen and goes on to sign-in: make that step look like
           // the sign-in screen's background, not an empty screen with a header (MAR-636).
           ...(!open && {
@@ -110,49 +125,49 @@ function Navigation() {
         <Stack.Protected
           guard={open}
         >
-          <Stack.Screen name="index" options={{ title: common("appName") }} />
-          <Stack.Screen name="matches/[id]" options={{ title: t("titles.match") }} />
+          <Stack.Screen name="index" options={titled(common("appName"))} />
+          <Stack.Screen name="matches/[id]" options={titled(t("titles.match"))} />
           {/* One screen per group: the Hall of Fame's dismissTo returns only to the same group. */}
           <Stack.Screen
             name="groups/[id]/index"
             dangerouslySingular={(_name, params) => (typeof params.id === "string" ? params.id : undefined)}
-            options={{ title: t("titles.group") }}
+            options={titled(t("titles.group"))}
           />
-          <Stack.Screen name="groups/[id]/hall-of-fame" options={{ title: t("titles.champions") }} />
-          <Stack.Screen name="groups/[id]/elo" options={{ title: t("titles.elo") }} />
-          <Stack.Screen name="groups/[id]/invite" options={{ title: groups("invite.title"), headerShown: false }} />
-          <Stack.Screen name="groups/[id]/who-are-you" options={{ title: who("title") }} />
-          <Stack.Screen name="groups/[id]/settings" options={{ title: groups("settings") }} />
+          <Stack.Screen name="groups/[id]/hall-of-fame" options={titled(t("titles.champions"))} />
+          <Stack.Screen name="groups/[id]/elo" options={titled(t("titles.elo"))} />
+          <Stack.Screen name="groups/[id]/invite" options={{ ...titled(groups("invite.title")), headerShown: false }} />
+          <Stack.Screen name="groups/[id]/who-are-you" options={titled(who("title"))} />
+          <Stack.Screen name="groups/[id]/settings" options={titled(groups("settings"))} />
           {/* One list per group: a deleted match's dismissTo returns only to its own group's list (MAR-452). */}
           <Stack.Screen
             name="groups/[id]/matches/index"
             dangerouslySingular={(_name, params) => (typeof params.id === "string" ? params.id : undefined)}
-            options={{ title: t("titles.matches") }}
+            options={titled(t("titles.matches"))}
           />
-          <Stack.Screen name="groups/[id]/matches/new" options={{ title: t("titles.newMatch") }} />
-          <Stack.Screen name="groups/[id]/matches/[matchId]/edit" options={{ title: t("titles.editMatch") }} />
-          <Stack.Screen name="groups/[id]/players/index" options={{ title: t("titles.players") }} />
-          <Stack.Screen name="groups/[id]/players/new" options={{ title: t("titles.newPlayer") }} />
+          <Stack.Screen name="groups/[id]/matches/new" options={titled(t("titles.newMatch"))} />
+          <Stack.Screen name="groups/[id]/matches/[matchId]/edit" options={titled(t("titles.editMatch"))} />
+          <Stack.Screen name="groups/[id]/players/index" options={titled(t("titles.players"))} />
+          <Stack.Screen name="groups/[id]/players/new" options={titled(t("titles.newPlayer"))} />
           {/* Back only from the screen's edge: iOS 26's swipe from anywhere takes a slide across the player card. */}
           <Stack.Screen
             name="groups/[id]/players/[playerId]/index"
-            options={{ title: t("titles.player"), fullScreenGestureEnabled: false }}
+            options={{ ...titled(t("titles.player")), fullScreenGestureEnabled: false }}
           />
-          <Stack.Screen name="groups/[id]/players/[playerId]/edit" options={{ title: t("titles.editPlayer") }} />
-          <Stack.Screen name="groups/new" options={{ title: t("titles.createGroup") }} />
-          <Stack.Screen name="groups/join" options={{ title: t("titles.joinGroup") }} />
+          <Stack.Screen name="groups/[id]/players/[playerId]/edit" options={titled(t("titles.editPlayer"))} />
+          <Stack.Screen name="groups/new" options={titled(t("titles.createGroup"))} />
+          <Stack.Screen name="groups/join" options={titled(t("titles.joinGroup"))} />
           {/* No swipe back: the screen's own way out also clears the link. */}
-          <Stack.Screen name="join/[code]" options={{ title: t("titles.invite"), headerShown: false, gestureEnabled: false }} />
-          <Stack.Screen name="settings" options={{ title: nav("settings") }} />
-          <Stack.Screen name="live" options={{ title: t("titles.scorer") }} />
+          <Stack.Screen name="join/[code]" options={{ ...titled(t("titles.invite")), headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="settings" options={titled(nav("settings"))} />
+          <Stack.Screen name="live" options={titled(t("titles.scorer"))} />
         </Stack.Protected>
         <Stack.Protected guard={state.status !== "ready"}>
           <Stack.Screen
             name="sign-in"
-            options={{ title: t("titles.signIn"), headerShown: false }}
+            options={{ ...titled(t("titles.signIn")), headerShown: false }}
           />
         </Stack.Protected>
-        <Stack.Screen name="auth/callback" options={{ title: t("titles.authCallback"), headerShown: true }} />
+        <Stack.Screen name="auth/callback" options={{ ...titled(t("titles.authCallback")), headerShown: true }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false }} />
       </Stack>
       <WriteFailureNotice />
