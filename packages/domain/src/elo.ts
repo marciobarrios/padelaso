@@ -59,6 +59,12 @@ export interface PlayerRating {
   lastMatchId: MatchId;
 }
 
+/** A rating read to forecast the next match, which starts from the full-precision value. */
+export interface PreMatchRating extends PlayerRating {
+  /** `rating` before rounding. */
+  exactRating: number;
+}
+
 export interface GroupElo {
   groupId: GroupId;
   /** Highest rating first, then player id. Players without eligible matches are absent. */
@@ -66,6 +72,9 @@ export interface GroupElo {
   /** Chronological; within a match, team 1 then team 2 in roster order. */
   events: RatingEvent[];
 }
+
+/** K for a player with `matches` eligible matches before this one. */
+export const eloK = (matches: number) => (matches < ELO_CALIBRATION_MATCHES ? ELO_CALIBRATION_K : ELO_K);
 
 /** Chance that a team rated `team` beats one rated `opponents`. */
 export function expectedScore(team: number, opponents: number): number {
@@ -137,7 +146,7 @@ export function computeGroupElo(groupId: GroupId, matches: readonly EloMatch[]):
       return (team === 1 ? match.team1 : match.team2).map((playerId) => {
         const prior = players.get(playerId)?.matches ?? 0;
         const provisional = prior < ELO_CALIBRATION_MATCHES;
-        const k = provisional ? ELO_CALIBRATION_K : ELO_K;
+        const k = eloK(prior);
         const before = rating(playerId);
         const after = before + k * (actual - expected);
         const event: RatingEvent = {

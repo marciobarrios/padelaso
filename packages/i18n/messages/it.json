@@ -227,6 +227,12 @@
       "up": "Variazione Elo: più {points}",
       "down": "Variazione Elo: meno {points}"
     },
+    "stakes": {
+      "label": "Se vince, il suo Elo sale di {win}; se perde, scende di {loss}",
+      "hint": "Quanto sale o scende il rating Elo di ciascuno se vince o se perde. {draw}",
+      "drawEven": "Un pareggio non lo cambia.",
+      "drawUneven": "Con un pareggio, la coppia con il rating Elo più basso può salire e l'altra scendere."
+    },
     "calibrationBadge": "Rating in calibrazione · {matches}/{total}",
     "provisionalChangeNote": "Variazione più ampia: {name} è in calibrazione.",
     "reasons": {

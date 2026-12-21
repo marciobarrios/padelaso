@@ -22,7 +22,7 @@ export default function NewMatchPage() {
   return (
     <div className="min-h-dvh flex flex-col">
       <PageHeader title={t("newMatch")} back />
-      <MatchWizard players={players} groupId={activeGroup?.id} />
+      <MatchWizard players={players} groupId={activeGroup?.id} seasonsEnabled={activeGroup?.seasonsEnabled !== false} />
     </div>
   );
 }

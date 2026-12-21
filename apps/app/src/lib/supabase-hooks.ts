@@ -15,7 +15,7 @@ import {
   type SeasonSnapshot,
   type StoredSeasonAward,
 } from "@padelaso/data/queries";
-import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
+import type { GroupElo, PreMatchRating } from "@padelaso/domain/elo";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 
@@ -250,11 +250,13 @@ export function useGroupElo(groupId?: GroupId): { elo: GroupElo | undefined } {
  * and match count, without the rating history useGroupElo reads (MAR-266).
  */
 export function useGroupRatingsBefore(groupId: GroupId | undefined, before: string): {
-  ratings: PlayerRating[] | undefined;
+  ratings: PreMatchRating[] | undefined;
 } {
   const { data } = useSWR(
     groupId ? keys.groupRatingsBefore(groupId, before) : null,
     () => getGroupRatingsBefore(getSupabase(), groupId!, before),
+    // A later `before` keeps the last ratings on screen while it reads.
+    { keepPreviousData: true },
   );
   return { ratings: data };
 }

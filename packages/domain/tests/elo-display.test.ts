@@ -5,6 +5,7 @@ import { getEligibleMatchResult } from "../src/matches";
 import {
   eloTrendCoords,
   eloLeaderboard,
+  eloStakes,
   getEloTrend,
   getMatchRatingSummary,
   highestElo,
@@ -39,6 +40,25 @@ describe("shown Elo numbers", () => {
     expect(shownElo(1599.4)).toBe(1599);
   });
 
+});
+
+describe("eloStakes", () => {
+  // MAR-555: the stakes shown before a match are the changes the match shows once saved.
+  it("matches the change the replay shows for each result, larger while calibrating", () => {
+    // a, b, c and d finish calibration; e and f are new, so the teams mix both.
+    const history = Array.from({ length: 11 }, (_, i) => m(day(i), "a,b", "c,d", i % 3 ? "6-3" : "4-6"));
+    const before = computeGroupElo(GROUP, history).ratings.map((rating) => ({ ...rating, exactRating: rating.rating }));
+    const stakes = eloStakes(before, ["a", "e"], ["c", "f"]);
+    for (const [result, score] of [["win", "6-2"], ["draw", "6-2 2-6"], ["loss", "2-6"]] as const) {
+      const match = m(day(20), "a,e", "c,f", score);
+      const summary = getMatchRatingSummary(computeGroupElo(GROUP, [...history, match]).events, match.id)!;
+      for (const change of summary.changes) {
+        expect(change.result).toBe(change.team === 1 ? result : { win: "loss", draw: "draw", loss: "win" }[result]);
+        expect(stakes.get(change.playerId)![change.result]).toBe(change.change);
+      }
+    }
+    expect(stakes.get("e")!.win).toBeGreaterThan(stakes.get("a")!.win);
+  });
 });
 
 describe("Elo table", () => {

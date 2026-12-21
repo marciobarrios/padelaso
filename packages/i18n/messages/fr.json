@@ -227,6 +227,12 @@
       "up": "Variation Elo\u00a0: plus {points}",
       "down": "Variation Elo\u00a0: moins {points}"
     },
+    "stakes": {
+      "label": "En cas de victoire, son Elo monte de {win}\u00a0; en cas de défaite, il baisse de {loss}",
+      "hint": "Ce que chacun gagne ou perd en niveau Elo en cas de victoire ou de défaite. {draw}",
+      "drawEven": "Un match nul n'y change rien.",
+      "drawUneven": "En cas de match nul, la paire au niveau Elo le plus bas peut monter et l'autre baisser."
+    },
     "calibrationBadge": "Niveau en calibrage · {matches}/{total}",
     "provisionalChangeNote": "Variation plus forte\u00a0: {name} est en calibrage.",
     "reasons": {
