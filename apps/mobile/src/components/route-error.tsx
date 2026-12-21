@@ -1,14 +1,17 @@
 import type { ErrorBoundaryProps } from "expo-router";
+import { useEffect } from "react";
 import { Ball } from "./ball";
 import { Action, Body, Heading, Screen } from "./ui";
 import { getLocales } from "expo-localization";
 import { IntlProvider, useTranslations } from "use-intl";
+import { reportError } from "../diagnostics/crash-reports";
 import { catalogs } from "../i18n/catalogs";
 import { resolveLocale } from "../i18n/locale";
 
-export function RouteError({ retry }: ErrorBoundaryProps) {
+export function RouteError({ error, retry }: ErrorBoundaryProps) {
   const t = useTranslations("native.app");
   const common = useTranslations("common");
+  useEffect(() => reportError(error), [error]);
   // Do not render raw errors: they can contain URLs, credentials or stack traces.
   return (
     <Screen>
