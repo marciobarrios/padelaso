@@ -24,35 +24,38 @@ history=$(gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" -F ref
       object(expression: $ref) {
         ... on Commit {
           history(first: 50) {
-            nodes { oid status { contexts { context description } } }
+            nodes { oid status { contexts { context state description } } }
           }
         }
       }
     }
   }')
 
-# Prints the commit whose deploy was refused, or nothing when the project's
-# newest deploy finished, failed to build, or is still running.
-refused_commit() {
+# Prints the state and commit of the project's newest deploy: "refused",
+# "success", or "other" when it's still running or its build failed.
+newest_deploy() {
   jq --raw-output --arg context "Vercel – $1" '
     [.data.repository.object.history.nodes[]
       | .oid as $oid
       | .status.contexts[]?
       | select(.context == $context and (.description // "" | startswith("Skipped") | not))
-      | {oid: $oid, refused: (.description // "" | test("rate limited"; "i"))}]
-    | first // empty | select(.refused) | .oid' <<< "$history"
+      | (if (.description // "" | test("rate limited"; "i")) then "refused"
+         elif .state == "SUCCESS" then "success"
+         else "other" end) + " " + $oid]
+    | first // "none -"' <<< "$history"
 }
 
 refused=()
+recovered=true
 list=""
 for project in padelaso padelaso-marketing; do
-  commit=$(refused_commit "$project")
-  if [ -n "$commit" ]; then
-    echo "$project: refused at $commit"
+  read -r state commit <<< "$(newest_deploy "$project")"
+  echo "$project: $state at $commit"
+  if [ "$state" = refused ]; then
     refused+=("$project")
     list+="- \`$project\`, at $commit"$'\n'
-  else
-    echo "$project: not refused"
+  elif [ "$state" = other ]; then
+    recovered=false
   fi
 done
 
@@ -60,8 +63,8 @@ issue=$(gh api --method GET "repos/$GH_REPO/issues" -f state=open -f creator='gi
   jq --raw-output --arg title "$title" '[.[] | select(.title == $title)] | first // empty | .number')
 
 if [ "${#refused[@]}" -eq 0 ]; then
-  if [ -n "$issue" ]; then
-    gh issue close "$issue" --comment "Vercel has accepted a newer deploy of every project."
+  if [ -n "$issue" ] && "$recovered"; then
+    gh issue close "$issue" --comment "Production has a newer deploy of every project."
   fi
   exit 0
 fi
