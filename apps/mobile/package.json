@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@bacons/apple-targets": "5.0.0",
+    "@formatjs/intl-listformat": "9.1.0",
     "@formatjs/intl-locale": "5.5.0",
     "@formatjs/intl-pluralrules": "7.1.0",
     "@padelaso/data": "workspace:*",
