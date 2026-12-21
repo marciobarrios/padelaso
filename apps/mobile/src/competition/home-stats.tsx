@@ -60,8 +60,8 @@ export function HomeStats({ state, userId }: { state: GroupSeasonState; userId: 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, marginTop: 14 },
   rowWrapped: { flexWrap: "wrap" },
-  // Narrower sides than `box`, so «Temporada» is whole on a 390 pt iPhone.
-  boxEqual: { flex: 1, minWidth: 0, paddingHorizontal: 6 },
+  // Narrower sides than `box`, so «Temporada» is whole on a 360 dp wide phone.
+  boxEqual: { flex: 1, minWidth: 0, paddingHorizontal: 4 },
   // As wide as its text; the ones that don't fit go to the next row.
   boxWrapped: { flexGrow: 1, maxWidth: "100%" },
   box: {
