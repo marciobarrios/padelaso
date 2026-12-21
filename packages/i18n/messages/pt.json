@@ -231,7 +231,7 @@
       "label": "Se ganhar, o seu Elo sobe {win}; se perder, desce {loss}",
       "hint": "Quanto sobe ou desce o nível Elo de cada um se ganhar ou se perder. {draw}",
       "drawEven": "Um empate não o altera.",
-      "drawUneven": "Com um empate, sobe a dupla com menos nível Elo e desce a outra."
+      "drawUneven": "Com um empate, a dupla com menos nível Elo pode subir e a outra, descer."
     },
     "calibrationBadge": "Nível em calibração · {matches}/{total}",
     "provisionalChangeNote": "Variação maior: {name} está em calibração.",

@@ -113,10 +113,11 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
 
   const selectedPlayers = players.filter((p) => selectedIds.includes(p.id));
 
-  // Balanced pair suggestion from the group's Elo before the wizard opened
-  // (MAR-243). Advice only: the teams change only when the user taps it.
-  const [openedAt] = useState(() => new Date().toISOString());
-  const { ratings } = useGroupRatingsBefore(groupId, openedAt);
+  // Balanced pair suggestion from the group's Elo (MAR-243). Advice only: the
+  // teams change only when the user taps it. Read when the wizard opens and again
+  // on the teams step, so a match recorded meanwhile counts (MAR-555).
+  const [ratingsAt, setRatingsAt] = useState(() => new Date().toISOString());
+  const { ratings } = useGroupRatingsBefore(groupId, ratingsAt);
   const pairing = useMemo(
     () =>
       ratings && selectedIds.length === 4
@@ -271,7 +272,10 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
   }
 
   function goNext() {
-    if (step === 0) initTeams();
+    if (step === 0) {
+      initTeams();
+      setRatingsAt(new Date().toISOString());
+    }
     if (step < STEPS.length - 1) setStep(step + 1);
   }
 

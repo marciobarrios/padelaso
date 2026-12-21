@@ -231,7 +231,7 @@
       "label": "Si guanya, el seu Elo puja {win}; si perd, baixa {loss}",
       "hint": "El que puja o baixa el nivell Elo de cadascú si guanya o si perd. {draw}",
       "drawEven": "Un empat no el canvia.",
-      "drawUneven": "Amb un empat, puja la parella amb menys nivell Elo i baixa l'altra."
+      "drawUneven": "Amb un empat, la parella amb menys nivell Elo pot pujar i l'altra, baixar."
     },
     "calibrationBadge": "Nivell en calibratge · {matches}/{total}",
     "provisionalChangeNote": "Variació més gran: {name} està en calibratge.",

@@ -212,7 +212,7 @@ export function RecordMatchForm({
   // A player removed from the group since they were picked is no longer picked.
   const selected = chosen.filter((playerId) => byId.has(playerId));
   // Advice for a new match only, as on the web: the teams change only when the user taps it (MAR-265).
-  const ratings = useRatingsBefore(groupId, daysAgo, !edit && step !== "when");
+  const ratings = useRatingsBefore(groupId, daysAgo, !edit && step !== "when", step === "teams");
   const pairing = ratings && selected.length === 4 ? suggestPairings(selected, ratings) : null;
   // What each player's Elo gains or loses with these teams (MAR-555).
   const stakes = ratings && !validateMatchTeams(team1, team2) ? eloStakes(ratings, team1, team2) : null;

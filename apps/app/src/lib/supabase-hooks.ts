@@ -255,6 +255,8 @@ export function useGroupRatingsBefore(groupId: GroupId | undefined, before: stri
   const { data } = useSWR(
     groupId ? keys.groupRatingsBefore(groupId, before) : null,
     () => getGroupRatingsBefore(getSupabase(), groupId!, before),
+    // A later `before` keeps the last ratings on screen while it reads.
+    { keepPreviousData: true },
   );
   return { ratings: data };
 }

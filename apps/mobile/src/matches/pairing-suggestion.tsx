@@ -23,9 +23,10 @@ import { dayAgo } from "./match-day";
 /**
  * The group's Elo as it stood before a match played `daysAgo`, so a match from
  * an earlier day never uses later results. Null until read, or when the read
- * fails: the teams step works without it.
+ * fails: the teams step works without it. Read again on reaching the teams
+ * (`atTeams`), so a match recorded meanwhile counts (MAR-555).
  */
-export function useRatingsBefore(groupId: string, daysAgo: number, enabled: boolean): PreMatchRating[] | null {
+export function useRatingsBefore(groupId: string, daysAgo: number, enabled: boolean, atTeams: boolean): PreMatchRating[] | null {
   const [read, setRead] = useState<{ groupId: string; daysAgo: number; ratings: PreMatchRating[] } | null>(null);
   useEffect(() => {
     if (!supabase || !enabled) return;
@@ -37,7 +38,7 @@ export function useRatingsBefore(groupId: string, daysAgo: number, enabled: bool
     return () => {
       current = false;
     };
-  }, [groupId, daysAgo, enabled]);
+  }, [groupId, daysAgo, enabled, atTeams]);
   return read?.groupId === groupId && read.daysAgo === daysAgo ? read.ratings : null;
 }
 

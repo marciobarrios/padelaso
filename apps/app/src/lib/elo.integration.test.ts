@@ -27,7 +27,8 @@ async function seedGroup(name: string, userId: string, count: number) {
     group_id: group, created_by: userId,
     // Spans two quarters, inserted newest first.
     date: new Date(Date.UTC(2026, 8, 25) + (count - i) * 86_400_000).toISOString(),
-    team1: [a, b], team2: [c, d], sets: [{ team1Score: 6, team2Score: 3 }],
+    // The third match is a draw: ratings after it stop being whole numbers, where rounding shows (MAR-555).
+    team1: [a, b], team2: [c, d], sets: [{ team1Score: 6, team2Score: count - i === 3 ? 6 : 3 }],
   }))));
   return group;
 }

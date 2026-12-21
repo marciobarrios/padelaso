@@ -231,7 +231,7 @@
       "label": "If they win, their Elo goes up {win}; if they lose, it goes down {loss}",
       "hint": "How much each player's Elo rating goes up with a win or down with a loss. {draw}",
       "drawEven": "A draw doesn't change it.",
-      "drawUneven": "With a draw, the pair with the lower Elo rating goes up and the other goes down."
+      "drawUneven": "With a draw, the pair with the lower Elo rating can go up and the other can go down."
     },
     "calibrationBadge": "Calibrating · {matches}/{total}",
     "provisionalChangeNote": "Bigger change: {name} is still calibrating.",
