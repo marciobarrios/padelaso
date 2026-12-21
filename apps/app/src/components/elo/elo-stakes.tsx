@@ -7,10 +7,12 @@ import { EloHelp } from "./elo-help";
 export function EloStakePills({ stake }: { stake: EloStake }) {
   const m = useMessage();
   return (
-    <span role="img" aria-label={m(eloStakeLabel(stake))} className="mt-1 flex items-center gap-1 font-mono text-xs font-semibold tabular-nums">
+    <span role="img" aria-label={m(eloStakeLabel(stake))} className="mt-1 flex flex-wrap items-center gap-1 font-mono text-xs font-semibold tabular-nums">
       <span className="rounded-full bg-[#c9f5e2] px-1.5 py-0.5 text-ink">{formatEloChange(stake.win)}</span>
-      <span className="text-muted-foreground">/</span>
-      <span className="rounded-full bg-[#ffd0e6] px-1.5 py-0.5 text-ink">{formatEloChange(stake.loss)}</span>
+      <span className="whitespace-nowrap">
+        <span className="mr-1 text-muted-foreground">/</span>
+        <span className="rounded-full bg-[#ffd0e6] px-1.5 py-0.5 text-ink">{formatEloChange(stake.loss)}</span>
+      </span>
     </span>
   );
 }
