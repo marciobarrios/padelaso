@@ -18,7 +18,7 @@ import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
 import { Icon } from "../components/icon";
-import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
@@ -512,7 +512,7 @@ export function RecordMatchForm({
               }}
               style={({ pressed }) => [styles.day, pressed && ui.pressed]}
             >
-              <Text style={styles.dayText}>{dayLabel}</Text>
+              <WholeWords label={dayLabel} style={styles.dayText} />
               <Icon name="chevronDown" color={colors.accent} size={18} />
             </Pressable>
             <StepperButton

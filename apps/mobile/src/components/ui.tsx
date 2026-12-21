@@ -376,7 +376,6 @@ export function Action({
 }) {
   const styles = useStyles();
   const colors = useColors();
-  const { fontScale, width } = useWindowDimensions();
   return (
     <Pressable
       accessibilityRole="button"
@@ -395,10 +394,7 @@ export function Action({
     >
       {icon && <Icon name={icon} size={16} strokeWidth={2.5} color={destructive ? colors.danger : outline ? colors.text : colors.ink} />}
       <WholeWords
-        // Starts again at full size when any of these changes.
-        key={`${label} ${fontScale} ${width}`}
         label={label}
-        fontScale={fontScale}
         style={[
           styles.actionText,
           icon && styles.withIconText,
@@ -410,17 +406,26 @@ export function Action({
     </Pressable>
   );
 }
-/** Text that shrinks, never below its default size, while one of its words is too long for a line and breaks. */
-function WholeWords({ label, fontScale, style }: { label: string; fontScale: number; style: TextProps["style"] }) {
+/** A button's text. It shrinks, never below its default size, while one of its words is too long for a line and breaks. */
+export function WholeWords({ label, style }: { label: string; style: TextProps["style"] }) {
+  const { fontScale, width } = useWindowDimensions();
+  // Starts again at full size when any of these changes.
+  return <ShrinkingText key={`${label} ${fontScale} ${width}`} label={label} fontScale={fontScale} style={style} />;
+}
+function ShrinkingText({ label, fontScale, style }: { label: string; fontScale: number; style: TextProps["style"] }) {
   const [scale, setScale] = useState(fontScale);
   return (
     <Text
       style={style}
       maxFontSizeMultiplier={Math.max(1, scale)}
-      onTextLayout={({ nativeEvent: { lines } }) => {
-        // A line between words ends in the space, or in a hyphen.
-        if (scale > 1 && lines.slice(0, -1).some((line) => !/[\s-]$/.test(line.text))) setScale(scale * 0.9);
-      }}
+      onTextLayout={
+        scale > 1
+          ? ({ nativeEvent: { lines } }) => {
+              // A line between words ends in the space, or in a hyphen.
+              if (lines.slice(0, -1).some((line) => !/[\s-]$/.test(line.text))) setScale(scale * 0.9);
+            }
+          : undefined
+      }
     >
       {label}
     </Text>
