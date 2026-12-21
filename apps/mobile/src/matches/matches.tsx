@@ -10,7 +10,7 @@ import type { Match } from "@padelaso/domain/types";
 import type { MatchCombo } from "@padelaso/domain/stats";
 import { TIME_ZONE } from "@padelaso/i18n";
 import { useMessage } from "../i18n/message";
-import { Action, Body, LoadingStatus, MissingGroup, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, GroupScreen, Screen, useStacked, useStyles as useUIStyles } from "../components/ui";
 import { useGroupMatches } from "../competition/use-group-season";
 import { useGroupChange } from "../groups/group-changes";
 import { useDeletingMatches } from "./unsaved-matches";
@@ -335,6 +335,7 @@ export function MatchCardContent({ match, players }: { match: Match; players: Pl
   const t = useTranslations("native");
   const card = useTranslations("matches.card");
   const format = useFormatter();
+  const stacked = useStacked();
   const creator = creatorOf(match, players);
   const day = format.dateTime(new Date(match.date), { ...SHORT_MATCH_DAY, ...yearIfEarlier(match.date, TIME_ZONE) }).replace(",", "");
   const by = [
@@ -343,10 +344,10 @@ export function MatchCardContent({ match, players }: { match: Match; players: Pl
   ].filter(Boolean);
   return (
     <>
-      <View style={styles.meta}>
+      <View style={[styles.meta, stacked && styles.metaStacked]}>
         <Text style={styles.day}>{day.charAt(0).toLocaleUpperCase() + day.slice(1)}</Text>
         {by.length > 0 && (
-          <Text style={styles.by} numberOfLines={1}>
+          <Text style={[styles.by, stacked && styles.byStacked]} numberOfLines={stacked ? undefined : 1}>
             {by.join(" · ")}
           </Text>
         )}
@@ -392,6 +393,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   },
   day: { flexShrink: 0, color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, lineHeight: 18 },
   by: { flexShrink: 1, textAlign: "right", color: colors.muted, fontFamily: theme.font.body, fontSize: 11.5, lineHeight: 18 },
+  // At the large text sizes: one under the other, each with the whole width.
+  metaStacked: { flexDirection: "column", alignItems: "flex-start", gap: 2 },
+  byStacked: { textAlign: "left" },
   body: { gap: theme.space.sm, paddingHorizontal: 14, paddingVertical: 12 },
   detail: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 12, lineHeight: 20 },
   board: { gap: theme.space.sm },

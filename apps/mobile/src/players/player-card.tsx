@@ -62,7 +62,7 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
           <Text style={styles.sport}>{t("sport")}</Text>
         </View>
 
-        <View style={styles.court}>
+        <View style={[styles.court, stacked && styles.courtStacked]}>
           {!lowEndDevice && <CourtGrain fast={held} />}
           <View style={styles.lines}>
             <View style={styles.net} />
@@ -80,7 +80,7 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
           <Animated.View pointerEvents="none" style={[styles.sheen, { opacity: light, transform: [{ translateX: along(lean.x, [-150, 150]) }] }]}>
             <Sheen />
           </Animated.View>
-          <Text style={styles.matches}>{t("matches", { count: results.matches })}</Text>
+          <Text style={[styles.matches, stacked && styles.matchesStacked]}>{t("matches", { count: results.matches })}</Text>
         </View>
 
         <View style={styles.body}>
@@ -222,6 +222,9 @@ const useStyles = themedStyles((colors) =>
       fontFamily: theme.font.mono,
       fontSize: 12,
     },
+    // At the large text sizes the pill goes under the player, or it would cover them.
+    courtStacked: { paddingVertical: 16, gap: 12 },
+    matchesStacked: { position: "relative", right: 0, bottom: 0 },
     // At the large text sizes: one under the other, each with the whole width.
     stacked: { flexDirection: "column", alignItems: "flex-start", gap: 2 },
     ownLine: { flex: 0 },

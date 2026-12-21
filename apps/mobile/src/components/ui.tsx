@@ -421,6 +421,8 @@ export function useStacked() {
 }
 type WholeWordsProps = Omit<TextProps, "children" | "onTextLayout" | "maxFontSizeMultiplier"> & {
   label: string;
+  /** What to draw for the label, when parts of it have their own style. */
+  children?: ReactNode;
   /** The most the text grows, when that's less than the phone's text size. */
   maxScale?: number;
 };
@@ -431,7 +433,7 @@ export function WholeWords({ maxScale = Infinity, ...text }: WholeWordsProps) {
   // Starts again at full size when any of these changes.
   return <ShrinkingText key={`${text.label} ${largest} ${width}`} {...text} fontScale={largest} />;
 }
-function ShrinkingText({ label, fontScale, ...text }: Omit<WholeWordsProps, "maxScale"> & { fontScale: number }) {
+function ShrinkingText({ label, children = label, fontScale, ...text }: Omit<WholeWordsProps, "maxScale"> & { fontScale: number }) {
   const [scale, setScale] = useState(fontScale);
   return (
     <Text
@@ -445,7 +447,7 @@ function ShrinkingText({ label, fontScale, ...text }: Omit<WholeWordsProps, "max
           : undefined
       }
     >
-      {label}
+      {children}
     </Text>
   );
 }
