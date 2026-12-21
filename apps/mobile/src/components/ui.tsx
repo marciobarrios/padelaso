@@ -354,6 +354,7 @@ export function Action({
   icon,
   short = false,
   inRow = false,
+  maxFontSizeMultiplier,
 }: {
   label: string;
   onPress: () => void;
@@ -371,6 +372,8 @@ export function Action({
    * With `flexWrap: "wrap"` on the row, they stack when the labels don't fit on one line each.
    */
   inRow?: boolean;
+  /** For a label with a word too long for the button at the largest text sizes. */
+  maxFontSizeMultiplier?: number;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -399,8 +402,7 @@ export function Action({
           destructive && styles.destructiveText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
         ]}
-        // Any larger, «Regenerar» is wider than its button in a card and breaks inside the word.
-        maxFontSizeMultiplier={3}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
       >
         {label}
       </Text>
