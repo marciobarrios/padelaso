@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
 import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
@@ -53,6 +53,8 @@ export function StatsPanel({
   const format = useFormatter();
   const m = useMessage();
   const styles = useStyles();
+  // Four equal boxes only have room for whole words up to the default text size.
+  const wrapCounters = useWindowDimensions().fontScale > 1;
   const combosList = useRef<HostInstance>(null);
   const scrollIntoView = useScrollIntoView();
   const [tab, setTab] = useState<(typeof tabs)[number]>("ranking");
@@ -158,9 +160,14 @@ export function StatsPanel({
             ),
           })}
         </Sentence>
-        <View style={styles.counters}>
+        <View style={[styles.counters, wrapCounters && styles.countersWrapped]}>
           {counters.map(({ label, value }) => (
-            <View key={label} accessible accessibilityLabel={`${value} ${label}`} style={styles.counter}>
+            <View
+              key={label}
+              accessible
+              accessibilityLabel={`${value} ${label}`}
+              style={[styles.counter, wrapCounters ? styles.counterWrapped : styles.counterEqual]}
+            >
               <Text style={styles.count} numberOfLines={1} adjustsFontSizeToFit>
                 {value}
               </Text>
@@ -261,9 +268,11 @@ const useStyles = themedStyles((colors) =>
     tabText: { fontFamily: theme.font.bold, fontSize: 16, color: "rgba(255, 255, 255, 0.8)" },
     tabTextActive: { color: "#ffffff" },
     counters: { flexDirection: "row", alignItems: "stretch", gap: 8 },
+    countersWrapped: { flexWrap: "wrap" },
+    counterEqual: { flex: 1, minWidth: 0 },
+    // As wide as its text; the ones that don't fit go to the next row.
+    counterWrapped: { flexGrow: 1, maxWidth: "100%" },
     counter: {
-      flex: 1,
-      minWidth: 0,
       paddingHorizontal: 10,
       paddingVertical: 8,
       borderWidth: 2,

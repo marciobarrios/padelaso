@@ -399,6 +399,8 @@ export function Action({
           destructive && styles.destructiveText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
         ]}
+        // Any larger, «Regenerar» is wider than its button in a card and breaks inside the word.
+        maxFontSizeMultiplier={3}
       >
         {label}
       </Text>
