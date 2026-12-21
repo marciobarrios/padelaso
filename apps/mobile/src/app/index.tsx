@@ -24,9 +24,7 @@ export default function MatchesScreen() {
         <Body muted>
           {t("sample.label")} · {t("match.court", { number: sampleCourt })}
         </Body>
-        <Heading>
-          {setWins.team1Wins} – {setWins.team2Wins}
-        </Heading>
+        <Heading>{`${setWins.team1Wins} – ${setWins.team2Wins}`}</Heading>
         <Body>{teamName(teamNames[0])}</Body>
         <Body>{teamName(teamNames[1])}</Body>
         <Action

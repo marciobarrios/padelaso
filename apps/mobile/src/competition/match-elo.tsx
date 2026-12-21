@@ -13,7 +13,7 @@ import {
 } from "@padelaso/domain/elo-display";
 import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
-import { useStyles as useUIStyles } from "../components/ui";
+import { useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { theme, themedStyles, useColors } from "../theme";
 import { Icon } from "../components/icon";
 import { useLocale, useTranslations } from "use-intl";
@@ -49,6 +49,7 @@ export function MatchRatingCard({
   const colors = useColors();
   const m = useMessage();
   const locale = useLocale();
+  const stacked = useStacked();
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   const view = summary ? matchRatingView(summary, match, nameOf, seasonsEnabled) : null;
@@ -58,9 +59,7 @@ export function MatchRatingCard({
       <View style={styles.titleRow}>
         <View style={styles.titleText}>
           {/* Sentence case: the copy says «Elo», never «ELO». */}
-          <Text accessibilityRole="header" style={styles.heading}>
-            {m(matchRatingTitle(seasonsEnabled))}
-          </Text>
+          <WholeWords accessibilityRole="header" label={m(matchRatingTitle(seasonsEnabled))} style={styles.heading} />
           {/* After the teams, score or date were edited (MAR-269), as the web's card: the numbers below changed. */}
           {match.resultsCorrectedAt && (
             <Text style={[styles.small, styles.muted]}>
@@ -78,12 +77,14 @@ export function MatchRatingCard({
         <>
           <View style={[ui.card, styles.card]}>
             {/* Column captions, as the web's table header; hidden from screen readers, whose row labels say it all. */}
-            <View style={[styles.row, styles.captions]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={[styles.caption, styles.playerCell]}>{changes("player").toUpperCase()}</Text>
-              {seasonsEnabled && <Text style={[styles.caption, styles.cell, styles.pointsCell]}>{changes("points").toUpperCase()}</Text>}
-              <Text style={[styles.caption, styles.cell, styles.moveCell]}>{changes("rating").toUpperCase()}</Text>
-              <Text numberOfLines={1} style={[styles.caption, styles.cell, styles.lastCell]}>{changes("change").toUpperCase()}</Text>
-            </View>
+            {!stacked && (
+              <View style={[styles.row, styles.captions]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Text style={[styles.caption, styles.playerCell]}>{changes("player").toUpperCase()}</Text>
+                {seasonsEnabled && <Text style={[styles.caption, styles.cell, styles.pointsCell]}>{changes("points").toUpperCase()}</Text>}
+                <Text style={[styles.caption, styles.cell, styles.moveCell]}>{changes("rating").toUpperCase()}</Text>
+                <Text numberOfLines={1} style={[styles.caption, styles.cell, styles.lastCell]}>{changes("change").toUpperCase()}</Text>
+              </View>
+            )}
             {view.changes.map((change, index) => {
               const name = nameOf(change.playerId);
               const player = players.get(change.playerId);
@@ -95,28 +96,50 @@ export function MatchRatingCard({
               ]
                 .filter(Boolean)
                 .join(". ");
-              const cells = (
-                <>
-                  <View style={[styles.playerCell, styles.nameCell]}>
-                    <Avatar emoji={player?.emoji ?? null} size="sm" />
-                    <View style={styles.nameText}>
-                      <Text numberOfLines={1} style={styles.name}>{name}</Text>
-                      {change.provisional && <Text style={[styles.small, styles.muted]}>{changes("calibrating")}</Text>}
-                    </View>
+              const who = (
+                <View style={[styles.nameCell, !stacked && styles.playerCell]}>
+                  <Avatar emoji={player?.emoji ?? null} size="sm" />
+                  <View style={styles.nameText}>
+                    <WholeWords label={name} numberOfLines={stacked ? undefined : 1} style={styles.name} />
+                    {change.provisional && <Text style={[styles.small, styles.muted]}>{changes("calibrating")}</Text>}
                   </View>
-                  {seasonsEnabled && <Text style={[styles.cell, styles.pointsCell, styles.points]}>+{change.points}</Text>}
-                  <Text style={[styles.cell, styles.moveCell, styles.move]}>
-                    {change.before} → {change.after}
-                  </Text>
-                  <View style={styles.lastCell}>
-                    <Text
-                      style={[styles.change, change.change > 0 ? styles.up : change.change < 0 ? styles.down : styles.flat]}
-                    >
-                      {formatEloChange(change.change)}
-                    </Text>
+                </View>
+              );
+              const points = `+${change.points}`;
+              const move = `${change.before} → ${change.after}`;
+              const delta = (
+                <Text style={[styles.change, change.change > 0 ? styles.up : change.change < 0 ? styles.down : styles.flat]}>
+                  {formatEloChange(change.change)}
+                </Text>
+              );
+              const cells = stacked ? (
+                // The columns' numbers under the name, each after its own caption.
+                <>
+                  {who}
+                  {seasonsEnabled && (
+                    <View style={styles.pair}>
+                      <Text style={styles.caption}>{changes("points").toUpperCase()}</Text>
+                      <Text style={styles.points}>{points}</Text>
+                    </View>
+                  )}
+                  <View style={styles.pair}>
+                    <Text style={styles.caption}>{changes("rating").toUpperCase()}</Text>
+                    <Text style={styles.move}>{move}</Text>
+                  </View>
+                  <View style={styles.pair}>
+                    <Text style={styles.caption}>{changes("change").toUpperCase()}</Text>
+                    {delta}
                   </View>
                 </>
+              ) : (
+                <>
+                  {who}
+                  {seasonsEnabled && <Text style={[styles.cell, styles.pointsCell, styles.points]}>{points}</Text>}
+                  <Text style={[styles.cell, styles.moveCell, styles.move]}>{move}</Text>
+                  <View style={styles.lastCell}>{delta}</View>
+                </>
               );
+              const row = [styles.row, stacked && styles.rowStacked, index > 0 && styles.rule];
               // A player still in the group opens their page, as the web's names do.
               return player ? (
                 <Pressable
@@ -130,12 +153,12 @@ export function MatchRatingCard({
                       params: { id: match.groupId, playerId: change.playerId },
                     })
                   }
-                  style={({ pressed }) => [styles.row, index > 0 && styles.rule, pressed && ui.pressed]}
+                  style={({ pressed }) => [row, pressed && ui.pressed]}
                 >
                   {cells}
                 </Pressable>
               ) : (
-                <View key={change.playerId} accessible accessibilityLabel={spoken} style={[styles.row, index > 0 && styles.rule]}>
+                <View key={change.playerId} accessible accessibilityLabel={spoken} style={row}>
                   {cells}
                 </View>
               );
@@ -179,6 +202,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   // The web's table: no inner padding, captions over a dashed rule, 2-point rules between rows.
   card: { padding: 0, gap: 0, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
+  rowStacked: { flexDirection: "column", alignItems: "stretch" },
+  pair: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: theme.space.sm },
   captions: { minHeight: 0, paddingVertical: 10, borderBottomWidth: 2, borderStyle: "dashed", borderColor: colors.border },
   rule: { borderTopWidth: 2, borderColor: colors.border },
   caption: { color: colors.muted, fontFamily: theme.font.body, fontSize: 10.5, letterSpacing: 0.4 },

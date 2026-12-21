@@ -19,7 +19,7 @@ import {
 } from "@padelaso/data/queries";
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { invitePath, inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
-import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, WholeWords } from "../components/ui";
 import { Icon } from "../components/icon";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
@@ -358,9 +358,12 @@ export function GroupSettingsScreen({ id }: { id: string }) {
       {error && error !== "deleteFailed" && !editing && <ErrorText>{errorText(error)}</ErrorText>}
       <Card>
         <Body muted>{groupsT("inviteCode")}</Body>
-        <Text selectable style={styles.code} accessibilityLabel={group.inviteCode.split("").join(" ")}>
-          {group.inviteCode}
-        </Text>
+        <WholeWords
+          selectable
+          label={group.inviteCode}
+          style={styles.code}
+          accessibilityLabel={group.inviteCode.split("").join(" ")}
+        />
         <Action label={t("shareInvite")} disabled={!!busy} onPress={share} />
         <Action outline label={groupsT("invite.showQr")} disabled={!!busy} onPress={() => setQrOpen(true)} />
         <InviteQrSheet

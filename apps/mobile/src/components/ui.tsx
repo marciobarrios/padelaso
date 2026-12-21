@@ -286,20 +286,19 @@ export function GroupScreen({
     </Screen>
   );
 }
-export function Heading({ children }: { children: ReactNode }) {
+export function Heading({ children }: { children: string }) {
   const styles = useStyles();
   const onCover = useContext(OnCover);
   return (
-    <Text
+    <WholeWords
       accessibilityRole="header"
+      label={children}
       style={[
         styles.heading,
         onCover && styles.coverHeading,
         !isLoaded(theme.font.heading) && { fontFamily: undefined },
       ]}
-    >
-      {children}
-    </Text>
+    />
   );
 }
 export function Body({
@@ -356,6 +355,7 @@ export function Action({
   icon,
   short = false,
   inRow = false,
+  maxScale,
 }: {
   label: string;
   onPress: () => void;
@@ -373,6 +373,8 @@ export function Action({
    * With `flexWrap: "wrap"` on the row, they stack when the labels don't fit on one line each.
    */
   inRow?: boolean;
+  /** The most its text grows, so buttons side by side keep the same size. */
+  maxScale?: number;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -395,6 +397,7 @@ export function Action({
       {icon && <Icon name={icon} size={16} strokeWidth={2.5} color={destructive ? colors.danger : outline ? colors.text : colors.ink} />}
       <WholeWords
         label={label}
+        maxScale={maxScale}
         style={[
           styles.actionText,
           icon && styles.withIconText,
@@ -409,17 +412,30 @@ export function Action({
 /** Whether a text's lines, from `onTextLayout`, break inside a word. A line between words ends in the space, or in a hyphen. */
 export const breaksWord = (lines: readonly { text: string }[]) =>
   lines.slice(0, -1).some((line) => !/[\s-]$/.test(line.text));
-/** A button's text. It shrinks, never below its default size, while one of its words is too long for a line and breaks. */
-export function WholeWords({ label, style }: { label: string; style: TextProps["style"] }) {
+/**
+ * True at iOS's accessibility text sizes on a phone: what sits side by side at the default size
+ * goes one under the other, or its words would break.
+ */
+export function useStacked() {
+  const { width, fontScale } = useWindowDimensions();
+  return width / fontScale < 240;
+}
+type WholeWordsProps = Omit<TextProps, "children" | "onTextLayout" | "maxFontSizeMultiplier"> & {
+  label: string;
+  /** The most the text grows, when that's less than the phone's text size. */
+  maxScale?: number;
+};
+/** A text, such as a button's or a heading. It shrinks, never below its default size, while one of its words is too long for a line and breaks. */
+export function WholeWords({ maxScale = Infinity, ...text }: WholeWordsProps) {
   const { fontScale, width } = useWindowDimensions();
   // Starts again at full size when any of these changes.
-  return <ShrinkingText key={`${label} ${fontScale} ${width}`} label={label} fontScale={fontScale} style={style} />;
+  return <ShrinkingText key={`${text.label} ${fontScale} ${width}`} {...text} fontScale={Math.min(fontScale, maxScale)} />;
 }
-function ShrinkingText({ label, fontScale, style }: { label: string; fontScale: number; style: TextProps["style"] }) {
+function ShrinkingText({ label, fontScale, ...text }: Omit<WholeWordsProps, "maxScale"> & { fontScale: number }) {
   const [scale, setScale] = useState(fontScale);
   return (
     <Text
-      style={style}
+      {...text}
       maxFontSizeMultiplier={Math.max(1, scale)}
       onTextLayout={
         scale > 1

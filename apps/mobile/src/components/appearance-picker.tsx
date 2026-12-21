@@ -71,7 +71,8 @@ export function AppearancePicker() {
               <Svg width={20} height={20} viewBox="0 0 24 24">
                 <Path d={icons[value]} stroke={color} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
               </Svg>
-              <Text style={{ fontFamily: font, fontSize: 14, color, textAlign: "center" }}>{t(value)}</Text>
+              {/* Up to here «Sistema» fits its third of the row. */}
+              <Text maxFontSizeMultiplier={2} style={{ fontFamily: font, fontSize: 14, color, textAlign: "center" }}>{t(value)}</Text>
             </Pressable>
           );
         })}

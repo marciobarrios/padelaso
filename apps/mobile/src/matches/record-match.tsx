@@ -1,6 +1,6 @@
 import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View, type HostInstance, type TextInputInstance } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type HostInstance, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
@@ -164,6 +164,7 @@ export function RecordMatchForm({
   const m = useMessage();
   const teamName = useTeamName();
   const mounted = useMounted();
+  const { fontScale } = useWindowDimensions();
   const original = edit?.match;
   // Typed in the players step: they join the group when the match is saved (MAR-547).
   const [typed, setTyped] = useState<TypedPlayer[]>(restored?.draft.typed ?? []);
@@ -437,11 +438,15 @@ export function RecordMatchForm({
     sets: scores,
   };
 
+  // Two equal halves: above the default text size, both buttons as tall and with the same text size.
+  // Up to 1.8×, «Siguiente» fits its half of a 390 pt iPhone.
+  const sideBySide = fontScale > 1 ? { inRow: true, maxScale: 1.8 } : {};
   const back = (edit ? step !== "confirm" : index > 0) && (
     <View style={styles.footerButton}>
       <Action
         outline
         label={wizard("back")}
+        {...sideBySide}
         disabled={busy}
         onPress={() => go(edit && step !== "teams" ? "confirm" : STEPS[index - 1])}
       />
@@ -464,11 +469,12 @@ export function RecordMatchForm({
               {step === "confirm" ? (
                 <Action
                   label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
+                  {...sideBySide}
                   disabled={busy}
                   onPress={() => void save()}
                 />
               ) : (
-                <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
+                <Action label={edit && step !== "players" ? t("done") : wizard("next")} {...sideBySide} onPress={next} />
               )}
             </View>
           </View>
@@ -818,7 +824,8 @@ function StepperButton({
       onPress={onPress}
       style={({ pressed }) => [styles.stepperButton, (pressed || disabled) && ui.pressed]}
     >
-      <Text style={[styles.stepperText, disabled && styles.disabledText]}>{label}</Text>
+      {/* Already large, and the button doesn't grow. */}
+      <Text allowFontScaling={false} style={[styles.stepperText, disabled && styles.disabledText]}>{label}</Text>
     </Pressable>
   );
 }
