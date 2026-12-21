@@ -266,12 +266,19 @@ export function GroupScreen({
   const styles = useStyles();
   const colors = useColors();
   const t = useTranslations("native.season");
+  // Only a pull shows the spinner. A refresh on the way back to a screen starts before iOS puts it
+  // in the window: iOS moves the content down but never starts the spinner, so nothing moves it back (MAR-714).
+  const [pulled, setPulled] = useState(false);
+  if (pulled && !refreshing) setPulled(false);
   return (
     <Screen
       refreshControl={
         <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
+          refreshing={pulled && refreshing}
+          onRefresh={() => {
+            setPulled(true);
+            refresh();
+          }}
           tintColor={colors.accent}
           colors={[colors.accent]}
         />
