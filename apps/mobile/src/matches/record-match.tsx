@@ -18,7 +18,7 @@ import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
 import { Icon } from "../components/icon";
-import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStyles as useUIStyles, WholeWords } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
@@ -165,6 +165,7 @@ export function RecordMatchForm({
   const teamName = useTeamName();
   const mounted = useMounted();
   const { fontScale } = useWindowDimensions();
+  const stacked = useStacked();
   const original = edit?.match;
   // Typed in the players step: they join the group when the match is saved (MAR-547).
   const [typed, setTyped] = useState<TypedPlayer[]>(restored?.draft.typed ?? []);
@@ -440,8 +441,9 @@ export function RecordMatchForm({
 
   // Two equal halves: above the default text size, both buttons as tall and with the same text size.
   // Up to 1.8×, «Siguiente» fits its half of a 390 pt iPhone.
-  const sideBySide = fontScale > 1 ? { inRow: true, maxScale: 1.8 } : {};
-  const back = (edit ? step !== "confirm" : index > 0) && (
+  const hasBack = edit ? step !== "confirm" : index > 0;
+  const sideBySide = hasBack && fontScale > 1 ? { inRow: true, maxScale: 1.8 } : {};
+  const back = hasBack && (
     <View style={styles.footerButton}>
       <Action
         outline
@@ -558,9 +560,9 @@ export function RecordMatchForm({
               onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id: groupId } })}
             />
           )}
-          {/* Two columns, as on the web; an odd last player keeps half the width. */}
+          {/* Two columns, as on the web; an odd last player keeps half the width. One at the largest text sizes, for whole names. */}
           {pairs(players).map((pair) => (
-            <View key={pair[0].id} style={styles.gridRow}>
+            <View key={`${pair[0].id} ${stacked}`} style={[styles.gridRow, stacked && styles.gridRowStacked]}>
               {pair.map((player) => {
                 const picked = selected.includes(player.id);
                 const full = !picked && selected.length === 4;
@@ -572,17 +574,19 @@ export function RecordMatchForm({
                     accessibilityLabel={player.name}
                     disabled={full}
                     onPress={() => togglePlayer(player.id)}
-                    style={({ pressed }) => [styles.tile, picked && styles.chosen, (pressed || full) && ui.pressed]}
+                    style={({ pressed }) => [styles.tile, stacked && styles.tileStacked, picked && styles.chosen, (pressed || full) && ui.pressed]}
                   >
                     <Avatar emoji={player.emoji} size="md" />
-                    <Text style={[styles.tileName, picked && styles.chosenText]} numberOfLines={1}>
-                      {player.name}
-                    </Text>
+                    <WholeWords
+                      label={player.name}
+                      style={[styles.tileName, picked && styles.chosenText]}
+                      numberOfLines={stacked ? undefined : 1}
+                    />
                     {picked && <Text style={styles.tick}>✓</Text>}
                   </Pressable>
                 );
               })}
-              {pair.length === 1 && <View style={styles.gridGap} />}
+              {pair.length === 1 && !stacked && <View style={styles.gridGap} />}
             </View>
           ))}
           {!edit && selected.length < 4 && (
@@ -842,6 +846,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
   complete: { backgroundColor: colors.sun },
   gridRow: { flexDirection: "row", gap: theme.space.sm },
+  gridRowStacked: { flexDirection: "column" },
+  tileStacked: { flex: 0 },
   // The empty half of an odd last row: Yoga sizes a tile's padding and border before sharing
   // the row, so this needs the same ones to keep the tile at half width.
   gridGap: { flex: 1, padding: 10, borderWidth: 2, borderColor: "transparent" },

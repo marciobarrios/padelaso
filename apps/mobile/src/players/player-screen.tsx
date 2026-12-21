@@ -260,9 +260,7 @@ function Events({ events }: { events: MatchEvent[] }) {
   if (sorted.length === 0) return null;
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        {t("events")}
-      </Text>
+      <WholeWords accessibilityRole="header" label={t("events")} style={styles.heading} />
       <View style={styles.grid}>
         {sorted.map(([type, count]) => {
           const { emoji, label } = getEventConfig(type);

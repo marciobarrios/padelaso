@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { Directory, File, Paths } from "expo-file-system";
@@ -176,8 +176,8 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
 
   const ready = image?.status === "ready" ? image : null;
 
-  return (
-    <SafeAreaView style={styles.sheet} edges={["top", "left", "right", "bottom"]}>
+  const content = (
+    <>
       <View style={[styles.header, stacked && styles.stackedHeader]}>
         <View style={styles.title}>
           <Heading>{t("title")}</Heading>
@@ -208,7 +208,7 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
         ))}
       </View>
 
-      <View style={styles.previewArea}>
+      <View style={[styles.previewArea, stacked && styles.previewAreaStacked]}>
         <View style={[styles.preview, format === "story" ? styles.previewStory : styles.previewSquare]}>
           {ready ? (
             <Image
@@ -244,6 +244,13 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
           {status ?? ""}
         </Text>
       </View>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={styles.sheet} edges={["top", "left", "right", "bottom"]}>
+      {/* At the largest text sizes it all takes more than the screen. */}
+      {stacked ? <ScrollView contentContainerStyle={styles.scrolled}>{content}</ScrollView> : content}
     </SafeAreaView>
   );
 }
@@ -271,6 +278,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   formatText: { color: colors.muted, fontFamily: theme.font.bold, fontSize: 15 },
   formatTextChosen: { color: colors.background },
   previewArea: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
+  scrolled: { gap: theme.space.md },
+  previewAreaStacked: { flex: 0, height: 420 },
   preview: {
     maxHeight: "100%",
     maxWidth: "100%",

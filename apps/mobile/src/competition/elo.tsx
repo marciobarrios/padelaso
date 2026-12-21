@@ -18,7 +18,7 @@ import {
   type EloTrendPeriod,
 } from "@padelaso/domain/elo-display";
 import { getSeasonKey } from "@padelaso/domain/seasons";
-import { Action, Body, GroupNotReady, GroupScreen, LoadingStatus, TextLink, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, GroupNotReady, GroupScreen, LoadingStatus, TextLink, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { theme, themedStyles, useColors } from "../theme";
 import { Icon } from "../components/icon";
 import { Sheet } from "../components/sheet";
@@ -205,6 +205,7 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
   const t = useTranslations("native");
   const elo = useTranslations("elo");
   const m = useMessage();
+  const stacked = useStacked();
   const rating = data.elo.ratings.find((candidate) => candidate.playerId === player.id);
   const { seasonsEnabled, timezone } = data.seasons;
   const periods = eloTrendPeriods({ seasonsEnabled, season: getSeasonKey(new Date(), timezone), timeZone: timezone });
@@ -230,7 +231,7 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
             accessibilityLabel={`${t("elo.rating", { rating: shownElo(rating.rating) })}${rating.provisional ? `. ${m(calibrationBadge(rating.matches))}` : ""}`}
             style={styles.headline}
           >
-            <Text style={styles.big}>{shownElo(rating.rating)}</Text>
+            <WholeWords label={String(shownElo(rating.rating))} style={styles.big} />
             {rating.provisional && <Text style={styles.badge}>{m(calibrationBadge(rating.matches))}</Text>}
           </View>
           {rating.provisional && <Text style={[styles.small, styles.muted]}>{elo("calibration")}</Text>}
@@ -246,7 +247,10 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
                   onPress={() => setPeriod(value)}
                   style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && ui.pressed]}
                 >
-                  <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{m(label)}</Text>
+                  {/* Up to here «Últimos» fits its third of the row. */}
+                  <Text maxFontSizeMultiplier={1.6} style={[styles.tabText, selected && styles.tabTextSelected]}>
+                    {m(label)}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -261,7 +265,7 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
           )}
 
           {highest !== null && (
-            <View accessible accessibilityLabel={`${elo("highest")}: ${shownElo(highest)}`} style={styles.highest}>
+            <View accessible accessibilityLabel={`${elo("highest")}: ${shownElo(highest)}`} style={[styles.highest, stacked && styles.highestWrapped]}>
               <Text style={[ui.body, styles.muted]}>{elo("highest")}</Text>
               <Text style={styles.highestValue}>{shownElo(highest)}</Text>
             </View>
@@ -466,6 +470,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     borderColor: colors.border,
     borderStyle: "dashed",
   },
+  highestWrapped: { flexWrap: "wrap" },
   highestValue: { color: colors.text, fontFamily: theme.font.heading, fontSize: 26, lineHeight: 30, fontVariant: ["tabular-nums"] },
   help: { gap: theme.space.sm },
   helpBody: { gap: theme.space.md + 4 },
