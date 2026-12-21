@@ -15,6 +15,8 @@ module.exports = {
     // Tool caches and logs that change while builds and tests run.
     ".expo/**/*",
     ".turbo/**/*",
+    // Written from assets/app-icon.png while the native project is generated.
+    "targets/watch/Assets.xcassets/**/*",
     "**/*.md",
     ".env*",
     "eslint.config.cjs",

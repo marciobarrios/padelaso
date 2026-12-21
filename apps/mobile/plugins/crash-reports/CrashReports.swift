@@ -15,24 +15,27 @@ enum CrashReports {
     #if !DEBUG
     let info = Bundle.main.infoDictionary ?? [:]
     guard let dsn = info["PadelasoSentryDsn"] as? String else { return }
-    RNSentrySDK.start { options in
-      options.dsn = dsn
-      options.environment = info["PadelasoEnvironment"] as? String ?? "unknown"
-      options.sendDefaultPii = false
-      options.maxBreadcrumbs = 0
-      options.enableAutoBreadcrumbTracking = false
-      options.enableNetworkBreadcrumbs = false
-      options.enableNetworkTracking = false
-      options.enableAutoPerformanceTracing = false
-      options.enableAutoSessionTracking = false
-      options.beforeSend = redact
-      options.initialScope = { scope in
-        if let version = info["PadelasoRuntimeVersion"] as? String {
-          scope.setTag(value: version, key: "runtime_version")
-        }
-        return scope
+    // Not RNSentrySDK.start: without a sentry.options.json it hands over no options and crashes.
+    let options = Options()
+    RNSentryStart.update(withReactDefaults: options)
+    options.dsn = dsn
+    options.environment = info["PadelasoEnvironment"] as? String ?? "unknown"
+    options.sendDefaultPii = false
+    options.maxBreadcrumbs = 0
+    options.enableAutoBreadcrumbTracking = false
+    options.enableNetworkBreadcrumbs = false
+    options.enableNetworkTracking = false
+    options.enableAutoPerformanceTracing = false
+    options.enableAutoSessionTracking = false
+    options.beforeSend = redact
+    options.initialScope = { scope in
+      if let version = info["PadelasoRuntimeVersion"] as? String {
+        scope.setTag(value: version, key: "runtime_version")
       }
+      return scope
     }
+    RNSentryStart.update(withReactFinals: options)
+    RNSentryStart.start(options: options)
     #endif
   }
 
