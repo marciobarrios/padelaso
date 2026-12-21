@@ -220,6 +220,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
           <div className="flex gap-1">
             <Link
               href={`/matches/${matchId}/scorekeeper`}
+              prefetch={false}
               className={buttonVariants({ variant: "ghost", size: "icon" })}
               aria-label={tScorekeeper("title")}
             >

@@ -56,7 +56,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
           <div className="mb-8 text-center text-muted-foreground">
             <Ball />
             <p className="mt-4">{t("home.empty")}</p>
-            <Link href={needsPlayers ? `/groups/${group?.id}/invite` : "/matches/new"}
+            <Link href={needsPlayers ? `/groups/${group?.id}/invite` : "/matches/new"} prefetch={false}
               className="mt-4 inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print">
               {needsPlayers ? invite("title") : t("home.createFirst")}
             </Link>
@@ -70,7 +70,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
           <div>
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
               <h2 className="text-2xl">{t("title")}</h2>
-              <Link href="/matches" className="py-3 text-xs font-semibold uppercase tracking-wide text-primary">
+              <Link href="/matches" prefetch={false} className="py-3 text-xs font-semibold uppercase tracking-wide text-primary">
                 {t("home.viewAll")}
               </Link>
             </div>
@@ -86,7 +86,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
           // The page's last line, pointing at the tab bar's + button straight below. The
           // shell's bottom padding leaves it just above the button; the margin keeps it there
           // when the tab bar grows by the safe area.
-          <Link href="/matches/new" className="mt-auto mb-[calc(env(safe-area-inset-bottom)-0.75rem)] flex flex-col self-center items-center gap-1 pt-10 font-bold text-ink">
+          <Link href="/matches/new" prefetch={false} className="mt-auto mb-[calc(env(safe-area-inset-bottom)-0.75rem)] flex flex-col self-center items-center gap-1 pt-10 font-bold text-ink">
             {t("home.addFirst")}
             <ArrowDown aria-hidden="true" className="size-7 motion-safe:animate-bounce" strokeWidth={3} />
           </Link>

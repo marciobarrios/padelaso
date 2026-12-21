@@ -82,6 +82,7 @@ function WrappedBanner({ year, scope }: WrappedBannerInfo) {
       <div className="mt-3 flex flex-col gap-2">
         <Link
           href={wrappedHref(scope)}
+          prefetch={false}
           className={buttonVariants()}
         >
           {t("open")}
@@ -89,6 +90,7 @@ function WrappedBanner({ year, scope }: WrappedBannerInfo) {
         {scope === "player" && (
           <Link
             href={wrappedHref("group")}
+            prefetch={false}
             className={buttonVariants({ variant: "outline" })}
           >
             {t("openGroup")}
