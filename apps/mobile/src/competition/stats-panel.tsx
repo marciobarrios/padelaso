@@ -165,7 +165,8 @@ export function StatsPanel({
             ),
           })}
         </Sentence>
-        <View style={[styles.counters, wrapCounters && styles.countersWrapped]}>
+        {/* The key draws the boxes again when the layout changes: back in equal ones, they'd keep their old widths. */}
+        <View key={String(wrapCounters)} style={[styles.counters, wrapCounters && styles.countersWrapped]}>
           {counters.map(({ label, value }) => (
             <View
               key={label}
