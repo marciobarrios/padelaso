@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
 import { shownElo } from "@padelaso/domain/elo-display";
 import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
@@ -17,6 +17,8 @@ export function HomeStats({ state, userId }: { state: GroupSeasonState; userId: 
   const t = useTranslations("matches.home.mine");
   const format = useFormatter();
   const m = useMessage();
+  // Equal boxes in one row only have room for their labels up to the default text size.
+  const wrap = useWindowDimensions().fontScale > 1;
   if (state.status !== "ready") return null;
   const data = state.data;
   const me = data.players.find((player) => player.userId === userId);
@@ -35,13 +37,18 @@ export function HomeStats({ state, userId }: { state: GroupSeasonState; userId: 
   ];
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, wrap && styles.rowWrapped]}>
       {boxes.map(({ label, value }) => (
-        <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={styles.box}>
+        <View
+          key={label}
+          accessible
+          accessibilityLabel={`${label}: ${value}`}
+          style={[styles.box, wrap ? styles.boxWrapped : styles.boxEqual]}
+        >
           <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
             {value}
           </Text>
-          <Text style={styles.label} numberOfLines={1}>
+          <Text style={styles.label} numberOfLines={wrap ? undefined : 1}>
             {label}
           </Text>
         </View>
@@ -52,9 +59,11 @@ export function HomeStats({ state, userId }: { state: GroupSeasonState; userId: 
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, marginTop: 14 },
+  rowWrapped: { flexWrap: "wrap" },
+  boxEqual: { flex: 1, minWidth: 0 },
+  // As wide as its text; the ones that don't fit go to the next row.
+  boxWrapped: { flexGrow: 1, maxWidth: "100%" },
   box: {
-    flex: 1,
-    minWidth: 0,
     backgroundColor: "#ffffff1f",
     borderColor: "#ffffff59",
     borderWidth: 2,

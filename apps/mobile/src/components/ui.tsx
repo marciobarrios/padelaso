@@ -11,10 +11,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type HostInstance,
   type ScrollViewInstance,
   type TextInputProps,
+  type TextProps,
   type RefreshControlProps,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -354,7 +356,6 @@ export function Action({
   icon,
   short = false,
   inRow = false,
-  maxFontSizeMultiplier,
 }: {
   label: string;
   onPress: () => void;
@@ -372,8 +373,6 @@ export function Action({
    * With `flexWrap: "wrap"` on the row, they stack when the labels don't fit on one line each.
    */
   inRow?: boolean;
-  /** For a label with a word too long for the button at the largest text sizes. */
-  maxFontSizeMultiplier?: number;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -394,7 +393,8 @@ export function Action({
       ]}
     >
       {icon && <Icon name={icon} size={16} strokeWidth={2.5} color={destructive ? colors.danger : outline ? colors.text : colors.ink} />}
-      <Text
+      <WholeWords
+        label={label}
         style={[
           styles.actionText,
           icon && styles.withIconText,
@@ -402,11 +402,33 @@ export function Action({
           destructive && styles.destructiveText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
         ]}
-        maxFontSizeMultiplier={maxFontSizeMultiplier}
-      >
-        {label}
-      </Text>
+      />
     </Pressable>
+  );
+}
+/** A button's text. It shrinks, never below its default size, while one of its words is too long for a line and breaks. */
+export function WholeWords({ label, style }: { label: string; style: TextProps["style"] }) {
+  const { fontScale, width } = useWindowDimensions();
+  // Starts again at full size when any of these changes.
+  return <ShrinkingText key={`${label} ${fontScale} ${width}`} label={label} fontScale={fontScale} style={style} />;
+}
+function ShrinkingText({ label, fontScale, style }: { label: string; fontScale: number; style: TextProps["style"] }) {
+  const [scale, setScale] = useState(fontScale);
+  return (
+    <Text
+      style={style}
+      maxFontSizeMultiplier={Math.max(1, scale)}
+      onTextLayout={
+        scale > 1
+          ? ({ nativeEvent: { lines } }) => {
+              // A line between words ends in the space, or in a hyphen.
+              if (lines.slice(0, -1).some((line) => !/[\s-]$/.test(line.text))) setScale(scale * 0.9);
+            }
+          : undefined
+      }
+    >
+      {label}
+    </Text>
   );
 }
 /** A centred text link, like the group screen's ways in to its other screens; white and underlined on the cover. */

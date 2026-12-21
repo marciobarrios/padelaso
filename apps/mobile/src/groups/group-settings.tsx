@@ -376,8 +376,6 @@ export function GroupSettingsScreen({ id }: { id: string }) {
             label={groupsT("regenerateCode")}
             disabled={!!busy}
             onPress={confirmRegenerate}
-            // Any larger, «Regenerar» is wider than the button and breaks inside the word.
-            maxFontSizeMultiplier={3}
           />
         )}
       </Card>
