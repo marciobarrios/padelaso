@@ -49,6 +49,8 @@ test("a report keeps the failure and the build, and no text from the app (MAR-16
   const text = JSON.stringify(sent);
   for (const secret of secrets) assert.ok(!text.includes(secret), `${secret} was sent`);
   assert.deepEqual(sent.tags, { runtime_version: "61a469", "event.origin": "ios" });
+  // An empty location stops Sentry from storing the city it finds from the IP.
+  assert.deepEqual(sent.user, { geo: {} });
   assert.equal(sent.release, event.release);
   assert.deepEqual(sent.contexts, {
     app: { app_version: "0.1.0", app_build: "7" },

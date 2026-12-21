@@ -40,7 +40,10 @@ enum CrashReports {
   /// text from the app goes: an exception's message can quote a name, a link or a match.
   private static func redact(_ event: Event) -> Event? {
     event.message = nil
-    event.user = nil
+    // Sentry looks up the city from the connection's IP unless the event brings its own location.
+    let user = User()
+    user.geo = Geo()
+    event.user = user
     event.request = nil
     event.extra = nil
     event.breadcrumbs = nil

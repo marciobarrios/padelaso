@@ -6,7 +6,9 @@ import io.sentry.Sentry
 import io.sentry.SentryEvent
 import io.sentry.protocol.App
 import io.sentry.protocol.Device
+import io.sentry.protocol.Geo
 import io.sentry.protocol.OperatingSystem
+import io.sentry.protocol.User
 import io.sentry.react.RNSentrySDK
 
 object CrashReports {
@@ -39,7 +41,8 @@ object CrashReports {
    */
   private fun redact(event: SentryEvent): SentryEvent {
     event.message = null
-    event.user = null
+    // Sentry looks up the city from the connection's IP unless the event brings its own location.
+    event.user = User().apply { geo = Geo() }
     event.request = null
     event.setExtras(null)
     event.breadcrumbs = null

@@ -68,6 +68,8 @@ export function redactEvent(event: ErrorEvent): ErrorEvent {
     environment: event.environment,
     sdk: event.sdk,
     debug_meta: event.debug_meta,
+    // Sentry looks up the city from the connection's IP unless the event brings its own location.
+    user: { geo: {} },
     tags: pick(event.tags ?? {}, tagNames),
     contexts,
     exception: { values: event.exception?.values?.map(redactException) },
