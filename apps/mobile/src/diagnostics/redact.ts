@@ -12,10 +12,9 @@ const contextFields: Record<string, readonly string[]> = {
   os: ["name", "version", "build"],
 };
 const tagNames = ["runtime_version", "event.origin", "event.environment"];
-const frameFields = [
-  "filename", "function", "module", "lineno", "colno", "in_app",
-  "platform", "instruction_addr", "addr_mode", "package", "image_addr", "symbol_addr",
-];
+// No function name: a line of the error's message can be read as a stack frame, and its
+// text would land there. The source map gives the name back from the line and column.
+const frameFields = ["filename", "lineno", "colno", "in_app"];
 
 // Messages the JavaScript engine writes. `$1` is only ever words from the engine
 // itself; the property or variable it names is filtered, since a key can be a name.
@@ -40,8 +39,8 @@ function redactMessage(value: string | undefined) {
 
 function redactException({ type, value, mechanism, stacktrace }: Exception): Exception {
   return {
-    // An error's name is a word from the code, unless something set it to a sentence.
-    type: type && /^[\w$.]{1,60}$/.test(type) ? type : "Error",
+    // Code can set an error's name to anything, so only the usual form of a class name stays.
+    type: type && /^\w*(Error|Exception)$/.test(type) ? type : "Error",
     value: redactMessage(value),
     ...(mechanism && { mechanism: { type: mechanism.type, handled: mechanism.handled } }),
     ...(stacktrace?.frames && {

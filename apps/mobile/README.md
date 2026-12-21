@@ -164,7 +164,9 @@ the same public values for the same project; copy only those two. A value set
 in the shell that starts Metro wins over the same name in `.env.local`, and
 Metro prints the backend host it bundles (`Padelaso mobile: Supabase backend …`).
 Values are inlined when Metro bundles, so restart Metro with `--clear` after
-editing `.env.local`; no native rebuild is needed. To sign in against the local
+editing `.env.local`; no native rebuild is needed, except for
+`EXPO_PUBLIC_SENTRY_DSN` (`mobile:ios` and `mobile:android` regenerate the project
+when it changes). To sign in against the local
 Supabase stack, seed its test accounts with `pnpm --filter @padelaso/mobile seed:local`
 and use the **Development sign-in** form that debug builds show for a local
 URL (see "Signing in on the iOS Simulator" in `AUTOPILOT.md`). Use a separate test project for shared

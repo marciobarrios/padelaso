@@ -40,7 +40,8 @@ enum CrashReports {
   }
 
   /// Keeps the crash type, the stack traces and the build and device details. Everything that can hold
-  /// text from the app goes: an exception's message can quote a name, a link or a match.
+  /// text from the app goes: an exception's message can quote a name, a link or a match, and a
+  /// processor register can hold a short text.
   private static func redact(_ event: Event) -> Event? {
     event.message = nil
     // Sentry looks up the city from the connection's IP unless the event brings its own location.
@@ -58,9 +59,18 @@ enum CrashReports {
       kept[entry.key] = entry.value.filter { fields.contains($0.key) }
     }
     for exception in event.exceptions ?? [] {
+      // React Native puts the error's message in the exception's name.
+      if exception.type?.range(of: "^\\w*(Error|Exception)$|^(EXC_|SIG)\\w+$", options: .regularExpression) == nil {
+        exception.type = "Exception"
+      }
       exception.value = nil
       exception.mechanism?.desc = nil
       exception.mechanism?.data = nil
+      exception.stacktrace?.registers = [:]
+    }
+    for thread in event.threads ?? [] {
+      thread.name = nil
+      thread.stacktrace?.registers = [:]
     }
     return event
   }

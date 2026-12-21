@@ -16,7 +16,8 @@ const template = (file) => fs.readFileSync(require.resolve(`./crash-reports/${fi
 // runtime fingerprint as it is.
 async function launchValues({ projectRoot, introspect }, platform) {
   const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
-  if (!dsn || introspect) return null;
+  // Undefined values, so generating again without a DSN removes the old one.
+  if (!dsn || introspect) return { PadelasoSentryDsn: undefined, PadelasoEnvironment: undefined, PadelasoRuntimeVersion: undefined };
   const expoRequire = createRequire(require.resolve("expo/package.json"));
   const { hash } = await expoRequire("@expo/fingerprint").createFingerprintAsync(projectRoot, {
     platforms: [platform],
@@ -39,7 +40,10 @@ function replaceOnce(contents, pattern, replacement) {
 
 function withIos(config) {
   config = withInfoPlist(config, async (mod) => {
-    Object.assign(mod.modResults, await launchValues(mod.modRequest, "ios"));
+    for (const [name, value] of Object.entries(await launchValues(mod.modRequest, "ios"))) {
+      if (value) mod.modResults[name] = value;
+      else delete mod.modResults[name];
+    }
     return mod;
   });
   // The app target finds the Sentry framework; a separate pod wouldn't. So the code joins AppDelegate.swift.
@@ -50,7 +54,9 @@ function withIos(config) {
       /(didFinishLaunchingWithOptions launchOptions:[^{]*\{\n)/,
       "$1    CrashReports.start()\n",
     );
-    mod.modResults.contents = contents.includes("enum CrashReports") ? contents : `${contents}\n${source}`;
+    // Replaces the copy an earlier run added at the end.
+    const [appDelegate] = contents.split(`\n${source.split("\n")[0]}`);
+    mod.modResults.contents = `${appDelegate}\n${source}`;
     return mod;
   });
 }
@@ -58,8 +64,10 @@ function withIos(config) {
 function withAndroid(config) {
   config = withAndroidManifest(config, async (mod) => {
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
-    for (const [name, value] of Object.entries((await launchValues(mod.modRequest, "android")) ?? {}))
-      AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, name, value);
+    for (const [name, value] of Object.entries(await launchValues(mod.modRequest, "android"))) {
+      if (value) AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, name, value);
+      else AndroidConfig.Manifest.removeMetaDataItemFromMainApplication(application, name);
+    }
     return mod;
   });
   config = withMainApplication(config, (mod) => {

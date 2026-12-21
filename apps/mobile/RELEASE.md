@@ -138,11 +138,12 @@ Debug builds never report, and neither does a build made without
 **What a report has.** The type of error, its stack trace, the platform, the
 environment, `release` (`<app ID>@<version>+<build number>`), `dist` (the
 build number), the `runtime_version` tag (the native fingerprint, taken when
-the native project is generated), and the phone's model and system.
+the native project is generated), and the phone's model, system and memory.
 
 **What it never has.** The app strips a report on the phone, before sending
 it: the error's message (only the JavaScript engine's own messages stay,
-without the names in them), breadcrumbs, the user, links, extra data and the
+without the names in them), function names from JavaScript (source maps give
+them back), processor registers, breadcrumbs, the user, links, extra data and the
 phone's name. It also sends an empty location, because Sentry otherwise looks up
 the city from the connection's IP and stores it. Session recordings,
 screenshots, traces and usage sessions are off. Native crashes never pass

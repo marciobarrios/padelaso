@@ -403,7 +403,7 @@
       "players": "A player can appear in a group without having an account: another member adds them under the name the group uses. If you link that player to your account, their matches become part of your history.",
       "preferences": "Your preferences, such as the app language.",
       "technical": "Technical data: the server logs (IP address, browser, date and requested page) needed to serve the site and protect it from abuse.",
-      "errors": "Error reports: when something breaks in the web app, we send Sentry a report with the error and the browser. It can include a recording of the moments before the error, with all text masked and no images. We don't attach your name or email. In the mobile app, the report only carries the type of error, where in the code it failed, the app version, and the phone's model and system. Before sending it, we remove the error's message and any name, email, link or match data, and we don't record the screen.",
+      "errors": "Error reports: when something breaks in the web app, we send Sentry a report with the error and the browser. It can include a recording of the moments before the error, with all text masked and no images. We don't attach your name or email. In the mobile app, the report carries the date, the type of error, where in the code it failed, the app version, and technical details of the phone, such as its model, system and memory. Before sending it, we remove any text that could hold your data or your group's: names, emails, links and matches. We don't record the screen.",
       "analytics": "Visit stats: Vercel Web Analytics counts visits in aggregate, without cookies and without tracking you across websites."
     },
     "uses": {

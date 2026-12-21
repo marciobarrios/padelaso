@@ -37,10 +37,10 @@ test("a report keeps the failure and the build, and no text from the app (MAR-16
           value: `duplicate key: ${email} ${token}`,
           mechanism: { type: "onerror", handled: false, data: { url: code } },
           stacktrace: {
-            frames: [{ filename: "app:///main.jsbundle", function: "saveMatch", lineno: 1, colno: 42, vars: { name } }],
+            frames: [{ filename: "app:///main.jsbundle", function: email, lineno: 1, colno: 42, vars: { name } }],
           },
         },
-        { type: `${name} lost ${score}`, value: `Cannot read property '${name}' of undefined` },
+        { type: name, value: `Cannot read property '${name}' of undefined` },
       ],
     },
   };
@@ -61,7 +61,7 @@ test("a report keeps the failure and the build, and no text from the app (MAR-16
     type: "PostgrestError",
     value: "[Filtered]",
     mechanism: { type: "onerror", handled: false },
-    stacktrace: { frames: [{ filename: "app:///main.jsbundle", function: "saveMatch", lineno: 1, colno: 42 }] },
+    stacktrace: { frames: [{ filename: "app:///main.jsbundle", lineno: 1, colno: 42 }] },
   });
 });
 

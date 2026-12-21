@@ -37,7 +37,8 @@ object CrashReports {
 
   /**
    * Keeps the crash type, the stack traces and the build and device details. Everything that can hold
-   * text from the app goes: an exception's message can quote a name, a link or a match.
+   * text from the app goes: an exception's message can quote a name, a link or a match, and a
+   * processor register can hold a short text.
    */
   private fun redact(event: SentryEvent): SentryEvent {
     event.message = null
@@ -83,6 +84,11 @@ object CrashReports {
       exception.value = null
       exception.mechanism?.description = null
       exception.mechanism?.data = null
+      exception.stacktrace?.registers = null
+    }
+    event.threads?.forEach { thread ->
+      thread.name = null
+      thread.stacktrace?.registers = null
     }
     return event
   }
