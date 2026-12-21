@@ -15,6 +15,7 @@ export function SeasonNotice({ notice, onDismiss }: { notice: Notice; onDismiss:
         {notice === "retroactive" && (
           <Link
             href="/stats/temporadas"
+            prefetch={false}
             className="mt-1 inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
           >
             {t("viewHistory")}

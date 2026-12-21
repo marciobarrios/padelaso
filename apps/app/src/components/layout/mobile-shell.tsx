@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { PendingLink } from "./detail-link";
+import { DetailLink } from "./detail-link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Home, Users, BarChart3, Plus, Settings, LogOut } from "lucide-react";
@@ -40,7 +39,7 @@ export function BottomNav() {
       <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-2 pt-2 gap-1">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) =>
           label === "newMatch" ? (
-            <Link
+            <DetailLink
               key={href}
               href={href}
               prefetch={pathname !== href}
@@ -48,10 +47,9 @@ export function BottomNav() {
               className="relative -mt-5 grid size-14 sm:size-16 self-start justify-self-center place-items-center -rotate-4 rounded-[20px] border-[3px] border-line bg-court text-white shadow-print transition-[rotate,scale,translate,box-shadow] duration-200 ease-out hover:rotate-0 hover:scale-105 active:translate-x-0.5 active:translate-y-0.5 active:scale-100 active:shadow-none motion-reduce:transition-none"
             >
               <Plus className="size-8" strokeWidth={3} />
-              <PendingLink />
-            </Link>
+            </DetailLink>
           ) : (
-            <Link
+            <DetailLink
               key={href}
               href={href}
               prefetch={pathname !== href}
@@ -60,8 +58,7 @@ export function BottomNav() {
             >
               <Icon className="size-6" strokeWidth={2.25} />
               <span className="max-w-full tracking-tight break-words">{t(`nav.${label}`)}</span>
-              <PendingLink />
-            </Link>
+            </DetailLink>
           ),
         )}
       </div>

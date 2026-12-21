@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -18,19 +18,21 @@ export function PendingLink() {
   ) : null;
 }
 
-// Long lists should only fetch the detail routes the user approaches.
-export function DetailLink({ href, children, className }: {
-  href: string;
-  children: ReactNode;
-  className: string;
+// Every page runs on the server, so each prefetch costs a render (two requests: the route, then
+// its data). Links on signed-in pages therefore never prefetch just for being on screen: lists and
+// tabs use this one, which fetches a page as soon as someone approaches it, and the rest pass
+// `prefetch={false}`.
+export function DetailLink({ children, className, prefetch: allowed = true, ...props }: Omit<ComponentProps<typeof Link>, "prefetch"> & {
+  /** False when there's nothing to fetch, such as a link to the current page. */
+  prefetch?: boolean;
 }) {
-  const [prefetch, setPrefetch] = useState(false);
-  const prepare = () => setPrefetch(true);
+  const [approached, setApproached] = useState(false);
+  const prepare = () => setApproached(true);
   return (
     <Link
-      href={href}
+      {...props}
       className={cn("relative", className)}
-      prefetch={prefetch}
+      prefetch={allowed && approached}
       onFocus={prepare}
       onPointerEnter={prepare}
       onTouchStart={prepare}
