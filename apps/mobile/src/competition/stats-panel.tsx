@@ -107,7 +107,7 @@ export function StatsPanel({
         ]),
   ];
   // Four equal boxes only have room for whole words up to the default text size, and not for every word.
-  const place = (label: string) => `${label} ${fontScale} ${width}`;
+  const place = (label: string) => `${label} ${counters.length} ${fontScale} ${width}`;
   const snugCounters = counters.some(({ label }) => place(label) === tooLong);
   const wrapCounters = fontScale > 1 || snugCounters;
   // Events and votes can fail on their own: say so instead of showing nothing, and pull to refresh tries again.
