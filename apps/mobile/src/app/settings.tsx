@@ -3,7 +3,7 @@ import { AppearancePicker } from "../components/appearance-picker";
 import { Ball } from "../components/ball";
 import { TabFrame } from "../components/tab-frame";
 import { useLocalSearchParams } from "expo-router";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { watchSpike } from "../../modules/watch-spike";
 import { Action, Body, Card, Screen, Section, WholeBody } from "../components/ui";
 import { serverOrigin, settings } from "../config/settings";
@@ -25,6 +25,7 @@ export default function SettingsScreen() {
   const common = useTranslations("common");
   const styles = useStyles();
   const { group } = useLocalSearchParams<{group?: string}>();
+  const { fontScale } = useWindowDimensions();
   const email = state.session?.user.email ?? t("settings.accountFallback");
   const content = (
     <Screen>
@@ -32,8 +33,8 @@ export default function SettingsScreen() {
       {state.session && languageChoices.length > 1 && <LanguagePicker />}
       {state.session && (
         <Section title={t("settings.account")}>
-          {/* A long email wraps after its «@» or a dot. */}
-          <WholeBody label={email}>{email.replace(/[@.]/g, "$&\u200b")}</WholeBody>
+          {/* At the large text sizes, a long email wraps after its «@» or a dot. */}
+          <WholeBody label={email}>{fontScale > 1 ? email.replace(/[@.]/g, "$&\u200b") : email}</WholeBody>
           <WholeBody
             muted
             label={t("settings.providers", {

@@ -445,6 +445,9 @@ function ShrinkingText({ label, children = label, fontScale, ...text }: Omit<Who
   const [scale, setScale] = useState(fontScale);
   return (
     <Text
+      // A new text at each step: Android's first steps can leave the drawn size as it was, and an
+      // unchanged text doesn't report its lines again.
+      key={scale}
       {...text}
       maxFontSizeMultiplier={Math.max(1, scale)}
       onTextLayout={
