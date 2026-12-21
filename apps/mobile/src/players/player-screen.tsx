@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Stack, router, useNavigation } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { deletePlayer, linkPlayer, unlinkPlayer, type GroupPlayer } from "@padelaso/data/queries";
@@ -15,7 +15,7 @@ import { useGroupElo, usePlayerRecord } from "../competition/use-group-season";
 import { Avatar } from "../components/avatar";
 import { HeaderAction, headerActions, headerDanger } from "../components/header-action";
 import { Icon } from "../components/icon";
-import { Action, BackToAccount, Body, ErrorText, GroupNotReady, GroupScreen, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, BackToAccount, Body, ErrorText, GroupNotReady, GroupScreen, Screen, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
 import { useMessage } from "../i18n/message";
@@ -198,14 +198,17 @@ function Results({ player, matches }: { player: GroupPlayer; matches: Match[] })
   const styles = useStyles();
   const t = useTranslations("players.profile");
   const stats = calculatePlayerStats(player.id, matches);
+  // Equal tiles in one row only have room for their labels up to the default text size.
+  const wrap = useWindowDimensions().fontScale > 1;
   return (
-    <View style={styles.tiles}>
+    // The key draws the tiles again when the layout changes: back in equal ones, they'd keep their old widths.
+    <View key={String(wrap)} style={[styles.tiles, wrap && styles.tilesWrapped]}>
       {[
         { label: t("matches"), value: matches.length },
         { label: t("wins"), value: stats.wins, won: true },
         { label: t("losses"), value: stats.losses },
       ].map(({ label, value, won }) => (
-        <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={[styles.tile, won && styles.won]}>
+        <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={[styles.tile, wrap ? styles.tileWrapped : styles.tileEqual, won && styles.won]}>
           <Text style={[styles.tileValue, won && styles.wonValue]}>{value}</Text>
           <Text style={[styles.tileLabel, won && styles.wonLabel]}>{label}</Text>
         </View>
@@ -220,22 +223,23 @@ function WinRateAndPartner({ player, players, matches }: { player: GroupPlayer; 
   const format = useFormatter();
   const t = useTranslations("players.profile");
   const common = useTranslations("common");
+  const stacked = useStacked();
   const top = getPartnerStats(player.id, matches)[0];
   const partner = top && players.find((candidate) => candidate.id === top.partnerId);
   return (
     <>
       {matches.length > 0 && (
         <View style={[ui.card, styles.row]}>
-          <Text style={styles.rowLabel}>{t("winRate")}</Text>
+          <WholeWords label={t("winRate")} style={styles.rowLabel} />
           <Text style={styles.winRate}>{format.number(calculatePlayerStats(player.id, matches).winRate, { style: "percent" })}</Text>
         </View>
       )}
       {top && (
         <View style={[ui.card, styles.row]}>
-          <Text style={styles.rowLabel}>{t("topPartner")}</Text>
-          <View style={styles.partner}>
+          <WholeWords label={t("topPartner")} style={styles.rowLabel} />
+          <View style={[styles.partner, stacked && styles.partnerWrapped]}>
             <Avatar emoji={partner?.emoji ?? null} size="sm" />
-            <Text style={styles.partnerName}>{partner?.name ?? common("deletedPlayer")}</Text>
+            <WholeWords label={partner?.name ?? common("deletedPlayer")} style={styles.partnerName} />
             <Text style={styles.times}>{t("timesTogether", { count: top.matches })}</Text>
           </View>
         </View>
@@ -249,25 +253,22 @@ function Events({ events }: { events: MatchEvent[] }) {
   const styles = useStyles();
   const t = useTranslations("players.profile");
   const m = useMessage();
+  const stacked = useStacked();
   const counts = new Map<MatchEventType, number>();
   for (const { type } of events) counts.set(type, (counts.get(type) ?? 0) + 1);
   const sorted = [...counts].sort((a, b) => b[1] - a[1]);
   if (sorted.length === 0) return null;
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        {t("events")}
-      </Text>
+      <WholeWords accessibilityRole="header" label={t("events")} style={styles.heading} />
       <View style={styles.grid}>
         {sorted.map(([type, count]) => {
           const { emoji, label } = getEventConfig(type);
           return (
-            <View key={type} style={styles.cell}>
+            <View key={type} style={[styles.cell, stacked && styles.cellStacked]}>
               <View accessible accessibilityLabel={`${m(label)}: ${count}`} style={styles.event}>
                 <Text style={styles.eventEmoji}>{emoji}</Text>
-                <Text style={styles.eventName} numberOfLines={1}>
-                  {m(label)}
-                </Text>
+                <WholeWords label={m(label)} style={styles.eventName} numberOfLines={stacked ? undefined : 1} />
                 <Text style={styles.count}>{count}</Text>
               </View>
             </View>
@@ -290,12 +291,14 @@ const useStyles = themedStyles((colors) =>
       borderRadius: 999,
       backgroundColor: colors.badge,
     },
-    badgeText: { color: colors.text, fontFamily: theme.font.mono, fontSize: 11 },
+    badgeText: { flexShrink: 1, color: colors.text, fontFamily: theme.font.mono, fontSize: 11 },
     actions: { gap: 12 },
     tiles: { flexDirection: "row", gap: 10 },
+    tilesWrapped: { flexWrap: "wrap" },
+    tileEqual: { flex: 1, minWidth: 0 },
+    // As wide as its text; the ones that don't fit go to the next row.
+    tileWrapped: { flexGrow: 1, maxWidth: "100%" },
     tile: {
-      flex: 1,
-      minWidth: 0,
       borderRadius: theme.radius,
       borderWidth: 3,
       borderColor: colors.line,
@@ -313,6 +316,7 @@ const useStyles = themedStyles((colors) =>
     rowLabel: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
     winRate: { color: colors.text, fontFamily: theme.font.heading, fontSize: 34, lineHeight: 40, fontVariant: ["tabular-nums"] },
     partner: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+    partnerWrapped: { flexWrap: "wrap" },
     partnerName: { flexShrink: 1, color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },
     times: {
       overflow: "hidden",
@@ -329,6 +333,7 @@ const useStyles = themedStyles((colors) =>
     // Half-width cells with the gap as padding, so a last odd one keeps its width.
     grid: { flexDirection: "row", flexWrap: "wrap", margin: -4 },
     cell: { width: "50%", padding: 4 },
+    cellStacked: { width: "100%" },
     event: {
       flexDirection: "row",
       alignItems: "center",

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
-import { Heading, OnCover } from "./ui";
+import { Heading, OnCover, useStacked } from "./ui";
 import { theme, themedStyles } from "../theme";
 
 const ios = Platform.OS === "ios";
@@ -25,9 +25,8 @@ export function Sheet({
 }) {
   const styles = useStyles();
   const common = useTranslations("common");
-  const { width, fontScale } = useWindowDimensions();
-  // At iOS's accessibility text sizes, a title beside «Cerrar» would break inside a word.
-  const stacked = ios && width / fontScale < 240;
+  // A title beside «Cerrar» would break inside a word.
+  const stacked = useStacked() && ios;
   return (
     <Modal
       visible={visible}

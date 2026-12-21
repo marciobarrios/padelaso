@@ -1,6 +1,6 @@
 import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View, type HostInstance, type TextInputInstance } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type HostInstance, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
@@ -18,7 +18,7 @@ import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
 import { Icon } from "../components/icon";
-import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStyles as useUIStyles, WholeWords } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
@@ -164,6 +164,8 @@ export function RecordMatchForm({
   const m = useMessage();
   const teamName = useTeamName();
   const mounted = useMounted();
+  const { fontScale } = useWindowDimensions();
+  const stacked = useStacked();
   const original = edit?.match;
   // Typed in the players step: they join the group when the match is saved (MAR-547).
   const [typed, setTyped] = useState<TypedPlayer[]>(restored?.draft.typed ?? []);
@@ -437,11 +439,16 @@ export function RecordMatchForm({
     sets: scores,
   };
 
-  const back = (edit ? step !== "confirm" : index > 0) && (
+  // Two equal halves: above the default text size, both buttons as tall and with the same text size.
+  // Up to 1.8×, «Siguiente» fits its half of a 390 pt iPhone.
+  const hasBack = edit ? step !== "confirm" : index > 0;
+  const sideBySide = hasBack && fontScale > 1 ? { inRow: true, maxScale: 1.8 } : {};
+  const back = hasBack && (
     <View style={styles.footerButton}>
       <Action
         outline
         label={wizard("back")}
+        {...sideBySide}
         disabled={busy}
         onPress={() => go(edit && step !== "teams" ? "confirm" : STEPS[index - 1])}
       />
@@ -464,11 +471,12 @@ export function RecordMatchForm({
               {step === "confirm" ? (
                 <Action
                   label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
+                  {...sideBySide}
                   disabled={busy}
                   onPress={() => void save()}
                 />
               ) : (
-                <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
+                <Action label={edit && step !== "players" ? t("done") : wizard("next")} {...sideBySide} onPress={next} />
               )}
             </View>
           </View>
@@ -552,9 +560,9 @@ export function RecordMatchForm({
               onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id: groupId } })}
             />
           )}
-          {/* Two columns, as on the web; an odd last player keeps half the width. */}
+          {/* Two columns, as on the web; an odd last player keeps half the width. One at the largest text sizes, for whole names. */}
           {pairs(players).map((pair) => (
-            <View key={pair[0].id} style={styles.gridRow}>
+            <View key={`${pair[0].id} ${stacked}`} style={[styles.gridRow, stacked && styles.gridRowStacked]}>
               {pair.map((player) => {
                 const picked = selected.includes(player.id);
                 const full = !picked && selected.length === 4;
@@ -566,17 +574,19 @@ export function RecordMatchForm({
                     accessibilityLabel={player.name}
                     disabled={full}
                     onPress={() => togglePlayer(player.id)}
-                    style={({ pressed }) => [styles.tile, picked && styles.chosen, (pressed || full) && ui.pressed]}
+                    style={({ pressed }) => [styles.tile, stacked && styles.tileStacked, picked && styles.chosen, (pressed || full) && ui.pressed]}
                   >
                     <Avatar emoji={player.emoji} size="md" />
-                    <Text style={[styles.tileName, picked && styles.chosenText]} numberOfLines={1}>
-                      {player.name}
-                    </Text>
+                    <WholeWords
+                      label={player.name}
+                      style={[styles.tileName, picked && styles.chosenText]}
+                      numberOfLines={stacked ? undefined : 1}
+                    />
                     {picked && <Text style={styles.tick}>✓</Text>}
                   </Pressable>
                 );
               })}
-              {pair.length === 1 && <View style={styles.gridGap} />}
+              {pair.length === 1 && !stacked && <View style={styles.gridGap} />}
             </View>
           ))}
           {!edit && selected.length < 4 && (
@@ -818,7 +828,8 @@ function StepperButton({
       onPress={onPress}
       style={({ pressed }) => [styles.stepperButton, (pressed || disabled) && ui.pressed]}
     >
-      <Text style={[styles.stepperText, disabled && styles.disabledText]}>{label}</Text>
+      {/* Already large, and the button doesn't grow. */}
+      <Text allowFontScaling={false} style={[styles.stepperText, disabled && styles.disabledText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -835,6 +846,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
   complete: { backgroundColor: colors.sun },
   gridRow: { flexDirection: "row", gap: theme.space.sm },
+  gridRowStacked: { flexDirection: "column" },
+  tileStacked: { flex: 0 },
   // The empty half of an odd last row: Yoga sizes a tile's padding and border before sharing
   // the row, so this needs the same ones to keep the tile at half width.
   gridGap: { flex: 1, padding: 10, borderWidth: 2, borderColor: "transparent" },

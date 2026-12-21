@@ -14,7 +14,7 @@ import { pairWinProbability, type PairingPlayer, type PairingSuggestion } from "
 import type { PlayerId } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Icon } from "../components/icon";
-import { Action } from "../components/ui";
+import { Action, WholeWords } from "../components/ui";
 import { EloHelpButton } from "../competition/elo";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles, useColors } from "../theme";
@@ -103,9 +103,7 @@ export function PairingSuggestionCard({
     <View style={styles.card}>
       <View style={styles.line}>
         <Icon name="scale" size={18} color={colors.accent} />
-        <Text accessibilityRole="header" style={styles.title}>
-          {t("title")}
-        </Text>
+        <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />
       </View>
       <View style={styles.odds}>
         <Text style={styles.text}>
