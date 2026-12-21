@@ -56,6 +56,10 @@ export function StatsPanel({
   const { fontScale, width } = useWindowDimensions();
   // The label too long for an equal box even at the default text size (Catalan's «Esdeveniments»), and where.
   const [tooLong, setTooLong] = useState<string>();
+  // The tabs grow up to 1.3×, less when their three labels wouldn't fit on the row: a letter is about 0.57 of the
+  // text's 16 points wide, and 80 points go to the row's margins and gaps.
+  const tabLetters = tabs.reduce((total, key) => total + t(`tabs.${key}`).length, 0);
+  const tabScale = Math.max(1, Math.min(1.3, (width - 80) / (tabLetters * 16 * 0.57)));
   const combosList = useRef<HostInstance>(null);
   const scrollIntoView = useScrollIntoView();
   const [tab, setTab] = useState<(typeof tabs)[number]>("ranking");
@@ -135,7 +139,7 @@ export function StatsPanel({
               onPress={() => setTab(key)}
               style={[styles.tab, key === tab && styles.tabActive]}
             >
-              <Text style={[styles.tabText, key === tab && styles.tabTextActive]} maxFontSizeMultiplier={1.3}>
+              <Text style={[styles.tabText, key === tab && styles.tabTextActive]} maxFontSizeMultiplier={tabScale}>
                 {t(`tabs.${key}`)}
               </Text>
             </Pressable>

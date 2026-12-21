@@ -4,7 +4,7 @@ import { isLoaded } from "expo-font";
 import { useTranslations } from "use-intl";
 import { localeNames } from "@padelaso/i18n";
 import type { LocalePreference } from "@padelaso/data/contracts";
-import { Action, Body, Section, WholeWords } from "../components/ui";
+import { Action, Section, WholeBody, WholeWords } from "../components/ui";
 import { theme, themedStyles } from "../theme";
 import { languageChoices } from "./catalogs";
 import { useLanguageSetting } from "./provider";
@@ -41,7 +41,7 @@ export function LanguagePicker() {
 
   return (
     <Section title={t("title")}>
-      <Body muted>{t("deviceHint")}</Body>
+      <WholeBody muted label={t("deviceHint")} />
       <View accessibilityRole="radiogroup" accessibilityLabel={t("title")} style={styles.group}>
         {options.map(({ value, label }) => {
           const checked = saved === value;

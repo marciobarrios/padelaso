@@ -315,20 +315,21 @@ export function Body({
   children: ReactNode;
   muted?: boolean;
 }) {
+  return <Text style={useBodyStyle(muted)}>{children}</Text>;
+}
+/** `Body` for a text with long words, which stay whole at the large text sizes. */
+export function WholeBody({ muted = false, ...text }: { label: string; muted?: boolean; children?: ReactNode }) {
+  return <WholeWords {...text} accessibilityLabel={text.label} style={useBodyStyle(muted)} />;
+}
+function useBodyStyle(muted: boolean) {
   const styles = useStyles();
   const onCover = useContext(OnCover);
-  return (
-    <Text
-      style={[
-        styles.body,
-        !isLoaded(theme.font.body) && { fontFamily: undefined },
-        muted && styles.muted,
-        onCover && (muted ? styles.coverMuted : styles.coverBody),
-      ]}
-    >
-      {children}
-    </Text>
-  );
+  return [
+    styles.body,
+    !isLoaded(theme.font.body) && { fontFamily: undefined },
+    muted && styles.muted,
+    onCover && (muted ? styles.coverMuted : styles.coverBody),
+  ];
 }
 export function Card({ children }: { children: ReactNode }) {
   const styles = useStyles();
@@ -415,9 +416,9 @@ export function Action({
     </Pressable>
   );
 }
-/** Whether a text's lines, from `onTextLayout`, break inside a word. A line between words ends in the space, or in a hyphen. */
+/** Whether a text's lines, from `onTextLayout`, break inside a word. A line between words ends in the space, in a hyphen, or in a zero-width space, which marks where an email may wrap. */
 export const breaksWord = (lines: readonly { text: string }[]) =>
-  lines.slice(0, -1).some((line) => !/[\s-]$/.test(line.text));
+  lines.slice(0, -1).some((line) => !/[\s\u200b-]$/.test(line.text));
 /**
  * True at iOS's accessibility text sizes on a phone: what sits side by side at the default size
  * goes one under the other, or its words would break.

@@ -5,7 +5,7 @@ import { TabFrame } from "../components/tab-frame";
 import { useLocalSearchParams } from "expo-router";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { watchSpike } from "../../modules/watch-spike";
-import { Action, Body, Card, Screen, Section } from "../components/ui";
+import { Action, Body, Card, Screen, Section, WholeBody } from "../components/ui";
 import { serverOrigin, settings } from "../config/settings";
 import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
@@ -25,22 +25,25 @@ export default function SettingsScreen() {
   const common = useTranslations("common");
   const styles = useStyles();
   const { group } = useLocalSearchParams<{group?: string}>();
+  const email = state.session?.user.email ?? t("settings.accountFallback");
   const content = (
     <Screen>
       <AppearancePicker />
       {state.session && languageChoices.length > 1 && <LanguagePicker />}
       {state.session && (
         <Section title={t("settings.account")}>
-          <Body>{state.session.user.email ?? t("settings.accountFallback")}</Body>
-          <Body muted>
-            {t("settings.providers", {
+          {/* A long email wraps after its «@» or a dot. */}
+          <WholeBody label={email}>{email.replace(/[@.]/g, "$&\u200b")}</WholeBody>
+          <WholeBody
+            muted
+            label={t("settings.providers", {
               providers:
                 state.session.user.identities
                   ?.map((identity) => identity.provider)
                   .join(", ") ?? "",
             })}
-          </Body>
-          <Body muted>{t("auth.recovery")}</Body>
+          />
+          <WholeBody muted label={t("auth.recovery")} />
           <AccountActions link />
         </Section>
       )}
