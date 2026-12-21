@@ -5,6 +5,11 @@ const appOrigin = "https://app.padelaso.com";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  experimental: {
+    // Vercel restores this cache between deploys, and Turbopack can then compile the previous
+    // build's stylesheet with the new code (MAR-660, vercel/next.js#100326).
+    turbopackFileSystemCacheForBuild: false,
+  },
   async redirects() {
     return [
       // The share image moved under the locale when the site became bilingual.
