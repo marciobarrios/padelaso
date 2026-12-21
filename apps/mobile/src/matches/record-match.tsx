@@ -17,7 +17,7 @@ import { eloStakeLabel, eloStakes } from "@padelaso/domain/elo-display";
 import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
-import { Icon } from "../components/icon";
+import { Icon, type IconName } from "../components/icon";
 import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
@@ -504,7 +504,7 @@ export function RecordMatchForm({
           <Body muted>{t("day")}</Body>
           <View style={styles.stepper}>
             <StepperButton
-              label="‹"
+              icon="chevronLeft"
               accessibilityLabel={t("earlierDay")}
               disabled={daysAgo >= MAX_DAYS_AGO}
               onPress={() => setDaysAgo((days) => Math.min(MAX_DAYS_AGO, days + 1))}
@@ -524,7 +524,7 @@ export function RecordMatchForm({
               <Icon name="chevronDown" color={colors.accent} size={18} />
             </Pressable>
             <StepperButton
-              label="›"
+              icon="chevronRight"
               accessibilityLabel={t("laterDay")}
               disabled={daysAgo === 0}
               onPress={() => setDaysAgo((days) => Math.max(0, Math.min(MAX_DAYS_AGO, days - 1)))}
@@ -684,6 +684,8 @@ export function RecordMatchForm({
                     keyboardType="number-pad"
                     maxLength={2}
                     placeholder="0"
+                    // Two digits fit the field, which doesn't grow.
+                    maxFontSizeMultiplier={1.8}
                     placeholderTextColor={colors.muted}
                     style={[ui.input, styles.scoreInput]}
                   />
@@ -807,18 +809,19 @@ function pairs<T>(items: readonly T[]): T[][] {
 }
 
 function StepperButton({
-  label,
+  icon,
   accessibilityLabel,
   disabled,
   onPress,
 }: {
-  label: string;
+  icon: IconName;
   accessibilityLabel: string;
   disabled: boolean;
   onPress: () => void;
 }) {
   const styles = useStyles();
   const ui = useUIStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -828,8 +831,7 @@ function StepperButton({
       onPress={onPress}
       style={({ pressed }) => [styles.stepperButton, (pressed || disabled) && ui.pressed]}
     >
-      {/* Already large, and the button doesn't grow. */}
-      <Text allowFontScaling={false} style={[styles.stepperText, disabled && styles.disabledText]}>{label}</Text>
+      <Icon name={icon} color={disabled ? colors.muted : colors.text} size={24} strokeWidth={2.5} />
     </Pressable>
   );
 }
@@ -885,9 +887,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  // ‹ and › are small in this font.
-  stepperText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 40, lineHeight: 44 },
-  disabledText: { color: colors.muted },
   day: { flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: theme.space.xs },
   dayText: {
     flexShrink: 1,
@@ -904,7 +903,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   removeText: { color: colors.muted, fontSize: 18 },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   scoreName: { minWidth: 0 },
-  scoreInput: { width: 72, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
+  scoreInput: { width: 72, paddingHorizontal: 4, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
   actions: { gap: theme.space.sm },
   footerRow: { flexDirection: "row", gap: 12 },
   footerButton: { flex: 1 },

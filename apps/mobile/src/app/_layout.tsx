@@ -4,7 +4,7 @@ import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Ball } from "../components/ball";
-import { Platform, View } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import { Body, useStyles } from "../components/ui";
 import { theme, useColors } from "../theme";
 import { useTranslations } from "use-intl";
@@ -42,6 +42,7 @@ export default function RootLayout() {
 function Navigation() {
   const styles = useStyles();
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   const { state } = useAuth();
   useStoredScoreQueues(state.session?.user.id, state.status);
   const t = useTranslations("native");
@@ -93,7 +94,9 @@ function Navigation() {
           contentStyle: { backgroundColor: colors.background },
           headerTitleStyle: {
             fontFamily: loaded ? theme.font.heading : undefined,
-            fontSize: 30,
+            // iOS keeps it as is. Android grows it to 38 dp at 2×, its largest text size; a phone set
+            // above that would keep growing it and cut «Nuevo partido», so it stays at 38 dp there.
+            fontSize: Platform.OS === "android" && fontScale > 2 ? 38 / fontScale : 30,
           },
           // Signed out, the app starts on the closed account screen and goes on to sign-in: make that step look like
           // the sign-in screen's background, not an empty screen with a header (MAR-636).

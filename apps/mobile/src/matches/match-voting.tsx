@@ -7,7 +7,7 @@ import { MIN_VOTES_FOR_WINNER, VOTE_CONFIGS, voteWinners } from "@padelaso/domai
 import type { Match, MatchVote, PlayerId, VoteType } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
-import { Action, Body, Card, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, Card, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useMounted } from "../groups/use-mounted";
 import { inBackground, reportWriteFailure, settled } from "../writes/background";
 import { theme, themedStyles, useColors } from "../theme";
@@ -123,6 +123,7 @@ function MvpVote({
 }) {
   const ui = useUIStyles();
   const styles = useStyles();
+  const stacked = useStacked();
   const colors = useColors();
   const config = MVP;
   const voting = useTranslations("matches.voting");
@@ -183,17 +184,17 @@ function MvpVote({
         style={({ pressed }) => [styles.header, pressed && ui.pressed]}
       >
         <View style={styles.tile}>
-          <Text style={styles.tileEmoji}>{config.emoji}</Text>
+          <Text style={styles.tileEmoji} allowFontScaling={false}>{config.emoji}</Text>
         </View>
-        <Text accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-        {decided && winnerNames !== "" && (
-          <Text numberOfLines={1} style={styles.winners}>
-            {winnerNames}
-          </Text>
-        )}
-        {!decided && total > 0 && <Text style={styles.count}>{voting("progress", { count: total })}</Text>}
+        <View style={[styles.heading, stacked && styles.headingStacked]}>
+          <WholeWords accessibilityRole="header" label={title} style={[styles.title, stacked && styles.ownLine]} />
+          {decided && winnerNames !== "" && (
+            <Text numberOfLines={stacked ? undefined : 1} style={styles.winners}>
+              {winnerNames}
+            </Text>
+          )}
+          {!decided && total > 0 && <Text style={styles.count}>{voting("progress", { count: total })}</Text>}
+        </View>
         <View style={open && styles.flipped}>
           <Icon name="chevronDown" color={colors.text} size={20} strokeWidth={3} />
         </View>
@@ -214,11 +215,11 @@ function MvpVote({
                     accessibilityLabel={`${player.name}, ${countLabel}`}
                     accessibilityHint={mine ? t("voteRetractHint") : undefined}
                     onPress={() => vote(player.id)}
-                    style={({ pressed }) => [styles.choice, mine && styles.mine, pressed && ui.pressed]}
+                    style={({ pressed }) => [styles.choice, stacked && styles.choiceStacked, mine && styles.mine, pressed && ui.pressed]}
                   >
                     <Avatar emoji={player.emoji} size="sm" />
                     <View style={styles.text}>
-                      <Text numberOfLines={1} style={styles.name}>{player.name}</Text>
+                      <Text numberOfLines={stacked ? undefined : 1} style={styles.name}>{player.name}</Text>
                       {count > 0 && <Text style={styles.count}>{countLabel}</Text>}
                     </View>
                     {mine && <Text style={styles.check}>✓</Text>}
@@ -266,6 +267,11 @@ const useStyles = themedStyles((colors) =>
     header: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 12 },
     tile: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.sun, alignItems: "center", justifyContent: "center" },
     tileEmoji: { fontSize: 20 },
+    heading: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
+    // At the large text sizes: one under the other, each with the whole width.
+    headingStacked: { flexDirection: "column", alignItems: "flex-start", gap: 2 },
+    ownLine: { flex: 0 },
+    choiceStacked: { flexBasis: "100%" },
     title: { flex: 1, minWidth: 0, color: colors.text, fontFamily: theme.font.bold, fontSize: 16, lineHeight: 22 },
     winners: { flexShrink: 1, color: colors.accent, fontFamily: theme.font.bold, fontSize: 14 },
     flipped: { transform: [{ rotate: "180deg" }] },

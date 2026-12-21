@@ -6,7 +6,7 @@ import { pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_
 import type { Match, PlayerId } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
-import { Body } from "../components/ui";
+import { useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, useColors } from "../theme";
 
@@ -33,6 +33,7 @@ export function MatchRivalryLines({
 }) {
   const common = useTranslations("common");
   const colors = useColors();
+  const ui = useUIStyles();
   const m = useMessage();
   const userId = useAuth().state.session?.user.id;
   const [matches, setMatches] = useState<{ groupId: string; list: Match[] } | null>(null);
@@ -74,7 +75,7 @@ export function MatchRivalryLines({
               {RIVALRY_MOMENT_EMOJI[moment.code]}
             </Text>
             <View style={styles.text}>
-              <Body>{m(rivalryLine(moment, viewerPlayerId, name))}</Body>
+              <WholeWords label={m(rivalryLine(moment, viewerPlayerId, name))} style={ui.body} />
             </View>
           </View>
         ))}

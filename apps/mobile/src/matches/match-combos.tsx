@@ -7,7 +7,7 @@ import { getEventConfig } from "@padelaso/domain/events";
 import { getMatchCombos, getNewCombos, type MatchCombo } from "@padelaso/domain/stats";
 import type { MatchEventType } from "@padelaso/domain/types";
 import { Avatar } from "../components/avatar";
-import { useStyles as useUIStyles } from "../components/ui";
+import { useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 
@@ -40,12 +40,11 @@ export function MatchCombos({ combos, players }: { combos: readonly MatchCombo[]
   const styles = useStyles();
   const t = useTranslations("matches.combos");
   const m = useMessage();
+  const stacked = useStacked();
   if (combos.length === 0) return null;
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        {t("title")}
-      </Text>
+      <WholeWords accessibilityRole="header" label={t("title")} style={styles.heading} />
       {combos.map((combo) => {
         const player = players.get(combo.playerId);
         const counts = new Map<MatchEventType, number>();
@@ -59,19 +58,19 @@ export function MatchCombos({ combos, players }: { combos: readonly MatchCombo[]
         return (
           <View key={comboKey(combo)} style={[ui.card, styles.combo]}>
             <View style={styles.tile}>
-              <Text style={styles.tileEmoji}>{combo.award.emoji}</Text>
+              <Text style={styles.tileEmoji} allowFontScaling={false}>{combo.award.emoji}</Text>
             </View>
             <View style={styles.text}>
-              <Text style={styles.title}>{m(combo.award.title)}</Text>
+              <WholeWords label={m(combo.award.title)} style={styles.title} />
               {player && (
                 <View style={styles.playerRow}>
                   <Avatar emoji={player.emoji} size="xs" />
-                  <Text style={styles.player} numberOfLines={1}>
+                  <Text style={styles.player} numberOfLines={stacked ? undefined : 1}>
                     {player.name}
                   </Text>
                 </View>
               )}
-              <Text style={styles.recipe}>{recipe}</Text>
+              <WholeWords label={recipe} style={styles.recipe} />
             </View>
           </View>
         );
@@ -203,11 +202,11 @@ export function ComboCelebration({
             style={styles.banner}
           >
             <View style={[styles.tile, styles.bannerTile]}>
-              <Text style={styles.bannerEmoji}>{first.award.emoji}</Text>
+              <Text style={styles.bannerEmoji} allowFontScaling={false}>{first.award.emoji}</Text>
             </View>
             <View style={styles.text}>
-              <Text style={styles.kicker}>{t("unlocked").toUpperCase()}</Text>
-              <Text style={styles.bannerTitle}>{m(first.award.title)}</Text>
+              <WholeWords label={t("unlocked").toUpperCase()} style={styles.kicker} />
+              <WholeWords label={m(first.award.title)} style={styles.bannerTitle} />
               <Text style={styles.bannerPlayer} numberOfLines={1}>
                 {[player?.name, rest.length > 0 ? t("more", { count: rest.length }) : null].filter(Boolean).join(" · ")}
               </Text>

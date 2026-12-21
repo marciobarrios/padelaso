@@ -6,7 +6,7 @@ import { daysLeft, nextPositionText, ordinal, seasonName } from "@padelaso/domai
 import { getNextPosition } from "@padelaso/domain/seasons";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import { Avatar } from "../components/avatar";
-import { Card, useStyles as useUIStyles } from "../components/ui";
+import { Card, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 import type { GroupSeasonData } from "./use-group-season";
@@ -24,6 +24,7 @@ export function HomeSeasonCard({ data, userId }: { data: GroupSeasonData; userId
   const common = useTranslations("common");
   const format = useFormatter();
   const m = useMessage();
+  const stacked = useStacked();
   const current = currentSeasonStandings(data.seasons, data.tables);
   if (!current) return null;
 
@@ -38,10 +39,8 @@ export function HomeSeasonCard({ data, userId }: { data: GroupSeasonData; userId
 
   return (
     <Card>
-      <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {m(seasonName(season))}
-        </Text>
+      <View style={[styles.titleRow, stacked && styles.titleStacked]}>
+        <WholeWords accessibilityRole="header" label={m(seasonName(season))} style={styles.title} />
         {remaining != null && <Text style={styles.days}>{t("home.daysLeftShort", { count: remaining })}</Text>}
       </View>
       {standings.length === 0 ? (
@@ -83,7 +82,7 @@ export function HomeSeasonCard({ data, userId }: { data: GroupSeasonData; userId
         onPress={() => router.navigate(`/groups/${data.group.id}`)}
         style={({ pressed }) => [styles.link, pressed && ui.pressed]}
       >
-        <Text style={styles.linkText}>{t("home.viewStandings").toUpperCase()} →</Text>
+        <WholeWords label={`${t("home.viewStandings").toUpperCase()} →`} style={styles.linkText} />
       </Pressable>
     </Card>
   );
@@ -121,6 +120,7 @@ function PlaceRow({
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({
     titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+    titleStacked: { flexDirection: "column", alignItems: "flex-start" },
     title: { flexShrink: 1, color: colors.text, fontFamily: theme.font.heading, fontSize: 22, lineHeight: 28 },
     days: {
       flexShrink: 0,
