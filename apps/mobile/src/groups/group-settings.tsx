@@ -479,7 +479,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     columnGap: theme.space.md,
     rowGap: theme.space.xs,
   },
-  memberName: { flexGrow: 1, flexShrink: 1 },
+  // Not `flexShrink`: Yoga then starts the name at zero width, and the badge never wraps.
+  memberName: { flexGrow: 1, maxWidth: "100%" },
   badge: {
     flexDirection: "row",
     alignItems: "center",
