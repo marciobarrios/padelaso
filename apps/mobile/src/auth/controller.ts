@@ -69,6 +69,8 @@ export class AuthController {
   private validating: Promise<void> | null = null;
   private exchanging: Promise<void> | null = null;
   private interactive = false;
+  /** A sign-out hasn't erased the session yet; if it failed, `validate` finishes it. */
+  private leaving = false;
   private lastCallback: string | null = null;
   private unsubscribe: (() => void) | null = null;
   private client: SupabaseClient;
@@ -124,6 +126,7 @@ export class AuthController {
   }
   private async clearLocal(preservePending = false) {
     this.epoch++;
+    if (!preservePending) this.leaving = true;
     this.accept(null); // Unmount user-owned state before any async cleanup.
     if (!preservePending) {
       this.pendingId = null;
@@ -131,10 +134,17 @@ export class AuthController {
     }
     // A durable tombstone prevents restoring a session if sign-out is interrupted.
     // «1»: the saved link is from before the sign-out, so discard it. «expired»: keep it.
-    await this.storage.setItem(
-      `${this.key}.signed-out`,
-      preservePending ? "expired" : "1",
-    );
+    try {
+      await this.storage.setItem(
+        `${this.key}.signed-out`,
+        preservePending ? "expired" : "1",
+      );
+    } finally {
+      // Without the tombstone, only erasing the session keeps a relaunch from restoring it.
+      await this.eraseLocal(preservePending);
+    }
+  }
+  private async eraseLocal(preservePending: boolean) {
     if (!preservePending) {
       await this.storage.removeItem(`${this.key}.pending`);
     }
@@ -149,6 +159,7 @@ export class AuthController {
     // Even offline, erase the refresh token. No privileged revocation endpoint.
     await this.storage.removeItem(this.key);
     await this.storage.removeItem(`${this.key}-user`);
+    this.leaving = false;
     if (!preservePending) {
       // From here on, a saved link was opened after the sign-out: later starts
       // keep it (MAR-635). Only now, with the session erased, because replacing
@@ -163,6 +174,18 @@ export class AuthController {
       this.update({
         message: "signedOutLocally",
       });
+  }
+  /** Retries a sign-out that failed halfway, instead of restoring its account (MAR-669). */
+  private async finishSignOut() {
+    this.update({ busy: true, message: null });
+    try {
+      // A link that's pending now was opened after the sign-out: keep it.
+      await this.clearLocal(this.state.pending !== null);
+    } catch {
+      this.update({ status: "error", session: null, message: "storage" });
+    } finally {
+      this.update({ busy: false });
+    }
   }
   /**
    * Linking issues a new session. Revoke the one it replaced so sign-out leaves
@@ -244,6 +267,7 @@ export class AuthController {
     if (this.validating) return this.validating;
     const epoch = this.epoch;
     this.validating = (async () => {
+      if (this.leaving) return this.finishSignOut();
       try {
         const { data, error } = await this.client.auth.getSession();
         if (epoch !== this.epoch) return;
@@ -382,6 +406,8 @@ export class AuthController {
           : this.state.status !== "signedOut")
       )
         return;
+      // Finish it first, or the next check would sign the new account out.
+      if (this.leaving) await this.clearLocal(true);
       await this.clearAttempt();
       await this.storage.removeItem(`${this.key}.signed-out`);
       if (provider === "apple") {
@@ -474,6 +500,8 @@ export class AuthController {
     try {
       if (this.validating) await this.validating;
       if (this.state.status !== "signedOut") return;
+      // Finish it first, or the next check would sign the new account out.
+      if (this.leaving) await this.clearLocal(true);
       await this.clearAttempt();
       await this.storage.removeItem(`${this.key}.signed-out`);
       const { data, error } = await this.client.auth.signInWithPassword({

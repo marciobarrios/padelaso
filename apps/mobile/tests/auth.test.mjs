@@ -899,6 +899,70 @@ test("switching account keeps the link for the next one, also across a restart, 
   assert.equal(state.pending, matchPath);
 });
 
+/** A signed-in fixture whose session lives in storage, and a switch that makes storage refuse changes. */
+async function withFailingStorage() {
+  const f = fixture();
+  f.storage.values.set("auth", "refresh-token");
+  f.auth.getSession = async () => ({
+    data: { session: f.storage.values.has("auth") ? session() : null },
+    error: null,
+  });
+  f.auth.getUser = async () => ({ data: { user: session().user }, error: null });
+  await f.controller.start(null);
+  assert.equal(f.controller.getSnapshot().status, "ready");
+  const { setItem, removeItem } = f.storage;
+  const refuse = async () => {
+    throw new Error("Keychain unavailable");
+  };
+  f.breakStorage = () => Object.assign(f.storage, { setItem: refuse, removeItem: refuse });
+  f.repairStorage = () => Object.assign(f.storage, { setItem, removeItem });
+  return f;
+}
+
+test("a sign-out that storage interrupted is finished by the next check, never undone (MAR-669)", async () => {
+  const leave = {
+    signOut: (controller) => controller.signOut(),
+    switchAccount: (controller) => controller.switchAccount(matchPath),
+  };
+  const check = {
+    validate: (controller) => controller.validate(),
+    foreground: (controller) => controller.foreground(true),
+  };
+  for (const [leaving, start] of Object.entries(leave))
+    for (const [checking, again] of Object.entries(check)) {
+      const name = `${leaving}, ${checking}`;
+      const f = await withFailingStorage();
+      f.breakStorage();
+      await start(f.controller);
+      assert.equal(f.controller.getSnapshot().status, "error", name);
+      await again(f.controller);
+      assert.equal(f.controller.getSnapshot().status, "error", name);
+      assert.equal(f.controller.getSnapshot().message, "storage", name);
+      f.repairStorage();
+      // Opened after the sign-out, so it's for the next account.
+      await f.controller.handleUrl("padelaso-dev://join/ABCD1234");
+      await again(f.controller);
+      const state = f.controller.getSnapshot();
+      assert.equal(state.status, "signedOut", name);
+      assert.equal(state.busy, false, name);
+      assert.equal(state.pending, "/join/ABCD1234", name);
+      assert.equal(f.storage.values.has("auth"), false, name);
+    }
+});
+
+test("a sign-out that can't save its mark still erases the session, so a relaunch can't restore it (MAR-669)", async () => {
+  const f = await withFailingStorage();
+  const save = f.storage.setItem;
+  f.storage.setItem = async (key, value) => {
+    if (key === "auth.signed-out") throw new Error("Keychain unavailable");
+    return save(key, value);
+  };
+  await f.controller.signOut();
+  assert.equal(f.storage.values.has("auth"), false);
+  await f.controller.validate();
+  assert.equal(f.controller.getSnapshot().status, "signedOut");
+});
+
 test("offline sign-out still removes credentials from persistent storage", async () => {
   const f = fixture(session());
   await f.controller.start(null);
