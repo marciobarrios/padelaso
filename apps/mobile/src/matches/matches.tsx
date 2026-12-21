@@ -311,14 +311,15 @@ function ComboEmojis({ combos }: { combos: readonly MatchCombo[] }) {
   const styles = useStyles();
   const t = useTranslations("matches.combos");
   const m = useMessage();
+  const stacked = useStacked();
   return (
     <View
       accessible
       accessibilityLabel={`${t("cardLabel", { count: combos.length })}: ${combos.map((combo) => m(combo.award.title)).join(", ")}`}
-      style={styles.combos}
+      style={[styles.combos, stacked && styles.combosStacked]}
     >
       <Text style={styles.comboCount}>{t("cardLabel", { count: combos.length })}</Text>
-      <Text style={styles.comboEmojis} numberOfLines={1}>
+      <Text style={styles.comboEmojis} numberOfLines={stacked ? undefined : 1}>
         {combos.map((combo) => combo.award.emoji).join(" ")}
       </Text>
     </View>
@@ -376,6 +377,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
+  combosStacked: { flexWrap: "wrap" },
   comboCount: {
     color: colors.ink,
     fontFamily: theme.font.mono,
