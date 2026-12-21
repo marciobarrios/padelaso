@@ -69,8 +69,11 @@ export class AuthController {
   private validating: Promise<void> | null = null;
   private exchanging: Promise<void> | null = null;
   private interactive = false;
-  /** A sign-out hasn't erased everything yet; if it failed, `validate` finishes it. */
-  private leaving = false;
+  /**
+   * A sign-out hasn't erased everything yet; if it failed, `validate` finishes it.
+   * «unread»: `start` couldn't read whether there is one, so `validate` reads it.
+   */
+  private leaving: boolean | "unread" = false;
   private lastCallback: string | null = null;
   private unsubscribe: (() => void) | null = null;
   private client: SupabaseClient;
@@ -228,7 +231,12 @@ export class AuthController {
     });
     this.unsubscribe = () => data.subscription.unsubscribe();
     try {
-      const tombstone = await this.storage.getItem(`${this.key}.signed-out`);
+      const tombstone = await this.storage
+        .getItem(`${this.key}.signed-out`)
+        .catch((error) => {
+          this.leaving = "unread";
+          throw error;
+        });
       if (tombstone) {
         // Busy, so no sign-in can start that this would then undo.
         this.update({ busy: true });
@@ -282,13 +290,20 @@ export class AuthController {
         // Finish the sign-out instead of restoring its account.
         this.update({ busy: true, message: null });
         try {
-          await this.finishLeaving();
+          if (this.leaving === "unread")
+            // «expired» also stays after a finished sign-out, so only «1» is one to finish.
+            this.leaving =
+              (await this.storage.getItem(`${this.key}.signed-out`)) === "1";
+          if (this.leaving) {
+            await this.finishLeaving();
+            return;
+          }
         } catch {
           this.update({ status: "error", session: null, message: "storage" });
+          return;
         } finally {
           this.update({ busy: false });
         }
-        return;
       }
       try {
         const { data, error } = await this.client.auth.getSession();
