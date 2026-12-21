@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Avatar } from "../components/avatar";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import type { RatingEvent } from "@padelaso/domain/elo";
@@ -13,7 +13,7 @@ import {
 } from "@padelaso/domain/elo-display";
 import { correctedOnLabel } from "@padelaso/domain/season-copy";
 import type { Match } from "@padelaso/domain/types";
-import { useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
+import { useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { theme, themedStyles, useColors } from "../theme";
 import { Icon } from "../components/icon";
 import { useLocale, useTranslations } from "use-intl";
@@ -49,7 +49,8 @@ export function MatchRatingCard({
   const colors = useColors();
   const m = useMessage();
   const locale = useLocale();
-  const stacked = useStacked();
+  // The columns only have room for their captions and numbers up to the default text size.
+  const stacked = useWindowDimensions().fontScale > 1;
   const summary = useMemo(() => getMatchRatingSummary(events, match.id), [events, match.id]);
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   const view = summary ? matchRatingView(summary, match, nameOf, seasonsEnabled) : null;
@@ -124,7 +125,7 @@ export function MatchRatingCard({
                   )}
                   <View style={styles.pair}>
                     <Text style={styles.caption}>{changes("rating").toUpperCase()}</Text>
-                    <Text style={styles.move}>{move}</Text>
+                    <Text style={[styles.move, styles.moveStacked]}>{move}</Text>
                   </View>
                   <View style={styles.pair}>
                     <Text style={styles.caption}>{changes("change").toUpperCase()}</Text>
@@ -204,6 +205,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
   rowStacked: { flexDirection: "column", alignItems: "stretch" },
   pair: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: theme.space.sm },
+  // On the right too when it doesn't fit beside its caption.
+  moveStacked: { marginLeft: "auto" },
   captions: { minHeight: 0, paddingVertical: 10, borderBottomWidth: 2, borderStyle: "dashed", borderColor: colors.border },
   rule: { borderTopWidth: 2, borderColor: colors.border },
   caption: { color: colors.muted, fontFamily: theme.font.body, fontSize: 10.5, letterSpacing: 0.4 },

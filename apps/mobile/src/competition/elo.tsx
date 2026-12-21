@@ -236,7 +236,7 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
           </View>
           {rating.provisional && <Text style={[styles.small, styles.muted]}>{elo("calibration")}</Text>}
 
-          <View accessibilityRole="tablist" accessibilityLabel={t("elo.trendPeriod")} style={styles.tabs}>
+          <View accessibilityRole="tablist" accessibilityLabel={t("elo.trendPeriod")} style={[styles.tabs, stacked && styles.tabsStacked]}>
             {periods.map(({ value, label }) => {
               const selected = value === selectedPeriod.value;
               return (
@@ -245,7 +245,7 @@ export function PlayerEloCard({ data, player }: { data: GroupEloData; player: Pl
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
                   onPress={() => setPeriod(value)}
-                  style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && ui.pressed]}
+                  style={({ pressed }) => [styles.tab, stacked && styles.tabStacked, selected && styles.tabSelected, pressed && ui.pressed]}
                 >
                   {/* Up to here «Últimos» fits its third of the row. */}
                   <Text maxFontSizeMultiplier={1.6} style={[styles.tabText, selected && styles.tabTextSelected]}>
@@ -455,6 +455,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   tab: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 999, paddingHorizontal: theme.space.xs },
+  // Two lines of text: rounder corners would cut them.
+  tabsStacked: { borderRadius: theme.radius },
+  tabStacked: { borderRadius: theme.control - 3, paddingVertical: theme.space.sm },
   tabSelected: { backgroundColor: colors.text },
   tabText: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, textAlign: "center" },
   tabTextSelected: { color: colors.background, fontFamily: theme.font.bold },

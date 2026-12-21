@@ -428,8 +428,9 @@ type WholeWordsProps = Omit<TextProps, "children" | "onTextLayout" | "maxFontSiz
 /** A text, such as a button's or a heading. It shrinks, never below its default size, while one of its words is too long for a line and breaks. */
 export function WholeWords({ maxScale = Infinity, ...text }: WholeWordsProps) {
   const { fontScale, width } = useWindowDimensions();
+  const largest = Math.min(fontScale, maxScale);
   // Starts again at full size when any of these changes.
-  return <ShrinkingText key={`${text.label} ${fontScale} ${width}`} {...text} fontScale={Math.min(fontScale, maxScale)} />;
+  return <ShrinkingText key={`${text.label} ${largest} ${width}`} {...text} fontScale={largest} />;
 }
 function ShrinkingText({ label, fontScale, ...text }: Omit<WholeWordsProps, "maxScale"> & { fontScale: number }) {
   const [scale, setScale] = useState(fontScale);

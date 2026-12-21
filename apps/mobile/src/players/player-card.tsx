@@ -129,7 +129,7 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
                 </View>
               </View>
             ) : (
-              <Text style={styles.noSignature}>{t("noSignature")}</Text>
+              <WholeWords label={t("noSignature")} style={styles.noSignature} />
             )}
           </View>
 

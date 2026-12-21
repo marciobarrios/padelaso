@@ -176,6 +176,9 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
 
   const ready = image?.status === "ready" ? image : null;
 
+  // Its message and «Reintentar» don't fit the card's shape at the largest text sizes.
+  const shapeless = stacked && image?.status === "failed";
+
   const content = (
     <>
       <View style={[styles.header, stacked && styles.stackedHeader]}>
@@ -208,8 +211,8 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
         ))}
       </View>
 
-      <View style={[styles.previewArea, stacked && styles.previewAreaStacked]}>
-        <View style={[styles.preview, format === "story" ? styles.previewStory : styles.previewSquare]}>
+      <View style={[styles.previewArea, stacked && (shapeless ? styles.shapeless : styles.previewAreaStacked)]}>
+        <View style={[styles.preview, !shapeless && (format === "story" ? styles.previewStory : styles.previewSquare)]}>
           {ready ? (
             <Image
               source={{ uri: ready.file.uri }}
@@ -218,7 +221,7 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
               accessibilityLabel={t("previewAlt")}
             />
           ) : image?.status === "failed" ? (
-            <View style={styles.centered}>
+            <View style={[styles.centered, shapeless && styles.shapeless]}>
               <ErrorText>{t("loadFailed")}</ErrorText>
               <Action
                 outline
@@ -280,6 +283,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   previewArea: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
   scrolled: { gap: theme.space.md },
   previewAreaStacked: { flex: 0, height: 420 },
+  shapeless: { flex: 0 },
   preview: {
     maxHeight: "100%",
     maxWidth: "100%",
