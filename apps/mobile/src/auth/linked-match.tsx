@@ -94,7 +94,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   const groupChanged = useRef(false);
   // Corrected on the edit screen, or found changed by someone else there: read the match again,
   // after the writes being saved, so it never brings back the match from before its finish.
-  const announceToOthers = useGroupChange(match?.groupId ?? "", () => {
+  const announceToOthers = useGroupChange(match?.groupId ?? null, () => {
     void settled().then(() => {
       groupChanged.current = true;
       setAttempt((value) => value + 1);
