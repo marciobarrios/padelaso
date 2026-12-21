@@ -406,6 +406,9 @@ export function Action({
     </Pressable>
   );
 }
+/** Whether a text's lines, from `onTextLayout`, break inside a word. A line between words ends in the space, or in a hyphen. */
+export const breaksWord = (lines: readonly { text: string }[]) =>
+  lines.slice(0, -1).some((line) => !/[\s-]$/.test(line.text));
 /** A button's text. It shrinks, never below its default size, while one of its words is too long for a line and breaks. */
 export function WholeWords({ label, style }: { label: string; style: TextProps["style"] }) {
   const { fontScale, width } = useWindowDimensions();
@@ -421,8 +424,7 @@ function ShrinkingText({ label, fontScale, style }: { label: string; fontScale: 
       onTextLayout={
         scale > 1
           ? ({ nativeEvent: { lines } }) => {
-              // A line between words ends in the space, or in a hyphen.
-              if (lines.slice(0, -1).some((line) => !/[\s-]$/.test(line.text))) setScale(scale * 0.9);
+              if (breaksWord(lines)) setScale(scale * 0.9);
             }
           : undefined
       }
