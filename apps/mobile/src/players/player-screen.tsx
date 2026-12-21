@@ -230,13 +230,13 @@ function WinRateAndPartner({ player, players, matches }: { player: GroupPlayer; 
     <>
       {matches.length > 0 && (
         <View style={[ui.card, styles.row]}>
-          <Text style={styles.rowLabel}>{t("winRate")}</Text>
+          <WholeWords label={t("winRate")} style={styles.rowLabel} />
           <Text style={styles.winRate}>{format.number(calculatePlayerStats(player.id, matches).winRate, { style: "percent" })}</Text>
         </View>
       )}
       {top && (
         <View style={[ui.card, styles.row]}>
-          <Text style={styles.rowLabel}>{t("topPartner")}</Text>
+          <WholeWords label={t("topPartner")} style={styles.rowLabel} />
           <View style={[styles.partner, stacked && styles.partnerWrapped]}>
             <Avatar emoji={partner?.emoji ?? null} size="sm" />
             <WholeWords label={partner?.name ?? common("deletedPlayer")} style={styles.partnerName} />

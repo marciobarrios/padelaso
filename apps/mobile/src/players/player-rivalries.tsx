@@ -134,7 +134,7 @@ function RivalryCard({
       <Text style={[styles.label, expanded && styles.onSunMuted]}>{label}</Text>
       <View style={styles.rival}>
         <Avatar emoji={rival.emoji} size="sm" />
-        <WholeWords label={rival.name} style={[styles.name, expanded && styles.onSun]} numberOfLines={2} />
+        <WholeWords label={rival.name} style={[styles.name, expanded && styles.onSun]} numberOfLines={stacked ? undefined : 2} />
       </View>
       <Text style={[styles.record, expanded && styles.onSun, kind === "dominates" && (expanded ? styles.upOnSun : styles.up)]}>
         {t("record", { wins: rivalry.wins, losses: rivalry.losses })}

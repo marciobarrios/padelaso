@@ -336,12 +336,11 @@ export function Section({ title, children, bare = false }: { title: string; chil
   const styles = useStyles();
   return (
     <View style={styles.section}>
-      <Text
+      <WholeWords
         accessibilityRole="header"
+        label={title}
         style={[styles.sectionTitle, !isLoaded(theme.font.heading) && { fontFamily: undefined }]}
-      >
-        {title}
-      </Text>
+      />
       {bare ? children : <Card>{children}</Card>}
     </View>
   );
