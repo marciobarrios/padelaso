@@ -841,6 +841,43 @@ test("interrupted sign-out tombstone prevents restoring a previously saved sessi
   assert.equal(f.storage.values.has("auth.pending"), false);
 });
 
+test("closing the app while it finishes an interrupted sign-out never restores the account (MAR-708)", async () => {
+  for (const [name, mark, finish] of [
+    ["relaunch", "1", (c) => c.start(null)],
+    ["relaunch, expired session", "expired", (c) => c.start(null)],
+    ["signing out again after a failure", null, (c) => c.signOut()],
+  ]) {
+    const raw = memory();
+    const launch = () => withStoredSession({ ...createSessionStorage(raw), values: raw.values });
+    const { controller, storage } = launch();
+    await storage.setItem("auth", "refresh-token");
+    const remove = raw.removeItem;
+    if (mark) await storage.setItem("auth.signed-out", mark);
+    else {
+      await controller.start(null);
+      raw.removeItem = async (key) => {
+        if (key === "auth") throw new Error("Keychain unavailable");
+        await remove(key);
+      };
+      await controller.signOut();
+      assert.equal(controller.getSnapshot().status, "error", name);
+    }
+    const closed = deferred();
+    raw.removeItem = async (key) => {
+      await remove(key);
+      if (key !== "auth.signed-out") return;
+      closed.resolve();
+      await new Promise(() => {}); // The app is gone: nothing after this delete runs.
+    };
+    await Promise.race([finish(controller), closed.promise]);
+    raw.removeItem = remove;
+    const relaunched = launch().controller;
+    await relaunched.start(null);
+    assert.equal(relaunched.getSnapshot().status, "signedOut", name);
+    assert.equal(raw.values.has("auth"), false, name);
+  }
+});
+
 test("no sign-in starts while a relaunch finishes an interrupted sign-out, which would undo it", async () => {
   const f = fixture(session());
   await f.storage.setItem("auth.signed-out", "1");
