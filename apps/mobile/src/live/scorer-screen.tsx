@@ -74,9 +74,13 @@ function Scorer({ userId, live }: { userId: string; live: LiveMatch }) {
       </Screen>
     );
 
-  const names = new Map(snapshot.roster.map((player) => [player.id, player]));
-  const team = (ids: readonly string[]) => teamName(ids.map((id) => names.get(id)?.name ?? common("deletedPlayer")));
-  const emoji = (ids: readonly string[]) => ids.map((id) => names.get(id)?.emoji ?? null);
+  const roster = new Map(snapshot.roster.map((player) => [player.id, player]));
+  const nameOf = (id: string) => {
+    const player = roster.get(id);
+    return player && !player.deleted ? player.name : common("deletedPlayer");
+  };
+  const team = (ids: readonly string[]) => teamName(ids.map(nameOf));
+  const emoji = (ids: readonly string[]) => ids.map((id) => roster.get(id)?.emoji ?? null);
   const teams = [
     { team: 1 as const, name: team(snapshot.team1), emoji: emoji(snapshot.team1) },
     { team: 2 as const, name: team(snapshot.team2), emoji: emoji(snapshot.team2) },
