@@ -841,6 +841,30 @@ test("interrupted sign-out tombstone prevents restoring a previously saved sessi
   assert.equal(f.storage.values.has("auth.pending"), false);
 });
 
+test("closing the app while it finishes an interrupted sign-out never restores the account (MAR-708)", async () => {
+  for (const mark of ["1", "expired"]) {
+    const raw = memory();
+    const launch = () => withStoredSession({ ...createSessionStorage(raw), values: raw.values });
+    const { controller, storage } = launch();
+    await storage.setItem("auth", "refresh-token");
+    await storage.setItem("auth.signed-out", mark);
+    const remove = raw.removeItem;
+    const closed = deferred();
+    raw.removeItem = async (key) => {
+      await remove(key);
+      if (key !== "auth.signed-out") return;
+      closed.resolve();
+      await new Promise(() => {}); // The app is gone: nothing after this delete runs.
+    };
+    await Promise.race([controller.start(null), closed.promise]);
+    raw.removeItem = remove;
+    const relaunched = launch().controller;
+    await relaunched.start(null);
+    assert.equal(relaunched.getSnapshot().status, "signedOut", mark);
+    assert.equal(raw.values.has("auth"), false, mark);
+  }
+});
+
 test("no sign-in starts while a relaunch finishes an interrupted sign-out, which would undo it", async () => {
   const f = fixture(session());
   await f.storage.setItem("auth.signed-out", "1");

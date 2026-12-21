@@ -137,11 +137,13 @@ export class AuthController {
     }
     // A durable tombstone prevents restoring a session if sign-out is interrupted.
     // «1»: the saved link is from before the sign-out, so discard it. «expired»: keep it.
+    const key = `${this.key}.signed-out`;
+    const mark = preservePending ? "expired" : "1";
     try {
-      await this.storage.setItem(
-        `${this.key}.signed-out`,
-        preservePending ? "expired" : "1",
-      );
+      // Rewriting deletes it first, so one that's already there stays untouched:
+      // closing the app in between would restore the session (MAR-708).
+      const saved = await this.storage.getItem(key).catch(() => null);
+      if (saved !== mark) await this.storage.setItem(key, mark);
     } finally {
       // Without the tombstone, only erasing the session keeps a relaunch from restoring it.
       await this.eraseLocal(preservePending);
