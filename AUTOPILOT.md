@@ -7,9 +7,10 @@ Everything in `AGENTS.md` still applies (Next.js docs, Linear and PR rules).
 
 - Base branch: `main`. Merge method: `gh pr merge <n> --squash --delete-branch`.
 - Linear team: MAR. Confirm the issue belongs to Padelaso before starting.
-- Monorepo (pnpm 11 + Turbo): `apps/app` (Next.js web app), `apps/marketing`
+- Monorepo (pnpm 12 + Turbo): `apps/app` (Next.js web app), `apps/marketing`
   (Next.js, port 3001), `apps/mobile` (Expo dev client + watchOS target),
-  `packages/domain`, `packages/data`, `supabase/` (migrations, pgTAP tests).
+  `packages/domain`, `packages/data`, `packages/i18n` (message catalogs),
+  `supabase/` (migrations, pgTAP tests).
 - Read `PRODUCT.md` before any UI work: mobile-first, playful, retro.
 
 ## Worktree setup
@@ -65,10 +66,11 @@ pnpm build
 
 - Domain logic (scoring, stats, rankings) lives in `packages/domain`: unit
   test in Vitest first, failing on base.
-- Data access / RPCs: integration test (`pnpm test:integration`) against local
-  Supabase.
-- SQL migrations, RLS, functions: pgTAP test in `supabase/tests`
-  (`pnpm test:db`), including a test that a non-member **cannot** read or write.
+- SQL migrations, RLS, constraints, functions and RPC contracts: pgTAP test in
+  `supabase/tests` (`pnpm test:db`), including a test that a non-member
+  **cannot** read or write.
+- Data access: integration test (`pnpm test:integration`) against local
+  Supabase, only when the app's own code must run against the real stack.
 - Mobile UI: run on the iOS Simulator. In T3 Code, use the device tools and
   release the device with `device_close` (and stop Metro) when done.
 - Web UI: run the app and check a phone-sized viewport first, then desktop.
