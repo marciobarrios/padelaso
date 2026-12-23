@@ -36,11 +36,11 @@ export function WrappedSettings({ year, bannerDismissed, bannerSeason, naming }:
       <div data-box className="space-y-4">
       <div className="flex flex-col gap-2">
         {naming && (
-          <Link href={wrappedHref("player")} className={cn(buttonVariants(), "min-h-11 w-full")}>
+          <Link href={wrappedHref("player")} prefetch={false} className={cn(buttonVariants(), "min-h-11 w-full")}>
             {links("open")}
           </Link>
         )}
-        <Link href={wrappedHref("group")} className={cn(buttonVariants({ variant: naming ? "outline" : "default" }), "min-h-11 w-full")}>
+        <Link href={wrappedHref("group")} prefetch={false} className={cn(buttonVariants({ variant: naming ? "outline" : "default" }), "min-h-11 w-full")}>
           {links("openGroup")}
         </Link>
       </div>

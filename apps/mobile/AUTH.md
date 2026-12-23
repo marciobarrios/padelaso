@@ -129,6 +129,9 @@ gate.
   Interrupted writes can require signing in again. There is no plaintext fallback.
 - Sign-out clears chunks, verifier, pending destination and user navigation state.
   A durable signed-out marker prevents restoring credentials after interruption.
+  If secure storage fails halfway, checking the session or returning to the app
+  finishes the sign-out instead of restoring the account. The same check reads
+  the marker again when launch couldn't.
   If remote revocation cannot be confirmed offline, local credentials are still
   removed and the UI says so. It does not claim global account revocation.
 - SecureStore on iOS may survive uninstall; uninstall is not a sign-out mechanism.
@@ -202,7 +205,9 @@ a valid UUID alone grants no access. An invite is displayed after sign-in and
 requires **Aceptar invitación**; only the existing `join_group_by_code` RPC can
 authorize membership. No automatic mutation retries are added. Sign-out clears
 the destination to prevent carrying it into another account; one opened after
-signing out is kept like any other, also across restarts.
+signing out is kept like any other, also across restarts. «Usar otra cuenta», on
+a link this account can't open, is the exception: it signs out and keeps that
+link for the next sign-in.
 
 ## Review and device acceptance
 

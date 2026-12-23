@@ -23,13 +23,14 @@ const expoRequire = createRequire(createRequire(import.meta.url).resolve("expo/p
 const childEnv = { ...process.env };
 // app.config.ts reads .env.local values (APPLE_TEAM_ID, ...), so load them as Expo does.
 expoRequire("@expo/env").load(appRoot, { silent: true });
+// The generated project keeps the Sentry DSN, which isn't part of the hash (with-crash-reports.js).
 const fingerprint = async () =>
   (
     await expoRequire("@expo/fingerprint").createFingerprintAsync(appRoot, {
       platforms: [platform],
       silent: true,
     })
-  ).hash;
+  ).hash + (process.env.EXPO_PUBLIC_SENTRY_DSN ?? "");
 
 function expo(args, env = childEnv) {
   const result = spawnSync("expo", args, { cwd: appRoot, env, stdio: "inherit" });

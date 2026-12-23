@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    // Vercel restores this cache between deploys, and Turbopack can then compile the previous
+    // build's stylesheet with the new code (MAR-660, vercel/next.js#100326).
+    turbopackFileSystemCacheForBuild: false,
   },
   async rewrites() {
     return [

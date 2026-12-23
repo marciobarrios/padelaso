@@ -48,7 +48,7 @@ export function HomeStats({
   return (
     <dl className="mt-4 grid auto-cols-fr grid-flow-col gap-2 font-sans">
       {boxes.map(({ label, value }) => (
-        <div key={label} className="flex min-w-0 flex-col-reverse rounded-[14px] border-2 border-white/35 bg-white/12 px-2.5 py-2">
+        <div key={label} className="flex min-w-0 flex-col-reverse rounded-[14px] border-2 border-white/35 bg-white/12 px-1 py-2 sm:px-2.5">
           <dt className="truncate text-xs text-[#e6ecff]">{label}</dt>
           <dd className="font-heading text-2xl leading-tight font-extrabold text-white tabular-nums">{value}</dd>
         </div>

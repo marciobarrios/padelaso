@@ -27,6 +27,7 @@ export function MatchesPageContent() {
         action={
           <Link
             href="/matches/new"
+            prefetch={false}
             className={buttonVariants({ size: "icon", variant: "ghost" })}
             aria-label={t("newMatch")}
           >

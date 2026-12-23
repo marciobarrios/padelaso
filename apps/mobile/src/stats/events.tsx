@@ -3,8 +3,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
+import { yearIfEarlier } from "@padelaso/domain/seasons";
 import type { EventLeaderboardEntry } from "@padelaso/domain/stats";
 import type { MatchEventType } from "@padelaso/domain/types";
+import { TIME_ZONE } from "@padelaso/i18n";
 import { Ball } from "../components/ball";
 import { Icon } from "../components/icon";
 import { Body, useStyles as useUIStyles } from "../components/ui";
@@ -112,7 +114,11 @@ export function Events({
                 {t.rich("record", {
                   name: recordPlayer.name,
                   count: record.count,
-                  date: format.dateTime(new Date(record.date), { day: "numeric", month: "short" }),
+                  date: format.dateTime(new Date(record.date), {
+                    day: "numeric",
+                    month: "short",
+                    ...yearIfEarlier(record.date, TIME_ZONE),
+                  }),
                   player: (chunks) => (
                     <Text key="player" style={styles.recordName}>
                       {chunks}

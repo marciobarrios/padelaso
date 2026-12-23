@@ -227,6 +227,12 @@
       "up": "Variación de Elo: más {points}",
       "down": "Variación de Elo: menos {points}"
     },
+    "stakes": {
+      "label": "Si gana, su Elo sube {win}; si pierde, baja {loss}",
+      "hint": "Lo que sube o baja el nivel Elo de cada uno si gana o si pierde. {draw}",
+      "drawEven": "Un empate no lo cambia.",
+      "drawUneven": "Con un empate, la pareja con menos nivel Elo puede subir y la otra, bajar."
+    },
     "calibrationBadge": "Nivel en calibración · {matches}/{total}",
     "provisionalChangeNote": "Variación mayor: {name} está en calibración.",
     "reasons": {
@@ -257,7 +263,7 @@
       "elo": "el nivel Elo"
     },
     "liveNote": {
-      "scored": "Cuenta para {target} cuando lo finalices.",
+      "scored": "Cuenta para {target} cuando lo finalices. Si no, se finaliza solo al empezar otro partido con alguno de sus jugadores o tras 2 horas sin cambios en el marcador.",
       "noScore": "Aún no tiene resultado: si lo finalizas así, no contará para {target}."
     },
     "expectedResult": "Resultado esperado antes del partido: {teams}. {note}",
@@ -1485,9 +1491,9 @@
     "pairs": {
       "empty": "No hay datos de parejas todavía",
       "ranking": "Ranking de parejas",
-      "record": "{wins}V {losses}D · {matches} partidos",
+      "record": "{wins}V {losses}D · {matches, plural, one {# partido} other {# partidos}}",
       "rivalries": "Rivalidades",
-      "streak": "{count} racha"
+      "streak": "Racha de {count}"
     },
     "period": {
       "all": "Todo el historial",

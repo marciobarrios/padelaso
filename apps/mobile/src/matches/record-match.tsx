@@ -1,6 +1,6 @@
 import { Avatar } from "../components/avatar";
 import { useRef, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View, type HostInstance, type TextInputInstance } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type HostInstance, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
@@ -13,19 +13,23 @@ import {
   type UpdateMatchRequest,
 } from "@padelaso/data/queries";
 import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams } from "@padelaso/domain/matches";
+import { eloStakeLabel, eloStakes } from "@padelaso/domain/elo-display";
+import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
 import type { Match, MatchSet } from "@padelaso/domain/types";
-import { Icon } from "../components/icon";
-import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStyles as useUIStyles } from "../components/ui";
+import { Icon, type IconName } from "../components/icon";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { supabase } from "../auth/client";
 import { useGroupRoster } from "../competition/use-group-season";
 import { announceGroupChange, useGroupChange } from "../groups/group-changes";
 import { useMounted } from "../groups/use-mounted";
+import { useMessage } from "../i18n/message";
 import { useTeamName } from "../i18n/team";
 import { theme, themedStyles, useColors } from "../theme";
 import { DayCalendar } from "./day-calendar";
-import { MAX_DAYS_AGO, daysSince } from "./match-day";
+import { MAX_DAYS_AGO, dayAgo, daysSince } from "./match-day";
 import { MATCH_CARD, MatchCardContent } from "./matches";
+import { CurrentOdds, EloStakePills, EloStakesHint, PairingSuggestionCard, useEloLabel, useRatingsBefore } from "./pairing-suggestion";
 import { saveMatch, type RecordDraft } from "./unsaved-matches";
 import { useAuth } from "../auth/provider";
 
@@ -73,13 +77,6 @@ const REFUSALS: Record<string, Failure> = {
 type ScoreText = { team1: string; team2: string };
 
 const toScore = (text: string) => (text.trim() === "" ? 0 : /^\d+$/.test(text.trim()) ? Number(text) : NaN);
-
-/** A day `daysAgo` before now, at the current time, so ordering among today's matches stays the recording order. */
-function dayAgo(daysAgo: number) {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  return date;
-}
 
 /** `date` moved by `days` on this phone's calendar, at the same time of day, but never later than now. */
 function shiftDays(date: string | Date, days: number) {
@@ -132,19 +129,22 @@ export function RecordMatchScreen({ id, restored }: { id: string; restored?: Fai
         <Action label={common("retry")} onPress={retry} />
       </Screen>
     );
-  const { players } = state.data;
-  return <RecordMatchForm groupId={id} players={players} onPlayersChanged={refresh} restored={restored} />;
+  const { players, group } = state.data;
+  return <RecordMatchForm groupId={id} players={players} seasonsEnabled={group.seasonsEnabled} onPlayersChanged={refresh} restored={restored} />;
 }
 
 export function RecordMatchForm({
   groupId,
   players: roster,
+  seasonsEnabled,
   onPlayersChanged,
   edit,
   restored,
 }: {
   groupId: string;
   players: GroupPlayer[];
+  /** Whether the Elo help also explains season points. */
+  seasonsEnabled: boolean;
   /** Reads the roster again, so a player removed elsewhere drops out of the choices. */
   onPlayersChanged: () => void;
   /** Corrects this match through update_match instead of recording a new one. */
@@ -161,8 +161,11 @@ export function RecordMatchForm({
   const native = useTranslations("native");
   const common = useTranslations("common");
   const format = useFormatter();
+  const m = useMessage();
   const teamName = useTeamName();
   const mounted = useMounted();
+  const { fontScale } = useWindowDimensions();
+  const stacked = useStacked();
   const original = edit?.match;
   // Typed in the players step: they join the group when the match is saved (MAR-547).
   const [typed, setTyped] = useState<TypedPlayer[]>(restored?.draft.typed ?? []);
@@ -210,6 +213,13 @@ export function RecordMatchForm({
 
   // A player removed from the group since they were picked is no longer picked.
   const selected = chosen.filter((playerId) => byId.has(playerId));
+  // Advice for a new match only, as on the web: the teams change only when the user taps it (MAR-265).
+  const ratings = useRatingsBefore(groupId, daysAgo, !edit && step !== "when", step === "teams");
+  const pairing = ratings && selected.length === 4 ? suggestPairings(selected, ratings) : null;
+  // What each player's Elo gains or loses with these teams (MAR-555).
+  const stakes = ratings && !validateMatchTeams(team1, team2) ? eloStakes(ratings, team1, team2) : null;
+  const eloLabel = useEloLabel();
+  const elo = new Map(pairing?.players.map((player) => [player.playerId, eloLabel(player)]));
   const index = STEPS.indexOf(step);
   const courtNumber = court.trim() === "" ? null : /^\d+$/.test(court.trim()) ? Number(court) : NaN;
   const scores: MatchSet[] = sets.map((set) => ({ team1Score: toScore(set.team1), team2Score: toScore(set.team2) }));
@@ -429,11 +439,16 @@ export function RecordMatchForm({
     sets: scores,
   };
 
-  const back = (edit ? step !== "confirm" : index > 0) && (
+  // Two equal halves: above the default text size, both buttons as tall and with the same text size.
+  // Up to 1.8×, «Siguiente» fits its half of a 390 pt iPhone.
+  const hasBack = edit ? step !== "confirm" : index > 0;
+  const sideBySide = hasBack && fontScale > 1 ? { inRow: true, maxScale: 1.8 } : {};
+  const back = hasBack && (
     <View style={styles.footerButton}>
       <Action
         outline
         label={wizard("back")}
+        {...sideBySide}
         disabled={busy}
         onPress={() => go(edit && step !== "teams" ? "confirm" : STEPS[index - 1])}
       />
@@ -456,11 +471,12 @@ export function RecordMatchForm({
               {step === "confirm" ? (
                 <Action
                   label={busy ? t("saving") : edit ? copy("saveChanges") : wizard("save")}
+                  {...sideBySide}
                   disabled={busy}
                   onPress={() => void save()}
                 />
               ) : (
-                <Action label={edit && step !== "players" ? t("done") : wizard("next")} onPress={next} />
+                <Action label={edit && step !== "players" ? t("done") : wizard("next")} {...sideBySide} onPress={next} />
               )}
             </View>
           </View>
@@ -488,7 +504,7 @@ export function RecordMatchForm({
           <Body muted>{t("day")}</Body>
           <View style={styles.stepper}>
             <StepperButton
-              label="‹"
+              icon="chevronLeft"
               accessibilityLabel={t("earlierDay")}
               disabled={daysAgo >= MAX_DAYS_AGO}
               onPress={() => setDaysAgo((days) => Math.min(MAX_DAYS_AGO, days + 1))}
@@ -504,11 +520,11 @@ export function RecordMatchForm({
               }}
               style={({ pressed }) => [styles.day, pressed && ui.pressed]}
             >
-              <Text style={styles.dayText}>{dayLabel}</Text>
+              <WholeWords label={dayLabel} style={styles.dayText} />
               <Icon name="chevronDown" color={colors.accent} size={18} />
             </Pressable>
             <StepperButton
-              label="›"
+              icon="chevronRight"
               accessibilityLabel={t("laterDay")}
               disabled={daysAgo === 0}
               onPress={() => setDaysAgo((days) => Math.max(0, Math.min(MAX_DAYS_AGO, days - 1)))}
@@ -544,9 +560,9 @@ export function RecordMatchForm({
               onPress={() => router.push({ pathname: "/groups/[id]/players/new", params: { id: groupId } })}
             />
           )}
-          {/* Two columns, as on the web; an odd last player keeps half the width. */}
+          {/* Two columns, as on the web; an odd last player keeps half the width. One at the largest text sizes, for whole names. */}
           {pairs(players).map((pair) => (
-            <View key={pair[0].id} style={styles.gridRow}>
+            <View key={`${pair[0].id} ${stacked}`} style={[styles.gridRow, stacked && styles.gridRowStacked]}>
               {pair.map((player) => {
                 const picked = selected.includes(player.id);
                 const full = !picked && selected.length === 4;
@@ -558,17 +574,19 @@ export function RecordMatchForm({
                     accessibilityLabel={player.name}
                     disabled={full}
                     onPress={() => togglePlayer(player.id)}
-                    style={({ pressed }) => [styles.tile, picked && styles.chosen, (pressed || full) && ui.pressed]}
+                    style={({ pressed }) => [styles.tile, stacked && styles.tileStacked, picked && styles.chosen, (pressed || full) && ui.pressed]}
                   >
                     <Avatar emoji={player.emoji} size="md" />
-                    <Text style={[styles.tileName, picked && styles.chosenText]} numberOfLines={1}>
-                      {player.name}
-                    </Text>
+                    <WholeWords
+                      label={player.name}
+                      style={[styles.tileName, picked && styles.chosenText]}
+                      numberOfLines={stacked ? undefined : 1}
+                    />
                     {picked && <Text style={styles.tick}>✓</Text>}
                   </Pressable>
                 );
               })}
-              {pair.length === 1 && <View style={styles.gridGap} />}
+              {pair.length === 1 && !stacked && <View style={styles.gridGap} />}
             </View>
           ))}
           {!edit && selected.length < 4 && (
@@ -580,6 +598,18 @@ export function RecordMatchForm({
 
       {step === "teams" && (
         <View style={styles.list}>
+          {pairing && (
+            <PairingSuggestionCard
+              suggestion={pairing}
+              nameOf={(playerId) => byId.get(playerId)?.name ?? common("deletedPlayer")}
+              team1={team1}
+              team2={team2}
+              onUse={(suggested1, suggested2) => {
+                setTeam1(suggested1);
+                setTeam2(suggested2);
+              }}
+            />
+          )}
           <Body muted>{copy("teamPicker.hint")}</Body>
           {([
             [copy("team1"), team1],
@@ -591,23 +621,31 @@ export function RecordMatchForm({
               </Text>
               {team.map((playerId) => {
                 const player = byId.get(playerId);
+                const level = elo.get(playerId);
+                const stake = stakes?.get(playerId);
                 return (
                   <Pressable
                     key={playerId}
                     accessibilityRole="button"
-                    accessibilityLabel={`${player?.name ?? ""}. ${label}`}
+                    accessibilityLabel={[player?.name ?? "", level, stake && m(eloStakeLabel(stake)), label].filter(Boolean).join(". ")}
                     accessibilityHint={t("switchTeam")}
                     onPress={() => switchTeam(playerId)}
                     style={({ pressed }) => [styles.row, styles.teamRow, pressed && ui.pressed]}
                   >
                     <Avatar emoji={player?.emoji ?? null} size="md" />
-                    <Text style={styles.name}>{player?.name}</Text>
+                    <View style={styles.teamPlayer}>
+                      <Text style={styles.teamPlayerName}>{player?.name}</Text>
+                      {level && <Text style={styles.level}>{level}</Text>}
+                      {stake && <EloStakePills stake={stake} />}
+                    </View>
                     <Text style={styles.check}>⇅</Text>
                   </Pressable>
                 );
               })}
             </Card>
           ))}
+          {pairing && <CurrentOdds players={pairing.players} team1={team1} team2={team2} />}
+          {stakes && <EloStakesHint stakes={stakes} seasonsEnabled={seasonsEnabled} />}
         </View>
       )}
 
@@ -646,6 +684,8 @@ export function RecordMatchForm({
                     keyboardType="number-pad"
                     maxLength={2}
                     placeholder="0"
+                    // Two digits fit the field, which doesn't grow.
+                    maxFontSizeMultiplier={1.8}
                     placeholderTextColor={colors.muted}
                     style={[ui.input, styles.scoreInput]}
                   />
@@ -769,18 +809,19 @@ function pairs<T>(items: readonly T[]): T[][] {
 }
 
 function StepperButton({
-  label,
+  icon,
   accessibilityLabel,
   disabled,
   onPress,
 }: {
-  label: string;
+  icon: IconName;
   accessibilityLabel: string;
   disabled: boolean;
   onPress: () => void;
 }) {
   const styles = useStyles();
   const ui = useUIStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -790,7 +831,7 @@ function StepperButton({
       onPress={onPress}
       style={({ pressed }) => [styles.stepperButton, (pressed || disabled) && ui.pressed]}
     >
-      <Text style={[styles.stepperText, disabled && styles.disabledText]}>{label}</Text>
+      <Icon name={icon} color={disabled ? colors.muted : colors.text} size={24} strokeWidth={2.5} />
     </Pressable>
   );
 }
@@ -807,6 +848,8 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   segment: { height: 9, borderRadius: 5, flex: 1, backgroundColor: "#ffffff50" },
   complete: { backgroundColor: colors.sun },
   gridRow: { flexDirection: "row", gap: theme.space.sm },
+  gridRowStacked: { flexDirection: "column" },
+  tileStacked: { flex: 0 },
   // The empty half of an odd last row: Yoga sizes a tile's padding and border before sharing
   // the row, so this needs the same ones to keep the tile at half width.
   gridGap: { flex: 1, padding: 10, borderWidth: 2, borderColor: "transparent" },
@@ -829,6 +872,9 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   tick: { color: colors.ink, fontFamily: theme.font.bold, fontSize: 16 },
   teamRow: { minHeight: 48 },
   name: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+  teamPlayer: { flex: 1, gap: 2 },
+  teamPlayerName: { color: colors.text, fontFamily: theme.font.body, fontSize: 17, lineHeight: 24 },
+  level: { color: colors.muted, fontFamily: theme.font.body, fontSize: 13, lineHeight: 18 },
   check: { color: colors.accent, fontFamily: theme.font.body, fontSize: 20, minWidth: 24, textAlign: "center" },
   teamLabel: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
   stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
@@ -841,9 +887,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  // ‹ and › are small in this font.
-  stepperText: { color: colors.text, fontFamily: theme.font.bold, fontSize: 40, lineHeight: 44 },
-  disabledText: { color: colors.muted },
   day: { flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: theme.space.xs },
   dayText: {
     flexShrink: 1,
@@ -860,7 +903,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   removeText: { color: colors.muted, fontSize: 18 },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   scoreName: { minWidth: 0 },
-  scoreInput: { width: 72, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
+  scoreInput: { width: 72, paddingHorizontal: 4, fontFamily: theme.font.heading, fontSize: 26, textAlign: "center", fontVariant: ["tabular-nums"] },
   actions: { gap: theme.space.sm },
   footerRow: { flexDirection: "row", gap: 12 },
   footerButton: { flex: 1 },

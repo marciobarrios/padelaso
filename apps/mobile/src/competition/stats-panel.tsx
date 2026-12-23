@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from "react-native";
 import { useFormatter, useTranslations } from "use-intl";
 import { daysLeft, seasonName } from "@padelaso/domain/season-copy";
 import type { GroupSeason, SeasonOption } from "@padelaso/domain/season-lifecycle";
 import { seasonKeyOf } from "@padelaso/domain/seasons";
-import { Body, useScrollIntoView } from "../components/ui";
+import { Body, breaksWord, useScrollIntoView } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { Combos, CombosPreview } from "../stats/combos";
 import { Events } from "../stats/events";
@@ -53,6 +53,13 @@ export function StatsPanel({
   const format = useFormatter();
   const m = useMessage();
   const styles = useStyles();
+  const { fontScale, width } = useWindowDimensions();
+  // The label too long for an equal box even at the default text size (Catalan's «Esdeveniments»), and where.
+  const [tooLong, setTooLong] = useState<string>();
+  // The tabs grow up to 1.3×, less when their three labels wouldn't fit on the row: a letter is about 0.57 of the
+  // text's 16 points wide, and 80 points go to the row's margins and gaps.
+  const tabLetters = tabs.reduce((total, key) => total + t(`tabs.${key}`).length, 0);
+  const tabScale = Math.max(1, Math.min(1.3, (width - 80) / (tabLetters * 16 * 0.57)));
   const combosList = useRef<HostInstance>(null);
   const scrollIntoView = useScrollIntoView();
   const [tab, setTab] = useState<(typeof tabs)[number]>("ranking");
@@ -103,6 +110,10 @@ export function StatsPanel({
           ...(remaining != null ? [{ label: t("counters.daysLeft"), value: format.number(remaining) }] : []),
         ]),
   ];
+  // Four equal boxes only have room for whole words up to the default text size, and not for every word.
+  const place = (label: string) => `${label} ${counters.length} ${fontScale} ${width}`;
+  const snugCounters = counters.some(({ label }) => place(label) === tooLong);
+  const wrapCounters = fontScale > 1 || snugCounters;
   // Events and votes can fail on their own: say so instead of showing nothing, and pull to refresh tries again.
   const combos = data.events ? (
     <Combos awards={view.awards} players={players} selectedPlayer={selectedPlayer} anchor={combosList} />
@@ -128,7 +139,7 @@ export function StatsPanel({
               onPress={() => setTab(key)}
               style={[styles.tab, key === tab && styles.tabActive]}
             >
-              <Text style={[styles.tabText, key === tab && styles.tabTextActive]} maxFontSizeMultiplier={1.3}>
+              <Text style={[styles.tabText, key === tab && styles.tabTextActive]} maxFontSizeMultiplier={tabScale}>
                 {t(`tabs.${key}`)}
               </Text>
             </Pressable>
@@ -158,14 +169,31 @@ export function StatsPanel({
             ),
           })}
         </Sentence>
-        <View style={styles.counters}>
+        {/* The key draws the boxes again when the layout changes: back in equal ones, they'd keep their old widths. */}
+        <View key={String(wrapCounters)} style={[styles.counters, wrapCounters && styles.countersWrapped]}>
           {counters.map(({ label, value }) => (
-            <View key={label} accessible accessibilityLabel={`${value} ${label}`} style={styles.counter}>
+            <View
+              key={label}
+              accessible
+              accessibilityLabel={`${value} ${label}`}
+              style={[styles.counter, wrapCounters ? styles.counterWrapped : styles.counterEqual]}
+            >
               <Text style={styles.count} numberOfLines={1} adjustsFontSizeToFit>
                 {value}
               </Text>
-              <Text style={styles.caption} numberOfLines={2}>
-                {label}
+              <Text
+                style={styles.caption}
+                numberOfLines={2}
+                onTextLayout={
+                  wrapCounters
+                    ? undefined
+                    : ({ nativeEvent: { lines } }) => {
+                        if (breaksWord(lines)) setTooLong(place(label));
+                      }
+                }
+              >
+                {/* A word per line, as in the equal boxes, so all four still fit in a row on most phones. */}
+                {snugCounters ? label.replace(" ", "\n") : label}
               </Text>
             </View>
           ))}
@@ -261,9 +289,11 @@ const useStyles = themedStyles((colors) =>
     tabText: { fontFamily: theme.font.bold, fontSize: 16, color: "rgba(255, 255, 255, 0.8)" },
     tabTextActive: { color: "#ffffff" },
     counters: { flexDirection: "row", alignItems: "stretch", gap: 8 },
+    countersWrapped: { flexWrap: "wrap" },
+    counterEqual: { flex: 1, minWidth: 0 },
+    // As wide as its text; the ones that don't fit go to the next row.
+    counterWrapped: { flexGrow: 1, maxWidth: "100%" },
     counter: {
-      flex: 1,
-      minWidth: 0,
       paddingHorizontal: 10,
       paddingVertical: 8,
       borderWidth: 2,

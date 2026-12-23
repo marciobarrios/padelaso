@@ -125,8 +125,8 @@ describe("elo-display", () => {
     const unscored = [{ team1Score: 0, team2Score: 0 }];
 
     it("mentions the season only when the group has seasons on", () => {
-      expect(liveMatchNote(true, scored)).toBe("Cuenta para la temporada y el nivel Elo cuando lo finalices.");
-      expect(liveMatchNote(false, scored)).toBe("Cuenta para el nivel Elo cuando lo finalices.");
+      expect(liveMatchNote(true, scored)).toMatch(/^Cuenta para la temporada y el nivel Elo cuando lo finalices\. /);
+      expect(liveMatchNote(false, scored)).toMatch(/^Cuenta para el nivel Elo cuando lo finalices\. /);
     });
 
     it("warns that a match with no set scored won't count, as eligibility says", () => {

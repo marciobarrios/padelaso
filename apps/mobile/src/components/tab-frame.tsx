@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { router, Stack, useFocusEffect, useNavigation, type NativeStackNavigationProp } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -9,7 +9,7 @@ import { rememberGroup } from "../groups/active-group";
 import { GroupPicker } from "../groups/group-picker";
 import { theme, themedStyles, useColors } from "../theme";
 import { HeaderAction } from "./header-action";
-import { TabBarBelow, TabHeader } from "./ui";
+import { TabBarBelow, TabHeader, WholeWords } from "./ui";
 
 const icons = {
   home: "M3 10 12 3l9 7v11h-7v-7h-4v7H3Z",
@@ -45,6 +45,8 @@ export function TabFrame({
   const styles = useStyles();
   const t = useTranslations();
   const insets = useSafeAreaInsets();
+  // The title and the group's name only have room side by side up to the default text size.
+  const wrap = useWindowDimensions().fontScale > 1;
   // Stats goes on in blue under the header, so dark mode's rule moves below that part (its name means it has loaded).
   const joined = tab === "stats" && Boolean(name);
   const [picking, setPicking] = useState(false);
@@ -55,7 +57,7 @@ export function TabFrame({
   // The header scrolls away with the screen: the tab bar already says where you are.
   const header = (
     <View style={[styles.header, joined && styles.joined]}>
-      <View style={styles.row}>
+      <View style={[styles.row, wrap && styles.wrap]}>
         {tab === "home" ? (
           <Pressable
             onPress={chooseGroup}
@@ -68,9 +70,7 @@ export function TabFrame({
             ]}
           >
             <Text style={styles.emoji}>{emoji}</Text>
-            <Text numberOfLines={1} style={[styles.title, styles.name]}>
-              {name}
-            </Text>
+            <WholeWords label={name ?? ""} numberOfLines={wrap ? undefined : 1} style={[styles.title, styles.name]} />
             <View style={styles.switch}>
               <Svg width={20} height={20} viewBox="0 0 24 24">
                 <Path d="m6 9 6 6 6-6" fill="none" stroke="white" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" />
@@ -78,27 +78,28 @@ export function TabFrame({
             </View>
           </Pressable>
         ) : (
-          <Text
+          <WholeWords
             accessibilityRole="header"
-            numberOfLines={1}
-            style={[styles.title, name ? styles.tabTitle : styles.titleWrap]}
-          >
-            {t(`nav.${tab}`)}
-          </Text>
+            label={t(`nav.${tab}`)}
+            numberOfLines={wrap ? undefined : 1}
+            style={[styles.title, name ? styles.tabTitle : styles.titleWrap, wrap && styles.ownLine]}
+          />
         )}
-        {tab !== "home" && name && (
-          <Pressable
-            onPress={chooseGroup}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.pill, styles.row, pressed && styles.pressed]}
-          >
-            <Text style={styles.pillText} numberOfLines={1}>
-              {name}
-            </Text>
-            <Text style={styles.chevron}>▾</Text>
-          </Pressable>
+        {((tab !== "home" && name) || action) && (
+          <View style={[styles.row, styles.beside]}>
+            {tab !== "home" && name && (
+              <Pressable
+                onPress={chooseGroup}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.pill, styles.row, pressed && styles.pressed]}
+              >
+                <WholeWords label={name} numberOfLines={wrap ? undefined : 1} style={styles.pillText} />
+                <Text style={styles.chevron}>▾</Text>
+              </Pressable>
+            )}
+            {action && <HeaderAction label={action.label} onPress={action.onPress} />}
+          </View>
         )}
-        {action && <HeaderAction label={action.label} onPress={action.onPress} />}
       </View>
       {summary && <Text style={styles.meta}>{summary}</Text>}
       {stats}
@@ -230,6 +231,10 @@ const useStyles = themedStyles((colors) =>
     titleWrap: { flex: 1, minWidth: 0 },
     // Next to the group pill, the title keeps its width and the pill truncates first.
     tabTitle: { flexGrow: 1, flexShrink: 0, maxWidth: "70%" },
+    // What doesn't fit beside the title goes under it.
+    wrap: { flexWrap: "wrap" },
+    ownLine: { maxWidth: "100%" },
+    beside: { flexShrink: 1, minWidth: 0 },
     title: { color: "white", fontFamily: theme.font.heading, fontSize: 36, letterSpacing: -1 },
     meta: { color: "#e6ecff", fontFamily: theme.font.mono, fontSize: 12, marginTop: 4 },
     pill: {

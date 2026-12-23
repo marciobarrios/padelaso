@@ -166,12 +166,6 @@ SELECT is(
 );
 
 SELECT is(
-  jsonb_array_length(public.native_match_snapshot('30000000-0000-0000-0000-000000000021') -> 'roster'),
-  2,
-  'the snapshot carries the match roster'
-);
-
-SELECT is(
   public.native_match_snapshot('not-a-uuid') ->> 'code',
   'NOT_FOUND',
   'a malformed match ID is not found'
@@ -398,6 +392,15 @@ SELECT is(
 RESET ROLE;
 UPDATE public.players SET deleted_at = now() WHERE id = '50000000-0000-0000-0000-000000000022';
 SET LOCAL ROLE authenticated;
+
+SELECT is(
+  (
+    SELECT jsonb_object_agg(entry ->> 'id', entry -> 'deleted')
+    FROM jsonb_array_elements(public.native_match_snapshot('30000000-0000-0000-0000-000000000021') -> 'roster') AS entry
+  ),
+  '{"50000000-0000-0000-0000-000000000021": false, "50000000-0000-0000-0000-000000000022": true}'::jsonb,
+  'the snapshot carries the match roster and marks which players were deleted'
+);
 
 SELECT is(
   public.native_apply_command(pg_temp.command(

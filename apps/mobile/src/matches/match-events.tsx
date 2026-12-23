@@ -13,6 +13,7 @@ import { useMounted } from "../groups/use-mounted";
 import { inBackground, reportWriteFailure, settled } from "../writes/background";
 import { theme, themedStyles, useColors } from "../theme";
 import { Icon } from "../components/icon";
+import { useStacked, WholeWords } from "../components/ui";
 import { winnerOf } from "./matches";
 
 type Event = { id: string; playerId: string; type: string };
@@ -42,6 +43,7 @@ export function MatchEvents({
   const colors = useColors();
   const t = useTranslations("matches");
   const m = useMessage();
+  const stacked = useStacked();
   const [detail, setDetailState] = useState<{ events: Event[]; version: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -152,8 +154,8 @@ export function MatchEvents({
   }, [eventsKey, onEvents]);
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.heading}>{t("detail.events")}</Text>
+      <View style={[styles.header, stacked && styles.stacked]}>
+        <WholeWords accessibilityRole="header" label={t("detail.events")} style={styles.heading} />
         <Pressable
           accessibilityRole="button"
           disabled={!detail}
@@ -176,9 +178,9 @@ export function MatchEvents({
               <Arrival key={event.id} active={event.id === fresh}>
                 <View style={[styles.row, index > 0 && styles.rule]}>
                   <View style={styles.tile}>
-                    <Text style={styles.rowEmoji}>{config.emoji}</Text>
+                    <Text style={styles.rowEmoji} allowFontScaling={false}>{config.emoji}</Text>
                   </View>
-                  <Text style={[styles.text, styles.sentence]}>
+                  <WholeWords label={`${label} ${player?.name}`} style={[styles.text, styles.sentence]}>
                     {player
                       ? t.rich("events.by", {
                           event: label,
@@ -186,7 +188,7 @@ export function MatchEvents({
                           player: (name) => <Text style={styles.label}>{player.emoji} {name}</Text>,
                         })
                       : <Text style={styles.label}>{label}</Text>}
-                  </Text>
+                  </WholeWords>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t("events.remove", { event: label })}
@@ -194,7 +196,7 @@ export function MatchEvents({
                     hitSlop={7}
                     style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
                   >
-                    <Text style={styles.removeMark}>✕</Text>
+                    <Text style={styles.removeMark} allowFontScaling={false}>✕</Text>
                   </Pressable>
                 </View>
               </Arrival>
@@ -253,6 +255,7 @@ function AddEventSheet({
   const t = useTranslations("matches");
   const common = useTranslations("common");
   const m = useMessage();
+  const stacked = useStacked();
   const [type, setType] = useState<MatchEventType | null>(null);
   const config = type ? getEventConfig(type) : null;
 
@@ -292,13 +295,13 @@ function AddEventSheet({
                   accessibilityRole="button"
                   accessibilityLabel={count ? `${m(event.label)}, ${count}` : m(event.label)}
                   onPress={() => setType(event.type)}
-                  style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.choice, stacked && styles.choiceStacked, pressed && styles.pressed]}
                 >
                   <View style={[styles.tile, styles.smallTile]}>
-                    <Text style={styles.tileEmoji}>{event.emoji}</Text>
+                    <Text style={styles.tileEmoji} allowFontScaling={false}>{event.emoji}</Text>
                   </View>
-                  <Text style={styles.choiceLabel} numberOfLines={2}>{m(event.label)}</Text>
-                  {count > 0 && <Text style={styles.count}>{count}</Text>}
+                  <WholeWords label={m(event.label)} style={styles.choiceLabel} numberOfLines={stacked ? undefined : 2} />
+                  {count > 0 && <Text style={styles.count} allowFontScaling={false}>{count}</Text>}
                 </Pressable>
               );
             })}
@@ -307,12 +310,18 @@ function AddEventSheet({
           <View style={styles.players}>
             <View style={styles.picked}>
               <View style={[styles.tile, styles.smallTile]}>
-                <Text style={styles.tileEmoji}>{config.emoji}</Text>
+                <Text style={styles.tileEmoji} allowFontScaling={false}>{config.emoji}</Text>
               </View>
-              <Text style={[styles.label, styles.text]} numberOfLines={1}>{m(config.label)}</Text>
-              <Pressable accessibilityRole="button" onPress={() => setType(null)} hitSlop={10}>
-                <Text style={styles.addLabel}>{t("addEvent.change").toUpperCase()}</Text>
-              </Pressable>
+              <View style={[styles.pickedText, stacked && styles.stacked]}>
+                <WholeWords
+                  label={m(config.label)}
+                  style={[styles.label, styles.text, stacked && styles.ownLine]}
+                  numberOfLines={stacked ? undefined : 1}
+                />
+                <Pressable accessibilityRole="button" onPress={() => setType(null)} hitSlop={10}>
+                  <Text style={styles.addLabel}>{t("addEvent.change").toUpperCase()}</Text>
+                </Pressable>
+              </View>
             </View>
             {groups.map((group, index) => (
               <View key={index} style={styles.group}>
@@ -325,7 +334,7 @@ function AddEventSheet({
                     style={({ pressed }) => [styles.player, pressed && styles.pressed]}
                   >
                     <Avatar emoji={player.emoji} size="sm" />
-                    <Text style={styles.label} numberOfLines={1}>{player.name}</Text>
+                    <Text style={styles.label} numberOfLines={stacked ? undefined : 1}>{player.name}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -343,6 +352,9 @@ function AddEventSheet({
 const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: 12 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+  // At the large text sizes: one under the other, each with the whole width.
+  stacked: { flexDirection: "column", alignItems: "flex-start", gap: 4 },
+  ownLine: { flex: 0 },
   heading: { flexShrink: 1, color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 28 },
   add: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 },
   addLabel: { color: colors.accent, fontFamily: theme.font.semibold, fontSize: 11, letterSpacing: 0.9 },
@@ -373,6 +385,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     width: "31.5%", minHeight: 92, alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 4,
     borderWidth: 2.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, boxShadow: `3px 3px 0 ${colors.line}`,
   },
+  choiceStacked: { width: "100%" },
   choiceLabel: { color: colors.text, fontFamily: theme.font.bold, fontSize: 12, lineHeight: 14, textAlign: "center" },
   count: {
     position: "absolute", top: -8, right: -6, minWidth: 22, height: 22, borderRadius: 11, overflow: "hidden",
@@ -384,6 +397,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 12, padding: 10,
     borderWidth: 2.5, borderStyle: "dashed", borderColor: colors.muted, borderRadius: 14,
   },
+  pickedText: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
   group: { gap: 8 },
   caption: { color: colors.muted, fontFamily: theme.font.semibold, fontSize: 10.5, letterSpacing: 0.8 },
   player: {

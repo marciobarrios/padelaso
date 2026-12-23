@@ -29,6 +29,7 @@ const allowedPublicNames = new Set([
   "EXPO_PUBLIC_SUPABASE_URL",
   "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
   "EXPO_PUBLIC_WEB_URL",
+  "EXPO_PUBLIC_SENTRY_DSN",
 ]);
 for (const name of Object.keys(process.env)) {
   if (name.startsWith("EXPO_PUBLIC_") && !allowedPublicNames.has(name)) {
@@ -42,6 +43,12 @@ if (key && !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
   throw new Error(
     "Mobile builds accept only a Supabase publishable client key.",
   );
+}
+
+// The DSN's public part only: an old-style DSN also carries a secret (key:secret@).
+const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+if (dsn && !/^https:\/\/[0-9a-f]+@[a-z0-9.-]+\/[0-9]+$/.test(dsn)) {
+  throw new Error("EXPO_PUBLIC_SENTRY_DSN must be a Sentry DSN without a secret.");
 }
 
 const projectId = process.env.EAS_PROJECT_ID;
@@ -147,6 +154,7 @@ const config: ExpoConfig = {
     ["expo-splash-screen", { image: "./assets/splash-ball.png", imageWidth: 96, backgroundColor: "#2f57f5" }],
     "@bacons/apple-targets",
     "./plugins/with-watch-build-number",
+    "./plugins/with-crash-reports",
   ],
 };
 export default config;

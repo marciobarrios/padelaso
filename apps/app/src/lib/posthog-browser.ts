@@ -69,6 +69,8 @@ export const minimizeBrowserEvent: BeforeSendFn = (event) => {
     distinct_id: distinctId,
     $process_person_profile: false,
   };
+  // The project token, not a secret: PostHog drops every event without it (MAR-664).
+  if (typeof event.properties?.token === "string") properties.token = event.properties.token;
   for (const key of allowed) {
     const value = event.properties?.[key];
     if (key.endsWith("_id")) {

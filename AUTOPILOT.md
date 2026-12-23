@@ -7,9 +7,10 @@ Everything in `AGENTS.md` still applies (Next.js docs, Linear and PR rules).
 
 - Base branch: `main`. Merge method: `gh pr merge <n> --squash --delete-branch`.
 - Linear team: MAR. Confirm the issue belongs to Padelaso before starting.
-- Monorepo (pnpm 11 + Turbo): `apps/app` (Next.js web app), `apps/marketing`
+- Monorepo (pnpm 12 + Turbo): `apps/app` (Next.js web app), `apps/marketing`
   (Next.js, port 3001), `apps/mobile` (Expo dev client + watchOS target),
-  `packages/domain`, `packages/data`, `supabase/` (migrations, pgTAP tests).
+  `packages/domain`, `packages/data`, `packages/i18n` (message catalogs),
+  `supabase/` (migrations, pgTAP tests).
 - Read `PRODUCT.md` before any UI work: mobile-first, playful, retro.
 
 ## Worktree setup
@@ -65,10 +66,11 @@ pnpm build
 
 - Domain logic (scoring, stats, rankings) lives in `packages/domain`: unit
   test in Vitest first, failing on base.
-- Data access / RPCs: integration test (`pnpm test:integration`) against local
-  Supabase.
-- SQL migrations, RLS, functions: pgTAP test in `supabase/tests`
-  (`pnpm test:db`), including a test that a non-member **cannot** read or write.
+- SQL migrations, RLS, constraints, functions and RPC contracts: pgTAP test in
+  `supabase/tests` (`pnpm test:db`), including a test that a non-member
+  **cannot** read or write.
+- Data access: integration test (`pnpm test:integration`) against local
+  Supabase, only when the app's own code must run against the real stack.
 - Mobile UI: run on the iOS Simulator. In T3 Code, use the device tools and
   release the device with `device_close` (and stop Metro) when done.
 - Web UI: run the app and check a phone-sized viewport first, then desktop.
@@ -120,6 +122,21 @@ hosted project never show it.
   no Git Preview and no Vercel checks. The free plan allows 100
   deployments a day across the team, and Previews for every push used
   them up. Daily deployment budget: 80.
+- Keep **Skip deployment** off in both Vercel projects (Build and
+  Deployment → Root Directory). When it's on, Vercel records a cancelled
+  deployment for every push that doesn't affect a project, PR branches
+  included, before it reads `git.deploymentEnabled`, and those use up the
+  daily limit too (MAR-659). Off, a push to a branch makes no deployment
+  and a merge to `main` builds both projects (about 1 minute each).
+- When Vercel refuses a production deploy over the limit, the hourly
+  `Redeploy refused` workflow (`.github/workflows/redeploy-refused.yml`)
+  opens a GitHub issue assigned to the owner, asks Vercel to deploy `main`
+  again until it accepts, and closes the issue. To try at once:
+  `gh workflow run redeploy-refused.yml`. It calls one Vercel deploy hook
+  per project, for `main`, kept in the `VERCEL_DEPLOY_HOOK_PADELASO` and
+  `VERCEL_DEPLOY_HOOK_PADELASO_MARKETING` Actions secrets. A hook URL can
+  only start a deploy of `main`, but anyone who has it can use up the
+  limit: never print or commit it.
 - `vercel-watch` deploys a Preview only when the PR changes what people
   see, and only for the affected projects: `padelaso` from `apps/app`,
   `padelaso-marketing` from `apps/marketing`. A change to a shared package

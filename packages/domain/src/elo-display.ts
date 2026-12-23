@@ -6,10 +6,14 @@
 
 import {
   ELO_CALIBRATION_MATCHES,
+  ELO_INITIAL_RATING,
+  eloK,
+  expectedScore,
   ratingHistoriesByPlayer,
   roundRating,
   type EloResult,
   type PlayerRating,
+  type PreMatchRating,
   type RatingEvent,
 } from "./elo";
 import { message, messageKeyOf, type Message, type MessageValue } from "./message";
@@ -54,6 +58,46 @@ export function formatEloChange(change: number): string {
 export function eloChangeLabel(change: number): Message {
   if (change === 0) return message("elo.changeLabel.none");
   return message(change > 0 ? "elo.changeLabel.up" : "elo.changeLabel.down", { points: Math.abs(change) });
+}
+
+/** What a player's shown Elo changes by with each result of the next match. */
+export type EloStake = Record<EloResult, number>;
+
+/**
+ * The Elo each player plays for (MAR-555): the change the match will show for
+ * them once saved with each result, as computeGroupElo works it out. `ratings`
+ * are the group's before the match; a player missing there is new.
+ */
+export function eloStakes(
+  ratings: readonly PreMatchRating[],
+  team1: readonly PlayerId[],
+  team2: readonly PlayerId[],
+): Map<PlayerId, EloStake> {
+  const table = new Map(ratings.map((rating) => [rating.playerId, rating]));
+  const rating = (id: PlayerId) => table.get(id)?.exactRating ?? ELO_INITIAL_RATING;
+  const mean = (team: readonly PlayerId[]) => (rating(team[0]) + rating(team[1])) / 2;
+  const stakes = new Map<PlayerId, EloStake>();
+  for (const [own, opponents] of [[team1, team2], [team2, team1]]) {
+    const expected = expectedScore(mean(own), mean(opponents));
+    for (const id of own) {
+      const before = rating(id);
+      const k = eloK(table.get(id)?.matches ?? 0);
+      const change = (actual: number) =>
+        shownEloChange({ ratingBefore: roundRating(before), ratingAfter: roundRating(before + k * (actual - expected)) });
+      stakes.set(id, { win: change(1), draw: change(0.5), loss: change(0) });
+    }
+  }
+  return stakes;
+}
+
+/** «Si gana, su Elo sube 11; si pierde, baja 22», for screen readers. */
+export const eloStakeLabel = (stake: EloStake) =>
+  message("elo.stakes.label", { win: Math.abs(stake.win), loss: Math.abs(stake.loss) });
+
+/** What the stakes are, and what a draw does, under the teams. */
+export function eloStakesHint(stakes: ReadonlyMap<PlayerId, EloStake>): Message {
+  const even = [...stakes.values()].every((stake) => stake.draw === 0);
+  return message("elo.stakes.hint", { draw: message(even ? "elo.stakes.drawEven" : "elo.stakes.drawUneven") });
 }
 
 /** «Nivel en calibración · 4/10». */

@@ -6,6 +6,7 @@ import type { SeasonStanding } from "@padelaso/domain/seasons";
 import { standingRecordLine } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
 import { SeasonPlace } from "@/components/season/season-place";
+import { useLowEndDevice } from "@/lib/use-low-end-device";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { useCardTilt } from "./use-card-tilt";
 
@@ -35,7 +36,7 @@ interface PlayerTradingCardProps {
 /**
  * A player's card («cromo»). It leans towards the pointer, or a finger held on
  * it, like a card in the hand: light crosses the court and its dithered grain,
- * the landing page's, runs faster (MAR-649). Still with reduced motion.
+ * the landing page's, runs faster (MAR-649). Still with reduced motion; plain on a low-end device.
  */
 export function PlayerTradingCard({
   player,
@@ -48,6 +49,7 @@ export function PlayerTradingCard({
   const seasons = useTranslations("seasons");
   const m = useMessage();
   const still = usePrefersReducedMotion();
+  const plain = useLowEndDevice();
   const { held, tilt } = useCardTilt();
   const { results, aciertos, fallos, espectaculo, signature } =
     calculatePlayerCardStats(player.id, matches, events);
@@ -64,7 +66,7 @@ export function PlayerTradingCard({
 
   return (
     // The frame stays put and takes the pointer: the leaning card would slip from under it at the edges.
-    <div {...tilt} className="player-card mx-auto w-full max-w-md">
+    <div {...(plain ? null : tilt)} className="player-card mx-auto w-full max-w-md">
       <article
         aria-label={t("label", { name: player.name })}
         className="-rotate-1 overflow-hidden rounded-[22px] border-[3px] border-line bg-card text-card-foreground shadow-print"
@@ -77,16 +79,18 @@ export function PlayerTradingCard({
 
           <div className="relative isolate flex min-h-40 items-center justify-center overflow-hidden border-y-2 border-line bg-court">
             {/* Close to the court's blue, so it reads as texture and the lines stay clear. */}
-            <Dithering
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              colorBack="#2f57f5"
-              colorFront="#5278ff"
-              shape="warp"
-              type="4x4"
-              size={2}
-              speed={still ? 0 : held ? 1.6 : 0.25}
-            />
+            {!plain && (
+              <Dithering
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                colorBack="#2f57f5"
+                colorFront="#5278ff"
+                shape="warp"
+                type="4x4"
+                size={2}
+                speed={still ? 0 : held ? 1.6 : 0.25}
+              />
+            )}
             <div aria-hidden="true" className="absolute inset-4 border-2 border-white/60">
               <div className="absolute inset-x-0 top-1/2 border-t-2 border-white/60" />
               <div className="absolute inset-y-0 left-1/2 border-l-2 border-white/60" />

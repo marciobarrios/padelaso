@@ -1,8 +1,12 @@
 const path = require("node:path");
-const { getDefaultConfig } = require("expo/metro-config");
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 
 // Expo owns monorepo discovery, isolated pnpm resolution and native autolinking.
-const config = getDefaultConfig(__dirname);
+// Sentry's wrapper adds the debug ID that matches a crash report to its source map.
+const config = getSentryExpoConfig(__dirname, {
+  enableSourceContextInDevelopment: false,
+  optionsFile: false,
+});
 
 // In development, Expo bundles this folder's .env files and lets their values
 // win over the shell's, so `EXPO_PUBLIC_SUPABASE_URL=… pnpm dev` still ran the

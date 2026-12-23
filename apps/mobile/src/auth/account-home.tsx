@@ -3,7 +3,7 @@ import { Cover } from "../components/cover";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, Stack, useFocusEffect, useIsFocused, useNavigation, type Href, type NativeStackNavigationProp } from "expo-router";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
-import { Action, Body, Card, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, Card, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { theme, themedStyles } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
@@ -235,7 +235,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
             {data.matches.length > 0 && (
               <View style={styles.matches}>
                 <View style={styles.headingRow}>
-                  <Text accessibilityRole="header" style={styles.heading}>{t("matches.title")}</Text>
+                  <WholeWords accessibilityRole="header" label={t("matches.title")} style={styles.heading} />
                   <Pressable
                     accessibilityRole="link"
                     onPress={() => router.push(`/groups/${group.id}/matches`)}
@@ -279,7 +279,7 @@ const useStyles = themedStyles((colors) =>
       boxShadow: colors.shadow,
     },
     matches: { gap: theme.space.md },
-    headingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm, marginBottom: -theme.space.sm },
+    headingRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: theme.space.sm, marginBottom: -theme.space.sm },
     heading: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
     viewAll: { minHeight: 44, justifyContent: "center" },
     viewAllText: { color: colors.accent, fontFamily: theme.font.mono, fontSize: 12, letterSpacing: 0.6 },

@@ -7,6 +7,7 @@ import { executeNativeCommand, fetchNativeSnapshot } from "@padelaso/data/native
 import { supabase } from "../auth/client";
 import type { AuthState } from "../auth/controller";
 import { settings } from "../config/settings";
+import { announceGroupChange } from "../groups/group-changes";
 import { ScoreQueue, type ScoreQueueState } from "./score-queue";
 import { ScoreSync } from "./score-sync";
 
@@ -106,9 +107,13 @@ function queueFor(userId: string, matchId: string): ScoreQueue {
       userId,
       load: () => load(userId, matchId),
       save: (raw) => save(userId, matchId, raw),
-      send: (command, accessToken) => {
+      send: async (command, accessToken) => {
         const client = clientFor(accessToken);
-        return client ? executeNativeCommand(client, command) : Promise.reject(new Error("Supabase is not configured"));
+        if (!client) throw new Error("Supabase is not configured");
+        const result = await executeNativeCommand(client, command);
+        // Sent late, after a restart say, the match may already show its old score (MAR-574).
+        if (result.ok) announceGroupChange(result.data.snapshot.groupId);
+        return result;
       },
       currentUser: async () => {
         if (!supabase) return null;

@@ -227,6 +227,12 @@
       "up": "Variació d'Elo: més {points}",
       "down": "Variació d'Elo: menys {points}"
     },
+    "stakes": {
+      "label": "Si guanya, el seu Elo puja {win}; si perd, baixa {loss}",
+      "hint": "El que puja o baixa el nivell Elo de cadascú si guanya o si perd. {draw}",
+      "drawEven": "Un empat no el canvia.",
+      "drawUneven": "Amb un empat, la parella amb menys nivell Elo pot pujar i l'altra, baixar."
+    },
     "calibrationBadge": "Nivell en calibratge · {matches}/{total}",
     "provisionalChangeNote": "Variació més gran: {name} està en calibratge.",
     "reasons": {
@@ -257,7 +263,7 @@
       "elo": "el nivell Elo"
     },
     "liveNote": {
-      "scored": "Compta per a {target} quan el finalitzis.",
+      "scored": "Compta per a {target} quan el finalitzis. Si no, es finalitza sol quan comença un altre partit amb algun dels seus jugadors o després de 2 hores sense canvis al marcador.",
       "noScore": "Encara no té resultat: si el finalitzes així, no comptarà per a {target}."
     },
     "expectedResult": "Resultat esperat abans del partit: {teams}. {note}",
@@ -1485,9 +1491,9 @@
     "pairs": {
       "empty": "Encara no hi ha dades de parelles",
       "ranking": "Rànquing de parelles",
-      "record": "{wins}V {losses}D · {matches} partits",
+      "record": "{wins}V {losses}D · {matches, plural, one {# partit} other {# partits}}",
       "rivalries": "Rivalitats",
-      "streak": "{count} ratxa"
+      "streak": "Ratxa de {count}"
     },
     "period": {
       "all": "Tot l'historial",

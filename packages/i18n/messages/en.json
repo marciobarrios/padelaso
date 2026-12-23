@@ -227,6 +227,12 @@
       "up": "Elo change: up {points}",
       "down": "Elo change: down {points}"
     },
+    "stakes": {
+      "label": "If they win, their Elo goes up {win}; if they lose, it goes down {loss}",
+      "hint": "How much each player's Elo rating goes up with a win or down with a loss. {draw}",
+      "drawEven": "A draw doesn't change it.",
+      "drawUneven": "With a draw, the pair with the lower Elo rating can go up and the other can go down."
+    },
     "calibrationBadge": "Calibrating · {matches}/{total}",
     "provisionalChangeNote": "Bigger change: {name} is still calibrating.",
     "reasons": {
@@ -257,7 +263,7 @@
       "elo": "the Elo rating"
     },
     "liveNote": {
-      "scored": "Counts for {target} once you finish it.",
+      "scored": "Counts for {target} once you finish it. Otherwise it finishes itself when another match with any of its players starts, or after 2 hours with no change to the score.",
       "noScore": "No score yet: if you finish it like this, it won't count for {target}."
     },
     "expectedResult": "Expected result before the match: {teams}. {note}",

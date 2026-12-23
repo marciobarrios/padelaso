@@ -4,6 +4,8 @@ import { useTranslations } from "use-intl";
 import type { GroupPlayer } from "@padelaso/data/queries";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import type { Match, MatchEvent } from "@padelaso/domain/types";
+import { lowEndDevice } from "../components/low-end-device";
+import { useStacked, WholeWords } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
 import { CourtGrain } from "./grain/court-grain";
@@ -12,12 +14,13 @@ import { useCardTilt } from "./use-card-tilt";
 /**
  * A player's card («cromo»), as the web's PlayerTradingCard: results, attributes,
  * streaks and their most repeated event. It leans towards a finger held on it,
- * light crosses the court and its grain runs faster (MAR-649).
+ * light crosses the court and its grain runs faster (MAR-649). Plain on a low-end phone.
  */
 export function PlayerCard({ player, matches, events }: { player: GroupPlayer; matches: Match[]; events: MatchEvent[] }) {
   const styles = useStyles();
   const t = useTranslations("players.card");
   const m = useMessage();
+  const stacked = useStacked();
   const { held, lean, light, touches } = useCardTilt();
   const along = (value: Animated.Value, to: [number, number] | [string, string]) =>
     value.interpolate({ inputRange: [-1, 1], outputRange: to as number[], extrapolate: "clamp" });
@@ -38,7 +41,7 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
 
   return (
     <Animated.View
-      {...touches}
+      {...(lowEndDevice ? null : touches)}
       accessibilityLabel={t("label", { name: player.name })}
       style={[
         styles.card,
@@ -54,15 +57,13 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
     >
       {/* Clipped apart from the card, whose shadow falls outside it. */}
       <View style={styles.clip}>
-        <View style={styles.band}>
-          <Text accessibilityRole="header" style={styles.name}>
-            {player.name}
-          </Text>
+        <View style={[styles.band, stacked && styles.stacked]}>
+          <WholeWords accessibilityRole="header" label={player.name} style={[styles.name, stacked && styles.ownLine]} />
           <Text style={styles.sport}>{t("sport")}</Text>
         </View>
 
-        <View style={styles.court}>
-          <CourtGrain fast={held} />
+        <View style={[styles.court, stacked && styles.courtStacked]}>
+          {!lowEndDevice && <CourtGrain fast={held} />}
           <View style={styles.lines}>
             <View style={styles.net} />
             <View style={styles.centre} />
@@ -79,11 +80,11 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
           <Animated.View pointerEvents="none" style={[styles.sheen, { opacity: light, transform: [{ translateX: along(lean.x, [-150, 150]) }] }]}>
             <Sheen />
           </Animated.View>
-          <Text style={styles.matches}>{t("matches", { count: results.matches })}</Text>
+          <Text style={[styles.matches, stacked && styles.matchesStacked]}>{t("matches", { count: results.matches })}</Text>
         </View>
 
         <View style={styles.body}>
-          <View style={styles.line}>
+          <View style={[styles.line, stacked && styles.stacked]}>
             <Text style={styles.status}>{results.matches === 0 ? t("debut") : t("onCourt")}</Text>
             <Text style={styles.record}>{t("record", { wins: results.wins, losses: results.losses })}</Text>
           </View>
@@ -96,17 +97,19 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
                     {emoji}
                   </Text>
                 </View>
-                <Text style={styles.attributeName}>{t(key)}</Text>
-                <Text style={styles.attributeValue}>{value}</Text>
+                <View style={[styles.beside, stacked && styles.stacked]}>
+                  <WholeWords label={t(key)} style={[styles.attributeName, stacked && styles.ownLine]} />
+                  <Text style={styles.attributeValue}>{value}</Text>
+                </View>
               </View>
             ))}
           </View>
 
           <View style={styles.streaks}>
             {streaks.map(({ label, value }) => (
-              <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={styles.line}>
+              <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={[styles.line, stacked && styles.stacked]}>
                 <Text style={styles.streakLabel}>{label}</Text>
-                <Text style={styles.streakValue}>{value}</Text>
+                <Text style={[styles.streakValue, stacked && styles.leftAligned]}>{value}</Text>
               </View>
             ))}
           </View>
@@ -120,11 +123,13 @@ export function PlayerCard({ player, matches, events }: { player: GroupPlayer; m
                     {signature.event.emoji}
                   </Text>
                 </View>
-                <Text style={styles.stampName}>{m(signature.event.label)}</Text>
-                <Text style={styles.stampCount}>×{signature.count}</Text>
+                <View style={[styles.beside, stacked && styles.stacked]}>
+                  <WholeWords label={m(signature.event.label)} style={[styles.stampName, stacked && styles.ownLine]} />
+                  <Text style={styles.stampCount}>×{signature.count}</Text>
+                </View>
               </View>
             ) : (
-              <Text style={styles.noSignature}>{t("noSignature")}</Text>
+              <WholeWords label={t("noSignature")} style={styles.noSignature} />
             )}
           </View>
 
@@ -217,6 +222,14 @@ const useStyles = themedStyles((colors) =>
       fontFamily: theme.font.mono,
       fontSize: 12,
     },
+    // At the large text sizes the pill goes under the player, or it would cover them.
+    courtStacked: { paddingVertical: 16, gap: 12 },
+    matchesStacked: { position: "relative", right: 0, bottom: 0 },
+    // At the large text sizes: one under the other, each with the whole width.
+    stacked: { flexDirection: "column", alignItems: "flex-start", gap: 2 },
+    ownLine: { flex: 0 },
+    leftAligned: { textAlign: "left" },
+    beside: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
     body: { gap: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
     line: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
     status: { color: colors.text, fontFamily: theme.font.bold, fontSize: 16 },

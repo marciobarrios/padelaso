@@ -13,7 +13,7 @@ import type { Match } from "@padelaso/domain/types";
 import { secureStoreOptions, storageKey, supabase } from "../auth/client";
 import { downloadCard, platform, remove } from "../cards/share-card";
 import { Icon } from "../components/icon";
-import { Action, Body, Card, ErrorText, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, Card, ErrorText, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { serverOrigin } from "../config/settings";
 import { inviteUrl } from "../groups/invite-actions";
 import { useMounted } from "../groups/use-mounted";
@@ -141,9 +141,7 @@ function PromptCard({
     <Card>
       <View style={styles.top}>
         <View style={styles.copy}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {t("title")}
-          </Text>
+          <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />
           <Text style={[ui.body, ui.muted, styles.prompt]}>{t("prompt", { count: pending.length, player: pending[0].name })}</Text>
         </View>
         <Pressable
@@ -156,11 +154,16 @@ function PromptCard({
         </Pressable>
       </View>
       {serverOrigin && (
-        <View style={styles.preview}>
+        <View style={[styles.preview, !image && styles.previewFailed]}>
           {!image ? (
             // The message can still be sent on its own.
             <View style={styles.imageFailed}>
-              <ErrorText>{tShare("loadFailed")}</ErrorText>
+              <WholeWords
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                label={tShare("loadFailed")}
+                style={[ui.body, ui.error]}
+              />
               <Action
                 outline
                 label={tShare("retry")}
@@ -203,6 +206,8 @@ const useStyles = themedStyles((colors) =>
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
+    // The error grows with the text size.
+    previewFailed: { height: "auto", minHeight: 256 },
     imageFailed: { gap: theme.space.sm, padding: theme.space.md },
     image: { width: "100%", height: "100%" },
   }),

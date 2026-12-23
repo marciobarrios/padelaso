@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe("browser telemetry privacy", () => {
-  it("forwards only approved fields on product events, not SDK enrichment", async () => {
+  it("forwards only approved fields and the project token on product events, not SDK enrichment", async () => {
     const { minimizeBrowserEvent } = await import("./posthog-browser");
     const uuid = "e77c9d94-ec41-4a46-8040-bfa6ee146c6c";
     const timestamp = new Date();
@@ -32,6 +32,7 @@ describe("browser telemetry privacy", () => {
       timestamp,
       $set: { email: "private@example.test" },
       properties: {
+        token: "phc_synthetic",
         distinct_id: uuid,
         $process_person_profile: true,
         group_id: uuid,
@@ -47,7 +48,8 @@ describe("browser telemetry privacy", () => {
     expect(result).toEqual({
       event: "group_joined", uuid, timestamp,
       properties: {
-        distinct_id: firstId, $process_person_profile: false,
+        // MAR-664: without the project token PostHog drops the event.
+        token: "phc_synthetic", distinct_id: firstId, $process_person_profile: false,
         group_id: uuid, source: "invite_link", player_linked: true,
       },
     });

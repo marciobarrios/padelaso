@@ -19,7 +19,7 @@ import {
 } from "@padelaso/data/queries";
 import { GROUP_NAME_MAX_LENGTH } from "@padelaso/domain/groups";
 import { invitePath, inviteShareText, memberCountLabel } from "@padelaso/domain/invites";
-import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen } from "../components/ui";
+import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, WholeWords } from "../components/ui";
 import { Icon } from "../components/icon";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
@@ -358,9 +358,12 @@ export function GroupSettingsScreen({ id }: { id: string }) {
       {error && error !== "deleteFailed" && !editing && <ErrorText>{errorText(error)}</ErrorText>}
       <Card>
         <Body muted>{groupsT("inviteCode")}</Body>
-        <Text selectable style={styles.code} accessibilityLabel={group.inviteCode.split("").join(" ")}>
-          {group.inviteCode}
-        </Text>
+        <WholeWords
+          selectable
+          label={group.inviteCode}
+          style={styles.code}
+          accessibilityLabel={group.inviteCode.split("").join(" ")}
+        />
         <Action label={t("shareInvite")} disabled={!!busy} onPress={share} />
         <Action outline label={groupsT("invite.showQr")} disabled={!!busy} onPress={() => setQrOpen(true)} />
         <InviteQrSheet
@@ -391,18 +394,20 @@ export function GroupSettingsScreen({ id }: { id: string }) {
                 <Text style={styles.memberEmoji} maxFontSizeMultiplier={1.5}>
                   {player?.emoji ?? "👤"}
                 </Text>
-                <View style={styles.memberName}>
-                  <Body>
-                    {memberName}
-                    {member.userId === userId && ` ${groupsT("you")}`}
-                  </Body>
-                </View>
-                {member.role === "admin" && (
-                  <View style={styles.badge}>
-                    <Icon name="crown" size={12} color={colors.text} />
-                    <Text style={styles.badgeText}>{groupsT("admin")}</Text>
+                <View style={styles.memberInfo}>
+                  <View style={styles.memberName}>
+                    <Body>
+                      {memberName}
+                      {member.userId === userId && ` ${groupsT("you")}`}
+                    </Body>
                   </View>
-                )}
+                  {member.role === "admin" && (
+                    <View style={styles.badge}>
+                      <Icon name="crown" size={12} color={colors.text} />
+                      <Text style={styles.badgeText}>{groupsT("admin")}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
               {isAdmin && member.userId !== userId && (
                 <View style={styles.memberActions}>
@@ -465,9 +470,20 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   section: { gap: 12 },
   membersTitle: { color: colors.muted, fontFamily: theme.font.mono, fontSize: 13, letterSpacing: 0.8 },
   memberRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
-  memberActions: { flexDirection: "row", gap: theme.space.sm },
+  memberActions: { flexDirection: "row", flexWrap: "wrap", columnGap: theme.space.sm, rowGap: 12 },
   memberEmoji: { fontSize: 22 },
-  memberName: { flex: 1, minWidth: 0 },
+  // The badge goes under a name that doesn't fit beside it.
+  memberInfo: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: theme.space.md,
+    rowGap: theme.space.xs,
+  },
+  // Not `flexShrink`: Yoga then starts the name at zero width, and the badge never wraps.
+  memberName: { flexGrow: 1, maxWidth: "100%" },
   badge: {
     flexDirection: "row",
     alignItems: "center",

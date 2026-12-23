@@ -390,7 +390,7 @@
     "metaTitle": "Política de privacitat · Padelaso",
     "metaDescription": "Quines dades tracta Padelaso, per a què, amb qui les compartim i com exercir els teus drets, incloses les connexions amb assistents d'IA.",
     "title": "Política de privacitat",
-    "updated": "Actualitzat el 7 de desembre de 2026",
+    "updated": "Actualitzat el 21 de desembre de 2026",
     "intro": "Padelaso és una app per seguir els partits de pàdel del teu grup d'amics. Aquesta política explica quines dades tractem quan fas servir padelaso.com, l'app web, l'app mòbil o les connexions amb assistents d'IA, i què pots fer-ne.",
     "controller": {
       "heading": "Qui n'és responsable",
@@ -403,7 +403,7 @@
       "players": "Un jugador pot aparèixer en un grup encara que no tingui compte: l'afegeix un altre membre amb el nom que fa servir el grup. Si vincules aquest jugador al teu compte, els seus partits passen a formar part del teu historial.",
       "preferences": "Les teves preferències, com l'idioma de l'app.",
       "technical": "Dades tècniques: els registres del servidor (adreça IP, navegador, data i pàgina sol·licitada) que calen per servir el web i protegir-lo d'abusos.",
-      "errors": "Informes d'errors: quan alguna cosa falla a l'app web, enviem a Sentry un informe amb l'error i el navegador. Pot incloure un enregistrament dels moments anteriors a l'error, amb tot el text emmascarat i sense imatges. No hi adjuntem el teu nom ni el teu correu.",
+      "errors": "Informes d'errors: quan alguna cosa falla a l'app web, enviem a Sentry un informe amb l'error i el navegador. Pot incloure un enregistrament dels moments anteriors a l'error, amb tot el text emmascarat i sense imatges. No hi adjuntem el teu nom ni el teu correu. A l'app mòbil, l'informe porta la data, el tipus d'error, en quin punt del codi ha fallat, la versió de l'app i dades tècniques del telèfon, com ara el model, el sistema i la memòria. Abans d'enviar-lo, traiem els textos que poden portar dades teves o del grup: noms, correus, enllaços i partits. No gravem la pantalla.",
       "analytics": "Estadístiques de visites: Vercel Web Analytics compta les visites de manera agregada, sense galetes i sense seguir-te entre llocs web."
     },
     "uses": {

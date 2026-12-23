@@ -223,6 +223,7 @@ export function SeasonAwardsSection({
                                     {" · "}
                                     <Link
                                       href={`/matches/${matchId}`}
+                                      prefetch={false}
                                       className="font-medium text-primary underline-offset-4 hover:underline"
                                     >
                                       {t("viewMatch")}
@@ -278,6 +279,7 @@ export function HallOfFameLink({ className, ...props }: Omit<React.ComponentProp
     <Link
       {...props}
       href="/stats/temporadas"
+      prefetch={false}
       className={cn(
         "flex min-h-11 items-center justify-center text-sm font-medium text-primary underline-offset-4 hover:underline",
         className,

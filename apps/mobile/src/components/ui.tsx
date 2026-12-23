@@ -11,15 +11,18 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type HostInstance,
   type ScrollViewInstance,
   type TextInputProps,
+  type TextProps,
   type RefreshControlProps,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams, usePathname } from "expo-router";
 import { useTranslations } from "use-intl";
+import { useAuth } from "../auth/provider";
 import type { GroupLoadState } from "../competition/group-load";
 import { theme, themedStyles, useColors } from "../theme";
 import { Icon, type IconName } from "./icon";
@@ -165,9 +168,39 @@ export function LoadingStatus({ label }: { label: string }) {
 }
 
 /** «Volver a mi cuenta», under a message that leaves nothing else to do: the way out when a link opened the screen. */
-export function BackToAccount() {
+export function BackToAccount({
+  onPress = () => router.dismissTo("/"),
+  outline = false,
+}: {
+  onPress?: () => void;
+  outline?: boolean;
+}) {
   const t = useTranslations("native.app");
-  return <Action label={t("backToAccount")} onPress={() => router.dismissTo("/")} />;
+  return <Action outline={outline} label={t("backToAccount")} onPress={onPress} />;
+}
+
+/**
+ * The ways out of a screen this account can't see. When a link opened it
+ * (`linkedHref`), «Usar otra cuenta» comes first: it signs out and opens the
+ * same link after signing in again (MAR-663).
+ */
+export function NoAccessActions({ onBack }: { onBack?: () => void }) {
+  const t = useTranslations("cards.landing");
+  const { controller, state } = useAuth();
+  const { linked, temporada } = useLocalSearchParams<{ linked?: string; temporada?: string }>();
+  const pathname = usePathname();
+  return (
+    <>
+      {linked && (
+        <Action
+          label={t("useAnotherAccount")}
+          disabled={state.busy}
+          onPress={() => void controller?.switchAccount(temporada ? `${pathname}?temporada=${temporada}` : pathname)}
+        />
+      )}
+      <BackToAccount outline={!!linked} onPress={onBack} />
+    </>
+  );
 }
 
 /** The group is gone, or the user isn't in it. */
@@ -178,7 +211,7 @@ export function MissingGroup() {
       {/* A tab hides it while it loads, under its own header. */}
       <Stack.Screen options={{ headerShown: true }} />
       <Body>{t("missingGroup")}</Body>
-      <BackToAccount />
+      <NoAccessActions />
     </>
   );
 }
@@ -233,12 +266,19 @@ export function GroupScreen({
   const styles = useStyles();
   const colors = useColors();
   const t = useTranslations("native.season");
+  // Only a pull shows the spinner. A refresh on the way back to a screen starts before it's in the window:
+  // React Native moves the content down, iOS ignores the start, and nothing moves it back (MAR-714).
+  const [pulled, setPulled] = useState(false);
+  if (pulled && !refreshing) setPulled(false);
   return (
     <Screen
       refreshControl={
         <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refresh}
+          refreshing={pulled && refreshing}
+          onRefresh={() => {
+            setPulled(true);
+            refresh();
+          }}
           tintColor={colors.accent}
           colors={[colors.accent]}
         />
@@ -253,20 +293,19 @@ export function GroupScreen({
     </Screen>
   );
 }
-export function Heading({ children }: { children: ReactNode }) {
+export function Heading({ children }: { children: string }) {
   const styles = useStyles();
   const onCover = useContext(OnCover);
   return (
-    <Text
+    <WholeWords
       accessibilityRole="header"
+      label={children}
       style={[
         styles.heading,
         onCover && styles.coverHeading,
         !isLoaded(theme.font.heading) && { fontFamily: undefined },
       ]}
-    >
-      {children}
-    </Text>
+    />
   );
 }
 export function Body({
@@ -276,20 +315,21 @@ export function Body({
   children: ReactNode;
   muted?: boolean;
 }) {
+  return <Text style={useBodyStyle(muted)}>{children}</Text>;
+}
+/** `Body` for a text with long words, which stay whole at the large text sizes. */
+export function WholeBody({ muted = false, ...text }: { label: string; muted?: boolean; children?: ReactNode }) {
+  return <WholeWords {...text} accessibilityLabel={text.label} style={useBodyStyle(muted)} />;
+}
+function useBodyStyle(muted: boolean) {
   const styles = useStyles();
   const onCover = useContext(OnCover);
-  return (
-    <Text
-      style={[
-        styles.body,
-        !isLoaded(theme.font.body) && { fontFamily: undefined },
-        muted && styles.muted,
-        onCover && (muted ? styles.coverMuted : styles.coverBody),
-      ]}
-    >
-      {children}
-    </Text>
-  );
+  return [
+    styles.body,
+    !isLoaded(theme.font.body) && { fontFamily: undefined },
+    muted && styles.muted,
+    onCover && (muted ? styles.coverMuted : styles.coverBody),
+  ];
 }
 export function Card({ children }: { children: ReactNode }) {
   const styles = useStyles();
@@ -304,12 +344,11 @@ export function Section({ title, children, bare = false }: { title: string; chil
   const styles = useStyles();
   return (
     <View style={styles.section}>
-      <Text
+      <WholeWords
         accessibilityRole="header"
+        label={title}
         style={[styles.sectionTitle, !isLoaded(theme.font.heading) && { fontFamily: undefined }]}
-      >
-        {title}
-      </Text>
+      />
       {bare ? children : <Card>{children}</Card>}
     </View>
   );
@@ -323,6 +362,7 @@ export function Action({
   icon,
   short = false,
   inRow = false,
+  maxScale,
 }: {
   label: string;
   onPress: () => void;
@@ -335,8 +375,13 @@ export function Action({
   icon?: IconName;
   /** 44 points tall, like the web's `min-h-11` buttons. */
   short?: boolean;
-  /** Beside another action: as tall as it, and the longer label gets more of the row. */
+  /**
+   * Beside another action: as tall as it, and the longer label gets more of the row.
+   * With `flexWrap: "wrap"` on the row, they stack when the labels don't fit on one line each.
+   */
   inRow?: boolean;
+  /** The most its text grows, so buttons side by side keep the same size. */
+  maxScale?: number;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -357,7 +402,9 @@ export function Action({
       ]}
     >
       {icon && <Icon name={icon} size={16} strokeWidth={2.5} color={destructive ? colors.danger : outline ? colors.text : colors.ink} />}
-      <Text
+      <WholeWords
+        label={label}
+        maxScale={maxScale}
         style={[
           styles.actionText,
           icon && styles.withIconText,
@@ -365,10 +412,54 @@ export function Action({
           destructive && styles.destructiveText,
           !isLoaded(theme.font.body) && { fontFamily: undefined },
         ]}
-      >
-        {label}
-      </Text>
+      />
     </Pressable>
+  );
+}
+/** Whether a text's lines, from `onTextLayout`, break inside a word. A line between words ends in the space, in a hyphen, or in a zero-width space, which marks where an email may wrap. */
+export const breaksWord = (lines: readonly { text: string }[]) =>
+  lines.slice(0, -1).some((line) => !/[\s\u200b-]$/.test(line.text));
+/**
+ * True at iOS's accessibility text sizes on a phone: what sits side by side at the default size
+ * goes one under the other, or its words would break.
+ */
+export function useStacked() {
+  const { width, fontScale } = useWindowDimensions();
+  return width / fontScale < 240;
+}
+type WholeWordsProps = Omit<TextProps, "children" | "onTextLayout" | "maxFontSizeMultiplier"> & {
+  label: string;
+  /** What to draw for the label, when parts of it have their own style. */
+  children?: ReactNode;
+  /** The most the text grows, when that's less than the phone's text size. */
+  maxScale?: number;
+};
+/** A text, such as a button's or a heading. It shrinks, never below its default size, while one of its words is too long for a line and breaks. */
+export function WholeWords({ maxScale = Infinity, ...text }: WholeWordsProps) {
+  const { fontScale, width } = useWindowDimensions();
+  const largest = Math.min(fontScale, maxScale);
+  // Starts again at full size when any of these changes.
+  return <ShrinkingText key={`${text.label} ${largest} ${width}`} {...text} fontScale={largest} />;
+}
+function ShrinkingText({ label, children = label, fontScale, ...text }: Omit<WholeWordsProps, "maxScale"> & { fontScale: number }) {
+  const [scale, setScale] = useState(fontScale);
+  return (
+    <Text
+      // A new text at each step: Android's first steps can leave the drawn size as it was, and an
+      // unchanged text doesn't report its lines again.
+      key={scale}
+      {...text}
+      maxFontSizeMultiplier={Math.max(1, scale)}
+      onTextLayout={
+        scale > 1
+          ? ({ nativeEvent: { lines } }) => {
+              if (breaksWord(lines)) setScale(scale * 0.9);
+            }
+          : undefined
+      }
+    >
+      {children}
+    </Text>
   );
 }
 /** A centred text link, like the group screen's ways in to its other screens; white and underlined on the cover. */

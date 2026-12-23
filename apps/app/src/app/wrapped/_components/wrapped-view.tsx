@@ -48,6 +48,7 @@ export function WrappedView(props: WrappedViewProps) {
   const switchLink = (me || other === "group") && (
     <Link
       href={wrappedHref(other)}
+      prefetch={false}
       className="mt-3 flex min-h-11 items-center justify-center rounded-full border-2 border-[var(--story-fg)] px-4 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--story-fg)]"
     >
       {other === "group" ? t("seeGroup") : t("seePlayer")}

@@ -3,7 +3,7 @@ import { Avatar } from "../components/avatar";
 import { Ball } from "../components/ball";
 import { Icon } from "../components/icon";
 import { useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslations } from "use-intl";
 import {
@@ -26,6 +26,7 @@ import {
   GroupScreen,
   Screen,
   useStyles as useUIStyles,
+  WholeWords,
 } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { supabase } from "../auth/client";
@@ -52,6 +53,8 @@ export function PlayersScreen({ id }: { id: string }) {
   const t = useTranslations("native");
   const players = useTranslations("players");
   const userId = useAuth().state.session?.user.id;
+  // Above the default text size, what follows a name goes under it when both don't fit.
+  const wrap = useWindowDimensions().fontScale > 1;
   if (state.status !== "ready") {
     const status = <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
     return state.status === "loading" ? <TabFrame tab="players" id={id}>{status}</TabFrame> : status;
@@ -79,15 +82,19 @@ export function PlayersScreen({ id }: { id: string }) {
                 style={({ pressed }) => [ui.card, styles.row, mine && styles.mine, pressed && ui.pressed]}
               >
                 <Avatar emoji={player.emoji} size="md" />
-                <Text style={[styles.name, mine && styles.onSun]}>{player.name}</Text>
-                {mine && (
-                  <View style={styles.linked}>
-                    <Icon name="userCheck" color={colors.ink} size={14} />
-                    <Text style={styles.linkedText}>{players("profile.linked")}</Text>
+                <View style={[styles.rowText, wrap && styles.rowTextWrapped]}>
+                  <View style={wrap ? styles.nameWrapped : styles.nameBeside}>
+                    <WholeWords label={player.name} style={[styles.name, mine && styles.onSun]} />
                   </View>
-                )}
-                {/* Players nobody has linked yet: send their owner a personal invite, as on the web. */}
-                {player.userId === null && <PlayerInviteLink group={data.group} player={player} />}
+                  {mine && (
+                    <View style={styles.linked}>
+                      <Icon name="userCheck" color={colors.ink} size={14} />
+                      <Text style={styles.linkedText}>{players("profile.linked")}</Text>
+                    </View>
+                  )}
+                  {/* Players nobody has linked yet: send their owner a personal invite, as on the web. */}
+                  {player.userId === null && <PlayerInviteLink group={data.group} player={player} />}
+                </View>
               </Pressable>
             );
           })}
@@ -267,7 +274,13 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   mine: { backgroundColor: colors.sun, borderColor: colors.ink, boxShadow: colors.shadow },
   onSun: { color: colors.ink },
   row: { borderWidth: 2, boxShadow: "none", paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 56 },
+  rowText: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", columnGap: theme.space.md, rowGap: theme.space.xs },
+  rowTextWrapped: { flexWrap: "wrap" },
+  nameBeside: { flex: 1, minWidth: 0 },
+  // Not `flexShrink`: Yoga then starts the name at zero width, and what follows it never wraps.
+  nameWrapped: { flexGrow: 1, maxWidth: "100%" },
   linked: {
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
@@ -278,11 +291,11 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: "white",
   },
-  linkedText: { color: colors.ink, fontFamily: theme.font.mono, fontSize: 11 },
+  linkedText: { flexShrink: 1, color: colors.ink, fontFamily: theme.font.mono, fontSize: 11 },
   inviteActions: { gap: 12 },
   invite: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 },
   invitePressed: { opacity: 0.5 },
   inviteText: { color: colors.courtText, fontFamily: theme.font.mono, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" },
   inviteFailed: { color: colors.danger },
-  name: { flex: 1, minWidth: 0, color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 24 },
+  name: { color: colors.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 24 },
 }));

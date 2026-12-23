@@ -92,6 +92,7 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
         )}
         <Link
           href="/stats"
+          prefetch={false}
           className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold uppercase text-primary underline-offset-4 hover:underline"
         >
           {t("home.viewStandings")}

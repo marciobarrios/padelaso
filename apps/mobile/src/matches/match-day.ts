@@ -11,6 +11,13 @@ export function daysSince(date: Date, today = new Date()) {
   return Math.max(0, Math.round((calendarDay(today) - calendarDay(date)) / DAY));
 }
 
+/** A day `daysAgo` before now, at the current time, so ordering among today's matches stays the recording order. */
+export function dayAgo(daysAgo: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  return date;
+}
+
 /** How many months before this one the day `daysAgo` days ago falls in. */
 export function monthsSince(daysAgo: number, today = new Date()) {
   const day = new Date(calendarDay(today) - daysAgo * DAY);

@@ -190,6 +190,7 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
             </button>
             <Link
               href={closeHref}
+              prefetch={false}
               aria-label={t("close")}
               className="grid size-11 place-items-center rounded-full border-2 border-ink bg-white text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--story-fg)]"
             >

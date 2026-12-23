@@ -390,7 +390,7 @@
     "metaTitle": "Datenschutzerklärung · Padelaso",
     "metaDescription": "Welche Daten Padelaso verarbeitet, wofür, an wen wir sie weitergeben und wie du deine Rechte ausübst, einschließlich der Verbindungen mit KI-Assistenten.",
     "title": "Datenschutzerklärung",
-    "updated": "Aktualisiert am 7. Dezember 2026",
+    "updated": "Aktualisiert am 21. Dezember 2026",
     "intro": "Padelaso ist eine App, mit der deine Freundesgruppe ihre Padel-Matches verfolgt. Diese Erklärung beschreibt, welche Daten wir verarbeiten, wenn du padelaso.com, die Web-App, die mobile App oder die Verbindungen mit KI-Assistenten nutzt, und was du mit ihnen tun kannst.",
     "controller": {
       "heading": "Wer verantwortlich ist",
@@ -403,7 +403,7 @@
       "players": "Ein Spieler kann in einer Gruppe erscheinen, auch wenn er kein Konto hat: Ein anderes Mitglied fügt ihn mit dem Namen hinzu, den die Gruppe verwendet. Wenn du diesen Spieler mit deinem Konto verknüpfst, werden seine Matches Teil deines Verlaufs.",
       "preferences": "Deine Einstellungen, zum Beispiel die Sprache der App.",
       "technical": "Technische Daten: die Serverprotokolle (IP-Adresse, Browser, Datum und aufgerufene Seite), die nötig sind, um die Website auszuliefern und vor Missbrauch zu schützen.",
-      "errors": "Fehlerberichte: Wenn in der Web-App etwas schiefgeht, senden wir einen Bericht mit dem Fehler und dem Browser an Sentry. Er kann eine Aufzeichnung der Momente vor dem Fehler enthalten, bei der jeder Text maskiert ist und keine Bilder enthalten sind. Wir fügen weder deinen Namen noch deine E-Mail-Adresse bei.",
+      "errors": "Fehlerberichte: Wenn in der Web-App etwas schiefgeht, senden wir einen Bericht mit dem Fehler und dem Browser an Sentry. Er kann eine Aufzeichnung der Momente vor dem Fehler enthalten, bei der jeder Text maskiert ist und keine Bilder enthalten sind. Wir fügen weder deinen Namen noch deine E-Mail-Adresse bei. In der mobilen App enthält der Bericht das Datum, die Art des Fehlers, die Stelle im Code, die App-Version und technische Daten des Telefons wie Modell, System und Speicher. Vor dem Senden entfernen wir Texte, die Daten von dir oder deiner Gruppe enthalten können: Namen, E-Mail-Adressen, Links und Matches. Den Bildschirm zeichnen wir nicht auf.",
       "analytics": "Besucherstatistiken: Vercel Web Analytics zählt Besuche in aggregierter Form, ohne Cookies und ohne dich über Websites hinweg zu verfolgen."
     },
     "uses": {

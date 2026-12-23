@@ -113,6 +113,7 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
             {activeGroup?.seasonsEnabled !== false && (
               <Link
                 href="/matches/new"
+                prefetch={false}
                 className="inline-flex min-h-12 items-center rounded-xl border-[3px] border-ink bg-sun px-5 font-bold text-ink shadow-print"
               >
                 {t("empty.recordMatch")}
