@@ -12,8 +12,11 @@ The PKCE verifier and ten-minute attempt record survive process termination.
 Warm Linking events and browser results share one exchange operation.
 
 Apple uses `expo-apple-authentication`, its official native button, a fresh nonce
-(SHA-256 to Apple, raw nonce to Supabase), and `signInWithIdToken`. Only email is
-requested. A name is not required or used to infer account identity.
+(SHA-256 to Apple, raw nonce to Supabase), and `signInWithIdToken`. Signing in
+asks for email and name; linking Apple to an account asks only for email. Apple
+shares the name only the first time, and not in the token, so the app saves it as
+`full_name` in the account's metadata when there is none, and «¿Quién eres?»
+fills it in (MAR-637). A name is not required or used to infer account identity.
 
 Sign in to the **original account first**, then use Ajustes to explicitly
 link another provider with `linkIdentity`. The returned user ID must match the
@@ -26,7 +29,7 @@ identity requires recovery of that original account; no history is moved.
 
 Groups and player associations remain keyed by the existing `auth.users.id`.
 The app does not create replacement player/profile rows or overwrite profile
-metadata during sign-in. Native group/player editing remains MAR-49 scope.
+metadata during sign-in; it only adds the name Apple shares when there is none. Native group/player editing remains MAR-49 scope.
 
 ## Sign in with Apple — MAR-71
 
@@ -107,7 +110,7 @@ Not covered by this run:
 
 Padelaso offers Google as a primary login, so the iOS app must offer an
 equivalent option unless an exception applies. Sign in with Apple meets the
-4.8 requirements: it requests only email (no name), supports Hide My Email,
+4.8 requirements: it requests only name and email, supports Hide My Email,
 and the app does no advertising tracking. Both options sit on the same
 sign-in screen, and Apple uses Apple's native button. Recheck this, the
 privacy disclosures and account deletion (MAR-48) at the MAR-56 store-readiness

@@ -51,7 +51,8 @@ type NativeAuth = {
     url: string,
     redirect: string,
   ): Promise<{ type: string; url?: string }>;
-  appleCredential(): Promise<{ token: string; nonce: string }>;
+  /** `askName` also asks for the person's name, which Apple shares only the first time. */
+  appleCredential(askName: boolean): Promise<{ token: string; nonce: string; fullName?: string | null }>;
 };
 
 /** Platform-independent coordinator; credentials never leave the Supabase client. */
@@ -228,6 +229,20 @@ export class AuthController {
       await this.client.auth.admin.signOut(previous.access_token, "local");
     } catch {
       // The replaced refresh token is no longer stored on this device.
+    }
+  }
+  /**
+   * Apple leaves the name out of the token, so Supabase never sees it. Save it
+   * where Google's goes, unless the account already has one. Without it the name
+   * field just starts empty, so a failure doesn't stop the sign-in.
+   */
+  private async saveAppleName(session: Session, fullName: string | null | undefined) {
+    const name = fullName?.trim();
+    if (!name || session.user.user_metadata?.full_name) return;
+    try {
+      await this.client.auth.updateUser({ data: { full_name: name } });
+    } catch {
+      // Apple won't share it again; they can type it.
     }
   }
   async start(initialUrl: string | null) {
@@ -459,7 +474,7 @@ export class AuthController {
         const previous = link
           ? (await this.client.auth.getSession()).data.session
           : null;
-        const credential = await this.native.appleCredential();
+        const credential = await this.native.appleCredential(!link);
         const args = {
           provider: "apple" as const,
           token: credential.token,
@@ -475,6 +490,7 @@ export class AuthController {
           throw new Error("Account changed");
         }
         if (link) await this.revokeReplaced(previous, data.session);
+        else await this.saveAppleName(data.session, credential.fullName);
         await this.validate();
         if (link && this.state.status === "ready")
           this.update({ message: "appleLinked" });
