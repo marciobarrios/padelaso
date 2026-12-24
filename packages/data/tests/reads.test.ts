@@ -243,9 +243,16 @@ describe('getGroupSeasonAwards', () => {
     });
   });
 
-  it('rejects an unknown award or a malformed group id', async () => {
-    const bad = capped(1, 10, () => award(2026, 3, 'mvp', 'a', {}));
-    await expect(getGroupSeasonAwards(bad.client, GROUP)).rejects.toThrow();
+  it('leaves out an award this version does not know (MAR-784)', async () => {
+    const newer = [...rows.slice(0, 5), award(2026, 3, 'future_award', 'a', { anything: true }), rows[5]];
+    const read = (stored: object[]) => getGroupSeasonAwards(capped(stored.length, 1000, (i) => stored[i]).client, GROUP);
+    expect(await read(newer)).toEqual(await read(rows));
+  });
+
+  it('rejects a damaged award or a malformed group id', async () => {
+    for (const damaged of [{ ...rows[0], award: null }, { ...rows[0], player_id: null }]) {
+      await expect(getGroupSeasonAwards(capped(1, 10, () => damaged).client, GROUP)).rejects.toThrow();
+    }
     const { client, requests } = capped(1, 10, (i) => rows[i]);
     await expect(getGroupSeasonAwards(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
@@ -299,9 +306,18 @@ describe('getGroupSeasonSnapshots', () => {
     expect(closure.podium).toEqual([{ playerId: 'a', rank: 1, points: 15 }, { playerId: 'b', rank: 1, points: 15 }]);
   });
 
-  it('rejects an unknown kind or a malformed group id', async () => {
-    const bad = capped(1, 10, () => ({ ...rows[0], kind: 'draft' }));
-    await expect(getGroupSeasonSnapshots(bad.client, GROUP)).rejects.toThrow();
+  it('leaves out an award this version does not know (MAR-784)', async () => {
+    const future = { award: 'future_award', playerId: 'a', weekStart: null, evidence: {}, grantedAt: '2026-07-20T10:00:00Z' };
+    const newer = rows.map((r) => ({ ...r, awards: [future, ...r.awards] }));
+    const read = (stored: object[]) => getGroupSeasonSnapshots(capped(stored.length, 1000, (i) => stored[i]).client, GROUP);
+    expect(await read(newer)).toEqual(await read(rows));
+  });
+
+  it('rejects an unknown kind, a damaged award or a malformed group id', async () => {
+    const damagedAwards = [{ ...rows[0].awards[0], playerId: null }];
+    for (const damaged of [{ ...rows[0], kind: 'draft' }, { ...rows[0], awards: damagedAwards }]) {
+      await expect(getGroupSeasonSnapshots(capped(1, 10, () => damaged).client, GROUP)).rejects.toThrow();
+    }
     const { client, requests } = capped(1, 10, (i) => rows[i]);
     await expect(getGroupSeasonSnapshots(client, `${GROUP},or`)).rejects.toThrow();
     expect(requests).toHaveLength(0);
