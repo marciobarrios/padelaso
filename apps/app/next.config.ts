@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
       );
     },
   },
+  turbopack: {
+    // The full posthog-js also ships session replay, surveys and autocapture, which
+    // posthogBrowserPrivacy turns off. If an upgrade moves this file, the build still passes
+    // and ships the full library again.
+    resolveAlias: { "posthog-js": "posthog-js/dist/module.slim" },
+  },
   experimental: {
     optimizePackageImports: ["lucide-react"],
     // Vercel restores this cache between deploys, and Turbopack can then compile the previous
