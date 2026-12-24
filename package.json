@@ -17,6 +17,7 @@
     "typecheck": "turbo --cache-dir=.turbo/cache typecheck",
     "check": "turbo --cache-dir=.turbo/cache lint typecheck build test && pnpm test:db && pnpm test:integration",
     "dev:mobile": "turbo --cache-dir=.turbo/cache dev --filter=@padelaso/mobile",
+    "device:session": "node scripts/device-session.mjs",
     "mobile:ios": "pnpm --filter @padelaso/mobile ios",
     "mobile:android": "pnpm --filter @padelaso/mobile android"
   },
