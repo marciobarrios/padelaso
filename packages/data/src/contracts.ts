@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { EVENT_CONFIGS, EVENT_MAP } from '@padelaso/domain/events';
 import { MAX_SET_SCORE } from '@padelaso/domain/matches';
 import { locales, type Locale } from '@padelaso/i18n';
