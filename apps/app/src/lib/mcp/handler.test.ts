@@ -444,12 +444,14 @@ describe("MCP authorization boundary", () => {
     vi.stubEnv("MCP_SELF_SERVICE_ENABLED", "true");
     vi.stubEnv("MCP_ALLOWED_CLIENT_IDS", "");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
-    stubSupabase((url) => url.pathname === `/auth/v1/admin/oauth/clients/${CLIENT_ID}`
-      ? Response.json({ client_id: CLIENT_ID, registration_type: "dynamic", redirect_uris: ["https://chatgpt.com/connector/oauth/test"] })
+    // Its own ID: an admitted client is remembered for a minute, across tests too.
+    const client_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
+    stubSupabase((url) => url.pathname === `/auth/v1/admin/oauth/clients/${client_id}`
+      ? Response.json({ client_id, registration_type: "dynamic", redirect_uris: ["https://chatgpt.com/connector/oauth/test"] })
       : undefined);
-    expect((await rpc(listTools, await sign(claims(), foreignKey))).status).toBe(401);
+    expect((await rpc(listTools, await sign(claims({ client_id }), foreignKey))).status).toBe(401);
     expect(database.mock.calls.some(([url]) => String(url).includes("/admin/oauth/"))).toBe(false);
-    expect((await rpc(listTools, await sign(claims()))).status).toBe(200);
+    expect((await rpc(listTools, await sign(claims({ client_id })))).status).toBe(200);
   });
 
   it.each([
@@ -463,6 +465,68 @@ describe("MCP authorization boundary", () => {
     stubSupabase((url) => url.pathname.includes("/admin/oauth/") ? Response.json(body, { status: Number(status) }) : undefined);
     expect((await rpc(listTools, await sign(claims()))).status).toBe(expected);
     expect(restCalls()).toHaveLength(0);
+  });
+
+  describe("remembering an admitted self-service client", () => {
+    /** What the registry answers; tests replace it to simulate a change there. */
+    let registry: (clientId: string) => Response;
+    const registered = (client_id: string) => Response.json({
+      client_id, registration_type: "dynamic", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
+    });
+    const removed = () => Response.json({ message: "not found" }, { status: 404 });
+    const lookups = () => database.mock.calls.filter(([url]) => String(url).includes("/admin/oauth/")).length;
+    const status = async (client_id: string) => (await rpc(listTools, await sign(claims({ client_id })))).status;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.stubEnv("MCP_SELF_SERVICE_ENABLED", "true");
+      vi.stubEnv("MCP_ALLOWED_CLIENT_IDS", "");
+      vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
+      registry = registered;
+      stubSupabase((url) => url.pathname.includes("/admin/oauth/") ? registry(url.pathname.split("/").at(-1)!) : undefined);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("asks the registry again after a minute, and then refuses a removed client", async () => {
+      const client = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
+      const start = Date.now();
+      expect(await status(client)).toBe(200);
+      registry = removed;
+      vi.setSystemTime(start + 59_999);
+      expect(await status(client)).toBe(200);
+      expect(lookups()).toBe(1);
+      // Requests in between don't extend the minute.
+      vi.setSystemTime(start + 60_000);
+      expect(await status(client)).toBe(403);
+      expect(lookups()).toBe(2);
+    });
+
+    it("never remembers a refusal or an outage", async () => {
+      const client = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3";
+      registry = removed;
+      expect(await status(client)).toBe(403);
+      registry = () => Response.json({ message: "unavailable" }, { status: 503 });
+      expect(await status(client)).toBe(500);
+      registry = registered;
+      expect(await status(client)).toBe(200);
+      expect(lookups()).toBe(3);
+    });
+
+    it("refuses a remembered client as soon as self-service is off", async () => {
+      const client = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4";
+      expect(await status(client)).toBe(200);
+      vi.stubEnv("MCP_SELF_SERVICE_ENABLED", "false");
+      expect(await status(client)).toBe(403);
+    });
+
+    it("refuses a manual client as soon as it leaves the allowlist", async () => {
+      const client = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5";
+      registry = removed;
+      vi.stubEnv("MCP_ALLOWED_CLIENT_IDS", client);
+      expect(await status(client)).toBe(200);
+      vi.stubEnv("MCP_ALLOWED_CLIENT_IDS", "");
+      expect(await status(client)).toBe(403);
+    });
   });
 
   it("denies every client when the client allowlist is empty", async () => {
