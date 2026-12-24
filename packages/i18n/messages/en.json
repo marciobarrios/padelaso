@@ -504,6 +504,11 @@
         "winRate": "Win rate"
       }
     },
+    "weekStreak": {
+      "current": "{count, plural, one {# week streak} other {# weeks in a row}}",
+      "restart": "Play this week and a new streak starts",
+      "record": "Record: {count, plural, one {# week} other {# weeks}}"
+    },
     "list": {
       "empty": "No matches yet"
     },

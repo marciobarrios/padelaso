@@ -504,6 +504,11 @@
         "winRate": "Victòries"
       }
     },
+    "weekStreak": {
+      "current": "{count, plural, one {# setmana de ratxa} other {# setmanes seguides}}",
+      "restart": "Juga aquesta setmana i estrena ratxa",
+      "record": "Rècord: {count, plural, one {# setmana} other {# setmanes}}"
+    },
     "list": {
       "empty": "Encara no hi ha partits"
     },

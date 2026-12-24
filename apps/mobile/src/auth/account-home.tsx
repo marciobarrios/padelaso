@@ -17,6 +17,7 @@ import { useGroupMatches, useGroupSeason } from "../competition/use-group-season
 import { MatchRow } from "../matches/matches";
 import { HomeStats } from "../competition/home-stats";
 import { HomeSeasonCard } from "../competition/home-season-card";
+import { WeekStreakCard } from "../competition/week-streak-card";
 import { InvitePrompt } from "../groups/invite-prompt";
 import { LiveMatchCard } from "../live/live-match-card";
 
@@ -231,6 +232,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
                 {!needsPlayers && <Text style={[ui.body, ui.muted, styles.centred, styles.hint]}>{t("matches.home.addAnywhere")}</Text>}
               </View>
             )}
+            <WeekStreakCard matches={data.matches} timeZone={data.group.timezone} />
             {season.state.status === "ready" && <HomeSeasonCard data={season.state.data} userId={userId} />}
             {data.matches.length > 0 && (
               <View style={styles.matches}>

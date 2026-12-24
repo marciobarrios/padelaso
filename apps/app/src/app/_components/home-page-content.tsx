@@ -13,6 +13,7 @@ import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { HomeSeasonCard } from "@/components/season/home-season-card";
+import { WeekStreakCard } from "@/components/match/week-streak-card";
 import { InvitePrompt } from "./invite-prompt";
 import { HomeStats } from "./home-stats";
 
@@ -63,6 +64,8 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
             {!needsPlayers && <p className="mx-auto mt-4 max-w-xs text-sm">{t("home.addAnywhere")}</p>}
           </div>
         )}
+
+        <WeekStreakCard className="mb-8" matches={matches} timeZone={group?.timezone} />
 
         {competition && <HomeSeasonCard competition={competition} players={players} />}
 

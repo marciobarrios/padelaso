@@ -504,6 +504,11 @@
         "winRate": "Vitórias"
       }
     },
+    "weekStreak": {
+      "current": "{count, plural, one {# semana de série} other {# semanas seguidas}}",
+      "restart": "Joga esta semana e começa outra série",
+      "record": "Recorde: {count, plural, one {# semana} other {# semanas}}"
+    },
     "list": {
       "empty": "Ainda não há partidas"
     },

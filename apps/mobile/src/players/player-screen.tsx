@@ -12,6 +12,7 @@ import { useAuth } from "../auth/provider";
 import { ShareCardButton } from "../cards/share-card";
 import { PlayerEloCard } from "../competition/elo";
 import { useGroupElo, usePlayerRecord } from "../competition/use-group-season";
+import { WeekStreakCard } from "../competition/week-streak-card";
 import { Avatar } from "../components/avatar";
 import { HeaderAction, headerActions, headerDanger } from "../components/header-action";
 import { Icon } from "../components/icon";
@@ -168,7 +169,12 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
           link={{ kind: "player", groupId: id, playerId: player.id }}
         />
       </View>
-      {record.status === "ready" && <Results player={player} matches={record.data.matches} />}
+      {record.status === "ready" && (
+        <>
+          <Results player={player} matches={record.data.matches} />
+          <WeekStreakCard matches={record.data.matches} timeZone={data.seasons.timezone} />
+        </>
+      )}
       <PlayerEloCard data={data} player={player} />
       {record.status === "ready" && (
         <>
