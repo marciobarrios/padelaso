@@ -165,7 +165,7 @@ const seasonReads = (overrides = {}) => ({
   standings: async () => tables,
   awards: async () => awards,
   players: async () => players,
-  elo: async () => elo,
+  ratings: async () => elo.ratings,
   matches: async () => matches,
   ...overrides,
 });
@@ -243,7 +243,7 @@ test("a non-member's season screen is missing even when the other reads fail fir
       standings: denied,
       awards: denied,
       players: denied,
-      elo: denied,
+      ratings: denied,
       matches: denied,
     });
     await new Promise((resolve) => setImmediate(resolve));
@@ -256,7 +256,7 @@ test("a non-member's season screen is missing even when the other reads fail fir
   }
 });
 
-for (const read of ["standings", "awards", "elo"]) {
+for (const read of ["standings", "awards", "ratings"]) {
   test(`a failed ${read} read fails the season load instead of showing an empty season`, async () => {
     await assert.rejects(
       readGroupSeason(seasonReads({ [read]: async () => Promise.reject(new Error("offline")) })),
