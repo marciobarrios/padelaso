@@ -210,6 +210,8 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.mobile == 'true' && needs.fingerprint.outputs.changed != 'false' && needs.fingerprint.outputs.ios-built != 'true' }}
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      COMPILATION_CACHE: /Users/runner/xcode-compilation-cache
     defaults:
       run:
         working-directory: apps/mobile
@@ -223,10 +225,45 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: .
 
-      - run: xcodebuild -version
+      - name: Read the Xcode version
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+
+      # React Native's prebuilt frameworks and the pods' sources, by version.
+      # PRs read all these caches but only other runs save them: a PR's copy
+      # serves that PR alone and would push main's out of GitHub's 10 GB.
+      - name: Restore pod downloads
+        id: pods
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/Library/Caches/ReactNative
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pods-
+
+      # Xcode stores each compiled file under a hash of everything that went
+      # into it, so a stale cache can only miss, never give a wrong result.
+      - name: Restore Xcode's compilation cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.COMPILATION_CACHE }}
+          key: xcode-${{ steps.xcode.outputs.build }}-${{ github.sha }}
+          restore-keys: xcode-${{ steps.xcode.outputs.build }}-
 
       - name: Generate the native project
         run: pnpm run native:generate --platform ios --clean
+
+      - name: Save pod downloads
+        if: github.event_name != 'pull_request' && steps.pods.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/Library/Caches/ReactNative
+            ~/Library/Caches/CocoaPods
+          key: ${{ steps.pods.outputs.cache-primary-key }}
 
       - run: pnpm run watch:verify-project
 
@@ -242,10 +279,20 @@ jobs:
             -destination "generic/platform=iOS" \
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$COMPILATION_CACHE" \
             -quiet
           app=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app)
           test -d "$app/Watch/PadelasoWatch.app" || { echo "::error::$app does not embed PadelasoWatch.app"; exit 1; }
           echo "Built $app with its Watch app"
+          du -sh "$COMPILATION_CACHE"
+
+      - name: Save Xcode's compilation cache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.COMPILATION_CACHE }}
+          key: xcode-${{ steps.xcode.outputs.build }}-${{ github.sha }}
 
       - name: Mark these native inputs as built
         if: needs.fingerprint.outputs.ios-key != ''
