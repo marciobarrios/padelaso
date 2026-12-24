@@ -27,8 +27,8 @@ Mobile: reuse the installed `Padelaso Dev` dev client (scheme
 
 ## Commands
 
-CI runs `pnpm exec supabase start && pnpm check`. Run the same before opening
-the PR (needs Docker for local Supabase; `pnpm db:start` also starts Colima
+CI runs what `pnpm check` runs, split into parallel jobs
+(`.github/workflows/check.yml`). Run the same before opening the PR (needs Docker for local Supabase; `pnpm db:start` also starts Colima
 when it is installed and stopped):
 
 ```bash

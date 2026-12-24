@@ -13,20 +13,40 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      # Override the ports in supabase/config.toml. Linux also gives those to
-      # outgoing connections (32768-60999), so a download could hold one when
-      # Supabase starts.
-      SUPABASE_API_PORT: 24321
-      SUPABASE_DB_PORT: 24322
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:24321
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: local-test-anon-key
-      SUPABASE_SERVICE_ROLE_KEY: local-test-service-role-key
+env:
+  # Override the ports in supabase/config.toml. Linux also gives those to
+  # outgoing connections (32768-60999), so a download could hold one when
+  # Supabase starts.
+  SUPABASE_API_PORT: 24321
+  SUPABASE_DB_PORT: 24322
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:24321
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: local-test-anon-key
+  SUPABASE_SERVICE_ROLE_KEY: local-test-service-role-key
 
+# Together these jobs run what `pnpm check` runs. Each gets its own runner, so
+# the slowest one sets the wait. A new package lands in `Lint` and `Packages`
+# without a change here.
+jobs:
+  turbo:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Report every failure, not just the first.
+      fail-fast: false
+      matrix:
+        include:
+          - { id: lint, name: Lint, run: "lint" }
+          - { id: app, name: Web app build, run: "build typecheck --filter=@padelaso/app" }
+          - { id: app-test-1, name: Web app tests (1/2), run: "test --filter=@padelaso/app -- --shard=1/2" }
+          - { id: app-test-2, name: Web app tests (2/2), run: "test --filter=@padelaso/app -- --shard=2/2" }
+          - { id: mobile, name: Mobile bundle, run: "build typecheck --filter=@padelaso/mobile" }
+          - { id: packages, name: Packages, run: "build typecheck test --filter=!@padelaso/app --filter=!@padelaso/mobile" }
+          - { id: mobile-test, name: Mobile tests, run: "test --filter=@padelaso/mobile" }
+    env:
+      # Turbo drops the oldest entries past this. GitHub keeps 10 GB of caches
+      # for the whole repo, and one run of every job adds about 35 MB.
+      TURBO_CACHE_MAX_SIZE: 100MB
     steps:
       - uses: actions/checkout@v6
 
@@ -36,20 +56,61 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Turbo replays lint, typecheck, build and test for packages whose inputs
-      # match an earlier run, so a web-only PR doesn't rebuild the mobile app.
+      # Turbo replays tasks for packages whose inputs match an earlier run, so
+      # a web-only PR doesn't rebuild the mobile app.
       - uses: actions/cache@v4
         with:
           path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-${{ runner.os }}-
+          key: turbo-${{ matrix.id }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ matrix.id }}-${{ runner.os }}-
+
+      - run: pnpm exec turbo --cache-dir=.turbo/cache ${{ matrix.run }}
+
+  database:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The whole-database project replays every group in the database, so
+          # it can't share a stack with the other integration tests.
+          - name: Database tests
+            run: pnpm test:db && pnpm test:integration --project whole-database
+          - name: Integration tests
+            run: pnpm test:integration --project integration
+    env:
+      # No test or migration uses them. `-x` alone still downloads both and
+      # runs their own migrations before ours.
+      SUPABASE_REALTIME_ENABLED: "false"
+      SUPABASE_STORAGE_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+
+      - run: pnpm install --frozen-lockfile
 
       # The tests use only Postgres, Auth, PostgREST and the API gateway.
       - run: >-
           pnpm exec supabase start -x
           realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-      - run: pnpm check
 
-      - name: Stop local Supabase
-        if: always()
-        run: pnpm exec supabase stop --no-backup
+      - run: ${{ matrix.run }}
+
+  # The required check on main: passes only when every job above passed.
+  check:
+    needs: [turbo, database]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'all(.[]; .result == "success")' <<< "$RESULTS" > /dev/null
