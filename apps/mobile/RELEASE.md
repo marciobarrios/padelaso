@@ -111,6 +111,8 @@ web-only PRs still merge without building.
 The two Release builds run only when the fingerprint changed (or the
 fingerprint job failed). A JavaScript-only PR or push skips them: the **Check**
 workflow's `expo export` already bundles its JavaScript for iOS and Android.
+A PR that did change it builds each platform once per fingerprint: later
+pushes with the same native code skip that build.
 On `main`, a change to `mise.toml` or the workflow also builds both. Weekly and
 manual runs always do.
 
