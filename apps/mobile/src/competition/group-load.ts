@@ -86,7 +86,7 @@ export async function readGroupSeason(reads: {
   standings: () => Promise<SeasonStandingsTable[]>;
   awards: () => Promise<GroupSeasonData["awards"]>;
   players: () => Promise<PlayerSummary[]>;
-  elo: () => Promise<GroupElo>;
+  ratings: () => Promise<PlayerRating[]>;
   matches: () => Promise<Match[]>;
 }): Promise<GroupSeasonData | null> {
   const seasonsRead = reads.seasons();
@@ -95,7 +95,7 @@ export async function readGroupSeason(reads: {
   const challengesRead = seasonsRead.then((seasons) => reads.challenges(seasons)).catch(() => []);
   // The first challenges read stores the season's goal, which can grant its award.
   const awardsRead = challengesRead.then(() => reads.awards());
-  const tableReads = Promise.all([reads.standings(), awardsRead, reads.players(), reads.elo(), reads.matches()]);
+  const tableReads = Promise.all([reads.standings(), awardsRead, reads.players(), reads.ratings(), reads.matches()]);
   seasonsRead.catch(() => {});
   snapshotsRead.catch(() => {});
   tableReads.catch(() => {});
@@ -105,10 +105,10 @@ export async function readGroupSeason(reads: {
   // Disabled seasons show only a notice: the table reads don't matter.
   if (!seasons.seasonsEnabled)
     return { group, seasons, tables: [], snapshots: [], challenges: [], awards: [], players: [], ratings: [], matches: [] };
-  const [[tables, awards, players, elo, matches], snapshots, challenges] = await Promise.all([
+  const [[tables, awards, players, ratings, matches], snapshots, challenges] = await Promise.all([
     tableReads,
     snapshotsRead,
     challengesRead,
   ]);
-  return { group, seasons, tables, snapshots, challenges, awards, players, ratings: elo.ratings, matches };
+  return { group, seasons, tables, snapshots, challenges, awards, players, ratings, matches };
 }
