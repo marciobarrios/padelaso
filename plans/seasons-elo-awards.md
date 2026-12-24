@@ -182,6 +182,7 @@ the Dream Team metric were approved on 1 December 2026
 | Giant Killer | The win with the lowest pre-match expected score (4 decimals), at most 0.35 (about 100 Elo behind), with all four players past calibration (10+ eligible matches) | — |
 | Dream Team | Teammates with the highest win rate together, then more wins together, then game difference together; at least one win | 5 matches together |
 | Unbeaten week | Every match won in one Monday–Sunday local week (the part inside the quarter); a player can earn several per quarter | 3 matches that week |
+| Challenge met ([MAR-779](https://linear.app/marciobarrios/issue/MAR-779)) | Everyone in the quarter's standings, once the group's eligible matches reach the season's stored goal (MAR-778) | — |
 
 - Ties share an award. Nobody meeting a rule leaves it vacant.
 - Each award records its evidence (rank and points, the streak's first and

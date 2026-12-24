@@ -36,6 +36,7 @@ export const AWARD_LABEL: Record<SeasonAwardType, { name: Message; icon: string 
   dream_team: { name: awardName("dream_team"), icon: "🤝" },
   unbeaten_week: { name: awardName("unbeaten_week"), icon: "🛡️" },
   most_matches: { name: awardName("most_matches"), icon: "🔋" },
+  challenge_met: { name: awardName("challenge_met"), icon: "🙌" },
 };
 
 export const PODIUM_MEDALS = ["🥇", "🥈", "🥉"] as const;
@@ -113,6 +114,8 @@ export function awardEvidenceText(award: SeasonAward, nameOf: NameOf, locale: st
     case "champion":
     case "podium":
       return message("awards.evidence.points", { points: award.evidence.points, matches: award.evidence.matches });
+    case "challenge_met":
+      return message("awards.evidence.challenge", { goal: award.evidence.goal });
     case "most_matches":
       return message("awards.evidence.matches", { matches: award.evidence.matches });
     case "best_win_rate": {
@@ -157,6 +160,7 @@ const VACANT_VALUES: Record<SeasonAwardType, Record<string, number>> = {
   dream_team: { matches: SEASON_AWARD_RULES.dream_team.minMatchesTogether },
   unbeaten_week: { matches: SEASON_AWARD_RULES.unbeaten_week.minMatches },
   most_matches: {},
+  challenge_met: {},
 };
 
 /** A vacant award: «Desierto: …» once final, «Aún nadie: …» while in play. */
@@ -192,7 +196,7 @@ export function awardProgressLines(standing: Pick<SeasonStanding, "matches">): {
 }
 
 export interface AwardHolder {
-  /** One player, or the two partners of a Dream Team pair. */
+  /** One player, the two partners of a Dream Team pair, or everyone who met the challenge. */
   playerIds: PlayerId[];
   /** The award to explain (for a pair: one partner's, with only that pair). */
   award: SeasonAward;
@@ -206,16 +210,31 @@ export interface AwardGroup {
 
 /**
  * A quarter's awards by type, in display order, with every type listed (an
- * empty `holders` is vacant). A Dream Team pair is one holder, not two.
+ * empty `holders` is vacant). A Dream Team pair is one holder, not two, and
+ * everyone who met the season's challenge is one holder together. The challenge award is left out when nobody holds it, unless `hasChallenge`:
+ * seasons that ended before challenges existed (MAR-778) had none to meet.
  */
-export function awardGroups(awards: readonly SeasonAward[], nameOf: NameOf, locale: string): AwardGroup[] {
+export function awardGroups(
+  awards: readonly SeasonAward[],
+  nameOf: NameOf,
+  locale: string,
+  hasChallenge = false,
+): AwardGroup[] {
   const collator = collatorFor(locale);
-  return SEASON_AWARD_TYPES.map((type) => {
+  const types = SEASON_AWARD_TYPES.filter(
+    (type) => type !== "challenge_met" || hasChallenge || awards.some((award) => award.award === type),
+  );
+  return types.map((type) => {
     // Sorted by name; a pair by its names in alphabetical order.
     const holders: (AwardHolder & { label: string })[] = [];
     const pairs = new Set<string>();
     for (const award of awards) {
       if (award.award !== type) continue;
+      if (award.award === "challenge_met") {
+        if (holders[0]) holders[0].playerIds.push(award.playerId);
+        else holders.push({ playerIds: [award.playerId], award, label: "" });
+        continue;
+      }
       if (award.award !== "dream_team") {
         holders.push({ playerIds: [award.playerId], award, label: nameOf(award.playerId) });
         continue;

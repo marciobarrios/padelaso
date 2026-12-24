@@ -101,6 +101,7 @@ for groups of friends, not a professional ranking system.
 | Pareja de oro | Dream team | Parella d'or | Dupla de ouro | Duo en or | Coppia d'oro | Traumduo | 🤝 |
 | Semana invicta | Unbeaten week | Setmana invicta | Semana invicta | Semaine invaincue | Settimana imbattuta | Ungeschlagene Woche | 🛡️ |
 | Incombustible | Iron player | Incombustible | Incansável | Infatigable | Instancabile | Dauerbrenner | 🔋 |
+| Reto conseguido | Challenge met | Repte aconseguit | Desafio cumprido | Défi relevé | Sfida completata | Challenge geschafft | 🙌 |
 
 ## Match events
 

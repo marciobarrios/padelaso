@@ -415,7 +415,7 @@ const outputs = {
         "live: can still change hands while the season is open («Logro»). final: settled («Trofeo»)."),
       weekStart: z.string().nullable().describe("Monday (YYYY-MM-DD) of the week, for unbeaten_week; otherwise null."),
       evidence: z.record(z.string(), z.unknown()).describe(
-        "Why the player holds it: rank and points, matches, a streak, an Elo gain, a match or partners. " +
+        "Why the player holds it: rank and points, matches, the group goal met, a streak, an Elo gain, a match or partners. " +
         "IDs are this group's players and matches."),
     })).describe(
       "Every award of the season: champion, podium, then the rest. Ties repeat the award for each holder; " +

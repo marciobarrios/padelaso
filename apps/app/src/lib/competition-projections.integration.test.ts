@@ -34,6 +34,8 @@ const MATCHES = 1_100;
 const CONCURRENT_EVERY = 10;
 const CONCURRENT_MATCHES = MATCHES / CONCURRENT_EVERY;
 const PAGE = 1_000;
+/** A goal the fixture's Q1 2026 meets, in the full group and the small one. */
+const CHALLENGE = { season: "2026-Q1", goal: 5 };
 
 const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("projections");
 
@@ -102,12 +104,19 @@ function fixture(group: string, userId: string, players: string[]) {
 
 async function seedGroup(name: string, userId: string, count: number, every = 1) {
   const group = await createGroup(name, userId);
+  // Off until the goal is in, so no quarter is snapshotted without it.
+  must(await admin.from("groups").update({ seasons_enabled: false }).eq("id", group));
   const players = (must(await admin.from("players").insert(Array.from({ length: 8 }, (_, i) => (
     { name: `P${i} ${run}`, emoji: "P", group_id: group, created_by: userId }
   ))).select("id")) as { id: string }[]).map((p) => p.id);
   const rows = fixture(group, userId, players).filter((_, i) => i % every === 0).slice(0, count);
   // Batches of 250: every row of a batch shares one created_at.
   for (let i = 0; i < rows.length; i += 250) must(await admin.from("matches").insert(rows.slice(i, i + 250)));
+  // A goal needs its season, which the refresh creates.
+  await refresh(group);
+  const [year, quarter] = CHALLENGE.season.split("-Q").map(Number);
+  must(await admin.from("group_season_challenges").insert({ group_id: group, year, quarter, goal: CHALLENGE.goal }));
+  must(await admin.from("groups").update({ seasons_enabled: true }).eq("id", group));
   return group;
 }
 
@@ -158,7 +167,7 @@ async function expectReadsMatchEngines(group: string, matches: Awaited<ReturnTyp
   expect(await getGroupSeasonStandings(member.client, group))
     .toEqual(tables.map(({ season, standings, leaders }) => ({ season, standings, leaders })));
 
-  const awards = computeSeasonAwards(matches, engine.events, { timeZone: TIMEZONE, deletedPlayers });
+  const awards = computeSeasonAwards(matches, engine.events, { timeZone: TIMEZONE, deletedPlayers, challenges: [CHALLENGE] });
   const stored = (await getGroupSeasonAwards(member.client, group))
     .map(({ season, awards: list }) => ({
       season,
@@ -170,7 +179,7 @@ async function expectReadsMatchEngines(group: string, matches: Awaited<ReturnTyp
     }));
   expect(stored).toEqual(awards);
   // The fixture reaches every award, so each rule is compared on real volume.
-  expect(new Set(stored.flatMap((s) => s.awards.map((a) => a.award))).size).toBe(9);
+  expect(new Set(stored.flatMap((s) => s.awards.map((a) => a.award))).size).toBe(10);
 }
 
 beforeAll(async () => {
@@ -179,7 +188,6 @@ beforeAll(async () => {
   groupId = await seedGroup(`Projections ${run}`, member.id, MATCHES);
   concurrentGroupId = await seedGroup(`Concurrent ${run}`, member.id, CONCURRENT_MATCHES, CONCURRENT_EVERY);
   otherGroupId = await seedGroup(`Other ${run}`, stranger.id, 20);
-  await refresh(otherGroupId);
 }, 120_000);
 
 afterAll(cleanup);

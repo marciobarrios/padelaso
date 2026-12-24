@@ -13,7 +13,8 @@
       "giantKiller": "Tueur de géants",
       "dreamTeam": "Duo en or",
       "unbeatenWeek": "Semaine invaincue",
-      "mostMatches": "Infatigable"
+      "mostMatches": "Infatigable",
+      "challengeMet": "Défi relevé"
     },
     "podium": {
       "final": "Podium final",
@@ -65,7 +66,8 @@
       "together": "{wins, plural, one {# victoire} other {# victoires}} en {matches, plural, one {# match} other {# matchs}} ensemble",
       "withPartner": "Avec {name}\u00a0: {record}",
       "partners": "{first} · {second}",
-      "unbeatenWeek": "Semaine du {week} · {matches} sur {matches} gagnés"
+      "unbeatenWeek": "Semaine du {week} · {matches} sur {matches} gagnés",
+      "challenge": "Objectif atteint\u00a0: {goal, plural, one {# match} other {# matchs}} tous ensemble"
     },
     "vacant": {
       "final": "Non attribué\u00a0: {reason}",
@@ -107,6 +109,10 @@
       "mostMatches": {
         "final": "aucun match",
         "live": "aucun match"
+      },
+      "challengeMet": {
+        "final": "le groupe n’a pas relevé son défi",
+        "live": "il reste à relever le défi du groupe"
       }
     },
     "vacantPlaceNote": {

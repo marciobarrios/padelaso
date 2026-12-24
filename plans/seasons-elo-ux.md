@@ -75,6 +75,7 @@ Award names (MAR-239 owns thresholds; names are final here):
 | Giant Killer | Matagigantes | 🪓 |
 | Dream Team | Pareja de oro | 🤝 |
 | Unbeaten week | Semana invicta | 🛡️ |
+| Challenge met (MAR-779) | Reto conseguido | 🙌 |
 
 Icons are decoration: every award also has its name in text, and the icon is
 `aria-hidden`.

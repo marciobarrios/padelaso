@@ -13,6 +13,7 @@
 
 import { getEligibleMatchResult } from "./matches";
 import { roundRating, type RatingEvent } from "./elo";
+import type { SeasonChallenge } from "./season-challenge";
 import { computeSeasons, getLocalDate, getSeasonDates, SEASON_MIN_MATCHES, sumGames, type SeasonMatch, type SeasonOptions, type SeasonStanding } from "./seasons";
 import { canonicalPairIds, canonicalPairKey } from "./stats";
 import type { SeasonStatus } from "./season-lifecycle";
@@ -29,6 +30,7 @@ export const SEASON_AWARD_TYPES = [
   "dream_team",
   "unbeaten_week",
   "most_matches",
+  "challenge_met",
 ] as const;
 
 export type SeasonAwardType = (typeof SEASON_AWARD_TYPES)[number];
@@ -56,6 +58,8 @@ export const SEASON_AWARD_RULES = {
   unbeaten_week: { minMatches: 3 },
   /** Most matches in the quarter; no minimum. */
   most_matches: {},
+  /** Everyone who played in a season whose group challenge (MAR-778) was met; no minimum. */
+  challenge_met: {},
 } as const;
 
 /** What each award records about why the player holds it. */
@@ -72,6 +76,8 @@ export interface SeasonAwardEvidence {
   };
   unbeaten_week: { matches: number };
   most_matches: { matches: number };
+  /** The player's own matches, and the goal the group met. */
+  challenge_met: { matches: number; goal: number };
 }
 
 /** One player holding one award in one quarter. */
@@ -131,6 +137,8 @@ interface QuarterInput {
   /** Rating events of the quarter's matches, by match. */
   events: ReadonlyMap<MatchId, readonly RatingEvent[]>;
   timeZone: string;
+  /** The quarter's challenge goal, in matches; undefined without one. */
+  goal: number | undefined;
 }
 
 function standingAwards(input: QuarterInput): SeasonAward[] {
@@ -304,17 +312,29 @@ function unbeatenWeeks(input: QuarterInput): SeasonAward[] {
     .map((w) => ({ award: "unbeaten_week", playerId: w.playerId, weekStart: w.weekStart, evidence: { matches: w.matches } }));
 }
 
+/** Everyone in the table, once the group's matches reach the season's goal (MAR-779). */
+function challengeMet({ standings, matches, goal }: QuarterInput): SeasonAward[] {
+  if (goal === undefined || matches.length < goal) return [];
+  return standings.map((s) => ({
+    award: "challenge_met",
+    playerId: s.playerId,
+    weekStart: null,
+    evidence: { matches: s.matches, goal },
+  }));
+}
+
 /**
  * Every quarter's awards, oldest first: one table per quarter with at least
  * one standing (an empty `awards` when nobody qualifies). Pass the
  * group's full match history and its Elo events (computeGroupElo or
  * getGroupElo): awards read only the pre-match expectations and the ratings
- * of the quarter's own matches, never later ones.
+ * of the quarter's own matches, never later ones. `challenges` are the stored
+ * goals (getSeasonChallenges in @padelaso/data).
  */
 export function computeSeasonAwards(
   matches: readonly SeasonMatch[],
   events: readonly RatingEvent[],
-  options: SeasonOptions,
+  options: SeasonOptions & { challenges?: readonly SeasonChallenge[] },
 ): SeasonAwardsTable[] {
   const byId = new Map(matches.map((match) => [match.id, match]));
   const eventsByMatch = new Map<MatchId, RatingEvent[]>();
@@ -328,6 +348,7 @@ export function computeSeasonAwards(
       standings: table.standings,
       timeZone: options.timeZone,
       events: eventsByMatch,
+      goal: options.challenges?.find((challenge) => challenge.season === table.season)?.goal,
       matches: table.matches.map((points) => {
         const match = byId.get(points.matchId)!;
         return {
@@ -344,6 +365,7 @@ export function computeSeasonAwards(
       ...giantKiller(input),
       ...dreamTeam(input),
       ...unbeatenWeeks(input),
+      ...challengeMet(input),
     ].sort(compareSeasonAwards);
     return { season: table.season, awards };
   });

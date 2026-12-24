@@ -144,6 +144,10 @@ from the stored standings and rating events and the replayed matches.
   retrospectively, at deploy time.
 - `reconcile_group_projections` compares the stored awards with awards
   computed from the stored standings and rating events.
+- `challenge_met` (MAR-779) also reads the season's stored goal
+  (`group_season_challenges`). Storing a goal recomputes that season's awards
+  (trigger `group_season_challenges_award`), since enough matches may have been
+  played before the season was first read.
 - Clients read them with `getGroupSeasonAwards` (`@padelaso/data`). Seasons
   disabled (`seasons_enabled = false`) still keep their awards current;
   clients hide them, and closure snapshots pause (MAR-240, below).
@@ -277,6 +281,13 @@ select g.id, private.close_group_seasons(g.id) from public.groups g order by g.i
 No client reads snapshots yet (MAR-242), so the apply and merge order does
 not matter.
 
+MAR-779: apply `20261224120000`, then merge right away. Clients from before it
+reject an award type they don't know, so a group that meets its challenge in
+between can't load its seasons until its client is updated. It replaces
+`compute_group_season_awards`, adds the trigger on `group_season_challenges`
+and replays the groups that already have a challenge. Then run the "out of
+sync" check.
+
 MAR-239: apply `20261201160000`. It adds `group_season_awards`, the
 `group_projections.awards` and `group_season_corrections.old_awards` /
 `new_awards` columns, and replaces `replay_group_projections`,
@@ -312,6 +323,20 @@ The migration is idempotent. Running it again rebuilds the same rows.
 The projections are derived data: dropping them loses nothing that a refresh
 cannot rebuild. Snapshots are not: they keep what the group saw at closure,
 so export them before dropping.
+
+MAR-779 only (the award disappears from live seasons; snapshots keep it, so
+keep the clients that know it). Restore `compute_group_season_awards` from
+`20261209090000_share_season_entries_and_quarter_end.sql`, after:
+
+```sql
+begin;
+drop trigger if exists group_season_challenges_award on public.group_season_challenges;
+drop function if exists private.award_season_challenge();
+delete from public.group_season_awards where award = 'challenge_met';
+-- Then the create or replace statement named above. The check constraint can stay.
+delete from supabase_migrations.schema_migrations where version = '20261224120000';
+commit;
+```
 
 MAR-240 only (closures stop; snapshots are lost). Restore `get_group_seasons`
 from `20261201140000_audit_closed_season_corrections.sql` and
