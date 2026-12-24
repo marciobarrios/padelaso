@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { AppearanceProvider } from "@/components/appearance";
 import Script from "next/script";
 import localFont from "next/font/local";
@@ -7,6 +7,7 @@ import { Analytics } from "@/components/analytics";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { OptimisticProvider } from "@/components/optimistic-provider";
+import { LOCALE_COOKIE, resolveLocale } from "@/i18n/locale";
 import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { getAccountLocale } from "@/i18n/request-locale";
@@ -14,7 +15,13 @@ import { getServerAuth } from "@/lib/server-auth";
 import "./padelaso.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("common");
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  // Every in-app navigation waits for this, so it doesn't ask Supabase for the account's language.
+  const locale = resolveLocale({
+    cookie: cookieStore.get(LOCALE_COOKIE)?.value,
+    acceptLanguage: headerList.get("accept-language"),
+  });
+  const t = await getTranslations({ locale, namespace: "common" });
   return {
     title: t("appName"),
     description: t("tagline"),
