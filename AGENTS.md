@@ -34,6 +34,15 @@
 
 Reference: [Linear GitHub integration](https://linear.app/docs/github).
 
+## Waiting
+
+Wait for the event, not for a guessed time: a `sleep` is either too short, so you wait again, or keeps you waiting after the work is done.
+
+- Vercel deployment: `vercel inspect <deployment url or id> --wait --timeout 10m` returns when the build finishes (Previews take about 1 minute). `vercel deploy` already waits.
+- PR checks: the harness's PR watch when it has one (T3 Code: `watch_pull_request`), otherwise `gh pr checks <n> --watch --fail-fast`.
+- Your own build, test run or server: run it in the background and act on its completion notice. For a server, poll its port or log every second with a time limit.
+- Simulator or emulator: `agent-device wait text "…"` (or a selector) for what should appear, or `--settle` on the press or fill. Keep a fixed delay only when the timing itself is what you're testing, such as an animation frame.
+
 ## Simulators and emulators
 
 - When you finish testing on an iOS Simulator or Android Emulator, release it before your final reply: close every device you opened (in T3 Code, `device_close`). An open device keeps its claim, and other threads get `DEVICE_IN_USE` until it is released.
