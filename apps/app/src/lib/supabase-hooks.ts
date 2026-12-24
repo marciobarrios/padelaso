@@ -21,6 +21,7 @@ import type { SeasonChallenge } from "@padelaso/domain/season-challenge";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 
+import { useState } from "react";
 import * as Sentry from "@sentry/nextjs";
 import useSWR, { mutate, unstable_serialize, useSWRConfig } from "swr";
 import { getBrowserClient } from "./supabase";
@@ -137,10 +138,18 @@ function getSupabase() {
   return getBrowserClient();
 }
 
+/**
+ * `initialData` is the list the server layout read for this page load, so the
+ * mount fetch is skipped. An empty list still fetches: a failed server read
+ * arrives as one.
+ */
 export function useGroups(initialData?: Group[]): {
   groups: Group[];
   loaded: boolean;
 } {
+  // Until the first fetch this list is what's on screen, so keep the one from
+  // mount: a route refresh whose read failed would replace it with an empty one.
+  const [serverGroups] = useState(initialData);
   const { data, isLoading } = useSWR(
     keys.groups(),
     async () => {
@@ -150,7 +159,10 @@ export function useGroups(initialData?: Group[]): {
         .order("created_at");
       return data?.map(mapGroup) ?? [];
     },
-    { fallbackData: initialData }
+    {
+      fallbackData: serverGroups,
+      revalidateOnMount: serverGroups?.length ? false : undefined,
+    }
   );
 
   return { groups: data ?? [], loaded: data !== undefined || !isLoading };
