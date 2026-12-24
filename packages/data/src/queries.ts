@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type PreMatchRating, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonChallengeGoal, type SeasonChallenge } from '@padelaso/domain/season-challenge';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
-import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
+import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward, type SeasonAwardType } from '@padelaso/domain/season-awards';
 import { mapGroup, mapMatch, mapMatchEvent, mapMatchVote } from './mappers';
 import { MATCH_EVENTS_GROUP_SELECT, MATCH_VOTES_GROUP_SELECT } from './selects';
 import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
@@ -442,8 +442,14 @@ function toSeasonStandings(rows: z.infer<typeof seasonStandingRow>[]): SeasonSta
   return [...seasons].map(([season, ranked]) => standingsTable(season, ranked));
 }
 
+/**
+ * An older app can read an award added after its release (MAR-784). The
+ * schemas take any award name, and this leaves out the ones it can't show.
+ */
+const isKnownAward = ({ award }: { award: string }) => SEASON_AWARD_TYPES.includes(award as SeasonAwardType);
+
 const seasonAwardRow = z.object({
-  year: z.number().int(), quarter: z.number().int().min(1).max(4), award: z.enum(SEASON_AWARD_TYPES),
+  year: z.number().int(), quarter: z.number().int().min(1).max(4), award: z.string(),
   player_id: z.string(), week_start: z.string().nullable(), evidence: z.record(z.string(), z.unknown()),
   granted_at: z.string(),
 });
@@ -475,7 +481,7 @@ type SeasonAwards = { season: string; awards: StoredSeasonAward[] }[];
 /** Award rows as each quarter's awards, oldest quarter first, in compareSeasonAwards order. */
 function toSeasonAwards(rows: z.infer<typeof seasonAwardRow>[]): SeasonAwards {
   const seasons = new Map<string, StoredSeasonAward[]>();
-  for (const row of rows) {
+  for (const row of rows.filter(isKnownAward)) {
     const season = seasonKeyOf(row);
     let awards = seasons.get(season);
     if (!awards) seasons.set(season, (awards = []));
@@ -496,7 +502,7 @@ const seasonSnapshotRow = z.object({
     gamesFor: z.number().int(), gamesAgainst: z.number().int(),
   })),
   awards: z.array(z.object({
-    award: z.enum(SEASON_AWARD_TYPES), playerId: z.string(), weekStart: z.string().nullable(),
+    award: z.string(), playerId: z.string(), weekStart: z.string().nullable(),
     evidence: z.record(z.string(), z.unknown()), grantedAt: z.string(),
   })),
 });
@@ -553,7 +559,7 @@ export async function getGroupSeasonSnapshots(client: SupabaseClient, groupId: s
       standings: standingsTable(season, row.standings.map(({ rank, ...tally }) => ({ rank, tally }))),
       champions: holders('champion').map((h) => h.playerId),
       podium: holders('podium'),
-      awards: row.awards.map((award) => ({ ...award, grantedAt: toMillisecondIso(award.grantedAt) }) as StoredSeasonAward)
+      awards: row.awards.filter(isKnownAward).map((award) => ({ ...award, grantedAt: toMillisecondIso(award.grantedAt) }) as StoredSeasonAward)
         .sort(compareSeasonAwards),
     };
   });
