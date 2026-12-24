@@ -93,7 +93,9 @@ export async function readGroupSeason(reads: {
   const snapshotsRead = seasonsRead.then((seasons) => (seasons.seasonsEnabled ? reads.snapshots() : []));
   // Never worth failing the season for.
   const challengesRead = seasonsRead.then((seasons) => reads.challenges(seasons)).catch(() => []);
-  const tableReads = Promise.all([reads.standings(), reads.awards(), reads.players(), reads.elo(), reads.matches()]);
+  // The first challenges read stores the season's goal, which can grant its award.
+  const awardsRead = challengesRead.then(() => reads.awards());
+  const tableReads = Promise.all([reads.standings(), awardsRead, reads.players(), reads.elo(), reads.matches()]);
   seasonsRead.catch(() => {});
   snapshotsRead.catch(() => {});
   tableReads.catch(() => {});

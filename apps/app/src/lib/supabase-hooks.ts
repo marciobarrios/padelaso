@@ -392,7 +392,7 @@ export function useCompetition(groupId: GroupId | undefined): {
 } {
   const fetchCompetition = async (): Promise<Competition> => {
     const client = getSupabase();
-    const [[seasons, snapshots, challenges], standings, awards] = await Promise.all([
+    const [[seasons, snapshots, [challenges, awards]], standings] = await Promise.all([
       // Reading the seasons snapshots any season that just closed, so the
       // snapshots are read after it.
       getGroupSeasons(client, groupId!).then(
@@ -401,16 +401,18 @@ export function useCompetition(groupId: GroupId | undefined): {
             seasons,
             ...(await Promise.all([
               getGroupSeasonSnapshots(client, groupId!),
-              // Never worth failing the season for.
-              getSeasonChallenges(client, seasons).catch((error: unknown) => {
-                Sentry.captureException(error, { tags: { operation: "season-challenge" } });
-                return [];
-              }),
+              // Never worth failing the season for. The first read stores the
+              // season's goal, which can grant its award, so the awards are read after it.
+              getSeasonChallenges(client, seasons)
+                .catch((error: unknown) => {
+                  Sentry.captureException(error, { tags: { operation: "season-challenge" } });
+                  return [];
+                })
+                .then(async (challenges) => [challenges, await getGroupSeasonAwards(client, groupId!)] as const),
             ])),
           ] as const,
       ),
       getGroupSeasonStandings(client, groupId!),
-      getGroupSeasonAwards(client, groupId!),
     ]);
     return { groupId: groupId!, seasons, standings, awards, snapshots, challenges };
   };
