@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     environment: "node",
-    setupFiles: ["./vitest.integration.setup.ts"],
+    globalSetup: ["./vitest.integration.setup.ts"],
     testTimeout: 30_000,
     hookTimeout: 60_000,
     projects: [
