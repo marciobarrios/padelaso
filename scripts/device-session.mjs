@@ -102,7 +102,7 @@ async function signIn(email, password) {
   let submittedAt = 0;
   let homeAt = 0;
   let offered = false;
-  await until("the signed-in home screen", 90_000, async () => {
+  await until("the signed-in home screen", 180_000, async () => {
     const view = await screen();
     const act = async (what, ...args) => {
       if (what !== last) log(what);
