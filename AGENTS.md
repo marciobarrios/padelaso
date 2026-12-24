@@ -40,6 +40,14 @@ Reference: [Linear GitHub integration](https://linear.app/docs/github).
 - Release only devices you opened. Never close another thread's session unless the user asks.
 - Also stop any dev server you started for device testing.
 
+## Shared machine
+
+Several agents run on the same computer, so what one leaves behind slows the others.
+
+- `/tmp`, scratchpads included, is held in memory on the Linux machine. Keep only small files there. Put extra worktrees, dependency installs, builds and recordings on disk, under `~/.t3/worktrees/padelaso/`, and remove them when you finish.
+- Before your final reply, stop what you started: dev servers, Metro, browsers, emulators you booted, and any extra Supabase stack (one with its own `project_id`: `pnpm exec supabase stop --no-backup --workdir <dir>`). Leave the shared `padelaso` stack and anything you didn't start.
+- While you iterate, run one package's task (`pnpm --filter @padelaso/domain test`). Run the full `pnpm check` once, before the PR, and not at the same time as a native build.
+
 ## Saved browser session for Padelaso
 
 - Before declaring an authenticated browser check blocked, read the **Production monitoring** section of [AUTOPILOT.md](AUTOPILOT.md), even outside an autopilot run. It documents the saved `agent-browser` state at `~/.autopilot/auth/padelaso.json` (one per machine: Linux or Mac) and the only supported way to load, save and refresh it.
