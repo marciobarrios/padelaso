@@ -4,11 +4,12 @@ import { AppearanceProvider } from "@/components/appearance";
 import Script from "next/script";
 import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
-import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { OptimisticProvider } from "@/components/optimistic-provider";
 import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
+import { loadClientMessages } from "@/i18n/messages";
 import { getAccountLocale } from "@/i18n/request-locale";
 import { getServerAuth } from "@/lib/server-auth";
 import "./padelaso.css";
@@ -51,7 +52,7 @@ export default async function RootLayout({
 }>) {
   const [locale, messages, account, auth, cookieStore] = await Promise.all([
     getLocale(),
-    getMessages(),
+    getLocale().then(loadClientMessages),
     getAccountLocale(),
     getServerAuth(),
     cookies(),

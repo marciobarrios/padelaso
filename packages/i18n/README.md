@@ -108,6 +108,11 @@ because TypeScript resolves the augmented module from the file that declares it,
 and pnpm can give this package a different copy of use-intl than the app's.
 `tests/typed-keys.ts` shows the same setup.
 
+The web app declares `ClientMessages` instead of `Messages`: its pages don't send
+`native` (except `native.record`) or `shortcut` to the browser. A component that
+needs one of those messages adds it to `loadClientMessages` in
+`apps/app/src/i18n/messages.ts`.
+
 ## Writing messages
 
 - Messages use ICU MessageFormat: `{count, plural, one {# partido} other {# partidos}}`,
