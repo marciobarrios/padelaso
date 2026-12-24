@@ -6,7 +6,8 @@
     },
     "build": {
       "dependsOn": ["^build", "transit"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": [
         "NEXT_PUBLIC_SUPABASE_URL",
         "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -29,7 +30,8 @@
     },
     "@padelaso/app#build": {
       "dependsOn": ["^build", "transit"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": [
         "NEXT_PUBLIC_SUPABASE_URL",
         "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -73,5 +75,7 @@
         "EXPO_PUBLIC_SENTRY_DSN"
       ]
     }
-  }
+  },
+  "cacheMaxAge": "14d",
+  "cacheMaxSize": "5GB"
 }

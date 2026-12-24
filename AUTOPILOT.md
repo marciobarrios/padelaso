@@ -43,6 +43,9 @@ finished route types in `.next/types` instead of files `next build` is
 rewriting. Root `pnpm typecheck` therefore builds `apps/app` and
 `apps/marketing` first; `pnpm --filter @padelaso/app typecheck` skips that
 and checks against whatever `.next/types` is already there.
+All worktrees share one Turbo cache, in the main checkout's `.turbo/cache`, so
+a task another worktree already ran on the same files replays instead of
+running. Don't pass `--cache-dir`: it turns the sharing off.
 Without Supabase env vars, `build` needs the CI placeholders:
 
 ```bash
