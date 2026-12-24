@@ -23,9 +23,10 @@ env:
   NEXT_PUBLIC_SUPABASE_ANON_KEY: local-test-anon-key
   SUPABASE_SERVICE_ROLE_KEY: local-test-service-role-key
 
-# Together these jobs run what `pnpm check` runs. Each gets its own runner, so
-# the slowest one sets the wait. A new package lands in `Lint` and `Packages`
-# without a change here.
+# Together these jobs run what `pnpm check` runs, each on its own runner, so the
+# slowest one sets the wait. All the account's repos share 20 runners, so a job
+# earns its place only by shortening that slowest one. A new package lands in
+# `Marketing and packages` without a change here.
 jobs:
   turbo:
     name: ${{ matrix.name }}
@@ -36,13 +37,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: lint, name: Lint, run: "lint" }
-          - { id: app, name: Web app build, run: "build typecheck --filter=@padelaso/app" }
-          - { id: app-test-1, name: Web app tests (1/2), run: "test --filter=@padelaso/app -- --shard=1/2" }
-          - { id: app-test-2, name: Web app tests (2/2), run: "test --filter=@padelaso/app -- --shard=2/2" }
-          - { id: mobile, name: Mobile bundle, run: "build typecheck --filter=@padelaso/mobile" }
-          - { id: packages, name: Packages, run: "build typecheck test --filter=!@padelaso/app --filter=!@padelaso/mobile" }
-          - { id: mobile-test, name: Mobile tests, run: "test --filter=@padelaso/mobile" }
+          - { id: web, name: Web app, run: "build typecheck test --filter=@padelaso/app" }
+          - { id: mobile, name: Mobile app, run: "build typecheck test --filter=@padelaso/mobile" }
+          - { id: packages, name: Marketing and packages, run: "build typecheck test --filter=!@padelaso/app --filter=!@padelaso/mobile", lint: true }
     env:
       # Turbo drops the oldest entries past this. GitHub keeps 10 GB of caches
       # for the whole repo, and one run of every job adds about 35 MB.
@@ -65,6 +62,10 @@ jobs:
           restore-keys: turbo-${{ matrix.id }}-${{ runner.os }}-
 
       - run: pnpm exec turbo --cache-dir=.turbo/cache ${{ matrix.run }}
+
+      # Every package, the web and mobile apps included.
+      - if: ${{ !cancelled() && matrix.lint }}
+        run: pnpm exec turbo --cache-dir=.turbo/cache lint
 
   database:
     name: ${{ matrix.name }}
