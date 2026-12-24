@@ -245,8 +245,9 @@ jobs:
           test -f app/build/outputs/apk/release/app-release-unsigned.apk
 
   # The required check on main. Passes when the builds passed or were skipped
-  # (a web-only PR, or an unchanged native fingerprint) and fails when `changes`
-  # or a build failed or was cancelled. A failed fingerprint doesn't count: the
+  # (a web-only PR, or an unchanged native fingerprint) and fails on any other
+  # result of `changes` or a build: GitHub also reports `abandoned` when no
+  # runner picks up a job. A failed fingerprint doesn't count: the
   # builds then run anyway.
   native:
     name: Native
@@ -259,7 +260,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          failed=$(jq -r 'to_entries[] | select(.key != "fingerprint") | select(.value.result == "failure" or .value.result == "cancelled") | "\(.key): \(.value.result)"' <<< "$RESULTS")
+          failed=$(jq -r 'to_entries[] | select(.key != "fingerprint") | select(.value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<< "$RESULTS")
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
           if [ -n "$failed" ]; then
             echo "::error::Native jobs didn't pass: $(echo $failed)"
