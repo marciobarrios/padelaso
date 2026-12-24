@@ -36,6 +36,10 @@ pnpm db:start
 pnpm check          # lint, typecheck, build, test, test:db, test:integration
 ```
 
+Worktrees share the main checkout's `.turbo/cache`, so a new worktree replays
+whatever another one already checked. Don't pass `--cache-dir` or set `cacheDir`:
+either one turns the sharing off.
+
 For a fast loop, scope with Turbo/pnpm filters, e.g.
 `pnpm --filter @padelaso/domain test`, `pnpm --filter @padelaso/app test`.
 The web apps' Turbo `typecheck` waits for their own `build`, so `tsc` reads
