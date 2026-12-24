@@ -504,6 +504,11 @@
         "winRate": "Siegquote"
       }
     },
+    "weekStreak": {
+      "current": "{count, plural, one {# Woche in Serie} other {# Wochen in Folge}}",
+      "restart": "Ein Match diese Woche und eine neue Serie beginnt",
+      "record": "Rekord: {count, plural, one {# Woche} other {# Wochen}}"
+    },
     "list": {
       "empty": "Noch keine Matches"
     },

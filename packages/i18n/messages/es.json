@@ -504,6 +504,11 @@
         "winRate": "Victorias"
       }
     },
+    "weekStreak": {
+      "current": "{count, plural, one {# semana de racha} other {# semanas seguidas jugando}}",
+      "restart": "Un partido esta semana y empieza otra racha",
+      "record": "Récord: {count, plural, one {# semana} other {# semanas}}"
+    },
     "list": {
       "empty": "No hay partidos todavía"
     },

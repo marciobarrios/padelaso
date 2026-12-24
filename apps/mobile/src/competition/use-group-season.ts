@@ -121,7 +121,7 @@ async function loadRoster(groupId: string): Promise<GroupRosterData | null> {
 
 /** The match list's reads: the group, its players and its matches. */
 export interface GroupMatchesData {
-  group: GroupSummary;
+  group: GroupSummary & { timezone: string };
   players: GroupPlayer[];
   matches: Match[];
   /** Each match's combos, for the list's emojis; empty when the events couldn't be read. */
@@ -137,7 +137,7 @@ async function loadMatches(groupId: string): Promise<GroupMatchesData | null> {
   const events = listGroupMatchEvents(client, groupId).catch(() => []);
   // A non-member reads nothing: membership decides «missing».
   rest.catch(() => {});
-  const group = await getMemberGroup(client, groupId);
+  const group = await getMemberGroupSettings(client, groupId);
   if (!group) return null;
   const [[players, matches], matchEvents] = await Promise.all([rest, events]);
   return { group, players, matches, combos: getCombosByMatch(matchEvents) };

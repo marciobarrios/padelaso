@@ -13,6 +13,7 @@ import { PlayerTradingCard } from "@/components/players/player-trading-card";
 import { PlayerCardImageLinks } from "@/components/players/player-card-image-links";
 import { PlayerInviteButton } from "@/components/players/player-invite-button";
 import { PlayerRivalries } from "@/components/players/player-rivalries";
+import { WeekStreakCard } from "@/components/match/week-streak-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -256,6 +257,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
             </div>
           ))}
         </div>
+
+        <WeekStreakCard matches={playerMatches} timeZone={activeGroup?.timezone} />
 
         {elo && activeGroup && player.groupId === activeGroup.id && (
           <PlayerEloCard
