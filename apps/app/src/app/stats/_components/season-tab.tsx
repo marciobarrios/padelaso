@@ -300,6 +300,7 @@ export function SeasonTab({
         <SeasonAwardsSection
           season={season}
           awards={seasonAwards}
+          hasChallenge={Boolean(challenge)}
           nameOf={nameOf}
           today={getLocalDate(new Date(), season.timezone)}
           correctedNotes={correctedNotes}

@@ -13,7 +13,8 @@
       "giantKiller": "Matagegants",
       "dreamTeam": "Parella d'or",
       "unbeatenWeek": "Setmana invicta",
-      "mostMatches": "Incombustible"
+      "mostMatches": "Incombustible",
+      "challengeMet": "Repte aconseguit"
     },
     "podium": {
       "final": "Podi final",
@@ -65,7 +66,8 @@
       "together": "{wins, plural, one {# victòria} other {# victòries}} en {matches, plural, one {# partit} other {# partits}} junts",
       "withPartner": "Amb {name}: {record}",
       "partners": "{first} · {second}",
-      "unbeatenWeek": "Setmana del {week} · {matches} de {matches} guanyats"
+      "unbeatenWeek": "Setmana del {week} · {matches} de {matches} guanyats",
+      "challenge": "Objectiu complert: {goal, plural, one {# partit} other {# partits}} entre tots"
     },
     "vacant": {
       "final": "Desert: {reason}",
@@ -107,6 +109,10 @@
       "mostMatches": {
         "final": "sense partits",
         "live": "sense partits"
+      },
+      "challengeMet": {
+        "final": "el grup no va arribar al seu repte",
+        "live": "falta completar el repte del grup"
       }
     },
     "vacantPlaceNote": {

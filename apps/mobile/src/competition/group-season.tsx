@@ -366,6 +366,7 @@ function SeasonDetails({ data, view, options, select, slots }: {
         <SeasonAwardsSection
           season={season}
           awards={awards}
+          hasChallenge={Boolean(challenge)}
           nameOf={nameOf}
           today={getLocalDate(new Date(), season.timezone)}
           correctedNotes={notes.correctedNotes}

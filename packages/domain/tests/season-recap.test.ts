@@ -64,6 +64,10 @@ describe("season recap", () => {
     expect(groups.find((g) => g.award === "dream_team")!.holders.map((h) => h.playerIds)).toEqual([["a", "b"]]);
     expect(groups.find((g) => g.award === "most_matches")!.holders.map((h) => h.playerIds)).toEqual([["a"], ["c"]]);
     expect(groups.find((g) => g.award === "on_fire")!.holders).toEqual([]);
+    // The challenge award is listed as vacant only in a season that has a challenge.
+    expect(awardGroups(awards, nameOf, "es", true).at(-1)).toEqual({ award: "challenge_met", holders: [] });
+    const met = (playerId: string): SeasonAward => ({ award: "challenge_met", playerId, weekStart: null, evidence: { matches: 2, goal: 6 } });
+    expect(awardGroups([met("a"), met("b"), met("c")], nameOf, "es").at(-1)!.holders).toEqual([{ playerIds: ["a", "b", "c"], award: met("a") }]);
   });
 
   it("finds the awards whose holders a correction changed", () => {

@@ -13,7 +13,8 @@
       "giantKiller": "Ammazzagiganti",
       "dreamTeam": "Coppia d'oro",
       "unbeatenWeek": "Settimana imbattuta",
-      "mostMatches": "Instancabile"
+      "mostMatches": "Instancabile",
+      "challengeMet": "Sfida completata"
     },
     "podium": {
       "final": "Podio finale",
@@ -65,7 +66,8 @@
       "together": "{wins, plural, one {# vittoria} other {# vittorie}} in {matches, plural, one {# partita} other {# partite}} insieme",
       "withPartner": "Con {name}: {record}",
       "partners": "{first} · {second}",
-      "unbeatenWeek": "Settimana del {week} · {matches} vinte su {matches}"
+      "unbeatenWeek": "Settimana del {week} · {matches} vinte su {matches}",
+      "challenge": "Obiettivo raggiunto: {goal, plural, one {# partita} other {# partite}} tutti insieme"
     },
     "vacant": {
       "final": "Non assegnato: {reason}",
@@ -107,6 +109,10 @@
       "mostMatches": {
         "final": "nessuna partita",
         "live": "nessuna partita"
+      },
+      "challengeMet": {
+        "final": "il gruppo non ha completato la sua sfida",
+        "live": "manca completare la sfida del gruppo"
       }
     },
     "vacantPlaceNote": {

@@ -146,6 +146,7 @@ export function ShareSeasonButton({ groupId, season }: { groupId: string; season
 export function SeasonAwardsSection({
   season,
   awards,
+  hasChallenge,
   nameOf,
   today,
   correctedNotes,
@@ -154,6 +155,8 @@ export function SeasonAwardsSection({
 }: {
   season: GroupSeason;
   awards: readonly StoredSeasonAward[];
+  /** Whether the season has a group challenge (MAR-778), so its award shows even before it's met. */
+  hasChallenge: boolean;
   nameOf: NameOf;
   /** The group's local date (YYYY-MM-DD), for unbeaten weeks. */
   today: string;
@@ -169,7 +172,7 @@ export function SeasonAwardsSection({
   const m = useMessage();
   const final = season.status === "closed";
   // Champion and podium are on the podium card.
-  const groups = awardGroups(awards, nameOf, locale).filter((group) => group.award !== "champion" && group.award !== "podium");
+  const groups = awardGroups(awards, nameOf, locale, hasChallenge).filter((group) => group.award !== "champion" && group.award !== "podium");
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>

@@ -13,7 +13,8 @@
       "giantKiller": "Matagigantes",
       "dreamTeam": "Pareja de oro",
       "unbeatenWeek": "Semana invicta",
-      "mostMatches": "Incombustible"
+      "mostMatches": "Incombustible",
+      "challengeMet": "Reto conseguido"
     },
     "podium": {
       "final": "Podio final",
@@ -65,7 +66,8 @@
       "together": "{wins, plural, one {# victoria} other {# victorias}} en {matches, plural, one {# partido} other {# partidos}} juntos",
       "withPartner": "Con {name}: {record}",
       "partners": "{first} · {second}",
-      "unbeatenWeek": "Semana del {week} · {matches} de {matches} ganados"
+      "unbeatenWeek": "Semana del {week} · {matches} de {matches} ganados",
+      "challenge": "Objetivo cumplido: {goal, plural, one {# partido} other {# partidos}} entre todos"
     },
     "vacant": {
       "final": "Desierto: {reason}",
@@ -107,6 +109,10 @@
       "mostMatches": {
         "final": "sin partidos",
         "live": "sin partidos"
+      },
+      "challengeMet": {
+        "final": "el grupo no llegó a su reto",
+        "live": "falta completar el reto del grupo"
       }
     },
     "vacantPlaceNote": {

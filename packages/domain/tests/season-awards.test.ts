@@ -10,6 +10,7 @@ import {
   type SeasonAward,
   type SeasonAwardType,
 } from "../src/season-awards";
+import type { SeasonChallenge } from "../src/season-challenge";
 import type { SeasonOptions } from "../src/seasons";
 
 const GROUP = "group-a";
@@ -38,7 +39,7 @@ function m(day: number, team1: string, team2: string, score = "6-2"): EloMatch {
 const run = (count: number, team1: string, team2: string, from = 0, score = "6-2") =>
   Array.from({ length: count }, (_, i) => m(from + i, team1, team2, score));
 
-function awardsOf(matches: EloMatch[], options: Partial<SeasonOptions> = {}) {
+function awardsOf(matches: EloMatch[], options: Partial<SeasonOptions> & { challenges?: SeasonChallenge[] } = {}) {
   const tables = computeSeasonAwards(matches, computeGroupElo(GROUP, matches).events, { timeZone: TZ, ...options });
   return Object.fromEntries(tables.map((t) => [t.season, t.awards]));
 }
@@ -79,6 +80,24 @@ describe("champion, podium and most matches", () => {
     expect(holders(q, "champion")).toEqual([]);
     expect(holders(q, "podium")).toEqual([]);
     expect(holders(q, "most_matches")).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("challenge met (MAR-779)", () => {
+  it("goes to everyone who played, once the season's matches reach its goal", () => {
+    const matches = [...run(3, "a,b", "c,d"), m(5, "a,b", "e,f"), m(100, "a,b", "c,d")];
+    const met = (goal: number, options: Partial<SeasonOptions> = {}) => {
+      const seasons = awardsOf(matches, { challenges: [{ season: "2026-Q1", goal }], ...options });
+      expect(holders(seasons["2026-Q2"], "challenge_met")).toEqual([]);
+      return seasons["2026-Q1"].filter((a) => a.award === "challenge_met").map((a) => [a.playerId, a.evidence]);
+    };
+    expect(met(5)).toEqual([]);
+    expect(met(4)).toEqual([
+      ["a", { matches: 4, goal: 4 }], ["b", { matches: 4, goal: 4 }], ["c", { matches: 3, goal: 4 }],
+      ["d", { matches: 3, goal: 4 }], ["e", { matches: 1, goal: 4 }], ["f", { matches: 1, goal: 4 }],
+    ]);
+    // A player deleted that season holds nothing; their match still counts for the group.
+    expect(met(4, { deletedPlayers: new Map([["f", "2026-02-01T12:00:00Z"]]) }).map(([id]) => id)).toEqual(["a", "b", "c", "d", "e"]);
   });
 });
 

@@ -13,7 +13,8 @@
       "giantKiller": "Riesentöter",
       "dreamTeam": "Traumduo",
       "unbeatenWeek": "Ungeschlagene Woche",
-      "mostMatches": "Dauerbrenner"
+      "mostMatches": "Dauerbrenner",
+      "challengeMet": "Challenge geschafft"
     },
     "podium": {
       "final": "Endgültiges Podium",
@@ -65,7 +66,8 @@
       "together": "{wins, plural, one {# Sieg} other {# Siege}} in {matches, plural, one {# gemeinsamen Match} other {# gemeinsamen Matches}}",
       "withPartner": "Mit {name}: {record}",
       "partners": "{first} · {second}",
-      "unbeatenWeek": "Woche vom {week} · {matches} von {matches} gewonnen"
+      "unbeatenWeek": "Woche vom {week} · {matches} von {matches} gewonnen",
+      "challenge": "Ziel erreicht: {goal, plural, one {# Match} other {# Matches}} zusammen"
     },
     "vacant": {
       "final": "Nicht vergeben: {reason}",
@@ -107,6 +109,10 @@
       "mostMatches": {
         "final": "keine Matches",
         "live": "keine Matches"
+      },
+      "challengeMet": {
+        "final": "die Gruppe hat ihre Challenge nicht geschafft",
+        "live": "die Gruppen-Challenge muss erst geschafft werden"
       }
     },
     "vacantPlaceNote": {

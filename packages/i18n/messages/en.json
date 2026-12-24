@@ -13,7 +13,8 @@
       "giantKiller": "Giant killer",
       "dreamTeam": "Dream team",
       "unbeatenWeek": "Unbeaten week",
-      "mostMatches": "Iron player"
+      "mostMatches": "Iron player",
+      "challengeMet": "Challenge met"
     },
     "podium": {
       "final": "Final podium",
@@ -65,7 +66,8 @@
       "together": "{wins, plural, one {# win} other {# wins}} in {matches, plural, one {# match} other {# matches}} together",
       "withPartner": "With {name}: {record}",
       "partners": "{first} · {second}",
-      "unbeatenWeek": "Week of {week} · won {matches} of {matches}"
+      "unbeatenWeek": "Week of {week} · won {matches} of {matches}",
+      "challenge": "Goal met: {goal, plural, one {# match} other {# matches}} between everyone"
     },
     "vacant": {
       "final": "Not awarded: {reason}",
@@ -107,6 +109,10 @@
       "mostMatches": {
         "final": "no matches",
         "live": "no matches"
+      },
+      "challengeMet": {
+        "final": "the group didn’t meet its challenge",
+        "live": "the group challenge has to be met first"
       }
     },
     "vacantPlaceNote": {
