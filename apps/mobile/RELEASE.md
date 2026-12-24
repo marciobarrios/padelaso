@@ -92,8 +92,8 @@ update. Check a fingerprint from `apps/mobile` with
 and on pushes to `main` that change `apps/mobile/`, `packages/`, the root
 `package.json`, the lockfile, `pnpm-workspace.yaml`, `mise.toml` or the
 workflow itself. On a PR, a cheap **changes** job checks the same paths: a
-web-only PR skips every build. Run it by hand from the Actions tab
-(`workflow_dispatch`).
+web-only PR skips every build. It also runs every Monday, and by hand from the
+Actions tab (`workflow_dispatch`).
 
 The **Native** job is the required check on `main`. It passes when the
 builds passed or were skipped, and fails when **changes** or a build failed or
@@ -105,13 +105,14 @@ web-only PRs still merge without building.
 | --- | --- |
 | **iPhone + Watch (Release, unsigned)** (macOS) | `native:generate --platform ios --clean`, `watch:verify-project`, `watch:test`, then an unsigned Release `xcodebuild` of the phone app and its embedded `PadelasoWatch.app` |
 | **Android (Release)** (Linux) | `native:generate --platform android --clean`, then `./gradlew assembleRelease` (arm64 only, unsigned: the template's debug signing is removed first) |
-| **changes** (Linux) | On a PR, whether it touches any of the paths above. Pushes and manual runs always count as touching them. |
-| **fingerprint** (PRs that touch those paths) | Compares the iOS and Android fingerprints with the base branch. When either changes, the PR gets the **needs native build** label and a notice: it ships as a new store build, never as a JavaScript update. The job summary shows both hashes. |
+| **changes** (Linux) | On a PR, whether it touches any of the paths above. Pushes, weekly and manual runs always count as touching them. |
+| **fingerprint** (PRs and pushes to `main` that touch those paths) | Compares the iOS and Android fingerprints with the base branch, or with `main` before the push. When either changes on a PR, it gets the **needs native build** label and a notice: it ships as a new store build, never as a JavaScript update. The job summary shows both hashes. |
 
-On a PR, the two Release builds run only when the fingerprint changed (or
-the fingerprint job failed). A JavaScript-only PR skips them: the **Check**
+The two Release builds run only when the fingerprint changed (or the
+fingerprint job failed). A JavaScript-only PR or push skips them: the **Check**
 workflow's `expo export` already bundles its JavaScript for iOS and Android.
-Pushes to `main` and manual runs always build both.
+On `main`, a change to `mise.toml` or the workflow also builds both. Weekly and
+manual runs always do.
 
 All jobs use the `production` environment and no credentials. Signing,
 upload keys and store uploads stay in EAS (MAR-170, MAR-171).

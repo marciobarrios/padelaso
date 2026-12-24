@@ -22,6 +22,9 @@ on:
       - pnpm-workspace.yaml
       - mise.toml
       - .github/workflows/native.yml
+  # Catches breakage no commit caused, such as a new Xcode on the runner.
+  schedule:
+    - cron: "23 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -33,7 +36,9 @@ defaults:
     shell: bash
 
 concurrency:
-  group: native-${{ github.ref }}
+  # Each push to main gets its own group: a JavaScript-only push skips the
+  # builds, so it must not cancel the build of the native change before it.
+  group: native-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -43,7 +48,7 @@ env:
 
 jobs:
   # Whether the PR touches anything that reaches the mobile build. Pushes to
-  # main are already filtered by `paths`, and manual runs always build.
+  # main are already filtered by `paths`; manual and weekly runs always build.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -77,11 +82,12 @@ jobs:
           done <<< "$files"
           echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
 
-  # Marks PRs whose native fingerprint differs from the base branch: those need
-  # a new store build (phone, Watch or Android), not just a JavaScript bundle.
+  # Compares the native fingerprint with the base branch (PRs) or with main
+  # before the push. A PR that changes it needs a new store build (phone, Watch
+  # or Android), not just a JavaScript bundle, and gets a label.
   fingerprint:
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true'
+    if: (github.event_name == 'pull_request' || github.event_name == 'push') && needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -104,7 +110,7 @@ jobs:
       - name: Compare native fingerprints with the base branch
         id: compare
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           fingerprint() {
             (cd "$1/apps/mobile" && pnpm exec fingerprint fingerprint:generate --platform "$2" | jq -er .hash)
@@ -116,9 +122,13 @@ jobs:
           {
             echo "## Native fingerprint"
             echo
-            echo "| Platform | Base | This PR |"
+            echo "| Platform | Base | This change |"
             echo "| --- | --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
+          # The fingerprint doesn't cover the toolchain or this workflow.
+          if [ "$GITHUB_EVENT_NAME" = push ] && ! git diff --quiet "$BASE_SHA" HEAD -- mise.toml .github/workflows/native.yml; then
+            changed=" toolchain"
+          fi
           for platform in ios android; do
             before=$(fingerprint "$base" "$platform")
             after=$(fingerprint . "$platform")
@@ -152,15 +162,15 @@ jobs:
             gh pr edit "$PR" --remove-label "$LABEL" 2>/dev/null || true
           fi
 
-  # On a PR, the Release builds run only when the native fingerprint changed.
-  # Otherwise nothing native changed, and the Check workflow's `expo export`
-  # already bundles the JavaScript for both platforms. Pushes to main and manual
-  # runs always build. If the fingerprint job fails, the builds still run; if
+  # On PRs and on main, the Release builds run only when the native fingerprint
+  # changed. Otherwise nothing native changed, and the Check workflow's `expo
+  # export` already bundles the JavaScript for both platforms. Manual and weekly
+  # runs skip the fingerprint job and always build. If the fingerprint job fails, the builds still run; if
   # the `changes` job fails, they don't, and the `Native` job fails.
   ios:
     name: iPhone + Watch (Release, unsigned)
     needs: [changes, fingerprint]
-    if: ${{ !cancelled() && needs.changes.outputs.mobile == 'true' && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
+    if: ${{ !cancelled() && needs.changes.outputs.mobile == 'true' && needs.fingerprint.outputs.changed != 'false' }}
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -203,7 +213,7 @@ jobs:
   android:
     name: Android (Release)
     needs: [changes, fingerprint]
-    if: ${{ !cancelled() && needs.changes.outputs.mobile == 'true' && (github.event_name != 'pull_request' || needs.fingerprint.outputs.changed != 'false') }}
+    if: ${{ !cancelled() && needs.changes.outputs.mobile == 'true' && needs.fingerprint.outputs.changed != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
