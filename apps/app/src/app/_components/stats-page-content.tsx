@@ -378,6 +378,7 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
                       season={selectedSeason}
                       tables={competition.standings}
                       awards={competition.awards.find((a) => a.season === selectedKey)?.awards ?? []}
+                      challenge={competition.challenges.find((c) => c.season === selectedKey)}
                       snapshots={competition.snapshots.filter((s) => s.season === selectedKey)}
                       ratings={elo?.ratings ?? []}
                       playerMap={playerMap}

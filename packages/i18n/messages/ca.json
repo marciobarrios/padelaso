@@ -1314,6 +1314,11 @@
       "reenabled": "Les temporades tornen a estar actives. Hem calculat les que es van tancar mentre estaven desactivades.",
       "viewHistory": "Mostra l'historial",
       "dismiss": "Tanca l'avís"
+    },
+    "challenge": {
+      "title": "Repte del grup",
+      "met": "Repte aconseguit!",
+      "progress": "{played} de {goal, plural, one {# partit} other {# partits}}"
     }
   },
   "settings": {

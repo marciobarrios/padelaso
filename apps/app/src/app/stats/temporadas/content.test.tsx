@@ -39,7 +39,7 @@ function competition(snapshots: SeasonSnapshot[], seasonsEnabled = true): Compet
     seasons: { groupId: "g-1", timezone: "Europe/Madrid", seasonsEnabled, seasons: [
       { id: "s4", year: 2026, quarter: 4, status: "active" } as Competition["seasons"]["seasons"][number],
     ] },
-    standings: [], awards: [], snapshots,
+    standings: [], awards: [], snapshots, challenges: [],
   };
 }
 

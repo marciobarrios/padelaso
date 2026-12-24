@@ -155,11 +155,13 @@ const snapshots = [
     awards: awards[0].awards,
   },
 ];
+const challenges = [{ season: "2026-Q4", goal: 22 }];
 const matches = [{ id: "m1" }, { id: "m2" }];
 const seasonReads = (overrides = {}) => ({
   member: async () => group,
   seasons: async () => seasons(),
   snapshots: async () => snapshots,
+  challenges: async () => challenges,
   standings: async () => tables,
   awards: async () => awards,
   players: async () => players,
@@ -175,6 +177,7 @@ test("the season screen gets every standings table, Elo rating and award the rea
     seasons: seasons(),
     tables,
     snapshots,
+    challenges,
     awards,
     players,
     ratings: elo.ratings,
@@ -213,6 +216,7 @@ test("with seasons turned off the season screen gets the notice data only", asyn
     seasons: seasons(false),
     tables: [],
     snapshots: [],
+    challenges: [],
     awards: [],
     players: [],
     ratings: [],
@@ -235,6 +239,7 @@ test("a non-member's season screen is missing even when the other reads fail fir
       member: () => member,
       seasons: denied,
       snapshots: denied,
+      challenges: denied,
       standings: denied,
       awards: denied,
       players: denied,

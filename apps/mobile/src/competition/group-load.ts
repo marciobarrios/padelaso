@@ -2,6 +2,7 @@
 // Supabase imports so node tests can run them (tests/group-load.test.mjs).
 import type { GroupPlayer, GroupSummary, PlayerSummary, SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
 import type { GroupElo, PlayerRating } from "@padelaso/domain/elo";
+import type { SeasonChallenge } from "@padelaso/domain/season-challenge";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
@@ -62,6 +63,8 @@ export interface GroupSeasonData {
   tables: SeasonStandingsTable[];
   /** Every version of every closed season's snapshot, oldest first (MAR-240). */
   snapshots: SeasonSnapshot[];
+  /** Each season's shared goal (MAR-778), oldest first; empty when they couldn't be read. */
+  challenges: SeasonChallenge[];
   /** Each quarter's stored awards: live until the quarter closes (MAR-239). */
   awards: { season: string; awards: StoredSeasonAward[] }[];
   players: PlayerSummary[];
@@ -79,6 +82,7 @@ export async function readGroupSeason(reads: {
   member: () => Promise<GroupSummary | null>;
   seasons: () => Promise<GroupSeasons>;
   snapshots: () => Promise<SeasonSnapshot[]>;
+  challenges: (seasons: GroupSeasons) => Promise<SeasonChallenge[]>;
   standings: () => Promise<SeasonStandingsTable[]>;
   awards: () => Promise<GroupSeasonData["awards"]>;
   players: () => Promise<PlayerSummary[]>;
@@ -87,6 +91,8 @@ export async function readGroupSeason(reads: {
 }): Promise<GroupSeasonData | null> {
   const seasonsRead = reads.seasons();
   const snapshotsRead = seasonsRead.then((seasons) => (seasons.seasonsEnabled ? reads.snapshots() : []));
+  // Never worth failing the season for.
+  const challengesRead = seasonsRead.then((seasons) => reads.challenges(seasons)).catch(() => []);
   const tableReads = Promise.all([reads.standings(), reads.awards(), reads.players(), reads.elo(), reads.matches()]);
   seasonsRead.catch(() => {});
   snapshotsRead.catch(() => {});
@@ -96,7 +102,11 @@ export async function readGroupSeason(reads: {
   const seasons = await seasonsRead;
   // Disabled seasons show only a notice: the table reads don't matter.
   if (!seasons.seasonsEnabled)
-    return { group, seasons, tables: [], snapshots: [], awards: [], players: [], ratings: [], matches: [] };
-  const [[tables, awards, players, elo, matches], snapshots] = await Promise.all([tableReads, snapshotsRead]);
-  return { group, seasons, tables, snapshots, awards, players, ratings: elo.ratings, matches };
+    return { group, seasons, tables: [], snapshots: [], challenges: [], awards: [], players: [], ratings: [], matches: [] };
+  const [[tables, awards, players, elo, matches], snapshots, challenges] = await Promise.all([
+    tableReads,
+    snapshotsRead,
+    challengesRead,
+  ]);
+  return { group, seasons, tables, snapshots, challenges, awards, players, ratings: elo.ratings, matches };
 }

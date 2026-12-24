@@ -7,6 +7,7 @@ import {
   getGroupSeasonSnapshots,
   getGroupSeasonStandings,
   getGroupSeasons,
+  getSeasonChallenges,
   listGroupMatchEvents,
   listPlayerMatchEvents,
   listPlayerMatches,
@@ -16,9 +17,11 @@ import {
   type StoredSeasonAward,
 } from "@padelaso/data/queries";
 import type { GroupElo, PreMatchRating } from "@padelaso/domain/elo";
+import type { SeasonChallenge } from "@padelaso/domain/season-challenge";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 
+import * as Sentry from "@sentry/nextjs";
 import useSWR, { mutate, unstable_serialize, useSWRConfig } from "swr";
 import { getBrowserClient } from "./supabase";
 import {
@@ -371,6 +374,8 @@ export interface Competition {
   awards: { season: string; awards: StoredSeasonAward[] }[];
   /** Every version of every closed season's snapshot, oldest first (MAR-240). */
   snapshots: SeasonSnapshot[];
+  /** Each season's shared goal (MAR-778), oldest first; empty when they couldn't be read. */
+  challenges: SeasonChallenge[];
 }
 
 /**
@@ -387,16 +392,27 @@ export function useCompetition(groupId: GroupId | undefined): {
 } {
   const fetchCompetition = async (): Promise<Competition> => {
     const client = getSupabase();
-    const [[seasons, snapshots], standings, awards] = await Promise.all([
+    const [[seasons, snapshots, challenges], standings, awards] = await Promise.all([
       // Reading the seasons snapshots any season that just closed, so the
       // snapshots are read after it.
       getGroupSeasons(client, groupId!).then(
-        async (seasons) => [seasons, await getGroupSeasonSnapshots(client, groupId!)] as const,
+        async (seasons) =>
+          [
+            seasons,
+            ...(await Promise.all([
+              getGroupSeasonSnapshots(client, groupId!),
+              // Never worth failing the season for.
+              getSeasonChallenges(client, seasons).catch((error: unknown) => {
+                Sentry.captureException(error, { tags: { operation: "season-challenge" } });
+                return [];
+              }),
+            ])),
+          ] as const,
       ),
       getGroupSeasonStandings(client, groupId!),
       getGroupSeasonAwards(client, groupId!),
     ]);
-    return { groupId: groupId!, seasons, standings, awards, snapshots };
+    return { groupId: groupId!, seasons, standings, awards, snapshots, challenges };
   };
   const { data, error, mutate } = useSWR(
     groupId ? keys.competition(groupId) : null,

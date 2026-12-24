@@ -44,6 +44,7 @@ import { HowItWorks } from "../stats/how-it-works";
 import { ON_SUN_MUTED, openPlayer, RankingRow, StatsHeading, useStyles as useSharedStyles } from "../stats/shared";
 import { EloLink } from "./elo";
 import { HallOfFameLink, MyAwardProgress, SeasonAwardsSection, SeasonPodiumCard, ShareSeasonButton } from "./season-awards";
+import { SeasonChallengeProgress } from "./season-challenge-progress";
 import { ShareSeasonImageButton } from "./season-card";
 import { SeasonStatusChip, SeasonSteps } from "./season-selector";
 import { StatsPanel, type SeasonSlots } from "./stats-panel";
@@ -142,18 +143,18 @@ function seasonView(
   const awards = final ? final.awards : (data.awards.find((entry) => entry.season === key)?.awards ?? []);
   const myPlayerId = data.players.find((player) => userId && player.userId === userId)?.id ?? null;
   const mine = myPlayerId ? standings.find((standing) => standing.playerId === myPlayerId) : undefined;
+  const played = getSeasonMatches(data.matches, { timeZone: season.timezone, season: key }).length;
   return {
     season,
     final,
+    played,
+    challenge: data.challenges.find((challenge) => challenge.season === key),
     // From the picker's options, as the web does: a closing quarter before the group's first match has no banner.
     closing: options.find((option) => option.season.status === "closing")?.season,
     standings,
     awards,
     notes: seasonAwardNotes(versions, Boolean(final), season.timezone, locale),
-    // Only a final result has a recap line, so the season's matches are counted only then.
-    recap: final
-      ? seasonRecapLine(getSeasonMatches(data.matches, { timeZone: season.timezone, season: key }).length, standings.length)
-      : undefined,
+    recap: final ? seasonRecapLine(played, standings.length) : undefined,
     rows: seasonStandingRows(standings),
     players: new Map(data.players.map((player) => [player.id, player])),
     ratings: new Map(data.ratings.map((rating) => [rating.playerId, rating])),
@@ -255,7 +256,7 @@ function SeasonDetails({ data, view, options, select, slots }: {
   const common = useTranslations("common");
   const locale = useLocale();
   const m = useMessage();
-  const { season, final, closing, standings, awards, notes, recap, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
+  const { season, final, played, challenge, closing, standings, awards, notes, recap, rows, players, ratings, movement, myPlayerId, mine, myHint } = view;
   const nameOf = (playerId: string) => players.get(playerId)?.name ?? common("deletedPlayer");
   const remaining = season.status === "active" ? daysLeft(season) : null;
   const corrected = correctedLabel(season, locale);
@@ -295,6 +296,7 @@ function SeasonDetails({ data, view, options, select, slots }: {
           <Text style={styles.pointsText}>{copy("pointsShort")}</Text>
           <HowItWorks label={copy("pointsHelp")} />
         </View>
+        <SeasonChallengeProgress challenge={challenge} played={played} style={styles.challenge} />
       </View>
 
       {season.status === "closed" && !final && standings.length > 0 && (
@@ -506,6 +508,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm, minHeight: 44 },
   seasonTitle: { flexShrink: 1, color: colors.text, fontFamily: theme.font.heading, fontSize: 22, lineHeight: 28 },
   pointsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+  challenge: { paddingRight: 10, paddingBottom: 12 },
   pointsText: { flex: 1, color: colors.text, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   linkText: { color: colors.accent, fontFamily: theme.font.bold, fontSize: 17 },

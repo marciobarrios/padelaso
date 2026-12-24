@@ -13,6 +13,7 @@ import {
   type SeasonStandingsTable,
 } from "@padelaso/domain/seasons";
 import { seasonResult, type GroupSeason, type SeasonOption } from "@padelaso/domain/season-lifecycle";
+import type { SeasonChallenge } from "@padelaso/domain/season-challenge";
 import type { SeasonSnapshot, StoredSeasonAward } from "@padelaso/data/queries";
 import { PODIUM_MEDALS, seasonAwardNotes, seasonRecapLine } from "@padelaso/domain/season-recap";
 import type { PlayerRating } from "@padelaso/domain/elo";
@@ -30,6 +31,7 @@ import {
   standingsHeading,
 } from "@padelaso/domain/season-copy";
 import { useMessage } from "@/i18n/message";
+import { SeasonChallengeProgress } from "@/components/season/season-challenge-progress";
 import { SeasonPlace } from "@/components/season/season-place";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
@@ -123,6 +125,7 @@ export function SeasonTab({
   season,
   tables,
   awards,
+  challenge,
   snapshots,
   ratings,
   playerMap,
@@ -139,6 +142,8 @@ export function SeasonTab({
   tables: readonly SeasonStandingsTable[];
   /** The selected season's stored awards (live until it closes). */
   awards: readonly StoredSeasonAward[];
+  /** The selected season's shared goal (MAR-778); seasons that ended before challenges existed have none. */
+  challenge?: SeasonChallenge;
   /** The selected season's snapshot versions, oldest first (closed seasons only). */
   snapshots: readonly SeasonSnapshot[];
   ratings: readonly PlayerRating[];
@@ -218,6 +223,7 @@ export function SeasonTab({
             <p className="text-sm">{t("pointsShort")}</p>
             <HowItWorksSheet section="points" label={t("pointsHelp")} />
           </div>
+          <SeasonChallengeProgress className="pr-2.5 pb-3" challenge={challenge} played={seasonMatches.length} />
         </CardContent>
       </Card>
 

@@ -1314,6 +1314,11 @@
       "reenabled": "Saisons sind wieder aktiv. Wir haben die Saisons berechnet, die abgeschlossen wurden, während sie deaktiviert waren.",
       "viewHistory": "Verlauf ansehen",
       "dismiss": "Hinweis schließen"
+    },
+    "challenge": {
+      "title": "Gruppen-Challenge",
+      "met": "Challenge geschafft!",
+      "progress": "{played} von {goal, plural, one {# Match} other {# Matches}}"
     }
   },
   "settings": {

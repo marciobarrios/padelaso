@@ -1314,6 +1314,11 @@
       "reenabled": "Le stagioni sono di nuovo attive. Abbiamo calcolato quelle che si sono chiuse mentre erano disattivate.",
       "viewHistory": "Vedi storico",
       "dismiss": "Chiudi avviso"
+    },
+    "challenge": {
+      "title": "Sfida del gruppo",
+      "met": "Sfida completata!",
+      "progress": "{played} di {goal, plural, one {# partita} other {# partite}}"
     }
   },
   "settings": {

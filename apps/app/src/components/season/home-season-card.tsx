@@ -5,21 +5,31 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
 import { daysLeft, ordinal, seasonName } from "@padelaso/domain/season-copy";
-import type { Player } from "@padelaso/domain/types";
+import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
+import type { Match, Player } from "@padelaso/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMessage } from "@/i18n/message";
 import type { Competition } from "@/lib/db-hooks";
+import { SeasonChallengeProgress } from "./season-challenge-progress";
 import { SeasonPlace } from "./season-place";
 
 /**
  * The Inicio season card (MAR-236 §4.13): the current quarter, days left, the
- * viewer's place and next-position hint, and a link to the Temporada tab. A
- * viewer with no player in the group sees the top three. Nothing when the
+ * viewer's place and next-position hint, the group's challenge (MAR-778), and a
+ * link to the Temporada tab. A viewer with no player in the group sees the top three. Nothing when the
  * group has seasons disabled.
  */
-export function HomeSeasonCard({ competition, players }: { competition: Competition; players: readonly Player[] }) {
+export function HomeSeasonCard({
+  competition,
+  players,
+  matches,
+}: {
+  competition: Competition;
+  players: readonly Player[];
+  matches: readonly Match[];
+}) {
   const t = useTranslations("seasons");
   const common = useTranslations("common");
   const m = useMessage();
@@ -29,6 +39,7 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
 
   const { season, standings } = current;
   const remaining = daysLeft(season);
+  const key = seasonKeyOf(season);
   const nameOf = (playerId: string) => players.find((p) => p.id === playerId)?.name ?? common("deletedPlayer");
   const myPlayerId = user ? players.find((p) => p.userId === user.id)?.id : undefined;
   const mine = myPlayerId ? standings.find((standing) => standing.playerId === myPlayerId) : undefined;
@@ -90,6 +101,11 @@ export function HomeSeasonCard({ competition, players }: { competition: Competit
             })}
           </ol>
         )}
+        <SeasonChallengeProgress
+          className="pt-1"
+          challenge={competition.challenges.find((challenge) => challenge.season === key)}
+          played={getSeasonMatches(matches, { timeZone: season.timezone, season: key }).length}
+        />
         <Link
           href="/stats"
           prefetch={false}
