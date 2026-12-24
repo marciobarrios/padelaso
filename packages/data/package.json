@@ -14,12 +14,14 @@
   },
   "scripts": {
     "build": "tsc",
-    "lint": "tsc --noEmit",
+    "lint": "eslint src && tsc --noEmit",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@padelaso/eslint-config": "workspace:*",
     "@padelaso/typescript-config": "workspace:*",
+    "eslint": "^9",
     "typescript": "^5",
     "vite": "^6.4.3",
     "vitest": "^4.1.11"
