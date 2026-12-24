@@ -6,8 +6,6 @@ import { mapPlayer } from "./mappers";
 import { getServerAuth } from "./server-auth";
 import type { GroupId } from "@padelaso/domain/types";
 
-const getClient = cache(createServerSupabaseClient);
-
 /** Resolve membership before loading any group data. */
 async function requireActiveGroup(returnTo?: string) {
   const { user, groups, activeGroupId } = await getServerAuth();
@@ -22,13 +20,13 @@ async function requireActiveGroup(returnTo?: string) {
 // Only Stats needs the event and vote histories. In particular, prefetching
 // Players should cost one roster read regardless of the number of matches.
 const fetchPlayers = cache(async (groupId: GroupId) => {
-  const supabase = await getClient();
+  const supabase = await createServerSupabaseClient();
   const { data } = await supabase.from("players").select("*").eq("group_id", groupId).order("name");
   return data?.map(mapPlayer) ?? [];
 });
 
 const fetchMatches = cache(async (groupId: GroupId) => {
-  const supabase = await getClient();
+  const supabase = await createServerSupabaseClient();
   return listMatches(supabase, groupId).catch(() => []);
 });
 
@@ -47,7 +45,7 @@ export async function requireMatchList() {
 export async function requireGroupContext(returnTo?: string) {
   const context = await requireActiveGroup(returnTo);
   const id = context.activeGroup.id;
-  const supabase = await getClient();
+  const supabase = await createServerSupabaseClient();
   const [players, matches, events, votes] = await Promise.all([
     fetchPlayers(id),
     fetchMatches(id),
