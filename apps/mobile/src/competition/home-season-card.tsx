@@ -3,18 +3,19 @@ import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
 import { daysLeft, nextPositionText, ordinal, seasonName } from "@padelaso/domain/season-copy";
-import { getNextPosition } from "@padelaso/domain/seasons";
+import { getNextPosition, getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import type { PlayerSummary } from "@padelaso/data/queries";
 import { Avatar } from "../components/avatar";
 import { Card, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles } from "../theme";
+import { SeasonChallengeProgress } from "./season-challenge-progress";
 import type { GroupSeasonData } from "./use-group-season";
 
 /**
  * Inicio's season card, as on the web (MAR-236 §4.13): the current quarter, days
- * left, the viewer's place with a yellow «TÚ» and the next-position hint, and
- * «VER CLASIFICACIÓN →» to the Stats tab. A viewer without a player in the group
+ * left, the viewer's place with a yellow «TÚ» and the next-position hint, the
+ * group's challenge (MAR-778), and «VER CLASIFICACIÓN →» to the Stats tab. A viewer without a player in the group
  * sees the top three. Nothing when the group has seasons turned off.
  */
 export function HomeSeasonCard({ data, userId }: { data: GroupSeasonData; userId: string }) {
@@ -30,6 +31,7 @@ export function HomeSeasonCard({ data, userId }: { data: GroupSeasonData; userId
 
   const { season, standings } = current;
   const remaining = daysLeft(season);
+  const key = seasonKeyOf(season);
   const nameOf = (playerId: string) =>
     data.players.find((player) => player.id === playerId)?.name ?? common("deletedPlayer");
   const myPlayerId = data.players.find((player) => player.userId === userId)?.id;
@@ -77,6 +79,10 @@ export function HomeSeasonCard({ data, userId }: { data: GroupSeasonData; userId
           ))}
         </View>
       )}
+      <SeasonChallengeProgress
+        challenge={data.challenges.find((challenge) => challenge.season === key)}
+        played={getSeasonMatches(data.matches, { timeZone: season.timezone, season: key }).length}
+      />
       <Pressable
         accessibilityRole="link"
         onPress={() => router.navigate(`/groups/${data.group.id}`)}

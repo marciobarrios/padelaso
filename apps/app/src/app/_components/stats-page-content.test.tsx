@@ -60,6 +60,7 @@ function competitionFor(groupId: string): Competition {
     standings: computeSeasons(state.matches, { timeZone: TZ }).map(({ season: key, standings, leaders }) => ({ season: key, standings, leaders })),
     awards: [],
     snapshots: [],
+    challenges: [],
   };
 }
 

@@ -1314,6 +1314,11 @@
       "reenabled": "Seasons are back on. We've worked out the ones that closed while they were off.",
       "viewHistory": "See history",
       "dismiss": "Dismiss notice"
+    },
+    "challenge": {
+      "title": "Group challenge",
+      "met": "Challenge met!",
+      "progress": "{played} of {goal, plural, one {# match} other {# matches}}"
     }
   },
   "settings": {

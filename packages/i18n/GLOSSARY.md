@@ -69,6 +69,7 @@ for groups of friends, not a professional ranking system.
 | desempate | tiebreak | desempat | desempate | départage | spareggio | Tiebreak |  |  |
 | podio | podium | podi | pódio | podium | podio | Podium |  |  |
 | campeón | champion | campió | campeão | champion | campione | Meister |  |  |
+| reto del grupo | group challenge | repte del grup | desafio do grupo | défi du groupe | sfida del gruppo | Gruppen-Challenge |  | One goal a season for the whole group, in matches. |
 | trofeo | trophy | trofeu | troféu | trophée | trofeo | Trophäe |  | Awards become trophies when a season closes. |
 | logro | achievement | assoliment | conquista | succès | traguardo | Erfolg |  |  |
 | salón de la fama | Hall of Fame | saló de la fama | Hall da Fama | Hall of Fame | Hall of Fame | Hall of Fame |  | Title case, as a proper name. |

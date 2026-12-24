@@ -9,6 +9,7 @@ const { getGroupElo, getGroupSeasons, getGroupSeasonStandings, getGroupSeasonAwa
   }));
 vi.mock("@padelaso/data/queries", () => ({
   getGroupElo, getGroupSeasons, getGroupSeasonStandings, getGroupSeasonAwards, getGroupSeasonSnapshots, listMatches: vi.fn(),
+  getSeasonChallenges: vi.fn(async () => []),
 }));
 vi.mock("./supabase", () => ({ getBrowserClient: () => ({}) }));
 

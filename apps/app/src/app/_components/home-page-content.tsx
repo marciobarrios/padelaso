@@ -67,7 +67,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
 
         <WeekStreakCard className="mb-8" matches={matches} timeZone={group?.timezone} />
 
-        {competition && <HomeSeasonCard competition={competition} players={players} />}
+        {competition && <HomeSeasonCard competition={competition} players={players} matches={matches} />}
 
         {matches.length > 0 && (
           <div>

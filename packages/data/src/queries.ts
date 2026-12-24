@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type PreMatchRating, type RatingEvent } from '@padelaso/domain/elo';
+import { seasonChallengeGoal, type SeasonChallenge } from '@padelaso/domain/season-challenge';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward } from '@padelaso/domain/season-awards';
 import { mapGroup, mapMatch, mapMatchEvent, mapMatchVote } from './mappers';
@@ -919,6 +920,41 @@ export async function getGroupSeasons(client: SupabaseClient, groupId: string): 
   if (error) throw error;
   return groupSeasonsSchema.parse(data);
 }
+
+/**
+ * Each season's challenge (MAR-778), oldest first. The current season's goal is
+ * worked out from the group's matches and stored the first time a member reads
+ * it; if two do at once, both get the one stored first. Seasons that ended
+ * before challenges existed have none. `seasons` comes from getGroupSeasons:
+ * none are read or stored while the group has them disabled. Members only (RLS).
+ */
+export async function getSeasonChallenges(client: SupabaseClient, seasons: GroupSeasons): Promise<SeasonChallenge[]> {
+  if (!seasons.seasonsEnabled) return [];
+  const { groupId } = seasons;
+  const read = async (): Promise<SeasonChallenge[]> => {
+    const { data, error } = await client.from('group_season_challenges').select('year,quarter,goal')
+      .eq('group_id', groupId).order('year').order('quarter');
+    if (error) throw error;
+    return z.array(seasonChallengeRow).parse(data).map((row) => ({ season: seasonKeyOf(row), goal: row.goal }));
+  };
+  const stored = await read();
+  const current = seasons.seasons.find((season) => season.status === 'active');
+  if (!current) return stored;
+  const season = seasonKeyOf(current);
+  if (stored.some((challenge) => challenge.season === season)) return stored;
+
+  const goal = seasonChallengeGoal(await listMatches(client, groupId), { timeZone: current.timezone, season });
+  const { error } = await client.from('group_season_challenges').upsert(
+    { group_id: groupId, year: current.year, quarter: current.quarter, goal },
+    { onConflict: 'group_id,year,quarter', ignoreDuplicates: true },
+  );
+  if (error) throw error;
+  return read();
+}
+
+const seasonChallengeRow = z.object({
+  year: z.number().int(), quarter: z.number().int().min(1).max(4), goal: z.number().int().min(1),
+});
 
 /** Admins only (RLS). Disabling hides seasons and pauses awards; nothing is deleted. */
 export async function setGroupSeasonsEnabled(client: SupabaseClient, groupId: string, enabled: boolean) {
