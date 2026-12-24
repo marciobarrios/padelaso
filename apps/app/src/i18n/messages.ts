@@ -22,3 +22,18 @@ export function loadMessages(locale: Locale): Promise<Messages> {
 }
 
 const loaded: Partial<Record<Locale, Promise<Messages>>> = {};
+
+/**
+ * The messages every page sends to the browser: all but the ones only the
+ * native app or the Shortcut's replies (`getTranslator`) use. `global.d.ts`
+ * types `useTranslations` with this, so reading a message left out here fails
+ * the typecheck.
+ */
+export async function loadClientMessages(locale: Locale) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- left out on purpose
+  const { native, shortcut, ...messages } = await loadMessages(locale);
+  // The match form's texts, shared with the native app.
+  return { ...messages, native: { record: native.record } };
+}
+
+export type ClientMessages = Awaited<ReturnType<typeof loadClientMessages>>;
