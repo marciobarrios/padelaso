@@ -29,6 +29,34 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          # On a PR, the merge commit and its base parent.
+          fetch-depth: 2
+
+      # The database and integration tests read supabase/, apps/app and the
+      # packages. A PR that touches only the paths below can't change their
+      # result, so it skips them. Any other path, and every push to main, runs them.
+      - name: Decide whether the database tests are needed
+        id: database
+        shell: bash
+        run: |
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # Assigned first so a failed diff fails the job instead of skipping the tests.
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            needed=false
+            while IFS= read -r file; do
+              case "$file" in
+                apps/mobile/* | apps/marketing/* | plans/* | advisor-plans/*) ;;
+                AGENTS.md | AUTOPILOT.md | CLAUDE.md | DESIGN.md | PRODUCT.md | README.md) ;;
+                *)
+                  needed=true
+                  echo "Needs the database tests: $file"
+                  ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "needed=$needed" | tee -a "$GITHUB_OUTPUT"
 
       - uses: jdx/mise-action@v5
         with:
@@ -45,11 +73,17 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-
 
       # The tests use only Postgres, Auth, PostgREST and the API gateway.
-      - run: >-
+      - if: steps.database.outputs.needed == 'true'
+        run: >-
           pnpm exec supabase start -x
           realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-      - run: pnpm check
+      - if: steps.database.outputs.needed == 'true'
+        run: pnpm check
+
+      # `pnpm check` without test:db and test:integration.
+      - if: steps.database.outputs.needed != 'true'
+        run: pnpm exec turbo lint typecheck build test
 
       - name: Stop local Supabase
-        if: always()
+        if: always() && steps.database.outputs.needed == 'true'
         run: pnpm exec supabase stop --no-backup
