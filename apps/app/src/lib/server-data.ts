@@ -9,7 +9,7 @@ import type { GroupId } from "@padelaso/domain/types";
 const getClient = cache(createServerSupabaseClient);
 
 /** Resolve membership before loading any group data. */
-async function requireActiveGroup(returnTo?: string) {
+export async function requireActiveGroup(returnTo?: string) {
   const { user, groups, activeGroupId } = await getServerAuth();
   if (!user) redirect(returnTo ? `/login?redirectTo=${encodeURIComponent(returnTo)}` : "/login");
   if (groups.length === 0) redirect("/groups/onboarding");

@@ -163,6 +163,29 @@ function yearOf(input: WrappedInput): Year {
   };
 }
 
+// ---------- Minimums ----------
+
+const playerSets = (y: Year, playerId: PlayerId) => y.sets.filter((match) => plays(match, playerId));
+const playerAvailable = (y: Year, sets: readonly Match[]) => sets.length >= y.rules.minPlayerSets;
+/** `players`: how many played in the year, deleted and opted-out ones included. */
+const groupAvailable = (y: Year, players: number) => y.sets.length >= y.rules.minGroupSets && players >= y.rules.minGroupPlayers;
+
+/**
+ * Whether the player's and the group's Wrapped meet their minimums: the
+ * `available` of computePlayerWrapped and computeGroupWrapped, from the sets
+ * alone. False for the player without a `playerId`.
+ */
+export function wrappedAvailability(
+  input: Pick<WrappedInput, "year" | "timeZone" | "matches" | "now" | "rules">,
+  playerId: PlayerId | null,
+): { player: boolean; group: boolean } {
+  const y = yearOf({ ...input, events: [], votes: [], players: [] });
+  return {
+    player: playerId !== null && playerAvailable(y, playerSets(y, playerId)),
+    group: groupAvailable(y, new Set(y.sets.flatMap((match) => [...match.team1, ...match.team2])).size),
+  };
+}
+
 // ---------- Snapshot (MAR-498) ----------
 
 /**
@@ -357,10 +380,10 @@ const mistakeFree = (award: FunAwardConfig) => award.events.every((type) => getE
 export function computePlayerWrapped(input: WrappedInput & { playerId: PlayerId }): PlayerWrapped {
   const y = yearOf(input);
   const { playerId } = input;
-  const sets = y.sets.filter((match) => plays(match, playerId));
+  const sets = playerSets(y, playerId);
   const setIds = new Set(sets.map((match) => match.id));
   const events = y.events.filter((event) => event.playerId === playerId && setIds.has(event.matchId));
-  const available = sets.length >= y.rules.minPlayerSets;
+  const available = playerAvailable(y, sets);
 
   const card = calculatePlayerCardStats(playerId, sets, events);
   const { results } = card;
@@ -549,7 +572,7 @@ export function computeGroupWrapped(input: WrappedInput): GroupWrapped {
     for (const id of [...match.team1, ...match.team2]) setsOf.set(id, [...(setsOf.get(id) ?? []), match.id]);
   }
   const lastOf = (id: PlayerId) => latest(y, setsOf.get(id) ?? []);
-  const available = y.sets.length >= y.rules.minGroupSets && setsOf.size >= y.rules.minGroupPlayers;
+  const available = groupAvailable(y, setsOf.size);
 
   const totals = y.sets.length ? { sets: y.sets.length, players: setsOf.size, moments: y.events.length } : null;
 

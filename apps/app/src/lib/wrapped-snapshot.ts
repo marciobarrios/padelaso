@@ -18,8 +18,11 @@ export async function frozenWrappedInput(client: SupabaseClient, groupId: string
   let snapshot = await getWrappedSnapshot(client, groupId, live.year);
   if (!snapshot) {
     // Members can't write it: the service role stores it once, and the first one stored wins.
-    await storeWrappedSnapshot(createAdminSupabaseClient(), groupId, takeWrappedSnapshot(live));
-    snapshot = await getWrappedSnapshot(client, groupId, live.year);
+    const admin = createAdminSupabaseClient();
+    await storeWrappedSnapshot(admin, groupId, takeWrappedSnapshot(live));
+    // Not with `client`: Next answers a GET repeated in one render with its
+    // first response, which found no snapshot. The member's own reads gave `live`.
+    snapshot = await getWrappedSnapshot(admin, groupId, live.year);
     if (!snapshot) throw new Error(`The ${live.year} Wrapped snapshot was stored but can't be read`);
   }
   return fromWrappedSnapshot(snapshot, live);
