@@ -260,6 +260,9 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_MAXSIZE: 500M
+          # The NDK is installed on each run, so its files' dates always differ.
+          CCACHE_COMPILERCHECK: content
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
         # The template gives Gradle 2 GB, which R8 fills; the runner has 16 GB.
         run: |
           ./gradlew assembleRelease --no-daemon --build-cache \
