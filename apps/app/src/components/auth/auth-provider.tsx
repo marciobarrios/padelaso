@@ -55,19 +55,6 @@ export function AuthProvider({
         resetBrowserFunnelId();
         posthog.reset();
       }
-      if (event === "SIGNED_IN" && session?.user) {
-        supabase.from("profiles").upsert(
-          {
-            id: session.user.id,
-            display_name:
-              session.user.user_metadata?.full_name ??
-              session.user.email?.split("@")[0] ??
-              "",
-            avatar_url: session.user.user_metadata?.avatar_url ?? null,
-          },
-          { onConflict: "id" }
-        );
-      }
       if (event === "SIGNED_OUT") {
         window.location.replace("/login");
       }
