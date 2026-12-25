@@ -65,8 +65,8 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const { players: allPlayers, loaded: playersLoaded } = usePlayers(activeGroup?.id);
-  const { matches: playerMatches, loaded: matchesLoaded } = usePlayerMatches(playerId);
-  const { events: playerEvents, loaded: eventsLoaded } = usePlayerEvents(playerId);
+  const { matches: playerMatches, loaded: matchesLoaded } = usePlayerMatches(playerId, activeGroup?.id);
+  const { events: playerEvents, loaded: eventsLoaded } = usePlayerEvents(playerId, activeGroup?.id);
   const { elo } = useGroupElo(activeGroup?.id);
 
   const player = allPlayers.find((p) => p.id === playerId);

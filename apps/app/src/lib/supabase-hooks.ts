@@ -357,21 +357,37 @@ export function useAllMatchVotes(
   return { votes: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
+/** Pass `groupId` to show the group's cached matches while the player's own load, as in useMatch. */
 export function usePlayerMatches(
-  playerId: string
+  playerId: string,
+  groupId?: GroupId,
 ): { matches: Match[]; loaded: boolean } {
-  const { data, isLoading } = useSWR(keys.playerMatches(playerId), () =>
-    listPlayerMatches(getSupabase(), playerId),
+  const { cache } = useSWRConfig();
+  const listed = groupId
+    ? (cache.get(unstable_serialize(keys.matches(groupId)))?.data as Match[] | undefined)
+    : undefined;
+  const { data, isLoading } = useSWR(
+    keys.playerMatches(playerId),
+    () => listPlayerMatches(getSupabase(), playerId),
+    { fallbackData: listed?.filter((m) => m.team1.includes(playerId) || m.team2.includes(playerId)) },
   );
 
   return { matches: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
+/** Pass `groupId` to show the group's cached events while the player's own load, as in useMatch. */
 export function usePlayerEvents(
-  playerId: string
+  playerId: string,
+  groupId?: GroupId,
 ): { events: MatchEvent[]; loaded: boolean } {
-  const { data, isLoading } = useSWR(keys.playerEvents(playerId), () =>
-    listPlayerMatchEvents(getSupabase(), playerId),
+  const { cache } = useSWRConfig();
+  const listed = groupId
+    ? (cache.get(unstable_serialize(keys.allMatchEvents(groupId)))?.data as MatchEvent[] | undefined)
+    : undefined;
+  const { data, isLoading } = useSWR(
+    keys.playerEvents(playerId),
+    () => listPlayerMatchEvents(getSupabase(), playerId),
+    { fallbackData: listed?.filter((e) => e.playerId === playerId) },
   );
 
   return { events: data ?? [], loaded: data !== undefined || !isLoading };
