@@ -58,6 +58,32 @@ function checkClaims(payload: unknown, config: McpConfig) {
   return { ...claims, client_id: claims.client_id };
 }
 
+const ADMISSION_TTL_MS = 60_000;
+const MAX_CACHED_ADMISSIONS = 100;
+/** When each self-service client's last successful registry lookup stops counting. */
+const admittedUntil = new Map<string, number>();
+
+/**
+ * `canUseMcpClient`, remembering a self-service client's admission for a minute:
+ * an assistant sends requests in bursts, and each lookup is an admin API call.
+ * Refusals and errors are never remembered, and both env switches are read every time.
+ */
+async function canUseMcpClientCached(clientId: string): Promise<boolean> {
+  const remembers = process.env.MCP_SELF_SERVICE_ENABLED === "true" && !isAllowedMcpClient(clientId);
+  if (!remembers) return canUseMcpClient(clientId);
+
+  const now = Date.now();
+  if ((admittedUntil.get(clientId) ?? 0) > now) return true;
+  const allowed = await canUseMcpClient(clientId);
+  if (allowed) {
+    // Anyone can register clients, so cap the map. Clearing it only costs lookups.
+    if (admittedUntil.size >= MAX_CACHED_ADMISSIONS) admittedUntil.clear();
+    // Counted from before the lookup, so a slow answer can't stretch the minute.
+    admittedUntil.set(clientId, now + ADMISSION_TTL_MS);
+  }
+  return allowed;
+}
+
 /**
  * Verifies a Supabase OAuth access token for the MCP resource.
  *
@@ -98,7 +124,7 @@ export async function verifyMcpAccessToken(token: string | undefined, config: Mc
   let allowed: boolean;
   try {
     // Never spend an admin API call on a client_id from an unverified token.
-    allowed = await canUseMcpClient(claims.client_id);
+    allowed = await canUseMcpClientCached(claims.client_id);
   } catch {
     throw new OAuthError(OAuthErrorCode.ServerError, "Client verification is temporarily unavailable");
   }

@@ -5,7 +5,8 @@ import { isLocale, matchLocale, parseAcceptLanguage, type Locale } from "@padela
 
 /**
  * Caches the account's language for signed-out pages (sign-in, invite links).
- * Signed-in requests read the account setting itself, never this cookie.
+ * Signed-in requests read the account setting itself, never this cookie, except
+ * for the root layout's metadata, which skips the account to stay fast.
  */
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 

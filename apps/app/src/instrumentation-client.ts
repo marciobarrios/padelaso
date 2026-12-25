@@ -8,23 +8,33 @@ const scrubbingTransport: typeof Sentry.makeFetchTransport = (options) => {
   return { ...transport, send: (envelope) => transport.send(scrubEnvelope(envelope)) };
 };
 
+async function addReplay() {
+  // Without its chunk (offline, blocked, replaced by a deploy), errors still go out.
+  const replay = await import("@/lib/sentry-replay").catch(() => null);
+  if (!replay) return;
+  Sentry.addIntegration(
+    replay.replayIntegration({
+      maskAllText: true,
+      blockAllMedia: true,
+      // Recordings skip every SDK hook and reach the transport as one
+      // blob, so they must stay plain text for scrubEnvelope to clean.
+      useCompression: false,
+    }),
+  );
+}
+
 if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
   Sentry.init({
     ...sentryOptions,
-    integrations: [
-      ...sentryOptions.integrations,
-      Sentry.replayIntegration({
-        maskAllText: true,
-        blockAllMedia: true,
-        // Recordings skip every SDK hook and reach the transport as one
-        // blob, so they must stay plain text for scrubEnvelope to clean.
-        useCompression: false,
-      }),
-    ],
     transport: scrubbingTransport,
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 1.0,
   });
+
+  // Only errors are recorded, so the recorder waits for the page to load.
+  // An error before then is still reported, without a replay.
+  if (document.readyState === "complete") void addReplay();
+  else window.addEventListener("load", addReplay, { once: true });
 }
 
 // Leave a missing token unset and the client uninitialized rather than passing an empty key.

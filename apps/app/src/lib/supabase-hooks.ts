@@ -21,6 +21,7 @@ import type { SeasonChallenge } from "@padelaso/domain/season-challenge";
 import type { GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStandingsTable } from "@padelaso/domain/seasons";
 
+import { useState } from "react";
 import * as Sentry from "@sentry/nextjs";
 import useSWR, { mutate, unstable_serialize, useSWRConfig } from "swr";
 import { getBrowserClient } from "./supabase";
@@ -56,6 +57,7 @@ const KEY_PREFIXES = {
   playerMatches: "player-matches",
   playerEvents: "player-events",
   groupElo: "group-elo",
+  groupRatings: "group-ratings",
   groupRatingsBefore: "group-ratings-before",
   competition: "competition",
 } as const;
@@ -87,6 +89,8 @@ export const keys = {
   playerEvents: (playerId: string) =>
     [KEY_PREFIXES.playerEvents, playerId] as const,
   groupElo: (groupId?: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
+  /** The current rating table alone. Revalidate it wherever groupElo is. */
+  groupRatings: (groupId?: GroupId) => [KEY_PREFIXES.groupRatings, groupId] as const,
   /** Keyed by the cut-off too, so each one is read once and never reused for another. */
   groupRatingsBefore: (groupId: GroupId, before: string) =>
     [KEY_PREFIXES.groupRatingsBefore, groupId, before] as const,
@@ -121,7 +125,7 @@ export async function invalidate(
 ): Promise<void> {
   const projectionKeys = keyPatterns.flatMap((pattern) =>
     typeof pattern !== "function" && pattern[0] === KEY_PREFIXES.matches
-      ? [keys.groupElo(pattern[1]), keys.competition(pattern[1])]
+      ? [keys.groupElo(pattern[1]), keys.groupRatings(pattern[1]), keys.competition(pattern[1])]
       : [],
   );
   await Promise.all(
@@ -137,10 +141,18 @@ function getSupabase() {
   return getBrowserClient();
 }
 
+/**
+ * `initialData` is the list the server layout read for this page load, so the
+ * mount fetch is skipped. An empty list still fetches: a failed server read
+ * arrives as one.
+ */
 export function useGroups(initialData?: Group[]): {
   groups: Group[];
   loaded: boolean;
 } {
+  // Until the first fetch this list is what's on screen, so keep the one from
+  // mount: a route refresh whose read failed would replace it with an empty one.
+  const [serverGroups] = useState(initialData);
   const { data, isLoading } = useSWR(
     keys.groups(),
     async () => {
@@ -150,7 +162,10 @@ export function useGroups(initialData?: Group[]): {
         .order("created_at");
       return data?.map(mapGroup) ?? [];
     },
-    { fallbackData: initialData }
+    {
+      fallbackData: serverGroups,
+      revalidateOnMount: serverGroups?.length ? false : undefined,
+    }
   );
 
   return { groups: data ?? [], loaded: data !== undefined || !isLoading };
@@ -246,6 +261,23 @@ export function useGroupElo(groupId?: GroupId): { elo: GroupElo | undefined } {
   );
   // Never show another group's ratings while a switch is loading.
   return { elo: data?.groupId === groupId ? data : undefined };
+}
+
+/** Later than any match, so the ratings before it are the current ones. */
+const AFTER_EVERY_MATCH = "9999-12-31T00:00:00.000Z";
+
+/**
+ * The group's current rating table: the ratings useGroupElo gives, without the
+ * history, which grows with every match. Refetched when useGroupElo is.
+ */
+export function useGroupRatings(groupId?: GroupId): { ratings: PreMatchRating[] | undefined } {
+  const { data } = useSWR(
+    groupId ? keys.groupRatings(groupId) : null,
+    () => getGroupRatingsBefore(getSupabase(), groupId!, AFTER_EVERY_MATCH),
+    // Never show another group's ratings while a switch is loading.
+    { revalidateOnMount: true, keepPreviousData: false },
+  );
+  return { ratings: data };
 }
 
 /**
@@ -345,21 +377,37 @@ export function useAllMatchVotes(
   return { votes: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
+/** Pass `groupId` to show the group's cached matches while the player's own load, as in useMatch. */
 export function usePlayerMatches(
-  playerId: string
+  playerId: string,
+  groupId?: GroupId,
 ): { matches: Match[]; loaded: boolean } {
-  const { data, isLoading } = useSWR(keys.playerMatches(playerId), () =>
-    listPlayerMatches(getSupabase(), playerId),
+  const { cache } = useSWRConfig();
+  const listed = groupId
+    ? (cache.get(unstable_serialize(keys.matches(groupId)))?.data as Match[] | undefined)
+    : undefined;
+  const { data, isLoading } = useSWR(
+    keys.playerMatches(playerId),
+    () => listPlayerMatches(getSupabase(), playerId),
+    { fallbackData: listed?.filter((m) => m.team1.includes(playerId) || m.team2.includes(playerId)) },
   );
 
   return { matches: data ?? [], loaded: data !== undefined || !isLoading };
 }
 
+/** Pass `groupId` to show the group's cached events while the player's own load, as in useMatch. */
 export function usePlayerEvents(
-  playerId: string
+  playerId: string,
+  groupId?: GroupId,
 ): { events: MatchEvent[]; loaded: boolean } {
-  const { data, isLoading } = useSWR(keys.playerEvents(playerId), () =>
-    listPlayerMatchEvents(getSupabase(), playerId),
+  const { cache } = useSWRConfig();
+  const listed = groupId
+    ? (cache.get(unstable_serialize(keys.allMatchEvents(groupId)))?.data as MatchEvent[] | undefined)
+    : undefined;
+  const { data, isLoading } = useSWR(
+    keys.playerEvents(playerId),
+    () => listPlayerMatchEvents(getSupabase(), playerId),
+    { fallbackData: listed?.filter((e) => e.playerId === playerId) },
   );
 
   return { events: data ?? [], loaded: data !== undefined || !isLoading };

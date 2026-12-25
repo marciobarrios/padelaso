@@ -1,20 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { AppearanceProvider } from "@/components/appearance";
 import Script from "next/script";
 import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
-import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { OptimisticProvider } from "@/components/optimistic-provider";
+import { LOCALE_COOKIE, resolveLocale } from "@/i18n/locale";
 import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
+import { loadClientMessages } from "@/i18n/messages";
 import { getAccountLocale } from "@/i18n/request-locale";
 import { getServerAuth } from "@/lib/server-auth";
 import "./padelaso.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("common");
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  // Every in-app navigation waits for this, so it doesn't ask Supabase for the account's language.
+  const locale = resolveLocale({
+    cookie: cookieStore.get(LOCALE_COOKIE)?.value,
+    acceptLanguage: headerList.get("accept-language"),
+  });
+  const t = await getTranslations({ locale, namespace: "common" });
   return {
     title: t("appName"),
     description: t("tagline"),
@@ -51,7 +59,7 @@ export default async function RootLayout({
 }>) {
   const [locale, messages, account, auth, cookieStore] = await Promise.all([
     getLocale(),
-    getMessages(),
+    getLocale().then(loadClientMessages),
     getAccountLocale(),
     getServerAuth(),
     cookies(),
@@ -66,6 +74,12 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-dvh flex flex-col pb-[env(safe-area-inset-bottom)]">
+        {/* Connects to Supabase while the scripts load. Not react-dom's preconnect(): called from here, Next only
+            puts it in the script data, too late, and React writes crossorigin="", which WebKit's source treats as a
+            connection with credentials (WebKit bug 239119), so Supabase requests couldn't reuse it. */}
+        {auth.user && (
+          <link rel="preconnect" href={new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!.trim()).origin} crossOrigin="anonymous" />
+        )}
         <Script id="ios-web-app" strategy="beforeInteractive">
           {IOS_WEB_APP_SCRIPT}
         </Script>

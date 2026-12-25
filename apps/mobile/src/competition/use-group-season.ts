@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getGroupElo,
+  getGroupRatingsBefore,
   getGroupSeasonAwards,
   getGroupSeasonSnapshots,
   getGroupSeasonStandings,
@@ -44,6 +45,9 @@ export interface GroupStatsData extends GroupSeasonData {
   votes: Awaited<ReturnType<typeof listGroupMatchVotes>> | null;
 }
 
+/** After every match: the ratings before it are the current ones. */
+const AFTER_EVERY_MATCH = "9999-12-31T23:59:59Z";
+
 async function load(groupId: string, onMember?: (groupId: string) => void): Promise<GroupStatsData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
@@ -65,7 +69,8 @@ async function load(groupId: string, onMember?: (groupId: string) => void): Prom
     standings: () => getGroupSeasonStandings(client, groupId),
     awards: () => getGroupSeasonAwards(client, groupId),
     players: () => players,
-    elo: () => getGroupElo(client, groupId),
+    // One row per player: the whole Elo history grows with every match, and these screens don't show it.
+    ratings: () => getGroupRatingsBefore(client, groupId, AFTER_EVERY_MATCH),
     matches: () => matches,
   });
   if (!data) return null;

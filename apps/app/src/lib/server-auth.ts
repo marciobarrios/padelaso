@@ -27,18 +27,19 @@ export const getServerAuth = cache(async (): Promise<ServerAuthResult> => {
   }
 
   const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refreshes an expired session. Its user comes from the cookie, so only
+  // `getUser` below says who this is.
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return { user: null, groups: [], activeGroupId };
 
-  let groups: Group[] = [];
-  if (user) {
-    const { data } = await supabase
-      .from("groups")
-      .select("*")
-      .order("created_at");
-    if (data) groups = data.map(mapGroup);
-  }
+  // Without a token, `getUser` holds the client's session lock until Auth
+  // answers, and the groups request would wait for it.
+  const [{ data: { user } }, { data }] = await Promise.all([
+    supabase.auth.getUser(session.access_token),
+    supabase.from("groups").select("*").order("created_at"),
+  ]);
+  // Supabase can still return groups for an account that Auth refuses.
+  const groups = user && data ? data.map(mapGroup) : [];
 
   return { user, groups, activeGroupId };
 });

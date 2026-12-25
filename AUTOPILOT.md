@@ -27,9 +27,10 @@ Mobile: reuse the installed `Padelaso Dev` dev client (scheme
 
 ## Commands
 
-CI runs `pnpm exec supabase start && pnpm check`. Run the same before opening
-the PR (needs Docker for local Supabase; `pnpm db:start` also starts Colima
-when it is installed and stopped):
+CI runs the same steps as `pnpm check`, split into two parallel jobs (`code` and
+`database`) behind the required `check` job. Run it all before opening the PR
+(needs Docker for local Supabase; `pnpm db:start` also starts Colima when it is
+installed and stopped):
 
 ```bash
 pnpm db:start
@@ -84,6 +85,21 @@ pnpm build
 Debug builds pointed at a local Supabase stack show a **Development sign-in**
 form (email and password) under Google and Apple. Release builds and the
 hosted project never show it.
+
+With the stack running and `Padelaso Dev` installed, one command seeds the
+accounts, starts Metro, opens the app and signs in:
+
+```bash
+pnpm device:session --agent-device <path> --as member   # or admin
+```
+
+`<path>` is the `agent-device` command that `device_open` returned. It picks a
+free port from 8091, refuses a hosted backend, and prints the Metro log and how
+to stop it. Metro keeps running, so later JS edits only need a reload. After
+that, wait for what you expect on screen (`agent-device wait text "…"`, or
+`--settle` on a press) instead of a fixed `sleep`.
+
+By hand, or when the command fails:
 
 1. Start the stack: `pnpm db:start`.
 2. Seed the test accounts (safe to run again; it resets their passwords):

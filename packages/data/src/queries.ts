@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { z } from 'zod';
+import * as z from 'zod';
 import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type PreMatchRating, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonChallengeGoal, type SeasonChallenge } from '@padelaso/domain/season-challenge';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';

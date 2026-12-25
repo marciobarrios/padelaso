@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { scoreSchema } from "./contracts";
 import { Player, Match, MatchEvent, MatchVote, Group, GroupMember } from "@padelaso/domain/types";
 

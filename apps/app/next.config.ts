@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   reactCompiler: true,
   compiler: {
+    // Replays are sent uncompressed (src/instrumentation-client.ts), so leave Sentry's compression
+    // worker out of the bundle. Its own excludeReplayWorker option only works with webpack.
+    define: { __SENTRY_EXCLUDE_REPLAY_WORKER__: true },
     async runAfterProductionCompile({ distDir }) {
       // Turbopack hashes polyfill filenames, bypassing Sentry's polyfills-* ignore.
       // These generated bundles have no source maps and contain no application code.
@@ -23,6 +26,12 @@ const nextConfig: NextConfig = {
         ...manifest.polyfillFiles.map((file: string) => path.join(distDir, file)),
       );
     },
+  },
+  turbopack: {
+    // The full posthog-js also ships session replay, surveys and autocapture, which
+    // posthogBrowserPrivacy turns off. If an upgrade moves this file, the build still passes
+    // and ships the full library again.
+    resolveAlias: { "posthog-js": "posthog-js/dist/module.slim" },
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],
