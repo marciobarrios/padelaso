@@ -74,6 +74,12 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-dvh flex flex-col pb-[env(safe-area-inset-bottom)]">
+        {/* Connects to Supabase while the scripts load. Not react-dom's preconnect(): called from here, Next only
+            puts it in the script data, too late, and React writes crossorigin="", which WebKit's source treats as a
+            connection with credentials (WebKit bug 239119), so Supabase requests couldn't reuse it. */}
+        {auth.user && (
+          <link rel="preconnect" href={new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!.trim()).origin} crossOrigin="anonymous" />
+        )}
         <Script id="ios-web-app" strategy="beforeInteractive">
           {IOS_WEB_APP_SCRIPT}
         </Script>
