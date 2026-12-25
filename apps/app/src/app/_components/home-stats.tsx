@@ -8,7 +8,7 @@ import { calculatePlayerStats } from "@padelaso/domain/stats";
 import type { Match, Player } from "@padelaso/domain/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMessage } from "@/i18n/message";
-import { useGroupElo, type Competition } from "@/lib/db-hooks";
+import { useGroupRatings, type Competition } from "@/lib/db-hooks";
 
 /**
  * Inicio's header boxes: the viewer's place this season, Elo rating, winning
@@ -29,14 +29,14 @@ export function HomeStats({
   const format = useFormatter();
   const m = useMessage();
   const { user } = useAuth();
-  const { elo } = useGroupElo(groupId);
+  const { ratings } = useGroupRatings(groupId);
   const me = user ? players.find((p) => p.userId === user.id) : undefined;
   if (!me) return null;
 
   const stats = calculatePlayerStats(me.id, matches);
   const current = competition ? currentSeasonStandings(competition.seasons, competition.standings) : null;
   const place = current?.standings.find((standing) => standing.playerId === me.id)?.rank;
-  const rating = elo?.ratings.find((r) => r.playerId === me.id);
+  const rating = ratings?.find((r) => r.playerId === me.id);
 
   const boxes = [
     ...(current ? [{ label: t("season"), value: place ? m(ordinal(place)) : "—" }] : []),

@@ -40,7 +40,7 @@ import { revalidateGroupData } from "./server-actions";
 
 /** Elo and season standings are replayed by the database on each match change. */
 function projections(groupId: GroupId | undefined) {
-  return groupId ? [keys.groupElo(groupId), keys.competition(groupId)] : [];
+  return groupId ? [keys.groupElo(groupId), keys.groupRatings(groupId), keys.competition(groupId)] : [];
 }
 
 /** The match on its own page and in its group's list. */

@@ -57,6 +57,7 @@ const KEY_PREFIXES = {
   playerMatches: "player-matches",
   playerEvents: "player-events",
   groupElo: "group-elo",
+  groupRatings: "group-ratings",
   groupRatingsBefore: "group-ratings-before",
   competition: "competition",
 } as const;
@@ -88,6 +89,8 @@ export const keys = {
   playerEvents: (playerId: string) =>
     [KEY_PREFIXES.playerEvents, playerId] as const,
   groupElo: (groupId?: GroupId) => [KEY_PREFIXES.groupElo, groupId] as const,
+  /** The current rating table alone. Revalidate it wherever groupElo is. */
+  groupRatings: (groupId?: GroupId) => [KEY_PREFIXES.groupRatings, groupId] as const,
   /** Keyed by the cut-off too, so each one is read once and never reused for another. */
   groupRatingsBefore: (groupId: GroupId, before: string) =>
     [KEY_PREFIXES.groupRatingsBefore, groupId, before] as const,
@@ -122,7 +125,7 @@ export async function invalidate(
 ): Promise<void> {
   const projectionKeys = keyPatterns.flatMap((pattern) =>
     typeof pattern !== "function" && pattern[0] === KEY_PREFIXES.matches
-      ? [keys.groupElo(pattern[1]), keys.competition(pattern[1])]
+      ? [keys.groupElo(pattern[1]), keys.groupRatings(pattern[1]), keys.competition(pattern[1])]
       : [],
   );
   await Promise.all(
@@ -258,6 +261,23 @@ export function useGroupElo(groupId?: GroupId): { elo: GroupElo | undefined } {
   );
   // Never show another group's ratings while a switch is loading.
   return { elo: data?.groupId === groupId ? data : undefined };
+}
+
+/** Later than any match, so the ratings before it are the current ones. */
+const AFTER_EVERY_MATCH = "9999-12-31T00:00:00.000Z";
+
+/**
+ * The group's current rating table: the ratings useGroupElo gives, without the
+ * history, which grows with every match. Refetched when useGroupElo is.
+ */
+export function useGroupRatings(groupId?: GroupId): { ratings: PreMatchRating[] | undefined } {
+  const { data } = useSWR(
+    groupId ? keys.groupRatings(groupId) : null,
+    () => getGroupRatingsBefore(getSupabase(), groupId!, AFTER_EVERY_MATCH),
+    // Never show another group's ratings while a switch is loading.
+    { revalidateOnMount: true, keepPreviousData: false },
+  );
+  return { ratings: data };
 }
 
 /**

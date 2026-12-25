@@ -100,7 +100,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             // Live score updates leave ratings alone; only finished matches count.
             const row = payload.new as { finished_at?: string | null };
             if (activeGroup?.id && (payload.eventType === "DELETE" || row.finished_at)) {
-              invalidate(keys.groupElo(activeGroup.id));
+              invalidate(keys.groupElo(activeGroup.id), keys.groupRatings(activeGroup.id));
             }
           }
         )
