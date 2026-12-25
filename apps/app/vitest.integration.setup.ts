@@ -1,14 +1,7 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
+import { inject } from "vitest";
 
 // Real keys come from the running stack, replacing any placeholder build values.
-const status = JSON.parse(
-  execFileSync("pnpm", ["exec", "supabase", "status", "-o", "json"], {
-    cwd: path.resolve(import.meta.dirname, "../.."),
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  })
-) as Record<string, string>;
+const status = inject("supabaseStatus");
 
 process.env.NEXT_PUBLIC_SUPABASE_URL = status.API_URL;
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = status.ANON_KEY;
