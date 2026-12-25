@@ -7,6 +7,7 @@
     "build": {
       "dependsOn": ["^build", "transit"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": [
         "NEXT_PUBLIC_SUPABASE_URL",
         "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -42,7 +43,8 @@
         "MCP_ALLOWED_CLIENT_IDS",
         "MCP_RATE_LIMIT_PER_CLIENT",
         "MCP_RATE_LIMIT_PER_USER"
-      ]
+      ],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/.env.local"]
     },
     "@padelaso/app#typecheck": {
       "dependsOn": ["^typecheck", "transit", "build"]
