@@ -36,6 +36,10 @@ pnpm db:start
 pnpm check          # lint, typecheck, build, test, test:db, test:integration
 ```
 
+Turbo runs at most 4 tasks at once (`concurrency` in `turbo.json`): at its
+default of 10, `pnpm check` ran out of memory (exit 137) next to other agents.
+On a busy machine, add `--concurrency=2`.
+
 For a fast loop, scope with Turbo/pnpm filters, e.g.
 `pnpm --filter @padelaso/domain test`, `pnpm --filter @padelaso/app test`.
 The web apps' Turbo `typecheck` waits for their own `build`, so `tsc` reads
