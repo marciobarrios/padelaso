@@ -1,7 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
-export async function createServerSupabaseClient() {
+/**
+ * The visitor's Supabase client, shared by everything in one render: an
+ * expired session is then refreshed once, not once per client. `cache` keeps
+ * it to that render. Route handlers and server actions run outside a render,
+ * where each call makes a new client.
+ */
+export const createServerSupabaseClient = cache(async () => {
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -27,4 +34,4 @@ export async function createServerSupabaseClient() {
       },
     }
   );
-}
+});
