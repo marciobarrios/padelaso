@@ -467,7 +467,11 @@ trust policy were recorded on MAR-154 before implementation. Sources checked 16 
 - Existing `MCP_ALLOWED_CLIENT_IDS` entries keep working without a registry lookup.
 - With `MCP_SELF_SERVICE_ENABLED=true`, other UUID client IDs are looked up using the project's
   server-only `auth.admin.oauth.getClient`. At the MCP boundary this happens **after** JWT
-  signature/issuer/audience/role/expiry checks. No admission cache outlives registration changes.
+  signature/issuer/audience/role/expiry checks.
+- Consent always asks the registry. The MCP boundary remembers a client the registry admitted for one
+  minute per server process, so a deleted client, or one whose callbacks changed, may still be admitted
+  for up to a minute. Refusals, outages and manual clients are never remembered, and both env variables
+  are checked on every request.
 - The record must match the ID, have `registration_type=dynamic`, and have at least one callback.
   **Every** registered URI must exactly match one of these serialized forms:
   `https://chatgpt.com/connector_platform_oauth_redirect` or
