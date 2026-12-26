@@ -10,7 +10,7 @@ import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePre
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
-import { RECORDED_EARLIER_MS, RESULT_WINDOW_DAYS, scheduledMatchState, withoutRecorded, type ScheduledMatchState } from '@padelaso/domain/scheduled-matches';
+import { PLAYED_EARLY_MS, RECORDED_EARLIER_MS, RESULT_WINDOW_DAYS, scheduledMatchState, withoutRecorded, type ScheduledMatchState } from '@padelaso/domain/scheduled-matches';
 import type { Group, MatchVote, ScheduledMatch, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
@@ -1521,8 +1521,8 @@ export async function storeWrappedSnapshot(admin: SupabaseClient, groupId: strin
 /**
  * A group's scheduled matches without a result, soonest first, with who is in
  * and who is waiting: the ones to come and, for a week, the ones that started.
- * Leaves out cancelled ones, and started ones whose match was recorded without
- * naming them (MAR-803). Members only (RLS).
+ * Leaves out cancelled ones, and ones whose match was recorded without naming
+ * them (MAR-803), even shortly before the agreed time (MAR-814). Members only (RLS).
  */
 export async function listUpcomingMatches(client: SupabaseClient, groupId: string, now = new Date()): Promise<ScheduledMatch[]> {
   const { data, error } = await client.from('scheduled_matches')
@@ -1542,13 +1542,13 @@ export async function listUpcomingMatches(client: SupabaseClient, groupId: strin
     };
   });
 
-  const started = scheduled.filter((match) => Date.parse(match.startsAt) <= now.getTime());
-  if (!started.length) return scheduled;
+  const playable = scheduled.filter((match) => Date.parse(match.startsAt) - PLAYED_EARLY_MS <= now.getTime());
+  if (!playable.length) return scheduled;
   const recorded = await client.from('matches').select('date,team1,team2,finishedAt:finished_at')
     .eq('group_id', groupId).is('scheduled_match_id', null)
-    .gte('date', new Date(Date.parse(started[0].startsAt) - RECORDED_EARLIER_MS).toISOString());
+    .gte('date', new Date(Date.parse(playable[0].startsAt) - RECORDED_EARLIER_MS).toISOString());
   if (recorded.error) throw recorded.error;
-  return [...withoutRecorded(started, recorded.data), ...scheduled.slice(started.length)];
+  return [...withoutRecorded(playable, recorded.data), ...scheduled.slice(playable.length)];
 }
 
 const scheduledMatchRow = z.object({
