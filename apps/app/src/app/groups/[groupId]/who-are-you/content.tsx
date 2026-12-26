@@ -57,7 +57,7 @@ export function WhoAreYouContent({ groupId, scheduledMatchId }: { groupId: strin
       setBusy(null);
       return;
     }
-    if (scheduledMatchId && result.status === "linked") {
+    if (scheduledMatchId && result.playerId) {
       void setSignUp({ scheduledMatchId, groupId, playerId: result.playerId, signedUp: true });
     }
     posthog.capture("player_claimed", { group_id: groupId, method });

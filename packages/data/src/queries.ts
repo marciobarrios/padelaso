@@ -1347,7 +1347,7 @@ export async function setMyLocalePreference(client: SupabaseClient, locale: Loca
 export type LinkPlayerResult =
   | { status: 'linked'; playerId: string }
   | { status: 'taken' }
-  | { status: 'already_linked' };
+  | { status: 'already_linked'; /** Their player, when it was read. */ playerId?: string };
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -1397,7 +1397,7 @@ export async function createLinkedPlayer(client: SupabaseClient,
     if (own) await setProfilePlayer(client, userId, own.id);
     // Not a retry: another player in the group already has this name.
     else if (isDuplicatePlayerNameError(error)) throw error;
-    return { status: 'already_linked' };
+    return { status: 'already_linked', playerId: own?.id };
   }
   if (error) throw error;
   await setProfilePlayer(client, userId, data.id);
