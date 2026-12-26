@@ -7,6 +7,7 @@ import {
   isDuplicatePlayerNameError,
   linkPlayer,
   listGroupPlayers,
+  signUpForMatch,
   type GroupPlayer,
   type LinkPlayerResult,
 } from "@padelaso/data/queries";
@@ -30,7 +31,11 @@ import { theme, themedStyles } from "../theme";
 import { rememberGroup } from "./active-group";
 import { PlayerEmojiPicker } from "./emoji-picker";
 import { announceGroupChange } from "./group-changes";
+import { inBackground, reportWriteFailure } from "../writes/background";
 import { useMounted } from "./use-mounted";
+
+/** Home is already under this screen: back to it, instead of opening another. */
+const goOn = (next: Href) => (next === "/" ? router.dismissTo(next) : router.replace(next));
 
 type Failure = { kind: "failed" | "nameRequired" | "duplicateName" } | { kind: "taken"; name: string };
 
@@ -38,9 +43,10 @@ type Failure = { kind: "failed" | "nameRequired" | "duplicateName" } | { kind: "
  * «¿Quién eres?» after joining a group, as on the web (MAR-307): pick the
  * player the organiser already made, or create one, so their matches and stats
  * count as theirs. Whoever already has a player here goes straight to `next`,
- * the group.
+ * the group. `scheduledMatchId`: they came to sign up for that match, so
+ * picking does it.
  */
-export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href }) {
+export function WhoAreYouScreen({ groupId, next, scheduledMatchId }: { groupId: string; next: Href; scheduledMatchId?: string }) {
   const styles = useStyles();
   const ui = useUIStyles();
   const t = useTranslations("join.who");
@@ -70,7 +76,7 @@ export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href
     listGroupPlayers(supabase, groupId)
       .then((loaded) => {
         if (stale) return;
-        if (loaded.some((player) => player.userId === userId)) router.replace(next);
+        if (loaded.some((player) => player.userId === userId)) goOn(next);
         else setPlayers(loaded);
       })
       .catch(() => {
@@ -80,6 +86,8 @@ export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href
       stale = true;
     };
   }, [userId, groupId, next, attempt]);
+
+  const leave = () => goOn(next);
 
   async function link(key: string, write: () => Promise<LinkPlayerResult>, takenName: string) {
     if (busy || !supabase) return;
@@ -98,7 +106,10 @@ export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href
       }
       // Linked now, or already had a player here: either way this step is done.
       announceGroupChange(groupId);
-      if (mounted.current) router.replace(next);
+      const { playerId } = result;
+      if (scheduledMatchId && playerId)
+        void inBackground(() => signUpForMatch(supabase!, scheduledMatchId, playerId)).catch(() => reportWriteFailure());
+      if (mounted.current) leave();
     } catch (cause) {
       if (!mounted.current) return;
       setFailure({ kind: isDuplicatePlayerNameError(cause) ? "duplicateName" : "failed" });
@@ -124,7 +135,7 @@ export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href
     setMode(step);
   }
 
-  const later = <TextLink label={t("later")} disabled={!!busy} onPress={() => router.replace(next)} />;
+  const later = <TextLink label={t("later")} disabled={!!busy} onPress={leave} />;
 
   if (!players) {
     return (
@@ -188,7 +199,7 @@ export function WhoAreYouScreen({ groupId, next }: { groupId: string; next: Href
   return (
     <Screen key="pick">
       <Ball size={56} />
-      <Body muted>{free.length > 0 ? t("intro") : t("noneFree")}</Body>
+      <Body muted>{free.length === 0 ? t("noneFree") : scheduledMatchId ? t("signUpIntro") : t("intro")}</Body>
       {error && <InView>{error}</InView>}
       {free.length > 0 && (
         <View style={styles.list}>

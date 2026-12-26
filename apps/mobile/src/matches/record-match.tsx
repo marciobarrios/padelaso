@@ -6,6 +6,7 @@ import * as Crypto from "expo-crypto";
 import { useFormatter, useTranslations } from "use-intl";
 import {
   createMatchRecord,
+  recordScheduledMatch,
   saveTypedPlayers,
   updateMatch,
   type CreateMatchRequest,
@@ -16,7 +17,7 @@ import { MAX_RECORDED_SETS, MAX_SET_SCORE, matchSetsProblem, validateMatchTeams 
 import { eloStakeLabel, eloStakes } from "@padelaso/domain/elo-display";
 import { suggestPairings } from "@padelaso/domain/pairings";
 import { PLAYER_NAME_MAX_LENGTH, playerWithName, typedPlayer, type TypedPlayer } from "@padelaso/domain/players";
-import type { Match, MatchSet } from "@padelaso/domain/types";
+import type { Match, MatchSet, ScheduledMatch } from "@padelaso/domain/types";
 import { Icon, type IconName } from "../components/icon";
 import { Action, Body, LoadingStatus, MissingGroup, Card, ErrorText, Field, Heading, Screen, useScrollIntoView, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { supabase } from "../auth/client";
@@ -30,6 +31,7 @@ import { DayCalendar } from "./day-calendar";
 import { MAX_DAYS_AGO, dayAgo, daysSince } from "./match-day";
 import { MATCH_CARD, MatchCardContent } from "./matches";
 import { CurrentOdds, EloStakePills, EloStakesHint, PairingSuggestionCard, useEloLabel, useRatingsBefore } from "./pairing-suggestion";
+import { MATCH_DAY, MATCH_TIME, phoneTimeZone, sentenceStart } from "./phone-clock";
 import { saveMatch, type RecordDraft } from "./unsaved-matches";
 import { useAuth } from "../auth/provider";
 
@@ -42,8 +44,6 @@ export interface FailedSave {
 
 const STEPS = ["when", "players", "teams", "score", "confirm"] as const;
 type Step = (typeof STEPS)[number];
-
-const MATCH_DAY = { weekday: "long", day: "numeric", month: "long" } as const;
 
 type Failure =
   | "courtInvalid"
@@ -103,8 +103,9 @@ const sameTeam = (a: string[], b: string[]) => a.length === b.length && a.every(
  * Records a finished match for the group, one step at a time: the day and
  * court, four players, the two teams, then the sets (MAR-450). Saves through
  * create_match, which checks the same rules as the web and the assistant.
+ * A scheduled match's result skips the day and court, which it already has.
  */
-export function RecordMatchScreen({ id, restored }: { id: string; restored?: FailedSave | null }) {
+export function RecordMatchScreen({ id, restored, scheduled }: { id: string; restored?: FailedSave | null; scheduled?: ScheduledMatch }) {
   const { state, retry, refresh } = useGroupRoster(id);
   // A player added or changed elsewhere in the app: read the roster again.
   useGroupChange(id, refresh);
@@ -130,7 +131,7 @@ export function RecordMatchScreen({ id, restored }: { id: string; restored?: Fai
       </Screen>
     );
   const { players, group } = state.data;
-  return <RecordMatchForm groupId={id} players={players} seasonsEnabled={group.seasonsEnabled} onPlayersChanged={refresh} restored={restored} />;
+  return <RecordMatchForm groupId={id} players={players} seasonsEnabled={group.seasonsEnabled} onPlayersChanged={refresh} restored={restored} scheduled={scheduled} />;
 }
 
 export function RecordMatchForm({
@@ -140,6 +141,7 @@ export function RecordMatchForm({
   onPlayersChanged,
   edit,
   restored,
+  scheduled,
 }: {
   groupId: string;
   players: GroupPlayer[];
@@ -151,6 +153,8 @@ export function RecordMatchForm({
   edit?: MatchEdit;
   /** A save that failed after the match screen opened: the form comes back as it was, saying why. */
   restored?: FailedSave | null;
+  /** Records this scheduled match's result: its players, date and court are filled in (MAR-799). */
+  scheduled?: ScheduledMatch;
 }) {
   const styles = useStyles();
   const ui = useUIStyles();
@@ -186,13 +190,17 @@ export function RecordMatchForm({
   const scoreless = original?.sets.length === 0;
 
   const draft = restored?.draft;
-  const [step, setStep] = useState<Step>(edit || draft ? "confirm" : "when");
+  const steps = scheduled ? STEPS.slice(1) : STEPS;
+  // With exactly four signed up, only the teams and the score are left.
+  const [signedUp] = useState(() => (scheduled?.players ?? []).filter((playerId) => byId.has(playerId)));
+  const four = signedUp.length === 4;
+  const [step, setStep] = useState<Step>(edit || draft ? "confirm" : !scheduled ? "when" : four ? "teams" : "players");
   const [daysAgo, setDaysAgo] = useState(draft?.daysAgo ?? originalDaysAgo);
   const [calendar, setCalendar] = useState(false);
-  const [court, setCourt] = useState(draft?.court ?? (original?.courtNumber ? String(original.courtNumber) : ""));
-  const [chosen, setSelected] = useState<string[]>(draft?.chosen ?? (original ? [...original.team1, ...original.team2] : []));
-  const [team1, setTeam1] = useState<string[]>(draft?.team1 ?? original?.team1 ?? []);
-  const [team2, setTeam2] = useState<string[]>(draft?.team2 ?? original?.team2 ?? []);
+  const [court, setCourt] = useState(draft?.court ?? String(original?.courtNumber ?? scheduled?.courtNumber ?? ""));
+  const [chosen, setSelected] = useState<string[]>(draft?.chosen ?? (original ? [...original.team1, ...original.team2] : signedUp.slice(0, 4)));
+  const [team1, setTeam1] = useState<string[]>(draft?.team1 ?? original?.team1 ?? (four ? signedUp.slice(0, 2) : []));
+  const [team2, setTeam2] = useState<string[]>(draft?.team2 ?? original?.team2 ?? (four ? signedUp.slice(2) : []));
   const [sets, setSets] = useState<ScoreText[]>(
     // A match saved without a score keeps none until a set is added, so other corrections don't send one.
     draft?.sets ??
@@ -205,8 +213,8 @@ export function RecordMatchForm({
   );
   const [busy, setBusy] = useState(false);
   // One retry key per request: a retry of the same match replays it, a changed one is a new match.
-  const receipt = useRef<{ signature: string; request: CreateMatchRequest } | null>(
-    restored ? { signature: restored.draft.signature, request: restored.request } : null,
+  const receipt = useRef<{ signature: string; request: CreateMatchRequest; resultId: string } | null>(
+    restored ? { signature: restored.draft.signature, request: restored.request, resultId: restored.draft.resultId } : null,
   );
   const userId = useAuth().state.session?.user.id;
   const editReceipt = useRef<{ signature: string; request: UpdateMatchRequest } | null>(null);
@@ -214,13 +222,13 @@ export function RecordMatchForm({
   // A player removed from the group since they were picked is no longer picked.
   const selected = chosen.filter((playerId) => byId.has(playerId));
   // Advice for a new match only, as on the web: the teams change only when the user taps it (MAR-265).
-  const ratings = useRatingsBefore(groupId, daysAgo, !edit && step !== "when", step === "teams");
+  const ratings = useRatingsBefore(groupId, daysAgo, !edit && step !== "when", step === "teams", scheduled?.startsAt);
   const pairing = ratings && selected.length === 4 ? suggestPairings(selected, ratings) : null;
   // What each player's Elo gains or loses with these teams (MAR-555).
   const stakes = ratings && !validateMatchTeams(team1, team2) ? eloStakes(ratings, team1, team2) : null;
   const eloLabel = useEloLabel();
   const elo = new Map(pairing?.players.map((player) => [player.playerId, eloLabel(player)]));
-  const index = STEPS.indexOf(step);
+  const index = steps.indexOf(step);
   const courtNumber = court.trim() === "" ? null : /^\d+$/.test(court.trim()) ? Number(court) : NaN;
   const scores: MatchSet[] = sets.map((set) => ({ team1Score: toScore(set.team1), team2Score: toScore(set.team2) }));
   const names = (team: string[]) => teamName(team.map((playerId) => byId.get(playerId)?.name ?? ""));
@@ -228,6 +236,7 @@ export function RecordMatchForm({
     daysAgo === 0 ? t("today") : daysAgo === 1 ? t("yesterday") : format.dateTime(dayAgo(daysAgo), MATCH_DAY);
   /** The match's date: a new match at the current time; an edited one keeps its time of day, never in the future. */
   const matchDate = () => {
+    if (scheduled) return new Date(scheduled.startsAt);
     if (!original) return dayAgo(daysAgo);
     return shiftDays(original.date, originalDaysAgo - daysAgo);
   };
@@ -268,7 +277,7 @@ export function RecordMatchForm({
       setTeam2(selected.slice(2, 4));
     }
     // When editing, each change goes back to the summary; picking players still goes on to the teams.
-    go(edit && step !== "players" ? "confirm" : STEPS[index + 1]);
+    go(edit && step !== "players" ? "confirm" : steps[index + 1]);
   }
 
   function togglePlayer(playerId: string) {
@@ -381,15 +390,15 @@ export function RecordMatchForm({
       team1,
       team2,
       sets: scores,
-      ...(daysAgo > 0 ? { date: dayAgo(daysAgo).toISOString() } : {}),
+      ...(scheduled ? { date: scheduled.startsAt } : daysAgo > 0 ? { date: dayAgo(daysAgo).toISOString() } : {}),
       ...(courtNumber !== null ? { courtNumber } : {}),
     };
     // A retry of the same choices resends the very request, past date included, so the
     // server replays a save whose reply was lost instead of refusing a reused key.
     const signature = JSON.stringify({ ...choices, date: daysAgo });
     if (receipt.current?.signature !== signature)
-      receipt.current = { signature, request: { ...choices, idempotencyKey: Crypto.randomUUID() } };
-    const { request } = receipt.current;
+      receipt.current = { signature, request: { ...choices, idempotencyKey: Crypto.randomUUID() }, resultId: Crypto.randomUUID() };
+    const { request, resultId } = receipt.current;
     setError(null);
     // The match screen opens at once with the match; create_match runs behind it
     // (unsaved-matches). A refusal or a failed save brings this form back.
@@ -410,15 +419,14 @@ export function RecordMatchForm({
         },
         players: byId,
         request,
-        draft: { daysAgo, court, typed, chosen: selected, team1, team2, sets, signature },
+        draft: { daysAgo, court, typed, chosen: selected, team1, team2, sets, signature, scheduled, resultId },
       },
       async (choices) => {
         const savedId = await saveTypedPlayers(supabase!, { groupId, userId, typed });
-        return createMatchRecord(supabase!, {
-          ...choices,
-          team1: choices.team1.map(savedId),
-          team2: choices.team2.map(savedId),
-        });
+        const teams = { team1: choices.team1.map(savedId), team2: choices.team2.map(savedId) };
+        return scheduled
+          ? recordScheduledMatch(supabase!, { id: resultId, groupId, userId, scheduled, ...teams, sets: scores })
+          : createMatchRecord(supabase!, { ...choices, ...teams });
       },
       // The list, the season and the players read again, even if this screen was closed meanwhile.
       () => announceGroupChange(groupId),
@@ -450,7 +458,7 @@ export function RecordMatchForm({
         label={wizard("back")}
         {...sideBySide}
         disabled={busy}
-        onPress={() => go(edit && step !== "teams" ? "confirm" : STEPS[index - 1])}
+        onPress={() => go(edit && step !== "teams" ? "confirm" : steps[index - 1])}
       />
     </View>
   );
@@ -490,13 +498,22 @@ export function RecordMatchForm({
       )}
       {!edit && (
         <View style={styles.progress}>
-          {STEPS.map((item, i) => <View key={item} style={[styles.segment, i <= index && styles.complete]} />)}
+          {steps.map((item, i) => <View key={item} style={[styles.segment, i <= index && styles.complete]} />)}
         </View>
       )}
       {!edit && (
         <Heading>
-          {t("progress", { current: index + 1, total: STEPS.length, step: step === "when" ? t("when") : wizard(`steps.${step}`) })}
+          {t("progress", { current: index + 1, total: steps.length, step: step === "when" ? t("when") : wizard(`steps.${step}`) })}
         </Heading>
+      )}
+      {scheduled && (
+        <Body muted>
+          {[
+            sentenceStart(format.dateTime(new Date(scheduled.startsAt), { ...MATCH_DAY, ...MATCH_TIME, timeZone: phoneTimeZone() })),
+            scheduled.place,
+            scheduled.courtNumber && copy("card.court", { number: scheduled.courtNumber }),
+          ].filter(Boolean).join(" · ")}
+        </Body>
       )}
 
       {step === "when" && (

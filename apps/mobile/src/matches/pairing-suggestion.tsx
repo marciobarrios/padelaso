@@ -26,19 +26,19 @@ import { dayAgo } from "./match-day";
  * fails: the teams step works without it. Read again on reaching the teams
  * (`atTeams`), so a match recorded meanwhile counts (MAR-555).
  */
-export function useRatingsBefore(groupId: string, daysAgo: number, enabled: boolean, atTeams: boolean): PreMatchRating[] | null {
+export function useRatingsBefore(groupId: string, daysAgo: number, enabled: boolean, atTeams: boolean, playedAt?: string): PreMatchRating[] | null {
   const [read, setRead] = useState<{ groupId: string; daysAgo: number; ratings: PreMatchRating[] } | null>(null);
   useEffect(() => {
     if (!supabase || !enabled) return;
     let current = true;
-    getGroupRatingsBefore(supabase, groupId, dayAgo(daysAgo).toISOString()).then(
+    getGroupRatingsBefore(supabase, groupId, playedAt ?? dayAgo(daysAgo).toISOString()).then(
       (ratings) => current && setRead({ groupId, daysAgo, ratings }),
       () => {},
     );
     return () => {
       current = false;
     };
-  }, [groupId, daysAgo, enabled, atTeams]);
+  }, [groupId, daysAgo, enabled, atTeams, playedAt]);
   return read?.groupId === groupId && read.daysAgo === daysAgo ? read.ratings : null;
 }
 

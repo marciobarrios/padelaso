@@ -6,9 +6,14 @@ const DAY = 86_400_000;
 /** `date`'s day on this phone's calendar, as midnight UTC: days there are always 24 hours apart. */
 const calendarDay = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 
-/** Calendar days from `date`'s day to today, on this phone's calendar. */
+/** Calendar days from `date`'s day to today, on this phone's calendar; negative when it's still to come. */
+export function daysFromToday(date: Date, today = new Date()) {
+  return Math.round((calendarDay(today) - calendarDay(date)) / DAY);
+}
+
+/** Days since a match was played: never negative. */
 export function daysSince(date: Date, today = new Date()) {
-  return Math.max(0, Math.round((calendarDay(today) - calendarDay(date)) / DAY));
+  return Math.max(0, daysFromToday(date, today));
 }
 
 /** A day `daysAgo` before now, at the current time, so ordering among today's matches stays the recording order. */
@@ -18,7 +23,7 @@ export function dayAgo(daysAgo: number) {
   return date;
 }
 
-/** How many months before this one the day `daysAgo` days ago falls in. */
+/** How many months before this one the day `daysAgo` days ago falls in; negative after it. */
 export function monthsSince(daysAgo: number, today = new Date()) {
   const day = new Date(calendarDay(today) - daysAgo * DAY);
   return (today.getFullYear() - day.getUTCFullYear()) * 12 + today.getMonth() - day.getUTCMonth();

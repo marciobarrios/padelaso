@@ -50,6 +50,7 @@ function Navigation() {
   const groups = useTranslations("groups");
   const nav = useTranslations("nav");
   const who = useTranslations("join.who");
+  const upcoming = useTranslations("matches.upcoming");
   const [loaded, error] = useFonts({
     BricolageBody: require("../../assets/fonts/BricolageBody.ttf"),
     BricolageSemibold: require("../../assets/fonts/BricolageSemibold.ttf"),
@@ -145,6 +146,7 @@ function Navigation() {
             options={titled(t("titles.matches"))}
           />
           <Stack.Screen name="groups/[id]/matches/new" options={titled(t("titles.newMatch"))} />
+          <Stack.Screen name="groups/[id]/schedule" options={titled(upcoming("propose"))} />
           <Stack.Screen name="groups/[id]/matches/[matchId]/edit" options={titled(t("titles.editMatch"))} />
           <Stack.Screen name="groups/[id]/players/index" options={titled(t("titles.players"))} />
           <Stack.Screen name="groups/[id]/players/new" options={titled(t("titles.newPlayer"))} />
@@ -158,6 +160,7 @@ function Navigation() {
           <Stack.Screen name="groups/join" options={titled(t("titles.joinGroup"))} />
           {/* No swipe back: the screen's own way out also clears the link. */}
           <Stack.Screen name="join/[code]" options={{ ...titled(t("titles.invite")), headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="partido/[code]/[matchId]" options={{ ...titled(t("titles.invite")), headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="settings" options={titled(nav("settings"))} />
           <Stack.Screen name="live" options={titled(t("titles.scorer"))} />
         </Stack.Protected>

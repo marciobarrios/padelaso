@@ -115,6 +115,8 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   useEffect(() => {
     if (!unsaved) return;
     if (unsaved.state.status === "saved") router.setParams({ id: unsaved.state.matchId });
+    // Saving again can't work: Home shows the result someone else recorded.
+    else if (unsaved.state.status === "failed" && unsaved.state.code === "ALREADY_RECORDED") router.dismissTo("/");
     // Refused or not saved: back to the form, as it was, saying why.
     else if (unsaved.state.status === "failed")
       router.replace({ pathname: "/groups/[id]/matches/new", params: { id: unsaved.match.groupId, retry: unsaved.key } });

@@ -11,7 +11,9 @@
  */
 
 let tail: Promise<unknown> = Promise.resolve();
-const failureListeners = new Set<() => void>();
+/** What the notice says: the general «couldn't save», or the reason when trying again can't work. */
+export type FailureNotice = "saveFailed" | "alreadyRecorded";
+const failureListeners = new Set<(notice: FailureNotice) => void>();
 
 /** Runs `write` after every write handed over before it, whether those worked or not. */
 export function inBackground<T>(write: () => Promise<T>): Promise<T> {
@@ -28,12 +30,12 @@ export function settled(): Promise<void> {
   );
 }
 
-export function reportWriteFailure() {
-  for (const listener of failureListeners) listener();
+export function reportWriteFailure(notice: FailureNotice = "saveFailed") {
+  for (const listener of failureListeners) listener(notice);
 }
 
 /** Called when a background write fails; returns the unsubscribe. */
-export function onWriteFailure(listener: () => void) {
+export function onWriteFailure(listener: (notice: FailureNotice) => void) {
   failureListeners.add(listener);
   return () => void failureListeners.delete(listener);
 }

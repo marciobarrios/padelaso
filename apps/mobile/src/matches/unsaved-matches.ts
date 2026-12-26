@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import type { CreateMatchRequest, CreateMatchResult, PlayerSummary } from "@padelaso/data/queries";
+import type { CreateMatchRequest, PlayerSummary } from "@padelaso/data/queries";
 import type { TypedPlayer } from "@padelaso/domain/players";
-import type { Match } from "@padelaso/domain/types";
+import type { Match, ScheduledMatch } from "@padelaso/domain/types";
 import { inBackground, reportWriteFailure } from "../writes/background";
 
 /*
@@ -25,6 +25,9 @@ export interface RecordDraft {
   sets: { team1: string; team2: string }[];
   /** The choices the retry key was made for: sent again unchanged, they replay the same request. */
   signature: string;
+  /** The scheduled match this is the result of, and the ID its result is saved with, the same on every retry. */
+  scheduled?: ScheduledMatch;
+  resultId: string;
 }
 
 export type SaveState =
@@ -61,7 +64,7 @@ const subscribe = (listener: () => void) => {
  */
 export function saveMatch(
   entry: Omit<UnsavedMatch, "key" | "state">,
-  save: (request: CreateMatchRequest) => Promise<CreateMatchResult>,
+  save: (request: CreateMatchRequest) => Promise<{ status: "rejected"; code: string } | { status: "created" | "replayed" | "duplicate"; match: { id: string } }>,
   onSaved: (matchId: string) => void,
 ): string {
   const key = entry.request.idempotencyKey!;
@@ -74,7 +77,10 @@ export function saveMatch(
   };
   void inBackground(() => save(entry.request)).then(
     (result) => {
-      if (result.status === "rejected") return settle({ status: "failed", code: result.code });
+      if (result.status === "rejected") {
+        if (result.code === "ALREADY_RECORDED") reportWriteFailure("alreadyRecorded");
+        return settle({ status: "failed", code: result.code });
+      }
       settle({ status: "saved", matchId: result.match.id });
       onSaved(result.match.id);
     },
