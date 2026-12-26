@@ -27,7 +27,7 @@ import { ScheduleMatchDialog } from "./schedule-match-dialog";
 export function UpcomingMatches({ group, players }: { group: Group; players: Player[] }) {
   const t = useTranslations("matches.upcoming");
   const { user } = useAuth();
-  const upcoming = useUpcomingMatches(group.id);
+  const { upcoming, failed } = useUpcomingMatches(group.id);
   const [proposing, setProposing] = useState(false);
   const timeZone = useViewerTimeZone(group.timezone ?? DEFAULT_GROUP_TIMEZONE);
   // Only someone else's match needs the viewer's role.
@@ -42,13 +42,14 @@ export function UpcomingMatches({ group, players }: { group: Group; players: Pla
     if (unknown) void invalidate(keys.players(group.id));
   }, [unknown, group.id]);
 
-  if (!upcoming) return null;
+  if (!upcoming && !failed) return null;
 
   return (
     <section className="mb-8">
-      {upcoming.length > 0 && <h2 className="mb-3 px-1 text-2xl">{t("title")}</h2>}
+      {(!upcoming || upcoming.length > 0) && <h2 className="mb-3 px-1 text-2xl">{t("title")}</h2>}
       <div className="space-y-4">
-        {upcoming.map((match) => (
+        {!upcoming && <p role="alert" className="px-1 text-sm text-destructive">{t("loadFailed")}</p>}
+        {upcoming?.map((match) => (
           <UpcomingMatchCard
             key={match.id}
             match={match}

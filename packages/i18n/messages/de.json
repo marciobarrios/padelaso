@@ -698,6 +698,7 @@
     },
     "upcoming": {
       "title": "Nächste Matches",
+      "loadFailed": "Die nächsten Matches konnten nicht geladen werden. Prüf die Verbindung.",
       "propose": "Match vorschlagen",
       "edit": "Match bearbeiten",
       "editMatch": "Match am {day} bearbeiten",

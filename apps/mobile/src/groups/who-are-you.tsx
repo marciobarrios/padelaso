@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import { router, type Href } from "expo-router";
 import { useTranslations } from "use-intl";
@@ -44,7 +44,7 @@ type Failure = { kind: "failed" | "nameRequired" | "duplicateName" } | { kind: "
  * player the organiser already made, or create one, so their matches and stats
  * count as theirs. Whoever already has a player here goes straight to `next`,
  * the group. `scheduledMatchId`: they came to sign up for that match, so
- * picking does it.
+ * picking does it, and so does already having a player.
  */
 export function WhoAreYouScreen({ groupId, next, scheduledMatchId }: { groupId: string; next: Href; scheduledMatchId?: string }) {
   const styles = useStyles();
@@ -68,6 +68,11 @@ export function WhoAreYouScreen({ groupId, next, scheduledMatchId }: { groupId: 
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
 
+  const signUp = useCallback((playerId: string | undefined) => {
+    if (scheduledMatchId && playerId)
+      void inBackground(() => signUpForMatch(supabase!, scheduledMatchId, playerId)).catch(() => reportWriteFailure());
+  }, [scheduledMatchId]);
+
   useEffect(() => {
     if (!supabase || !userId) return;
     let stale = false;
@@ -76,8 +81,10 @@ export function WhoAreYouScreen({ groupId, next, scheduledMatchId }: { groupId: 
     listGroupPlayers(supabase, groupId)
       .then((loaded) => {
         if (stale) return;
-        if (loaded.some((player) => player.userId === userId)) goOn(next);
-        else setPlayers(loaded);
+        const own = loaded.find((player) => player.userId === userId);
+        if (!own) return setPlayers(loaded);
+        signUp(own.id);
+        goOn(next);
       })
       .catch(() => {
         if (!stale) setLoadFailed(true);
@@ -85,7 +92,7 @@ export function WhoAreYouScreen({ groupId, next, scheduledMatchId }: { groupId: 
     return () => {
       stale = true;
     };
-  }, [userId, groupId, next, attempt]);
+  }, [userId, groupId, next, attempt, signUp]);
 
   const leave = () => goOn(next);
 
@@ -106,9 +113,7 @@ export function WhoAreYouScreen({ groupId, next, scheduledMatchId }: { groupId: 
       }
       // Linked now, or already had a player here: either way this step is done.
       announceGroupChange(groupId);
-      const { playerId } = result;
-      if (scheduledMatchId && playerId)
-        void inBackground(() => signUpForMatch(supabase!, scheduledMatchId, playerId)).catch(() => reportWriteFailure());
+      signUp(result.playerId);
       if (mounted.current) leave();
     } catch (cause) {
       if (!mounted.current) return;

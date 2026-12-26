@@ -698,6 +698,7 @@
     },
     "upcoming": {
       "title": "Próximas partidas",
+      "loadFailed": "Não conseguimos carregar as próximas partidas. Verifica a ligação.",
       "propose": "Propor uma partida",
       "edit": "Editar partida",
       "editMatch": "Editar a partida de {day}",

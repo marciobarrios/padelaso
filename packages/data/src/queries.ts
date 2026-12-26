@@ -1348,7 +1348,7 @@ export async function setMyLocalePreference(client: SupabaseClient, locale: Loca
 export type LinkPlayerResult =
   | { status: 'linked'; playerId: string }
   | { status: 'taken' }
-  | { status: 'already_linked'; /** Their player, when it was read. */ playerId?: string };
+  | { status: 'already_linked'; /** Their player, unless it's gone since. */ playerId?: string };
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -1375,11 +1375,24 @@ export async function linkPlayer(client: SupabaseClient, playerId: string, userI
     // Matching the caller's own link too makes a retry (after the profile write failed) succeed.
     .or(`user_id.is.null,user_id.eq.${userId}`)
     .select('id');
-  if (error?.code === UNIQUE_VIOLATION) return { status: 'already_linked' };
+  if (error?.code === UNIQUE_VIOLATION) {
+    const { data: wanted, error: wantedError } = await client.from('players')
+      .select('group_id').eq('id', playerId).single();
+    if (wantedError) throw wantedError;
+    return { status: 'already_linked', playerId: await ownPlayerId(client, wanted.group_id, userId) };
+  }
   if (error) throw error;
   if (!data?.length) return { status: 'taken' };
   await setProfilePlayer(client, userId, playerId);
   return { status: 'linked', playerId };
+}
+
+/** The player linked to the user in the group, if any. */
+async function ownPlayerId(client: SupabaseClient, groupId: string, userId: string): Promise<string | undefined> {
+  const { data, error } = await client.from('players')
+    .select('id').eq('group_id', groupId).eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data?.id;
 }
 
 /** Creates a player in the group already linked to the signed-in user, in one insert. */
@@ -1392,13 +1405,11 @@ export async function createLinkedPlayer(client: SupabaseClient,
     .single();
   if (error?.code === UNIQUE_VIOLATION) {
     // A retry after the profile write failed: point the profile at the player made then.
-    const { data: own, error: ownError } = await client.from('players')
-      .select('id').eq('group_id', groupId).eq('user_id', userId).maybeSingle();
-    if (ownError) throw ownError;
-    if (own) await setProfilePlayer(client, userId, own.id);
+    const own = await ownPlayerId(client, groupId, userId);
+    if (own) await setProfilePlayer(client, userId, own);
     // Not a retry: another player in the group already has this name.
     else if (isDuplicatePlayerNameError(error)) throw error;
-    return { status: 'already_linked', playerId: own?.id };
+    return { status: 'already_linked', playerId: own };
   }
   if (error) throw error;
   await setProfilePlayer(client, userId, data.id);

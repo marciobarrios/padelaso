@@ -698,6 +698,7 @@
     },
     "upcoming": {
       "title": "Pròxims partits",
+      "loadFailed": "No hem pogut carregar els pròxims partits. Revisa la connexió.",
       "propose": "Proposar un partit",
       "edit": "Editar partit",
       "editMatch": "Editar el partit del {day}",

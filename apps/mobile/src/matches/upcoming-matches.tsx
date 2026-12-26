@@ -9,7 +9,7 @@ import type { ScheduledMatch } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Avatar } from "../components/avatar";
 import { Icon } from "../components/icon";
-import { Action, Card, useKeepAtTop, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
+import { Action, Card, ErrorText, useKeepAtTop, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useGroupChange } from "../groups/group-changes";
 import { appLink } from "../groups/invite-actions";
 import { theme, themedStyles, useColors } from "../theme";
@@ -27,7 +27,7 @@ export function showOnHome(matchId: string) {
 /**
  * Inicio's scheduled matches, as on the web: who's coming, signing up, and
  * proposing the next one (MAR-799). Once a match starts, its card asks for the
- * result. Hidden until read; pulling Inicio down reads it again.
+ * result. Hidden until read, or until that fails; pulling Inicio down reads it again.
  */
 export function UpcomingMatches({
   group,
@@ -47,6 +47,7 @@ export function UpcomingMatches({
   const styles = useStyles();
   const t = useTranslations("matches.upcoming");
   const [matches, setMatches] = useState<ScheduledMatch[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [membership, setMembership] = useState<Awaited<ReturnType<typeof getGroupMembership>>>(null);
   const me = [...players.values()].find((player) => player.userId === userId)?.id;
 
@@ -62,9 +63,12 @@ export function UpcomingMatches({
         if (request !== latest.current) return;
         setMatches(upcoming);
         setMembership(members);
+        setFailed(false);
       })
       // What was read before stays; Inicio shows the rest.
-      .catch(() => {});
+      .catch(() => {
+        if (request === latest.current) setFailed(true);
+      });
   }, [group.id]);
   useEffect(() => read(), [read, revision]);
   // A result recorded in the background can land after that read.
@@ -79,9 +83,10 @@ export function UpcomingMatches({
     if (unknown) refreshPlayers.current();
   }, [unknown]);
 
-  if (!matches || !membership) return null;
+  const loaded = matches && membership;
+  if (!loaded && !failed) return null;
 
-  const isAdmin = membership.members.some((member) => member.userId === userId && member.role === "admin");
+  const isAdmin = !!membership?.members.some((member) => member.userId === userId && member.role === "admin");
   const signUp = (match: ScheduledMatch, signedUp: boolean) => {
     const client = supabase;
     if (!client) return;
@@ -99,8 +104,9 @@ export function UpcomingMatches({
 
   return (
     <View style={styles.section}>
-      {matches.length > 0 && <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />}
-      {matches.map((match) => (
+      {(!loaded || matches.length > 0) && <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />}
+      {!loaded && <ErrorText>{t("loadFailed")}</ErrorText>}
+      {loaded && matches.map((match) => (
         <UpcomingMatchCard
           key={match.id}
           match={match}
