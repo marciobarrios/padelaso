@@ -696,6 +696,11 @@
         "negative": "La pifia la firmó {name}: {event}."
       }
     },
+    "unsaved": {
+      "failed": "No se ha podido guardar tu partido.",
+      "recover": "Recuperar",
+      "discard": "Descartar"
+    },
     "upcoming": {
       "title": "Próximos partidos",
       "loadFailed": "No pudimos cargar los próximos partidos. Revisa la conexión.",

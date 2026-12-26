@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { CreateMatchRequest, PlayerSummary } from "@padelaso/data/queries";
 import type { TypedPlayer } from "@padelaso/domain/players";
 import type { Match, ScheduledMatch } from "@padelaso/domain/types";
-import { inBackground, reportWriteFailure } from "../writes/background";
+import { inBackground, reportWriteFailure } from "../writes/background.ts";
 
 /*
  * New matches and deletions shown before the server has them (../writes/background).
@@ -10,6 +10,8 @@ import { inBackground, reportWriteFailure } from "../writes/background";
  * A new match opens on its screen under its create_match retry key while the save
  * runs. Once saved, the screen moves to the match's own ID; if create_match refuses
  * it or the save fails, the form comes back with the draft (`RecordDraft`) and why.
+ * If that screen was closed meanwhile, the notice over every screen offers the form
+ * until it's opened or discarded (../writes/write-failure-notice, MAR-809).
  * A deleted match is hidden from the lists until its delete settles.
  */
 
@@ -84,10 +86,7 @@ export function saveMatch(
       settle({ status: "saved", matchId: result.match.id });
       onSaved(result.match.id);
     },
-    () => {
-      settle({ status: "failed", code: null });
-      reportWriteFailure();
-    },
+    () => settle({ status: "failed", code: null }),
   );
   return key;
 }
@@ -102,12 +101,32 @@ export function savedMatch(matchId: string): UnsavedMatch | undefined {
   return [...unsaved.values()].find((entry) => entry.state.status === "saved" && entry.state.matchId === matchId);
 }
 
-/** The draft and refusal of a save that failed, once: the form takes them back. */
-export function takeFailedSave(key: string): { draft: RecordDraft; request: CreateMatchRequest; code: string | null } | null {
+/** The draft and refusal of a save that failed, for the form; `discardFailedSave` once it has them. */
+export function failedSave(key: string): { draft: RecordDraft; request: CreateMatchRequest; code: string | null } | null {
   const entry = unsaved.get(key);
   if (!entry || entry.state.status !== "failed") return null;
-  unsaved.delete(key);
   return { draft: entry.draft, request: entry.request, code: entry.state.code };
+}
+
+/** Forgets a failed save: the form took it back, or the person doesn't want it. */
+export function discardFailedSave(key: string) {
+  if (unsaved.get(key)?.state.status !== "failed") return;
+  unsaved.delete(key);
+  changed();
+}
+
+/**
+ * The last of this person's saves that failed and can be tried again. A result
+ * someone else already recorded can't, and another account's match isn't theirs to see.
+ */
+export function recoverableSave(userId: string | undefined): UnsavedMatch | undefined {
+  return [...unsaved.values()].findLast(
+    ({ state, match }) => state.status === "failed" && state.code !== "ALREADY_RECORDED" && match.createdBy === userId,
+  );
+}
+
+export function useRecoverableSave(userId: string | undefined): UnsavedMatch | undefined {
+  return useSyncExternalStore(subscribe, () => recoverableSave(userId));
 }
 
 /** Deletes in the background, hiding the match from the lists; it shows again if the delete fails. */
