@@ -77,9 +77,9 @@ export function AccountHome() {
     return () => abort.abort();
   }, [userId, attempt, focused]);
   const hideOld = () => setList((current) => (current === "shown" ? "loading" : current));
-  // Membership can change while the app is in the background: read it again on return.
+  // Membership can change while the app is in the background: read it again on return, or, under
+  // another screen, on the way back to this one.
   useEffect(() => {
-    if (!focused) return;
     const subscription = AppState.addEventListener("change", (next) => {
       // The read in flight can't mark the list fresh any more, and the old
       // list is hidden in the same render as the new read starts.
@@ -90,7 +90,7 @@ export function AccountHome() {
       }
     });
     return () => subscription.remove();
-  }, [focused]);
+  }, []);
   // The welcome screen isn't kept: they may have created their first group from it.
   useEffect(() => {
     if (!focused && groups?.length === 0) hideOld();
