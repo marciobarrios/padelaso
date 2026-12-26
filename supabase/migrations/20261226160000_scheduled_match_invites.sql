@@ -100,6 +100,8 @@ declare
   own_player_id uuid;
   spot text;
 begin
+  -- Also holds this account's attempts lock until this commits, so a double tap
+  -- takes turns and can't miss the player the first one creates.
   joined := public.join_group_by_code(code);
   if joined is null then
     return null;
