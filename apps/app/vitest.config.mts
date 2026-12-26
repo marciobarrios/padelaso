@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
 import tsconfigPaths from "vite-tsconfig-paths";
@@ -9,6 +10,10 @@ const EXCLUDE = [...configDefaults.exclude, "**/*.integration.test.ts", "**/*.rs
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
   test: {
+    // Threads share one process, so they use far less CPU and memory than the
+    // default forks. Past 4 workers this suite gets no faster.
+    pool: "threads",
+    maxWorkers: Math.max(1, Math.min(4, availableParallelism() - 1)),
     projects: [
       {
         extends: true,
