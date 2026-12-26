@@ -15,8 +15,9 @@ vi.mock("@/components/group/group-switcher", () => ({ GroupSwitcher: () => null 
 vi.mock("@/components/group/group-provider", () => ({
   useGroup: () => ({ activeGroup: { id: state.groupId } }),
 }));
-// The season card has its own data.
+// These sections have their own data.
 vi.mock("@/components/season/home-season-card", () => ({ HomeSeasonCard: () => null }));
+vi.mock("@/components/match/upcoming-matches", () => ({ UpcomingMatches: () => null }));
 vi.mock("./home-stats", () => ({ HomeStats: () => null }));
 vi.mock("@/lib/db-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db-hooks")>()),

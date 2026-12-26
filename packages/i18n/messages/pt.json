@@ -476,7 +476,8 @@
       "noneFree": "Todos os jogadores do grupo já têm conta.",
       "notListed": "Não estou na lista",
       "taken": "Outra pessoa acabou de escolher {name}. Escolhe outro jogador.",
-      "title": "Quem és tu?"
+      "title": "Quem és tu?",
+      "signUpIntro": "Escolhe o teu jogador e inscrevemos-te na partida."
     },
     "invitedAs": "{inviter} convida-te para {group} como {player}",
     "invitedAsNoInviter": "Foste convidado para {group} como {player}",
@@ -684,6 +685,37 @@
         "fun": "O espetáculo ficou a cargo de {name}: {event}.",
         "positive": "{name} brilhou: {event}.",
         "negative": "A fífia foi de {name}: {event}."
+      }
+    },
+    "upcoming": {
+      "title": "Próximas partidas",
+      "propose": "Propor uma partida",
+      "edit": "Editar partida",
+      "editMatch": "Editar a partida de {day}",
+      "playing": "Inscritos",
+      "spotsLeft": "{count, plural, one {Resta # vaga} other {Restam # vagas}}",
+      "full": "Completa",
+      "waiting": "Lista de espera",
+      "youAreIn": "Tens vaga",
+      "youAreWaiting": "Lugar {place} na lista de espera",
+      "signUp": "Alinho",
+      "joinWaiting": "Entrar na lista de espera",
+      "dropOut": "Desistir",
+      "leaveWaiting": "Sair da lista",
+      "form": {
+        "day": "Dia",
+        "time": "Hora",
+        "place": "Local (opcional)",
+        "court": "Campo (opcional)",
+        "spots": "Vagas",
+        "submit": "Propor",
+        "past": "Escolhe um dia e uma hora que ainda não tenham passado.",
+        "fewerSpots": "Os últimos a inscrever-se passam para a lista de espera."
+      },
+      "cancel": {
+        "title": "Cancelar partida",
+        "description": "Vai desaparecer do Início para todo o grupo. Não é possível anular.",
+        "keep": "Manter"
       }
     }
   },

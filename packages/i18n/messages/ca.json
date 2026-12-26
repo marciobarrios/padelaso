@@ -476,7 +476,8 @@
       "noneFree": "Tots els jugadors del grup ja tenen compte.",
       "notListed": "No soc a la llista",
       "taken": "Una altra persona acaba de triar {name}. Tria un altre jugador.",
-      "title": "Qui ets?"
+      "title": "Qui ets?",
+      "signUpIntro": "Tria el teu jugador i t'apuntem al partit."
     },
     "invitedAs": "{inviter} et convida a {group} com a {player}",
     "invitedAsNoInviter": "Et conviden a {group} com a {player}",
@@ -684,6 +685,37 @@
         "fun": "L'espectacle el va posar {name}: {event}.",
         "positive": "{name} es va lluir: {event}.",
         "negative": "La pífia la va signar {name}: {event}."
+      }
+    },
+    "upcoming": {
+      "title": "Pròxims partits",
+      "propose": "Proposar un partit",
+      "edit": "Editar partit",
+      "editMatch": "Editar el partit del {day}",
+      "playing": "Apuntats",
+      "spotsLeft": "{count, plural, one {Queda # plaça} other {Queden # places}}",
+      "full": "Complet",
+      "waiting": "Llista d'espera",
+      "youAreIn": "Tens plaça",
+      "youAreWaiting": "Lloc {place} a la llista d'espera",
+      "signUp": "M'hi apunto",
+      "joinWaiting": "Entrar a la llista d'espera",
+      "dropOut": "Desapuntar-me",
+      "leaveWaiting": "Sortir de la llista",
+      "form": {
+        "day": "Dia",
+        "time": "Hora",
+        "place": "Lloc (opcional)",
+        "court": "Pista (opcional)",
+        "spots": "Places",
+        "submit": "Proposar",
+        "past": "Tria un dia i una hora que encara no hagin passat.",
+        "fewerSpots": "Els últims a apuntar-se passaran a la llista d'espera."
+      },
+      "cancel": {
+        "title": "Cancel·lar partit",
+        "description": "Desapareixerà d'Inici per a tot el grup. No es pot desfer.",
+        "keep": "Mantenir-lo"
       }
     }
   },

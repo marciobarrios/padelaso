@@ -3,6 +3,7 @@
 export {
   usePlayers,
   useMatches,
+  useUpcomingMatches,
   useMatch,
   useMatchEvents,
   useMatchVotes,

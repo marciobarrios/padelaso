@@ -1533,3 +1533,54 @@ const scheduledMatchRow = z.object({
   place: z.string().nullable(), court_number: z.number().int().nullable(), spots: z.number().int(),
   places: z.array(z.object({ player_id: z.string(), waiting: z.boolean() })),
 });
+
+export interface ScheduledMatchDetails {
+  /** ISO, with its offset. */
+  startsAt: string;
+  place: string | null;
+  courtNumber: number | null;
+  spots: number;
+}
+
+/** Proposes a match in the group, or edits `id` (its proposer and the group's admins). */
+export async function saveScheduledMatch(client: SupabaseClient,
+  { groupId, id, details }: { groupId: string; id?: string; details: ScheduledMatchDetails }): Promise<void> {
+  const row = {
+    starts_at: details.startsAt, place: details.place?.trim() || null,
+    court_number: details.courtNumber, spots: details.spots,
+  };
+  if (!id) {
+    const { error } = await client.from('scheduled_matches').insert({ group_id: uuid.parse(groupId), ...row });
+    if (error) throw error;
+    return;
+  }
+  const { data, error } = await client.from('scheduled_matches').update(row)
+    .eq('id', uuid.parse(id)).is('cancelled_at', null).select('id');
+  if (error) throw error;
+  // RLS skips the row instead of failing.
+  if (!data?.length) throw new Error('The scheduled match was cancelled or you can\'t edit it');
+}
+
+/** Cancels a scheduled match for everyone (its proposer and the group's admins). Safe to repeat. */
+export async function cancelScheduledMatch(client: SupabaseClient, id: string): Promise<void> {
+  const { data, error } = await client.from('scheduled_matches').update({ cancelled_at: new Date().toISOString() })
+    .eq('id', uuid.parse(id)).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('You can\'t cancel this scheduled match');
+}
+
+/** Signs the player up: a spot, or the waiting list when it's full. Repeating it keeps their place. */
+export async function signUpForMatch(client: SupabaseClient, scheduledMatchId: string, playerId: string): Promise<void> {
+  const { error } = await client.from('scheduled_match_signups').upsert(
+    { scheduled_match_id: uuid.parse(scheduledMatchId), player_id: uuid.parse(playerId) },
+    { onConflict: 'scheduled_match_id,player_id', ignoreDuplicates: true },
+  );
+  if (error) throw error;
+}
+
+/** Takes the player off the match; the first one waiting gets the spot. */
+export async function dropOutOfMatch(client: SupabaseClient, scheduledMatchId: string, playerId: string): Promise<void> {
+  const { error } = await client.from('scheduled_match_signups').delete()
+    .eq('scheduled_match_id', uuid.parse(scheduledMatchId)).eq('player_id', uuid.parse(playerId));
+  if (error) throw error;
+}

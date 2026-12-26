@@ -13,6 +13,7 @@ import {
   listPlayerMatches,
   listGroupMatchVotes,
   listMatches,
+  listUpcomingMatches,
   type SeasonSnapshot,
   type StoredSeasonAward,
 } from "@padelaso/data/queries";
@@ -34,6 +35,7 @@ import {
   Group,
   GroupMember,
   GroupId,
+  ScheduledMatch,
 } from "@padelaso/domain/types";
 import {
   mapPlayer,
@@ -49,6 +51,7 @@ const KEY_PREFIXES = {
   groupMembers: "group-members",
   players: "players",
   matches: "matches",
+  upcomingMatches: "upcoming-matches",
   match: "match",
   matchEvents: "match-events",
   matchVotes: "match-votes",
@@ -75,6 +78,7 @@ export const keys = {
     [KEY_PREFIXES.groupMembers, groupId] as const,
   players: (groupId?: GroupId) => [KEY_PREFIXES.players, groupId] as const,
   matches: (groupId?: GroupId) => [KEY_PREFIXES.matches, groupId] as const,
+  upcomingMatches: (groupId?: GroupId) => [KEY_PREFIXES.upcomingMatches, groupId] as const,
   match: (matchId: MatchId) => [KEY_PREFIXES.match, matchId] as const,
   matchEvents: (matchId: MatchId) =>
     [KEY_PREFIXES.matchEvents, matchId] as const,
@@ -228,6 +232,19 @@ export function useMatches(
   );
 
   return { matches: data ?? [], loaded: data !== undefined || !isLoading };
+}
+
+/**
+ * The group's scheduled matches still to be played; undefined until read.
+ * Refetched on mount and on focus: people sign up while others look.
+ */
+export function useUpcomingMatches(groupId?: GroupId): ScheduledMatch[] | undefined {
+  const { data } = useSWR(
+    groupId ? keys.upcomingMatches(groupId) : null,
+    () => listUpcomingMatches(getSupabase(), groupId!),
+    { dedupingInterval: 2_000, revalidateOnMount: true, revalidateOnFocus: true },
+  );
+  return data;
 }
 
 /**

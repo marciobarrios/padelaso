@@ -14,6 +14,7 @@ import { buildPlayerMap } from "@/lib/utils";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
 import { HomeSeasonCard } from "@/components/season/home-season-card";
 import { WeekStreakCard } from "@/components/match/week-streak-card";
+import { UpcomingMatches } from "@/components/match/upcoming-matches";
 import { InvitePrompt } from "./invite-prompt";
 import { HomeStats } from "./home-stats";
 
@@ -52,6 +53,8 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
         {wrappedBanner}
 
         {group && <InvitePrompt group={group} />}
+
+        {group && <UpcomingMatches group={group} players={players} />}
 
         {matches.length === 0 && (
           <div className="mb-8 text-center text-muted-foreground">

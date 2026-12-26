@@ -2,11 +2,12 @@
 
 import { SWRConfig, unstable_serialize } from "swr";
 import { keys } from "./supabase-hooks";
-import type { GroupId, Match, MatchEvent, MatchVote, Player } from "@padelaso/domain/types";
+import type { GroupId, Match, MatchEvent, MatchVote, Player, ScheduledMatch } from "@padelaso/domain/types";
 
 interface GroupDataHydratorProps {
   groupId: GroupId;
   matches?: Match[];
+  upcoming?: ScheduledMatch[];
   players?: Player[];
   events?: MatchEvent[];
   votes?: MatchVote[];
@@ -20,6 +21,7 @@ interface GroupDataHydratorProps {
 export function GroupDataHydrator({
   groupId,
   matches,
+  upcoming,
   players,
   events,
   votes,
@@ -28,6 +30,8 @@ export function GroupDataHydrator({
   const fallback: Record<string, unknown> = {};
   if (matches !== undefined)
     fallback[unstable_serialize(keys.matches(groupId))] = matches;
+  if (upcoming !== undefined)
+    fallback[unstable_serialize(keys.upcomingMatches(groupId))] = upcoming;
   if (players !== undefined)
     fallback[unstable_serialize(keys.players(groupId))] = players;
   if (events !== undefined)

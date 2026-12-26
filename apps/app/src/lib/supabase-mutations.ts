@@ -1,4 +1,4 @@
-import { castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, saveTypedPlayers as saveTypedPlayersQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { cancelScheduledMatch as cancelScheduledMatchQuery, dropOutOfMatch as dropOutOfMatchQuery, saveScheduledMatch as saveScheduledMatchQuery, signUpForMatch as signUpForMatchQuery, castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, saveTypedPlayers as saveTypedPlayersQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -188,6 +188,24 @@ export async function deleteMatch(matchId: MatchId) {
     .delete()
     .eq("id", matchId);
   if (error) throw error;
+}
+
+// ---------- Scheduled matches ----------
+
+export function saveScheduledMatch(request: Parameters<typeof saveScheduledMatchQuery>[1]) {
+  return saveScheduledMatchQuery(supabase(), request);
+}
+
+export function cancelScheduledMatch(id: string) {
+  return cancelScheduledMatchQuery(supabase(), id);
+}
+
+export function signUpForMatch(scheduledMatchId: string, playerId: PlayerId) {
+  return signUpForMatchQuery(supabase(), scheduledMatchId, playerId);
+}
+
+export function dropOutOfMatch(scheduledMatchId: string, playerId: PlayerId) {
+  return dropOutOfMatchQuery(supabase(), scheduledMatchId, playerId);
 }
 
 // ---------- Match Events ----------

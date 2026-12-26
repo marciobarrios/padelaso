@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   title: string;
   description: string;
   confirmLabel?: string;
+  /** For when «Cancelar» would read as the action itself. */
+  cancelLabel?: string;
   onConfirm: () => void;
 }
 
@@ -26,6 +28,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel,
   onConfirm,
 }: ConfirmDialogProps) {
   const t = useTranslations("common");
@@ -38,7 +41,7 @@ export function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t("cancel")}
+            {cancelLabel ?? t("cancel")}
           </Button>
           <Button
             variant="destructive"

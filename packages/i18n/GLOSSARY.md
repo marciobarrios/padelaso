@@ -49,6 +49,8 @@ for groups of friends, not a professional ranking system.
 | jugador | player | jugador | jogador | joueur | giocatore | Spieler |  |  |
 | grupo | group | grup | grupo | groupe | gruppo | Gruppe |  | The friends who play together. Not "team" or "club". |
 | miembro | member | membre | membro | membre | membro | Mitglied |  |  |
+| plaza | spot | plaça | vaga | place | posto | Platz |  | A place in a scheduled match. |
+| lista de espera | waiting list | llista d'espera | lista de espera | liste d'attente | lista d'attesa | Warteliste |  | Who gets a spot next in a full match. |
 | invitación, código de invitación | invite, invite code | invitació, codi d'invitació | convite, código de convite | invitation, code d'invitation | invito, codice invito | Einladung, Einladungscode |  |  |
 | evento | event | esdeveniment | evento | événement | evento | Event |  | Something that happened in a match (an ace, an epic fall). |
 | momentos (del partido), momentos destacados | highlights | moments (del partit), moments destacats | momentos (da partida), destaques | temps forts (du match) | momenti (della partita), momenti salienti | Highlights |  | Marketing: "Never miss a highlight". |
