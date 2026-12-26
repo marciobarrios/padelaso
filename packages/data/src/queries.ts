@@ -10,7 +10,7 @@ import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePre
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
-import { RESULT_WINDOW_DAYS, scheduledMatchState, type ScheduledMatchState } from '@padelaso/domain/scheduled-matches';
+import { RECORDED_NEARBY_MS, RESULT_WINDOW_DAYS, scheduledMatchState, withoutRecorded, type ScheduledMatchState } from '@padelaso/domain/scheduled-matches';
 import type { Group, MatchVote, ScheduledMatch, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
@@ -1510,7 +1510,8 @@ export async function storeWrappedSnapshot(admin: SupabaseClient, groupId: strin
 /**
  * A group's scheduled matches without a result, soonest first, with who is in
  * and who is waiting: the ones to come and, for a week, the ones that started.
- * Leaves out cancelled ones. Members only (RLS).
+ * Leaves out cancelled ones, and started ones whose match was recorded without
+ * naming them (MAR-803). Members only (RLS).
  */
 export async function listUpcomingMatches(client: SupabaseClient, groupId: string, now = new Date()): Promise<ScheduledMatch[]> {
   const { data, error } = await client.from('scheduled_matches')
@@ -1519,7 +1520,7 @@ export async function listUpcomingMatches(client: SupabaseClient, groupId: strin
     .gt('starts_at', new Date(now.getTime() - RESULT_WINDOW_DAYS * 86_400_000).toISOString())
     .order('starts_at').order('id').order('place', { referencedTable: 'places' });
   if (error) throw error;
-  return z.array(scheduledMatchRow).parse(data).map((row) => {
+  const scheduled = z.array(scheduledMatchRow).parse(data).map((row) => {
     const players = row.places.filter((entry) => !entry.waiting).map((entry) => entry.player_id);
     return {
       id: row.id, groupId: row.group_id, createdBy: row.created_by, startsAt: row.starts_at,
@@ -1529,6 +1530,14 @@ export async function listUpcomingMatches(client: SupabaseClient, groupId: strin
       spotsLeft: row.spots - players.length,
     };
   });
+
+  const started = scheduled.filter((match) => Date.parse(match.startsAt) <= now.getTime());
+  if (!started.length) return scheduled;
+  const recorded = await client.from('matches').select('date,team1,team2,finishedAt:finished_at')
+    .eq('group_id', groupId).is('scheduled_match_id', null)
+    .gte('date', new Date(Date.parse(started[0].startsAt) - RECORDED_NEARBY_MS).toISOString());
+  if (recorded.error) throw recorded.error;
+  return [...withoutRecorded(started, recorded.data), ...scheduled.slice(started.length)];
 }
 
 const scheduledMatchRow = z.object({

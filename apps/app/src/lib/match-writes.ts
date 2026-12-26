@@ -58,6 +58,11 @@ function editMatch(matchId: MatchId, groupId: GroupId | undefined, edit: (match:
   ];
 }
 
+/** A match recorded on its own, or deleted, can answer a scheduled one or free it (MAR-803). */
+function upcoming(groupId: GroupId | undefined) {
+  return groupId ? [keys.upcomingMatches(groupId)] : [];
+}
+
 function withoutUpcoming(groupId: GroupId, scheduledMatchId: string) {
   return change<ScheduledMatch[] | undefined>(keys.upcomingMatches(groupId), (list) =>
     list?.filter((match) => match.id !== scheduledMatchId));
@@ -156,7 +161,7 @@ export function recordMatch({
       // A Shortcut token follows the newest live match; no-op without one.
       if (live) await repointScoreToken(userId, id);
     },
-    revalidate: projections(groupId),
+    revalidate: [...projections(groupId), ...upcoming(groupId)],
     onError: (error) => {
       const alreadyRecorded = isScheduledMatchRecorded(error);
       onError?.(alreadyRecorded);
@@ -231,7 +236,7 @@ export function removeMatch({ matchId, groupId }: { matchId: MatchId; groupId?: 
       await deleteMatch(matchId);
       await revalidateGroupData();
     },
-    revalidate: projections(groupId),
+    revalidate: [...projections(groupId), ...upcoming(groupId)],
   });
 }
 

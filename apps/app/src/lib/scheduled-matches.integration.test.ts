@@ -65,6 +65,31 @@ it("lists a group's matches without a result, with who is in, who waits and the 
   expect((await list()).map(({ id }) => id)).toEqual([full.id, later.id]);
 });
 
+// MAR-803: the + button, the phone app and assistants record without naming the scheduled match.
+it("stops asking for a result once the same four players' match is recorded on its own", async () => {
+  const member = await createUser("unlinked");
+  const group = await createGroup("Scheduled unlinked", member.id);
+  const players = (must(await admin.from("players").insert(
+    ["Ana", "Luis", "Marta", "Pablo"].map((name) => ({ name, emoji: "P", group_id: group })),
+  ).select("id")) as { id: string }[]).map(({ id }) => id);
+  const scheduled = must(await admin.from("scheduled_matches")
+    .insert({ group_id: group, starts_at: new Date(Date.now() - 2 * 3_600_000).toISOString() }).select("id").single()) as { id: string };
+  for (const player_id of players) {
+    must(await admin.from("scheduled_match_signups").insert({ scheduled_match_id: scheduled.id, player_id }));
+  }
+  const upcoming = async () => (await listUpcomingMatches(member.client, group)).map(({ id }) => id);
+  expect(await upcoming()).toEqual([scheduled.id]);
+
+  const recorded = must(await member.client.from("matches").insert({
+    group_id: group, created_by: member.id, team1: [players[3], players[0]], team2: [players[1], players[2]],
+    sets: [{ team1Score: 6, team2Score: 3 }],
+  }).select("id").single()) as { id: string };
+  expect(await upcoming()).toEqual([]);
+
+  must(await member.client.from("matches").delete().eq("id", recorded.id).select("id"));
+  expect(await upcoming()).toEqual([scheduled.id]);
+});
+
 it("lets the proposer edit and cancel, and refuses another member out loud", async () => {
   const [proposer, other] = await Promise.all([createUser("proposer"), createUser("other")]);
   const group = await createGroup("Scheduled writes", proposer.id, "member");
