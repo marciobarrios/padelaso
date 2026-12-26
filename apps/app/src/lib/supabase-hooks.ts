@@ -179,21 +179,23 @@ export function useGroups(initialData?: Group[]): {
  * Refetched on mount and on focus, so Home's invite prompt goes away when
  * someone joins while the inviter is in WhatsApp.
  */
-export function useGroupMembers(groupId: GroupId | undefined): GroupMember[] {
-  const { data } = useSWR(
+export function useGroupMembers(groupId: GroupId | undefined): { members: GroupMember[]; loaded: boolean } {
+  const { data, error, isLoading } = useSWR(
     groupId ? keys.groupMembers(groupId) : null,
     async () => {
-      const { data } = await getSupabase()
+      const { data, error } = await getSupabase()
         .from("group_members")
         .select("*")
         .eq("group_id", groupId!)
         .order("joined_at");
+      if (error) throw error;
       return data?.map(mapGroupMember) ?? [];
     },
     { dedupingInterval: 0, revalidateOnMount: true, revalidateOnFocus: true },
   );
 
-  return data ?? [];
+  // A failed read counts as loaded: SWR tries again without holding the screen back.
+  return { members: data ?? [], loaded: data !== undefined || !!error || !isLoading };
 }
 
 export function usePlayers(

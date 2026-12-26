@@ -7,7 +7,6 @@ import type { Group } from "@padelaso/domain/types";
 import { InviteActions } from "@/components/group/invite-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useGroupMembers } from "@/lib/db-hooks";
 
 const storageKey = (groupId: string) => `padelaso:invite-prompt-dismissed:${groupId}`;
 const subscribe = () => () => {};
@@ -28,20 +27,22 @@ function storeDismissed(groupId: string) {
   }
 }
 
-/** Shown on Home while nobody else has joined the group, until dismissed. */
+// Only the browser knows it was dismissed, so the server always sends the card. This runs before the
+// first paint and hides a dismissed one, so Home doesn't move once React takes over and removes it.
+const hideDismissed = (groupId: string) =>
+  `try{if(localStorage.getItem(${JSON.stringify(storageKey(groupId))})==="1")document.currentScript.parentElement.hidden=true}catch{}`;
+
+/** Home shows it while nobody else has joined the group, until dismissed. */
 export function InvitePrompt({ group }: { group: Group }) {
   const t = useTranslations("groups.invite");
-  // Hidden on the server and until storage says otherwise, so it never flashes.
-  const stored = useSyncExternalStore(subscribe, () => isStoredDismissed(group.id), () => true);
+  // Null while rendering on the server and hydrating its page.
+  const stored = useSyncExternalStore(subscribe, () => isStoredDismissed(group.id), () => null);
   const [dismissedNow, setDismissedNow] = useState(false);
-  const dismissed = stored || dismissedNow;
-  // Once dismissed, Home no longer asks for the members.
-  const members = useGroupMembers(dismissed ? undefined : group.id);
 
-  if (dismissed || members.length !== 1) return null;
+  if (stored || dismissedNow) return null;
 
   return (
-    <Card className="mb-6">
+    <Card className="mb-6" suppressHydrationWarning>
       <CardContent className="p-4 space-y-3">
         <div className="flex items-start gap-2">
           <div className="flex-1 space-y-1">
@@ -63,6 +64,7 @@ export function InvitePrompt({ group }: { group: Group }) {
         </div>
         <InviteActions group={group} compact />
       </CardContent>
+      {stored === null && <script dangerouslySetInnerHTML={{ __html: hideDismissed(group.id) }} />}
     </Card>
   );
 }

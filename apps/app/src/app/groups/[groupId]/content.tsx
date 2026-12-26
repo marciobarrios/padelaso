@@ -43,7 +43,7 @@ export function GroupSettingsContent({ groupId }: { groupId: string }) {
   const { user } = useAuth();
   const { groups, setActiveGroupId } = useGroup();
 
-  const members = useGroupMembers(groupId);
+  const { members } = useGroupMembers(groupId);
   const { players } = usePlayers(groupId);
 
   const group = groups.find((g) => g.id === groupId);
