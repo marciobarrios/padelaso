@@ -58,9 +58,11 @@ function ScheduleMatchForm({
     if (saving) return;
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
+    // A match that already started keeps its time while its place or court is corrected.
+    const sameTime = match && text("day") === initial.day && text("time") === initial.time;
     // Without an offset, the date is read in the device's time zone.
-    const startsAt = new Date(`${text("day")}T${text("time")}`);
-    if (!(startsAt.getTime() > Date.now())) {
+    const startsAt = new Date(sameTime ? match.startsAt : `${text("day")}T${text("time")}`);
+    if (!sameTime && !(startsAt.getTime() > Date.now())) {
       setProblem("past");
       return;
     }
