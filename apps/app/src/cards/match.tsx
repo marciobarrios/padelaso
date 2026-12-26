@@ -5,8 +5,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { TIME_ZONE } from "@padelaso/i18n";
-import { getMatchRatingSummary, type MatchRatingChange } from "@padelaso/domain/elo-display";
+import { getMatchRatingSummary, type MatchRatingSummary } from "@padelaso/domain/elo-display";
 import { getEventConfig, matchHighlights, voteWinners, type MatchHighlight } from "@padelaso/domain/events";
+import { matchStory } from "@padelaso/domain/match-story";
 import { getMatchTeamSlots, getSetWins } from "@padelaso/domain/matches";
 import { yearIfEarlier } from "@padelaso/domain/seasons";
 import { getMatchCombos, pickRivalryMoments, rivalryLine, rivalryMomentForMatch, RIVALRY_MOMENT_EMOJI, type RivalryMoment } from "@padelaso/domain/stats";
@@ -26,7 +27,7 @@ export interface MatchCardData {
   /** The group's players; a match player missing here was deleted. */
   players: Pick<PlayerSummary, "id" | "name" | "emoji">[];
   /** Each player's rating change, or null when the match isn't rated (void, not projected yet). */
-  ratings: MatchRatingChange[] | null;
+  rating: MatchRatingSummary | null;
   seasonsEnabled: boolean;
   /** The rivalry line's moment (MAR-485): the one the match detail shows first to the caller. */
   rivalry: RivalryMoment | null;
@@ -62,7 +63,7 @@ export async function loadMatchCard(
     events: (events.data ?? []).map(mapMatchEvent),
     votes: (votes.data ?? []).map(mapMatchVote),
     players,
-    ratings: getMatchRatingSummary(elo.events, match.id)?.changes ?? null,
+    rating: getMatchRatingSummary(elo.events, match.id),
     seasonsEnabled: settings.seasonsEnabled,
     rivalry:
       pickRivalryMoments(
@@ -72,6 +73,9 @@ export async function loadMatchCard(
       )[0] ?? null,
   };
 }
+
+/** What fits in 9:16 in place of the MVP, the combos and the highlights, which the story tells. */
+const MAX_STORY_LENGTH = 330;
 
 // For a deleted player, who has no emoji of their own.
 const DELETED_PLAYER_EMOJI = "👤";
@@ -84,7 +88,7 @@ export function MatchCardView({
   data: MatchCardData;
   context: Pick<CardContext, "group" | "layout" | "locale" | "t" | "write">;
 }) {
-  const { match, events, votes, ratings, seasonsEnabled, rivalry } = data;
+  const { match, events, votes, rating: summary, seasonsEnabled, rivalry } = data;
   const playerMap = new Map(data.players.map((player) => [player.id, player]));
   const name = (id: PlayerId) => playerMap.get(id)?.name ?? t("common.deletedPlayer");
   const team1 = getMatchTeamSlots(match.team1, playerMap);
@@ -115,13 +119,14 @@ export function MatchCardView({
     slots.map(({ player }) => (full && player ? player.name : firstName(player))).join(" · ");
   // Two pairs with the same first names: full names, which are unique in a group.
   const sameFirstNames = pairLabel(team1, false) === pairLabel(team2, false);
-  const ratingOf = new Map((ratings ?? []).map((rating) => [rating.playerId, rating]));
+  const ratingOf = new Map((summary?.changes ?? []).map((rating) => [rating.playerId, rating]));
   // The link preview (1.91:1) puts the score and the players side by side and leaves out the rest.
   const wide = layout.direction === "row";
   const panel = wide ? { flex: 1 } : undefined;
-  const highlights = wide ? [] : matchHighlights(events);
+  const story = layout.format === "story" ? storyText() : null;
+  const highlights = wide || story ? [] : matchHighlights(events);
   // «Combos: 🔫 Francotirador (Ana)»: the match's most fun line, under the MVP, in place of the rivalry.
-  const combos = wide
+  const combos = wide || story
     ? []
     : getMatchCombos(events).map(({ award, playerId }) => `${award.emoji} ${write(award.title)} (${firstName(playerMap.get(playerId))})`);
 
@@ -144,7 +149,7 @@ export function MatchCardView({
         >
           {outcome}
         </div>
-        {!wide && mvpNames.length > 0 && (
+        {!wide && !story && mvpNames.length > 0 && (
           // Wraps rather than cut a name: on a tie, everyone tied is MVP.
           <div style={{ display: "flex", fontSize: layout.text.body }}>
             {`🏆 ${t("events.votes.mvp")} · ${mvpNames.join(", ")}`}
@@ -198,6 +203,12 @@ export function MatchCardView({
         })}
       </CardPanel>
 
+      {story && (
+        <CardPanel layout={layout}>
+          <div style={{ display: "block", fontSize: layout.text.small, lineHeight: 1.35 }}>{story}</div>
+        </CardPanel>
+      )}
+
       {highlights.length > 0 &&
         (layout.format === "square" ? (
           // No room for a second line in 1:1: one row, each chip cut with «…» when the names are long.
@@ -213,6 +224,16 @@ export function MatchCardView({
         ))}
     </CardFrame>
   );
+
+  /** The match's story (MAR-557), or null when there's only the result to tell or it's too long for the space. */
+  function storyText(): string | null {
+    // First names, unless two of the match's players share one.
+    const full = new Set(roster.map((id) => firstName(playerMap.get(id)))).size < roster.length;
+    const shortNames = new Map(data.players.map((player) => [player.id, { ...player, name: full ? player.name : firstName(player) }]));
+    const sentences = matchStory({ match, events, votes, rating: summary, players: shortNames, deletedLabel: t("common.deletedPlayer") });
+    const text = sentences.map(write).join(" ");
+    return sentences.length > 1 && text.length <= MAX_STORY_LENGTH ? text : null;
+  }
 
   /** «🐍 Víbora · Lucía ×2»; just the event's name for a deleted player, as the match's event feed shows it. */
   function chip(highlight: MatchHighlight) {

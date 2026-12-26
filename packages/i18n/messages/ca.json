@@ -665,6 +665,26 @@
       "textOnly": "Aquest navegador no comparteix imatges: s'obrirà WhatsApp amb el missatge i l'enllaç.",
       "pasteHint": "Copiem el missatge amb l'enllaç: enganxa'l quan enviïs la imatge.",
       "failed": "No s'ha pogut enviar. Torna-ho a provar."
+    },
+    "story": {
+      "title": "La crònica",
+      "comeback": "Remuntada! {winners} van perdre el primer set i van acabar guanyant {losers}: {score}.",
+      "decider": "Va caldre anar a l'últim set, i {winners} van guanyar {losers}: {score}.",
+      "sweep": "{winners} no van cedir ni un set contra {losers}: {score}.",
+      "win": "{winners} van guanyar {losers}: {score}.",
+      "draw": "{team1} contra {team2} va acabar en empat: {score}.",
+      "times": "{event} ×{count}",
+      "combo": "{name} va desbloquejar un assoliment: {combo}.",
+      "mvp": "Els vots no menteixen: MVP per a {name} ({votes} de {total}).",
+      "mvpLost": "Perdre no li va treure l'MVP a {name}: {votes} de {total} vots.",
+      "mvpShared": "L'MVP es reparteix entre {names}.",
+      "upset": "I contra pronòstic: l'Elo donava a {team} un {percent} % d'opcions.",
+      "elo": "El premi més gran en Elo: +{points} per a {names}.",
+      "moment": {
+        "fun": "L'espectacle el va posar {name}: {event}.",
+        "positive": "{name} es va lluir: {event}.",
+        "negative": "La pífia la va signar {name}: {event}."
+      }
     }
   },
   "native": {

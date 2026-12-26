@@ -665,6 +665,26 @@
       "textOnly": "Ce navigateur ne partage pas les images\u00a0: WhatsApp s'ouvrira avec le message et le lien.",
       "pasteHint": "On copie le message avec le lien\u00a0: colle-le en envoyant l'image.",
       "failed": "L'envoi a échoué. Réessaie."
+    },
+    "story": {
+      "title": "Le récit du match",
+      "comeback": "Remontada\u00a0! {winners} ont perdu le premier set et ont fini par battre {losers}\u00a0: {score}.",
+      "decider": "Il a fallu aller au dernier set, et {winners} ont battu {losers}\u00a0: {score}.",
+      "sweep": "{winners} n'ont pas lâché un seul set face à {losers}\u00a0: {score}.",
+      "win": "{winners} ont battu {losers}\u00a0: {score}.",
+      "draw": "{team1} contre {team2}, ça finit par un nul\u00a0: {score}.",
+      "times": "{event} ×{count}",
+      "combo": "{name} a débloqué un succès\u00a0: {combo}.",
+      "mvp": "Les votes ne mentent pas\u00a0: MVP pour {name} ({votes} sur {total}).",
+      "mvpLost": "Perdre n'a pas privé {name} du MVP\u00a0: {votes} votes sur {total}.",
+      "mvpShared": "Le MVP est partagé entre {names}.",
+      "upset": "Et contre toute attente\u00a0: l'Elo donnait à {team} {percent}\u00a0% de chances.",
+      "elo": "Le plus gros gain Elo\u00a0: +{points} pour {names}.",
+      "moment": {
+        "fun": "Le spectacle, c'était {name}\u00a0: {event}.",
+        "positive": "{name} a brillé\u00a0: {event}.",
+        "negative": "La boulette est pour {name}\u00a0: {event}."
+      }
     }
   },
   "native": {

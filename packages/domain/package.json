@@ -8,6 +8,7 @@
     "./message": "./src/message.ts",
     "./events": "./src/events.ts",
     "./matches": "./src/matches.ts",
+    "./match-story": "./src/match-story.ts",
     "./stats": "./src/stats.ts",
     "./player-card": "./src/player-card.ts",
     "./season-lifecycle": "./src/season-lifecycle.ts",

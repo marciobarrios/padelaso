@@ -665,6 +665,26 @@
       "textOnly": "This browser can't share images: WhatsApp will open with the message and the link.",
       "pasteHint": "We copy the message with the link: paste it when you send the image.",
       "failed": "Couldn't send it. Try again."
+    },
+    "story": {
+      "title": "The match story",
+      "comeback": "Comeback! {winners} lost the first set and ended up beating {losers}: {score}.",
+      "decider": "It went to the last set, and {winners} beat {losers}: {score}.",
+      "sweep": "{winners} didn't drop a single set against {losers}: {score}.",
+      "win": "{winners} beat {losers}: {score}.",
+      "draw": "{team1} against {team2} ended in a draw: {score}.",
+      "times": "{event} ×{count}",
+      "combo": "{name} unlocked an achievement: {combo}.",
+      "mvp": "Votes don't lie: MVP for {name} ({votes} of {total}).",
+      "mvpLost": "Losing didn't cost {name} the MVP: {votes} of {total} votes.",
+      "mvpShared": "The MVP is shared between {names}.",
+      "upset": "And against the odds: Elo had {team} at {percent}%.",
+      "elo": "Biggest Elo prize: +{points} for {names}.",
+      "moment": {
+        "fun": "{name} brought the showtime: {event}.",
+        "positive": "{name} showed off: {event}.",
+        "negative": "The blooper goes to {name}: {event}."
+      }
     }
   },
   "native": {

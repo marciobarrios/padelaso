@@ -78,7 +78,7 @@ describe("match card", () => {
     const data = await loadMatchCard(member.client, member.id, groupId, finished);
     expect(data?.rivalry).toMatchObject({ playerId: bea, code: "revenge", matches: 4, wins: 1, losses: 3 });
     expect(data?.events.map((e) => e.type).sort()).toEqual(["cinta", "vibora"]);
-    expect(data?.ratings?.map((r) => r.points).sort()).toEqual([1, 1, 3, 3]);
+    expect(data?.rating?.changes.map((r) => r.points).sort()).toEqual([1, 1, 3, 3]);
     expect(data?.seasonsEnabled).toBe(true);
   });
 
