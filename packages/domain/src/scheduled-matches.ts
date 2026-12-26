@@ -12,6 +12,9 @@ export const RESULT_WINDOW_DAYS = 7;
 /** How long before the agreed time a match recorded on its own can be dated and still be that one. */
 export const RECORDED_EARLIER_MS = 86_400_000;
 
+/** How long before the agreed time a match can finish and still be that one, played early (MAR-814). */
+export const PLAYED_EARLY_MS = 2 * 3_600_000;
+
 /** Whether people can still sign up, or why not. */
 export type ScheduledMatchState = "open" | "cancelled" | "started";
 
@@ -34,8 +37,8 @@ export function withSignUps(match: ScheduledMatch, order: PlayerId[]): Scheduled
  * The scheduled matches nobody has recorded yet. `recorded` are the group's
  * matches that don't say which scheduled one they are: each stands for at most
  * one, the closest in time with the same four players that had started before
- * it finished. It can be dated days later: the + button dates a match when it's
- * recorded (MAR-803).
+ * it finished, or was about to. It can be dated days later: the + button dates a
+ * match when it's recorded (MAR-803).
  */
 export function withoutRecorded(
   scheduled: ScheduledMatch[],
@@ -45,9 +48,11 @@ export function withoutRecorded(
   const pairs = scheduled.flatMap((match) => recorded.flatMap((result) => {
     const startsAt = Date.parse(match.startsAt);
     const later = new Date(result.date).getTime() - startsAt;
-    const finishedBefore = !!result.finishedAt && new Date(result.finishedAt).getTime() <= startsAt;
+    const early = result.finishedAt ? startsAt - new Date(result.finishedAt).getTime() : -1;
     const same = match.players.length === 4 && four(match.players) === four([...result.team1, ...result.team2]);
-    return same && !finishedBefore && later >= -RECORDED_EARLIER_MS ? [{ match, result, apart: Math.abs(later) }] : [];
+    if (!same || early > PLAYED_EARLY_MS || later < -RECORDED_EARLIER_MS) return [];
+    // Played early is the less likely reading, so it counts as further away.
+    return [{ match, result, apart: Math.abs(later) + (early >= 0 ? PLAYED_EARLY_MS : 0) }];
   })).sort((a, b) => a.apart - b.apart);
 
   const done = new Set<ScheduledMatch>();

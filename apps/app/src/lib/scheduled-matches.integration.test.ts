@@ -66,14 +66,18 @@ it("lists a group's matches without a result, with who is in, who waits and the 
 });
 
 // MAR-803: the + button, the phone app and assistants record without naming the scheduled match.
-it("stops asking for a result once the same four players' match is recorded on its own", async () => {
-  const member = await createUser("unlinked");
+it.each([
+  ["", -120],
+  // MAR-814: Home can stay open until the agreed time, so the match goes away before it.
+  [" shortly before the agreed time", 15],
+])("stops asking for a result once the same four players' match is recorded on its own%s", async (_, startsInMinutes) => {
+  const member = await createUser(`unlinked${startsInMinutes}`);
   const group = await createGroup("Scheduled unlinked", member.id);
   const players = (must(await admin.from("players").insert(
     ["Ana", "Luis", "Marta", "Pablo"].map((name) => ({ name, emoji: "P", group_id: group })),
   ).select("id")) as { id: string }[]).map(({ id }) => id);
   const scheduled = must(await admin.from("scheduled_matches")
-    .insert({ group_id: group, starts_at: new Date(Date.now() - 2 * 3_600_000).toISOString() }).select("id").single()) as { id: string };
+    .insert({ group_id: group, starts_at: new Date(Date.now() + startsInMinutes * 60_000).toISOString() }).select("id").single()) as { id: string };
   for (const player_id of players) {
     must(await admin.from("scheduled_match_signups").insert({ scheduled_match_id: scheduled.id, player_id }));
   }
