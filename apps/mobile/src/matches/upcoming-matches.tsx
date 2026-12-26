@@ -9,7 +9,7 @@ import type { ScheduledMatch } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Avatar } from "../components/avatar";
 import { Icon } from "../components/icon";
-import { Action, Card, useScrollIntoView, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
+import { Action, Card, useKeepAtTop, useStacked, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useGroupChange } from "../groups/group-changes";
 import { appLink } from "../groups/invite-actions";
 import { theme, themedStyles, useColors } from "../theme";
@@ -34,7 +34,6 @@ export function UpcomingMatches({
   players,
   userId,
   revision,
-  settled: homeSettled,
   onUnknownPlayer,
 }: {
   group: Group;
@@ -42,8 +41,6 @@ export function UpcomingMatches({
   userId: string;
   /** A new value reads the matches again. */
   revision: number;
-  /** Nothing above the matches is still loading, so scrolling to a linked one lands on it. */
-  settled: boolean;
   /** Someone who joined after the players were read signed up. */
   onUnknownPlayer: () => void;
 }) {
@@ -111,7 +108,6 @@ export function UpcomingMatches({
           inviteCode={membership.group.inviteCode}
           players={players}
           me={me}
-          settled={homeSettled}
           canManage={isAdmin || match.createdBy === userId}
           onSignUp={(signedUp) => signUp(match, signedUp)}
         />
@@ -132,7 +128,6 @@ function UpcomingMatchCard({
   inviteCode,
   players,
   me,
-  settled: homeSettled,
   canManage,
   onSignUp,
 }: {
@@ -141,7 +136,6 @@ function UpcomingMatchCard({
   inviteCode: string;
   players: ReadonlyMap<string, GroupPlayer>;
   me: string | undefined;
-  settled: boolean;
   canManage: boolean;
   onSignUp: (signedUp: boolean) => void;
 }) {
@@ -154,12 +148,12 @@ function UpcomingMatchCard({
   const invite = useTranslations("groups.invite");
   const format = useFormatter();
   const view = useRef<HostInstance>(null);
-  const scrollIntoView = useScrollIntoView();
+  const keepAtTop = useKeepAtTop();
   useEffect(() => {
-    if (!homeSettled || linkedMatch !== match.id) return;
+    if (linkedMatch !== match.id) return;
     linkedMatch = null;
-    scrollIntoView?.(view.current);
-  }, [homeSettled, match.id, scrollIntoView]);
+    return keepAtTop?.(view.current);
+  }, [match.id, keepAtTop]);
   const hasStarted = useHasStarted(match.startsAt);
   const startsAt = new Date(match.startsAt);
   const timeZone = phoneTimeZone();

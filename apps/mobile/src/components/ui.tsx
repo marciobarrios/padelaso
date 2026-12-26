@@ -38,6 +38,12 @@ export const TabBarBelow = createContext(false);
  */
 const ScrollIntoView = createContext<((target: HostInstance | null, onlyIfHidden?: boolean) => void) | null>(null);
 export const useScrollIntoView = () => useContext(ScrollIntoView);
+/**
+ * Scrolls a view to the top as soon as the screen opens, and keeps it there while what's around it
+ * loads or changes size, until the user touches the list. Returns how to stop.
+ */
+const KeepAtTop = createContext<((target: HostInstance | null) => () => void) | null>(null);
+export const useKeepAtTop = () => useContext(KeepAtTop);
 
 /** True on the blue cover (`Cover`), where text is white and centred. Cards on it go back to false. */
 export const OnCover = createContext(false);
@@ -90,6 +96,24 @@ export function Screen({
       }),
     );
   }, []);
+  const kept = useRef<HostInstance>(null);
+  // Measured from the content's top, which moves with it, so a scroll in progress doesn't matter.
+  const scrollToKept = useCallback(() => {
+    const target = kept.current;
+    target?.measureInWindow((_x, targetY) =>
+      scroll.current?.getInnerViewRef()?.measureInWindow((_cx, contentY) => {
+        if (kept.current !== target) return;
+        scroll.current?.scrollTo({ y: Math.max(0, targetY - contentY - theme.space.md), animated: false });
+      }),
+    );
+  }, []);
+  const keepAtTop = useCallback((target: HostInstance | null) => {
+    kept.current = target;
+    scrollToKept();
+    return () => {
+      if (kept.current === target) kept.current = null;
+    };
+  }, [scrollToKept]);
   // With a footer the avoider shrinks the list instead of iOS insetting it, so a field the
   // keyboard pushed out of the shorter list is scrolled back into it.
   const hasFooter = !!footer;
@@ -119,31 +143,37 @@ export function Screen({
       >
         <View ref={frame} collapsable={false} style={styles.fill}>
           <ScrollIntoView.Provider value={scrollIntoView}>
-            <ScrollView
-              ref={scroll}
-              onScroll={(event) => {
-                offset.current = event.nativeEvent.contentOffset.y;
-              }}
-              scrollEventThrottle={32}
-              contentContainerStyle={header ? styles.grow : styles.content}
-              refreshControl={refreshControl}
-              // A tap on a button submits even while the keyboard is open.
-              keyboardShouldPersistTaps="handled"
-              // iOS scrolls a focused field and the button under it above the keyboard; with a
-              // footer the avoider already lifts the whole screen.
-              automaticallyAdjustKeyboardInsets={!footer}
-            >
-              {header ? (
-                <>
-                  {header}
-                  <View style={styles.content}>
-                    <TabHeader.Provider value={null}>{children}</TabHeader.Provider>
-                  </View>
-                </>
-              ) : (
-                children
-              )}
-            </ScrollView>
+            <KeepAtTop.Provider value={keepAtTop}>
+              <ScrollView
+                ref={scroll}
+                onContentSizeChange={scrollToKept}
+                onTouchStart={() => {
+                  kept.current = null;
+                }}
+                onScroll={(event) => {
+                  offset.current = event.nativeEvent.contentOffset.y;
+                }}
+                scrollEventThrottle={32}
+                contentContainerStyle={header ? styles.grow : styles.content}
+                refreshControl={refreshControl}
+                // A tap on a button submits even while the keyboard is open.
+                keyboardShouldPersistTaps="handled"
+                // iOS scrolls a focused field and the button under it above the keyboard; with a
+                // footer the avoider already lifts the whole screen.
+                automaticallyAdjustKeyboardInsets={!footer}
+              >
+                {header ? (
+                  <>
+                    {header}
+                    <View style={styles.content}>
+                      <TabHeader.Provider value={null}>{children}</TabHeader.Provider>
+                    </View>
+                  </>
+                ) : (
+                  children
+                )}
+              </ScrollView>
+            </KeepAtTop.Provider>
           </ScrollIntoView.Provider>
         </View>
         {footer && (
