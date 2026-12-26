@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Check, Hourglass, MessageCircle, Pencil } from "lucide-react";
+import { CalendarPlus, Check, Hourglass, MessageCircle, Pencil, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import { scheduledMatchPath, whatsAppShareUrl } from "@padelaso/domain/invites";
@@ -88,9 +88,12 @@ function UpcomingMatchCard({
   const t = useTranslations("matches.upcoming");
   const card = useTranslations("matches.card");
   const invite = useTranslations("groups.invite");
+  const members = useTranslations("groups.memberActions");
   const format = useFormatter();
   const router = useRouter();
-  const [dialog, setDialog] = useState<"edit" | "cancel" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "cancel" | "remove" | null>(null);
+  // Kept while the dialog closes, so its title doesn't lose the name.
+  const [removing, setRemoving] = useState<Player | null>(null);
 
   // Cards show up after the page has loaded, so the browser can't scroll to the link's match itself.
   const ref = useRef<HTMLDivElement>(null);
@@ -113,6 +116,11 @@ function UpcomingMatchCard({
 
   function dropOut() {
     if (myPlayerId) void setSignUp({ scheduledMatchId: match.id, groupId: match.groupId, playerId: myPlayerId, signedUp: false });
+  }
+
+  function askToRemove(player: Player) {
+    setRemoving(player);
+    setDialog("remove");
   }
 
   function share() {
@@ -202,7 +210,33 @@ function UpcomingMatchCard({
             open={dialog === "edit"}
             onOpenChange={(open) => setDialog(open ? "edit" : null)}
             onCancelMatch={() => setDialog("cancel")}
-          />
+          >
+            {/* Once it starts nobody can sign up again, so a mistake couldn't be undone. */}
+            {!hasStarted && match.players.length > 0 && (
+              <div className="space-y-3 border-t-2 border-dashed pt-4">
+                <p className="font-medium">{t("playing")}</p>
+                <PlayerRow ids={match.players} playerMap={playerMap} label={t("playing")} onRemove={askToRemove} />
+                {match.waiting.length > 0 && (
+                  <>
+                    <p className="font-medium">{t("waiting")}</p>
+                    <PlayerRow ids={match.waiting} playerMap={playerMap} label={t("waiting")} onRemove={askToRemove} />
+                  </>
+                )}
+              </div>
+            )}
+          </ScheduleMatchDialog>
+          {removing && (
+            <ConfirmDialog
+              open={dialog === "remove"}
+              onOpenChange={(open) => setDialog(open ? "remove" : null)}
+              title={t("remove.title", { name: removing.name })}
+              description={t("remove.description")}
+              confirmLabel={members("removeAction")}
+              onConfirm={() =>
+                void setSignUp({ scheduledMatchId: match.id, groupId: match.groupId, playerId: removing.id, signedUp: false })
+              }
+            />
+          )}
           <ConfirmDialog
             open={dialog === "cancel"}
             onOpenChange={(open) => setDialog(open ? "cancel" : null)}
@@ -218,19 +252,48 @@ function UpcomingMatchCard({
   );
 }
 
-function PlayerRow({ ids, playerMap, label }: { ids: PlayerId[]; playerMap: Map<PlayerId, Player>; label: string }) {
+function PlayerRow({
+  ids,
+  playerMap,
+  label,
+  onRemove,
+}: {
+  ids: PlayerId[];
+  playerMap: Map<PlayerId, Player>;
+  label: string;
+  /** Makes each player a button that asks to take them off the match. */
+  onRemove?: (player: Player) => void;
+}) {
+  const t = useTranslations("matches.upcoming.remove");
   if (ids.length === 0) return null;
   return (
     <ul aria-label={label} className="flex flex-wrap gap-x-3 gap-y-2">
       {ids.map((id) => {
         const player = playerMap.get(id);
+        if (!player) return null;
+        const who = (
+          <>
+            <PlayerAvatar emoji={player.emoji} size="sm" />
+            <span className="min-w-0 truncate font-medium">{player.name}</span>
+          </>
+        );
         return (
-          player && (
-            <li key={id} className="flex min-w-0 max-w-full items-center gap-1.5">
-              <PlayerAvatar emoji={player.emoji} size="sm" />
-              <span className="min-w-0 truncate font-medium">{player.name}</span>
-            </li>
-          )
+          <li key={id} className="flex min-w-0 max-w-full items-center gap-1.5">
+            {onRemove ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11 max-w-full gap-1.5"
+                aria-label={t("title", { name: player.name })}
+                onClick={() => onRemove(player)}
+              >
+                {who}
+                <X aria-hidden="true" />
+              </Button>
+            ) : (
+              who
+            )}
+          </li>
         );
       })}
     </ul>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { useTranslations } from "next-intl";
 import { DEFAULT_SPOTS, MAX_COURT_NUMBER, MAX_PLACE_LENGTH, MAX_SPOTS } from "@padelaso/domain/scheduled-matches";
@@ -19,6 +19,8 @@ interface ScheduleMatchDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Editing: asks to cancel the match. */
   onCancelMatch?: () => void;
+  /** Shown under the form, and not saved with it. */
+  children?: ReactNode;
 }
 
 /** Proposes a match, or edits one. Day and time are the device's own. */
@@ -33,6 +35,11 @@ export function ScheduleMatchDialog(props: ScheduleMatchDialogProps) {
           <DialogTitle>{props.match ? t("edit") : t("propose")}</DialogTitle>
         </DialogHeader>
         <ScheduleMatchForm {...props} saving={saving} setSaving={setSaving} />
+        {props.children && (
+          <fieldset disabled={saving} className="min-w-0">
+            {props.children}
+          </fieldset>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -141,7 +148,7 @@ function ScheduleMatchForm({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block min-w-0 space-y-1.5 text-sm font-medium">
       <span className="block">{label}</span>

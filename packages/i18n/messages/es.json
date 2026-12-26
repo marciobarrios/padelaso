@@ -731,6 +731,10 @@
         "title": "Cancelar partido",
         "description": "Desaparecerá de Inicio para todo el grupo. No se puede deshacer.",
         "keep": "Mantenerlo"
+      },
+      "remove": {
+        "title": "Quitar a {name}",
+        "description": "Si tiene plaza, será para la primera persona de la lista de espera. Para volver, tendrá que apuntarse otra vez."
       }
     }
   },

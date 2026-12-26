@@ -731,6 +731,10 @@
         "title": "Cancel·lar partit",
         "description": "Desapareixerà d'Inici per a tot el grup. No es pot desfer.",
         "keep": "Mantenir-lo"
+      },
+      "remove": {
+        "title": "Treure {name}",
+        "description": "Si té plaça, serà per a la primera persona de la llista d'espera. Per tornar, s'haurà d'apuntar una altra vegada."
       }
     }
   },

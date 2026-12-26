@@ -731,6 +731,10 @@
         "title": "Annulla partita",
         "description": "Sparirà dalla Home per tutto il gruppo. Non si può annullare l'operazione.",
         "keep": "Mantienila"
+      },
+      "remove": {
+        "title": "Rimuovi {name}",
+        "description": "Se ha un posto, andrà alla prima persona in lista d'attesa. Per tornare dovrà iscriversi di nuovo."
       }
     }
   },

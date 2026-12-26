@@ -731,6 +731,10 @@
         "title": "Annuler le match",
         "description": "Il disparaîtra de l'accueil pour tout le groupe. C'est irréversible.",
         "keep": "Le garder"
+      },
+      "remove": {
+        "title": "Retirer {name}",
+        "description": "Si cette personne a une place, elle ira à la première sur la liste d'attente. Pour revenir, elle devra se réinscrire."
       }
     }
   },
