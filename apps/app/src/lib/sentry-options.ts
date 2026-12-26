@@ -68,6 +68,8 @@ function nameDatabaseError(event: ErrorEvent, error: unknown) {
   const { code, message } = error as { code?: unknown; message?: unknown };
   if (typeof message !== "string" || !message) return;
   exception.value = code ? `${message} (${code})` : message;
+  // Sentry titles a synthetic error with a function's name and ignores its message.
+  if (exception.mechanism) exception.mechanism.synthetic = false;
   event.fingerprint ??= ["{{ default }}", String(code || "no code")];
 }
 
