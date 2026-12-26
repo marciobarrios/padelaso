@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Player, PlayerId, MatchSet, MatchEventType, GroupId } from "@padelaso/domain/types";
+import { Player, PlayerId, MatchSet, MatchEventType, GroupId, ScheduledMatch } from "@padelaso/domain/types";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { NewPlayerField } from "./new-player-field";
 import { TeamPicker } from "./team-picker";
@@ -20,7 +20,10 @@ import { EventGrid } from "@/components/events/event-grid";
 import { PlayerEventPicker } from "@/components/events/player-event-picker";
 import { recordMatch } from "@/lib/match-writes";
 import { useAuth } from "@/components/auth/auth-provider";
-import { cn } from "@/lib/utils";
+import { cn, recordResultPath } from "@/lib/utils";
+import { useViewerTimeZone } from "@/lib/viewer-clock";
+import { matchDay } from "@/i18n/config";
+import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import { teamTint } from "./team-colors";
 import { Check, ChevronLeft, ChevronRight, Radio, Watch } from "lucide-react";
 import { Scoreboard } from "@/components/match/match-card";
@@ -48,6 +51,7 @@ interface Draft {
   team2: PlayerId[];
   sets: MatchSet[];
   pendingEvents: PendingEvent[];
+  scheduledMatchId?: string;
 }
 const DRAFT_KEY = "padelaso:unsaved-match";
 
@@ -56,9 +60,11 @@ interface MatchWizardProps {
   groupId?: GroupId;
   /** Whether the Elo help also explains season points. */
   seasonsEnabled?: boolean;
+  /** The scheduled match to record (MAR-797): its players, date and court are filled in. */
+  scheduled?: ScheduledMatch;
 }
 
-export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }: MatchWizardProps) {
+export function MatchWizard({ players: roster, groupId, seasonsEnabled = true, scheduled }: MatchWizardProps) {
   const router = useRouter();
   const { user } = useAuth();
   const t = useTranslations("matches");
@@ -66,7 +72,9 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
   const tCommon = useTranslations("common");
   const eloLabel = useEloLabel();
 
-  const [step, setStep] = useState(0);
+  // With exactly four signed up, only the teams and the score are left.
+  const [signedUp] = useState(() => (scheduled?.players ?? []).filter((id) => roster.some((player) => player.id === id)));
+  const [step, setStep] = useState(signedUp.length === 4 ? 1 : 0);
 
   // Step 1: Selected players, and those typed here, who join the group when the match is saved
   const [typed, setTyped] = useState<TypedPlayer[]>([]);
@@ -77,11 +85,11 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
       .filter(({ id }) => !roster.some((player) => player.id === id))
       .map((player) => ({ ...player, groupId: groupId ?? "", createdAt: "" })),
   ];
-  const [selectedIds, setSelectedIds] = useState<PlayerId[]>([]);
+  const [selectedIds, setSelectedIds] = useState<PlayerId[]>(signedUp.slice(0, 4));
 
   // Step 2: Teams
-  const [team1, setTeam1] = useState<PlayerId[]>([]);
-  const [team2, setTeam2] = useState<PlayerId[]>([]);
+  const [team1, setTeam1] = useState<PlayerId[]>(signedUp.length === 4 ? signedUp.slice(0, 2) : []);
+  const [team2, setTeam2] = useState<PlayerId[]>(signedUp.length === 4 ? signedUp.slice(2) : []);
 
   // Step 3: Score
   const [sets, setSets] = useState<MatchSet[]>([
@@ -90,14 +98,17 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
 
   // Step 4: Events
   const [pendingEvents, setPendingEvents] = useState<PendingEvent[]>([]);
-  // The confirm step's preview is dated now, as the saved match will be.
-  const [previewDate] = useState(() => new Date());
+  // The confirm step's preview has the date the saved match will have.
+  const [previewDate] = useState(() => (scheduled ? new Date(scheduled.startsAt) : new Date()));
+  const scheduledMatchId = scheduled?.id;
   // A save that failed after the wizard closed brings its draft back, on the confirm step.
   useEffect(() => {
     const saved = sessionStorage.getItem(DRAFT_KEY);
     if (!saved) return;
-    sessionStorage.removeItem(DRAFT_KEY);
     const draft = JSON.parse(saved) as Draft;
+    // Another match's draft waits for its own form.
+    if (draft.scheduledMatchId !== scheduledMatchId) return;
+    sessionStorage.removeItem(DRAFT_KEY);
     // sessionStorage exists only after hydration, so the draft can't seed the first render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTyped(draft.typed ?? []);
@@ -107,7 +118,7 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
     setSets(draft.sets);
     setPendingEvents(draft.pendingEvents);
     setStep(4);
-  }, []);
+  }, [scheduledMatchId]);
   const [pickerEventType, setPickerEventType] =
     useState<MatchEventType | null>(null);
 
@@ -115,8 +126,10 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
 
   // Balanced pair suggestion from the group's Elo (MAR-243). Advice only: the
   // teams change only when the user taps it. Read when the wizard opens and again
-  // on the teams step, so a match recorded meanwhile counts (MAR-555).
-  const [ratingsAt, setRatingsAt] = useState(() => new Date().toISOString());
+  // on the teams step, so a match recorded meanwhile counts (MAR-555). A scheduled
+  // match counts from when it was played: later results don't change its stakes.
+  const [openedAt, setOpenedAt] = useState(() => new Date().toISOString());
+  const ratingsAt = scheduled?.startsAt ?? openedAt;
   const { ratings } = useGroupRatingsBefore(groupId, ratingsAt);
   const pairing = useMemo(
     () =>
@@ -206,7 +219,7 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
     if (ownDraft.current && sessionStorage.getItem(DRAFT_KEY) === ownDraft.current) {
       sessionStorage.removeItem(DRAFT_KEY);
     }
-    const draft: Draft = { typed, selectedIds, team1, team2, sets, pendingEvents };
+    const draft: Draft = { typed, selectedIds, team1, team2, sets, pendingEvents, scheduledMatchId };
     return recordMatch({
       userId: user.id,
       groupId,
@@ -216,10 +229,16 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
       events: pendingEvents,
       typed,
       live,
-      onError: () => {
+      scheduled,
+      onError: (alreadyRecorded) => {
+        // Saving again can't work: Home shows the result someone else recorded.
+        if (alreadyRecorded) {
+          router.push("/");
+          return;
+        }
         ownDraft.current = JSON.stringify(draft);
         sessionStorage.setItem(DRAFT_KEY, ownDraft.current);
-        router.push("/matches/new");
+        router.push(scheduled ? recordResultPath(scheduled.id) : "/matches/new");
       },
     });
   }
@@ -274,7 +293,7 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
   function goNext() {
     if (step === 0) {
       initTeams();
-      setRatingsAt(new Date().toISOString());
+      setOpenedAt(new Date().toISOString());
     }
     if (step < STEPS.length - 1) setStep(step + 1);
   }
@@ -303,6 +322,7 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
 
       <div className="px-4 pt-6 pb-1">
         <h2 className="text-[28px] font-extrabold font-heading">{record("progress", { current: step + 1, total: STEPS.length, step: t(`wizard.steps.${STEPS[step]}`) })}</h2>
+        {scheduled && <ScheduledDetails match={scheduled} />}
       </div>
 
       {/* Content */}
@@ -488,6 +508,7 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
                 groupId: groupId ?? "",
                 createdBy: user?.id,
                 createdAt: previewDate,
+                courtNumber: scheduled?.courtNumber ?? undefined,
               }}
               playerMap={playerMap}
             />
@@ -542,5 +563,18 @@ export function MatchWizard({ players: roster, groupId, seasonsEnabled = true }:
         )}
       </div>
     </div>
+  );
+}
+
+/** When and where the match being recorded was scheduled. */
+function ScheduledDetails({ match }: { match: ScheduledMatch }) {
+  const card = useTranslations("matches.card");
+  const format = useFormatter();
+  const timeZone = useViewerTimeZone(DEFAULT_GROUP_TIMEZONE);
+  const when = format.dateTime(new Date(match.startsAt), { ...matchDay, hour: "numeric", minute: "2-digit", timeZone });
+  return (
+    <p className="mt-1 text-sm break-words text-pretty text-muted-foreground first-letter:uppercase">
+      {[when, match.place, match.courtNumber && card("court", { number: match.courtNumber })].filter(Boolean).join(" · ")}
+    </p>
   );
 }

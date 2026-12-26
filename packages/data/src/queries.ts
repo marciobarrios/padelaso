@@ -10,6 +10,7 @@ import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePre
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
+import { RESULT_WINDOW_DAYS } from '@padelaso/domain/scheduled-matches';
 import type { Group, MatchVote, ScheduledMatch, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
@@ -1507,13 +1508,15 @@ export async function storeWrappedSnapshot(admin: SupabaseClient, groupId: strin
 // ---------- Scheduled matches (MAR-795) ----------
 
 /**
- * A group's matches still to be played, soonest first, with who is in and who
- * is waiting. Leaves out cancelled ones. Members only (RLS).
+ * A group's scheduled matches without a result, soonest first, with who is in
+ * and who is waiting: the ones to come and, for a week, the ones that started.
+ * Leaves out cancelled ones. Members only (RLS).
  */
 export async function listUpcomingMatches(client: SupabaseClient, groupId: string, now = new Date()): Promise<ScheduledMatch[]> {
   const { data, error } = await client.from('scheduled_matches')
-    .select('id,group_id,created_by,starts_at,place,court_number,spots,places:scheduled_match_places(player_id,place,waiting)')
-    .eq('group_id', uuid.parse(groupId)).is('cancelled_at', null).gt('starts_at', now.toISOString())
+    .select('id,group_id,created_by,starts_at,place,court_number,spots,places:scheduled_match_places(player_id,place,waiting),result:matches(id)')
+    .eq('group_id', uuid.parse(groupId)).is('cancelled_at', null).is('result', null)
+    .gt('starts_at', new Date(now.getTime() - RESULT_WINDOW_DAYS * 86_400_000).toISOString())
     .order('starts_at').order('id').order('place', { referencedTable: 'places' });
   if (error) throw error;
   return z.array(scheduledMatchRow).parse(data).map((row) => {

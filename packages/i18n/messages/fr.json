@@ -702,6 +702,10 @@
       "joinWaiting": "Rejoindre la liste d'attente",
       "dropOut": "Me désinscrire",
       "leaveWaiting": "Quitter la liste",
+      "recordResult": "Enregistrer le résultat",
+      "alreadyRecorded": "Quelqu'un a déjà enregistré le résultat de ce match.",
+      "noResultNeeded": "Ce match n'attend pas de résultat\u00a0: il a déjà été enregistré, annulé ou reporté.",
+      "backHome": "Retour à l'accueil",
       "form": {
         "day": "Jour",
         "time": "Heure",

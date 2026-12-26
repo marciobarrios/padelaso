@@ -702,6 +702,10 @@
       "joinWaiting": "Entrar na lista de espera",
       "dropOut": "Desistir",
       "leaveWaiting": "Sair da lista",
+      "recordResult": "Registar resultado",
+      "alreadyRecorded": "Alguém já registou o resultado desta partida.",
+      "noResultNeeded": "Esta partida não está à espera de resultado: já foi registada, cancelada ou adiada.",
+      "backHome": "Voltar ao Início",
       "form": {
         "day": "Dia",
         "time": "Hora",

@@ -702,6 +702,10 @@
       "joinWaiting": "Entrar a la llista d'espera",
       "dropOut": "Desapuntar-me",
       "leaveWaiting": "Sortir de la llista",
+      "recordResult": "Registra el resultat",
+      "alreadyRecorded": "Algú ja ha registrat el resultat d'aquest partit.",
+      "noResultNeeded": "Aquest partit no espera cap resultat: ja s'ha registrat, s'ha cancel·lat o s'ha ajornat.",
+      "backHome": "Torna a Inici",
       "form": {
         "day": "Dia",
         "time": "Hora",

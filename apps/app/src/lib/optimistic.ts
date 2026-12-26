@@ -22,7 +22,9 @@ interface Change<T = unknown> {
 }
 
 let tail: Promise<unknown> = Promise.resolve();
-const failureListeners = new Set<() => void>();
+/** What the notice says: the general «couldn't save», or the reason when trying again can't work. */
+export type FailureNotice = "saveFailed" | "alreadyRecorded";
+const failureListeners = new Set<(notice: FailureNotice) => void>();
 
 /** Resolves once every write made so far has finished, whether it worked or not. */
 export function settled(): Promise<void> {
@@ -41,7 +43,7 @@ export function change<T>(key: Key, update: (current: T | undefined) => T | unde
  * Applies `changes` to the cache now, then runs `write` after the writes
  * before it. On success the changed keys (and `revalidate`) are read again
  * for the server's state; on failure the old values come back, `onError`
- * runs and the notice shows. Resolves to whether the write worked; it never
+ * runs and the notice shows, with the text `onError` picks if it returns one. Resolves to whether the write worked; it never
  * rejects, so callers can fire and forget.
  */
 export function optimistic({
@@ -53,7 +55,7 @@ export function optimistic({
   changes: Change[];
   write: () => Promise<unknown>;
   revalidate?: Key[];
-  onError?: (error: unknown) => void;
+  onError?: (error: unknown) => FailureNotice | void;
 }): Promise<boolean> {
   const previous = new Map<Key, unknown>();
   for (const { key, update } of changes) {
@@ -77,15 +79,15 @@ export function optimistic({
       for (const [key, value] of previous) void mutate(key, value, { revalidate: true });
       for (const key of revalidate) void mutate(key);
       Sentry.captureException(error, { tags: { operation: "optimistic-write" } });
-      onError?.(error);
-      for (const listener of failureListeners) listener();
+      const notice = onError?.(error) || "saveFailed";
+      for (const listener of failureListeners) listener(notice);
       return false;
     },
   );
 }
 
 /** Called when an optimistic write fails; returns the unsubscribe. */
-export function onWriteFailure(listener: () => void) {
+export function onWriteFailure(listener: (notice: FailureNotice) => void) {
   failureListeners.add(listener);
   return () => void failureListeners.delete(listener);
 }
