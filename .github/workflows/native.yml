@@ -279,7 +279,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # PRs read these caches but only other runs save them: a PR's copy serves
+      # that PR alone and would push main's out of GitHub's 10 GB.
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      # Gradle's build cache covers Kotlin, Java and R8; ccache covers the C++.
+      - name: Install ccache
+        working-directory: .
+        run: sudo apt-get install -y --no-install-recommends ccache
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ github.sha }}
+          restore-keys: ccache-android-
 
       - run: pnpm install --frozen-lockfile
         working-directory: .
@@ -298,9 +314,27 @@ jobs:
 
       - name: Assemble Release
         working-directory: apps/mobile/android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_MAXSIZE: 500M
+          # The NDK is installed on each run, so its files' dates always differ.
+          CCACHE_COMPILERCHECK: content
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        # The template gives Gradle 2 GB, which R8 fills; the runner has 16 GB.
         run: |
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          ./gradlew assembleRelease --no-daemon --build-cache \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" \
+            -PreactNativeArchitectures=arm64-v8a
           test -f app/build/outputs/apk/release/app-release-unsigned.apk
+          ccache --show-stats
+
+      - name: Save ccache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ github.sha }}
 
       - name: Mark these native inputs as built
         if: needs.fingerprint.outputs.android-key != ''
