@@ -730,6 +730,10 @@
         "title": "Cancel match",
         "description": "It will disappear from Home for the whole group. This can't be undone.",
         "keep": "Keep it"
+      },
+      "remove": {
+        "title": "Take {name} off",
+        "description": "If they have a spot, it goes to the first person on the waiting list. To come back, they'll have to sign up again."
       }
     }
   },

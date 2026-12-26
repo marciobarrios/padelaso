@@ -547,6 +547,8 @@
   "matches.upcoming.cancel.title": "Cancelar partido",
   "matches.upcoming.cancel.description": "Desaparecerá de Inicio para todo el grupo. No se puede deshacer.",
   "matches.upcoming.cancel.keep": "Mantenerlo",
+  "matches.upcoming.remove.title": "Quitar a {name}",
+  "matches.upcoming.remove.description": "Si tiene plaza, será para la primera persona de la lista de espera. Para volver, tendrá que apuntarse otra vez.",
   "native.app.loading": "Preparando la pista…",
   "native.app.error": "No hemos podido abrir esta pantalla.",
   "native.app.errorHint": "Vuelve a intentarlo para continuar.",

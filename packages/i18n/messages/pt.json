@@ -730,6 +730,10 @@
         "title": "Cancelar partida",
         "description": "Vai desaparecer do Início para todo o grupo. Não é possível anular.",
         "keep": "Manter"
+      },
+      "remove": {
+        "title": "Remover {name}",
+        "description": "Se tiver vaga, passa para a primeira pessoa da lista de espera. Para voltar, terá de se inscrever outra vez."
       }
     }
   },

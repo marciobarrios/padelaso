@@ -730,6 +730,10 @@
         "title": "Match absagen",
         "description": "Es verschwindet für die ganze Gruppe von der Startseite. Das lässt sich nicht rückgängig machen.",
         "keep": "Behalten"
+      },
+      "remove": {
+        "title": "{name} abmelden",
+        "description": "Ein Platz geht an die erste Person auf der Warteliste. Für die Rückkehr ist eine neue Anmeldung nötig."
       }
     }
   },
