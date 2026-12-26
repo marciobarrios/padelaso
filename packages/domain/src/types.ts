@@ -55,6 +55,23 @@ export interface Match {
   resultsCorrectedAt?: string | Date | null;
 }
 
+/** A match the group plans to play. It isn't a Match until its result is recorded. */
+export interface ScheduledMatch {
+  id: string;
+  groupId: GroupId;
+  /** The account that proposed it; null once deleted. */
+  createdBy: string | null;
+  startsAt: string;
+  place: string | null;
+  courtNumber: number | null;
+  spots: number;
+  /** Players with a spot, in the order they signed up. */
+  players: PlayerId[];
+  /** Players on the waiting list, next one first. */
+  waiting: PlayerId[];
+  spotsLeft: number;
+}
+
 export interface MatchEvent {
   id: MatchEventId;
   matchId: MatchId;
