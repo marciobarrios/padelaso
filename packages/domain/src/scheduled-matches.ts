@@ -51,8 +51,8 @@ export function withoutRecorded(
     const early = result.finishedAt ? startsAt - new Date(result.finishedAt).getTime() : -1;
     const same = match.players.length === 4 && four(match.players) === four([...result.team1, ...result.team2]);
     if (!same || early > PLAYED_EARLY_MS || later < -RECORDED_EARLIER_MS) return [];
-    // Played early is the less likely reading, so it counts as further away.
-    return [{ match, result, apart: Math.abs(later) + (early >= 0 ? PLAYED_EARLY_MS : 0) }];
+    // Half a day further away, so one that had started earlier that day comes first.
+    return [{ match, result, apart: Math.abs(later) + (early >= 0 ? 12 * 3_600_000 : 0) }];
   })).sort((a, b) => a.apart - b.apart);
 
   const done = new Set<ScheduledMatch>();
