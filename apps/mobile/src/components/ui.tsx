@@ -40,7 +40,7 @@ const ScrollIntoView = createContext<((target: HostInstance | null, onlyIfHidden
 export const useScrollIntoView = () => useContext(ScrollIntoView);
 /**
  * Scrolls a view to the top as soon as the screen opens, and keeps it there while what's around it
- * loads or changes size, until the user touches the list. Returns how to stop.
+ * loads or changes size, until the user touches or scrolls the list. Returns how to stop.
  */
 const KeepAtTop = createContext<((target: HostInstance | null) => () => void) | null>(null);
 export const useKeepAtTop = () => useContext(KeepAtTop);
@@ -97,18 +97,23 @@ export function Screen({
     );
   }, []);
   const kept = useRef<HostInstance>(null);
+  // Where the list was put to keep it there: a move to anywhere else is the user's.
+  const placed = useRef<number[]>([]);
   // Measured from the content's top, which moves with it, so a scroll in progress doesn't matter.
   const scrollToKept = useCallback(() => {
     const target = kept.current;
     target?.measureInWindow((_x, targetY) =>
       scroll.current?.getInnerViewRef()?.measureInWindow((_cx, contentY) => {
         if (kept.current !== target) return;
-        scroll.current?.scrollTo({ y: Math.max(0, targetY - contentY - theme.space.md), animated: false });
+        const y = Math.max(0, targetY - contentY - theme.space.md);
+        placed.current.push(y);
+        scroll.current?.scrollTo({ y, animated: false });
       }),
     );
   }, []);
   const keepAtTop = useCallback((target: HostInstance | null) => {
     kept.current = target;
+    placed.current = [];
     scrollToKept();
     return () => {
       if (kept.current === target) kept.current = null;
@@ -150,8 +155,13 @@ export function Screen({
                 onTouchStart={() => {
                   kept.current = null;
                 }}
-                onScroll={(event) => {
-                  offset.current = event.nativeEvent.contentOffset.y;
+                onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+                  const moved = Math.abs(contentOffset.y - offset.current) > 1;
+                  offset.current = contentOffset.y;
+                  // A screen reader scrolls without touching. The list can't go past its end, so a
+                  // place beyond it counts as the end.
+                  const end = Math.max(0, contentSize.height - layoutMeasurement.height);
+                  if (moved && !placed.current.some((y) => Math.abs(Math.min(y, end) - contentOffset.y) <= 1)) kept.current = null;
                 }}
                 scrollEventThrottle={32}
                 contentContainerStyle={header ? styles.grow : styles.content}
