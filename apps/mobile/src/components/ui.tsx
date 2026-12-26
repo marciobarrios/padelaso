@@ -38,6 +38,12 @@ export const TabBarBelow = createContext(false);
  */
 const ScrollIntoView = createContext<((target: HostInstance | null, onlyIfHidden?: boolean) => void) | null>(null);
 export const useScrollIntoView = () => useContext(ScrollIntoView);
+/**
+ * Scrolls a view to the top as soon as the screen opens, and keeps it there while what's around it
+ * loads or changes size, until the user touches or scrolls the list. Returns how to stop.
+ */
+const KeepAtTop = createContext<((target: HostInstance | null) => () => void) | null>(null);
+export const useKeepAtTop = () => useContext(KeepAtTop);
 
 /** True on the blue cover (`Cover`), where text is white and centred. Cards on it go back to false. */
 export const OnCover = createContext(false);
@@ -90,6 +96,29 @@ export function Screen({
       }),
     );
   }, []);
+  const kept = useRef<HostInstance>(null);
+  // Where the list was put to keep it there: a move to anywhere else is the user's.
+  const placed = useRef<number[]>([]);
+  // Measured from the content's top, which moves with it, so a scroll in progress doesn't matter.
+  const scrollToKept = useCallback(() => {
+    const target = kept.current;
+    target?.measureInWindow((_x, targetY) =>
+      scroll.current?.getInnerViewRef()?.measureInWindow((_cx, contentY) => {
+        if (kept.current !== target) return;
+        const y = Math.max(0, targetY - contentY - theme.space.md);
+        placed.current.push(y);
+        scroll.current?.scrollTo({ y, animated: false });
+      }),
+    );
+  }, []);
+  const keepAtTop = useCallback((target: HostInstance | null) => {
+    kept.current = target;
+    placed.current = [];
+    scrollToKept();
+    return () => {
+      if (kept.current === target) kept.current = null;
+    };
+  }, [scrollToKept]);
   // With a footer the avoider shrinks the list instead of iOS insetting it, so a field the
   // keyboard pushed out of the shorter list is scrolled back into it.
   const hasFooter = !!footer;
@@ -119,31 +148,42 @@ export function Screen({
       >
         <View ref={frame} collapsable={false} style={styles.fill}>
           <ScrollIntoView.Provider value={scrollIntoView}>
-            <ScrollView
-              ref={scroll}
-              onScroll={(event) => {
-                offset.current = event.nativeEvent.contentOffset.y;
-              }}
-              scrollEventThrottle={32}
-              contentContainerStyle={header ? styles.grow : styles.content}
-              refreshControl={refreshControl}
-              // A tap on a button submits even while the keyboard is open.
-              keyboardShouldPersistTaps="handled"
-              // iOS scrolls a focused field and the button under it above the keyboard; with a
-              // footer the avoider already lifts the whole screen.
-              automaticallyAdjustKeyboardInsets={!footer}
-            >
-              {header ? (
-                <>
-                  {header}
-                  <View style={styles.content}>
-                    <TabHeader.Provider value={null}>{children}</TabHeader.Provider>
-                  </View>
-                </>
-              ) : (
-                children
-              )}
-            </ScrollView>
+            <KeepAtTop.Provider value={keepAtTop}>
+              <ScrollView
+                ref={scroll}
+                onContentSizeChange={scrollToKept}
+                onTouchStart={() => {
+                  kept.current = null;
+                }}
+                onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+                  const moved = Math.abs(contentOffset.y - offset.current) > 1;
+                  offset.current = contentOffset.y;
+                  // A screen reader scrolls without touching. The list can't go past its end, so a
+                  // place beyond it counts as the end.
+                  const end = Math.max(0, contentSize.height - layoutMeasurement.height);
+                  if (moved && !placed.current.some((y) => Math.abs(Math.min(y, end) - contentOffset.y) <= 1)) kept.current = null;
+                }}
+                scrollEventThrottle={32}
+                contentContainerStyle={header ? styles.grow : styles.content}
+                refreshControl={refreshControl}
+                // A tap on a button submits even while the keyboard is open.
+                keyboardShouldPersistTaps="handled"
+                // iOS scrolls a focused field and the button under it above the keyboard; with a
+                // footer the avoider already lifts the whole screen.
+                automaticallyAdjustKeyboardInsets={!footer}
+              >
+                {header ? (
+                  <>
+                    {header}
+                    <View style={styles.content}>
+                      <TabHeader.Provider value={null}>{children}</TabHeader.Provider>
+                    </View>
+                  </>
+                ) : (
+                  children
+                )}
+              </ScrollView>
+            </KeepAtTop.Provider>
           </ScrollIntoView.Provider>
         </View>
         {footer && (

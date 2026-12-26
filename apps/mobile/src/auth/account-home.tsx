@@ -19,6 +19,7 @@ import { HomeStats } from "../competition/home-stats";
 import { HomeSeasonCard } from "../competition/home-season-card";
 import { WeekStreakCard } from "../competition/week-streak-card";
 import { InvitePrompt } from "../groups/invite-prompt";
+import { UpcomingMatches } from "../matches/upcoming-matches";
 import { LiveMatchCard } from "../live/live-match-card";
 
 type Group = { id: string; name: string; emoji: string };
@@ -194,7 +195,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
     refresh();
     season.refresh();
   });
-  // Pull to refresh reads the invite prompt's members again too.
+  // Pull to refresh reads the invite prompt's members and the scheduled matches again too.
   const [pulls, setPulls] = useState(0);
   const t = useTranslations();
   const data = state.status === "ready" ? state.data : null;
@@ -216,6 +217,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
       >
         <LiveMatchCard userId={userId} groups={groups} />
         <InvitePrompt group={group} revision={pulls} />
+        {data && <UpcomingMatches group={data.group} players={players} userId={userId} revision={pulls} onUnknownPlayer={refresh} />}
         {data ? (
           <>
             {data.matches.length === 0 && (

@@ -1,9 +1,9 @@
 /**
  * Universal Links (iOS) and App Links (Android) for the production app.
  * The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath),
- * links shared with image cards, /compartido/… (shareLinkPath), and group
- * invites, /join/CODE (invitePath), open in the app when it's
- * installed; without it they open on the web. Keep in sync with the
+ * links shared with image cards, /compartido/… (shareLinkPath), group invites,
+ * /join/CODE (invitePath), and scheduled matches, /partido/CODE/MATCH
+ * (scheduledMatchPath), open in the app when it's installed; without it they open on the web. Keep in sync with the
  * production entry in apps/mobile/app.config.ts.
  */
 const APP_ID = "com.padelaso.mobile";
@@ -28,6 +28,7 @@ export function appleAppSiteAssociation(teamId = APPLE_TEAM_ID) {
             { "/": "/temporada", comment: "A shared season" },
             { "/": "/compartido/*", comment: "A link shared with an image card" },
             { "/": "/join/*", comment: "A group invite" },
+            { "/": "/partido/*", comment: "A scheduled match" },
           ],
         },
       ],

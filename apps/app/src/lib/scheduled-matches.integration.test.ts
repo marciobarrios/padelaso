@@ -5,6 +5,7 @@ import {
   getScheduledMatchInvite,
   joinGroupByScheduledMatch,
   listUpcomingMatches,
+  recordScheduledMatch,
   saveScheduledMatch,
   signUpForMatch,
 } from "@padelaso/data/queries";
@@ -51,15 +52,17 @@ it("lists a group's matches without a result, with who is in, who waits and the 
     { id: later.id, place: "Club", courtNumber: 3, spots: 4, players: [], waiting: [], spotsLeft: 4 },
   ]);
 
-  const recordStarted = () => member.client.from("matches").insert({
-    group_id: group, created_by: member.id, team1: players.slice(0, 2), team2: players.slice(2),
-    sets: [{ team1Score: 6, team2Score: 3 }], scheduled_match_id: started.id,
+  const [startedMatch] = await list();
+  const record = (id: string) => recordScheduledMatch(member.client, {
+    id, groupId: group, userId: member.id, scheduled: startedMatch, team1: players.slice(0, 2), team2: players.slice(2),
+    sets: [{ team1Score: 6, team2Score: 3 }],
   });
-  must(await recordStarted());
+  const result = crypto.randomUUID();
+  expect(await record(result)).toMatchObject({ status: "created" });
+  // A retry of the same result, whose first answer was lost, isn't someone else's.
+  expect(await record(result)).toMatchObject({ status: "created" });
+  expect(await record(crypto.randomUUID())).toEqual({ status: "rejected", code: "ALREADY_RECORDED" });
   expect((await list()).map(({ id }) => id)).toEqual([full.id, later.id]);
-  expect((await recordStarted()).error).toMatchObject({
-    code: "23505", message: expect.stringContaining("matches_scheduled_match_id_key"),
-  });
 });
 
 it("lets the proposer edit and cancel, and refuses another member out loud", async () => {

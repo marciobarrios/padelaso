@@ -1588,6 +1588,39 @@ export async function dropOutOfMatch(client: SupabaseClient, scheduledMatchId: s
   if (error) throw error;
 }
 
+/** A scheduled match's result; `id` is made by the client, so sending it again never records it twice. */
+export interface ScheduledMatchResult {
+  id: string;
+  groupId: string;
+  userId: string;
+  scheduled: Pick<ScheduledMatch, 'id' | 'startsAt' | 'courtNumber'>;
+  team1: string[];
+  team2: string[];
+  sets: { team1Score: number; team2Score: number }[];
+}
+
+/**
+ * Records a scheduled match's result, with its date and court (MAR-797).
+ * ALREADY_RECORDED: someone else saved it first.
+ */
+export async function recordScheduledMatch(client: SupabaseClient, result: ScheduledMatchResult):
+  Promise<{ status: 'created'; match: { id: string } } | { status: 'rejected'; code: 'ALREADY_RECORDED' }> {
+  const id = uuid.parse(result.id);
+  const { error } = await client.from('matches').insert({
+    id, group_id: uuid.parse(result.groupId), created_by: result.userId,
+    team1: result.team1, team2: result.team2, sets: result.sets,
+    date: result.scheduled.startsAt, court_number: result.scheduled.courtNumber, scheduled_match_id: result.scheduled.id,
+  });
+  if (!error) return { status: 'created', match: { id } };
+  if (error.code !== '23505') throw error;
+  // A retry whose first try was saved but never answered.
+  const own = await client.from('matches').select('id').eq('id', id).maybeSingle();
+  if (own.error) throw own.error;
+  if (own.data) return { status: 'created', match: { id } };
+  if (error.message.includes('matches_scheduled_match_id_key')) return { status: 'rejected', code: 'ALREADY_RECORDED' };
+  throw error;
+}
+
 /** What a scheduled match's link shows before joining (MAR-798): never the group's id or who is in. */
 export interface ScheduledMatchInvite {
   group: { name: string; emoji: string; timezone: string };

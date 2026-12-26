@@ -11,11 +11,14 @@ import { MAX_DAYS_AGO, monthWeeks, monthsSince } from "./match-day";
 export function DayCalendar({
   visible,
   daysAgo,
+  upcoming = false,
   onPick,
   onClose,
 }: {
   visible: boolean;
   daysAgo: number;
+  /** Offers the coming year (negative `daysAgo`) instead of the past one, to schedule a match. */
+  upcoming?: boolean;
   onPick: (daysAgo: number) => void;
   onClose: () => void;
 }) {
@@ -23,17 +26,18 @@ export function DayCalendar({
   return (
     <Sheet visible={visible} title={t("day")} onClose={onClose}>
       {/* The sheet mounts its content each time it opens, so it starts on the chosen day's month. */}
-      <Month daysAgo={daysAgo} onPick={onPick} />
+      <Month daysAgo={daysAgo} upcoming={upcoming} onPick={onPick} />
     </Sheet>
   );
 }
 
-function Month({ daysAgo, onPick }: { daysAgo: number; onPick: (daysAgo: number) => void }) {
+function Month({ daysAgo, upcoming, onPick }: { daysAgo: number; upcoming: boolean; onPick: (daysAgo: number) => void }) {
   const styles = useStyles();
   const t = useTranslations("native.record");
   const format = useFormatter();
   // A match being edited may be older than the days that can be picked.
-  const [monthsAgo, setMonthsAgo] = useState(() => monthsSince(Math.min(daysAgo, MAX_DAYS_AGO)));
+  const [oldest, newest] = upcoming ? [0, -MAX_DAYS_AGO] : [MAX_DAYS_AGO, 0];
+  const [monthsAgo, setMonthsAgo] = useState(() => monthsSince(Math.max(newest, Math.min(daysAgo, oldest))));
   // expo-localization counts from 1, Sunday.
   const firstWeekday = (getCalendars()[0]?.firstWeekday ?? 2) - 1;
   const weeks = monthWeeks(monthsAgo, firstWeekday);
@@ -44,7 +48,7 @@ function Month({ daysAgo, onPick }: { daysAgo: number; onPick: (daysAgo: number)
         <Arrow
           label={t("earlierMonth")}
           icon="chevronLeft"
-          disabled={monthsAgo >= monthsSince(MAX_DAYS_AGO)}
+          disabled={monthsAgo >= monthsSince(oldest)}
           onPress={() => setMonthsAgo(monthsAgo + 1)}
         />
         <Text style={styles.month} accessibilityLiveRegion="polite">
@@ -53,7 +57,7 @@ function Month({ daysAgo, onPick }: { daysAgo: number; onPick: (daysAgo: number)
         <Arrow
           label={t("laterMonth")}
           icon="chevronRight"
-          disabled={monthsAgo === 0}
+          disabled={monthsAgo <= monthsSince(newest)}
           onPress={() => setMonthsAgo(monthsAgo - 1)}
         />
       </View>
@@ -71,7 +75,7 @@ function Month({ daysAgo, onPick }: { daysAgo: number; onPick: (daysAgo: number)
             {week.map((day, column) => {
               if (!day) return <View key={column} style={styles.day} />;
               const selected = day.daysAgo === daysAgo;
-              const disabled = day.daysAgo < 0 || day.daysAgo > MAX_DAYS_AGO;
+              const disabled = day.daysAgo < newest || day.daysAgo > oldest;
               return (
                 <Pressable
                   key={column}

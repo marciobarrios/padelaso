@@ -3,7 +3,8 @@ import { parseShareLanding, SHARE_LANDING_PREFIX, shareTargetAppPath } from "@pa
 const uuid =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 // An invite may carry a personal invite's token (`?p=`, MAR-309), and nothing else.
-const destination = new RegExp(`^/(matches/${uuid}|join/[A-Za-z0-9_-]{4,64}(\\?p=[0-9a-f]{32})?)$`);
+// A scheduled match's link has the group's code and the match (MAR-798).
+const destination = new RegExp(`^/(matches/${uuid}|partido/[A-Za-z0-9_-]{4,64}/${uuid}|join/[A-Za-z0-9_-]{4,64}(\\?p=[0-9a-f]{32})?)$`);
 // The group's competition screens: season, «Nivel Elo», a player and the Hall of Fame.
 const groupScreen = new RegExp(`^/groups/${uuid}(/elo|/hall-of-fame|/players/${uuid})?$`);
 // Only the group screen takes a query: `temporada` opens that season («2026-Q1»).
@@ -80,8 +81,9 @@ export function linkRoute(raw: string, scheme: string, webOrigin: string | null,
 /**
  * The app path for a web link the app opens on `origin`: the link «Compartir
  * resumen» shares (`/temporada?grupo=…&temporada=…`), the links shared with
- * image cards (`/compartido/<kind>?grupo=…&…`) and group invites
- * (`/join/CODE`, optionally `?p=TOKEN`). Null for any other URL.
+ * image cards (`/compartido/<kind>?grupo=…&…`), group invites
+ * (`/join/CODE`, optionally `?p=TOKEN`) and scheduled matches
+ * (`/partido/CODE/MATCH`). Null for any other URL.
  */
 export function appPathForWebLink(raw: string, origin: string | null): string | null {
   if (!origin) return null;
@@ -96,6 +98,7 @@ export function appPathForWebLink(raw: string, origin: string | null): string | 
       // Tokens are lowercase hex; a link typed or forwarded in capitals still works.
       return pendingPath(tokens[0] === undefined ? url.pathname : `${url.pathname}?p=${tokens[0].toLowerCase()}`);
     }
+    if (url.pathname.startsWith("/partido/")) return params.length ? null : pendingPath(url.pathname);
     if (url.pathname.startsWith(SHARE_LANDING_PREFIX)) {
       const target = parseShareLanding(url.pathname.slice(SHARE_LANDING_PREFIX.length), url.searchParams);
       return target ? pendingPath(shareTargetAppPath(target)) : null;

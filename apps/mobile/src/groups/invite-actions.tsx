@@ -10,15 +10,18 @@ import { InviteQrSheet } from "./invite-qr-sheet";
 import { useMounted } from "./use-mounted";
 
 /**
- * The invite link people tap: the web app's `/join/CODE` (with a personal
- * invite's `?p=TOKEN`), which opens this app when it's installed. Development
- * and test builds have no web app, so they share their own scheme's link.
+ * The link people tap to open `path`: the web app's, which opens this app when
+ * it's installed. Development and test builds have no web app, so they share
+ * their own scheme's link.
  */
-export function inviteUrl(code: string, playerToken?: string | null): string {
-  if (webOrigin) return `${webOrigin}${invitePath(code, playerToken)}`;
+export function appLink(path: string): string {
+  if (webOrigin) return `${webOrigin}${path}`;
   const scheme = appSchemes[settings.status === "invalid" ? "development" : settings.environment];
-  return `${scheme}:/${invitePath(code, playerToken)}`;
+  return `${scheme}:/${path}`;
 }
+
+/** The invite link: `/join/CODE`, with a personal invite's `?p=TOKEN`. */
+export const inviteUrl = (code: string, playerToken?: string | null) => appLink(invitePath(code, playerToken));
 
 /** The link to send and the message that goes with it. */
 export interface InviteLink {

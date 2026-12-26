@@ -3,36 +3,37 @@ import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
 import { theme, themedStyles } from "../theme";
-import { onWriteFailure } from "./background";
+import { onWriteFailure, type FailureNotice } from "./background";
 
 /** «No se ha podido guardar…» over every screen when a background write fails (./background). */
 export function WriteFailureNotice() {
   const styles = useStyles();
   const t = useTranslations("common");
   const insets = useSafeAreaInsets();
-  const [shown, setShown] = useState(0);
+  const upcoming = useTranslations("matches.upcoming");
+  const [shown, setShown] = useState<{ notice: FailureNotice } | null>(null);
   useEffect(
     () =>
-      onWriteFailure(() => {
-        setShown(Date.now());
-        AccessibilityInfo.announceForAccessibility(t("saveFailed"));
+      onWriteFailure((notice) => {
+        setShown({ notice });
+        AccessibilityInfo.announceForAccessibility(notice === "alreadyRecorded" ? upcoming(notice) : t(notice));
       }),
-    [t],
+    [t, upcoming],
   );
   useEffect(() => {
     if (!shown) return;
-    const timer = setTimeout(() => setShown(0), 6000);
+    const timer = setTimeout(() => setShown(null), 6000);
     return () => clearTimeout(timer);
   }, [shown]);
   if (!shown) return null;
   return (
     <View pointerEvents="box-none" style={[styles.frame, { bottom: insets.bottom + 16 }]}>
       <View accessibilityRole="alert" style={styles.notice}>
-        <Text style={styles.text}>{t("saveFailed")}</Text>
+        <Text style={styles.text}>{shown.notice === "alreadyRecorded" ? upcoming(shown.notice) : t(shown.notice)}</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("close")}
-          onPress={() => setShown(0)}
+          onPress={() => setShown(null)}
           hitSlop={8}
           style={styles.close}
         >
