@@ -1,0 +1,38 @@
+import { listUpcomingMatches } from "@padelaso/data/queries";
+import { afterAll, expect, it } from "vitest";
+import { integrationFixtures, must } from "@/test/integration";
+
+/**
+ * MAR-795: the Data API has to join each match to scheduled_match_places, a
+ * view, which only the real stack can prove. Who may read or sign up is
+ * checked in pgTAP.
+ */
+
+const { admin, createUser, createGroup, cleanup } = integrationFixtures("scheduled");
+
+afterAll(cleanup);
+
+it("lists a group's upcoming matches with who is in, who waits and the spots left", async () => {
+  const member = await createUser("member");
+  const group = await createGroup("Scheduled", member.id);
+  const players = (must(await admin.from("players").insert(
+    ["Ana", "Luis", "Marta"].map((name) => ({ name, emoji: "P", group_id: group })),
+  ).select("id")) as { id: string }[]).map(({ id }) => id);
+
+  const now = new Date();
+  const inDays = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
+  const [later, full] = must(await admin.from("scheduled_matches").insert([
+    { group_id: group, starts_at: inDays(5), spots: 4, place: "Club", court_number: 3, cancelled_at: null },
+    { group_id: group, starts_at: inDays(2), spots: 2, place: null, court_number: null, cancelled_at: null },
+    { group_id: group, starts_at: inDays(1), spots: 4, place: null, court_number: null, cancelled_at: inDays(0) },
+    { group_id: group, starts_at: inDays(-1), spots: 4, place: null, court_number: null, cancelled_at: null },
+  ]).select("id")) as { id: string }[];
+  for (const player_id of players) {
+    must(await admin.from("scheduled_match_signups").insert({ scheduled_match_id: full.id, player_id }));
+  }
+
+  expect(await listUpcomingMatches(member.client, group, now)).toMatchObject([
+    { id: full.id, players: players.slice(0, 2), waiting: [players[2]], spotsLeft: 0 },
+    { id: later.id, place: "Club", courtNumber: 3, spots: 4, players: [], waiting: [], spotsLeft: 4 },
+  ]);
+});

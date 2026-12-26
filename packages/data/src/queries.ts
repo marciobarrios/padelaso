@@ -10,7 +10,7 @@ import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePre
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
-import type { Group, MatchVote, VoteType } from '@padelaso/domain/types';
+import type { Group, MatchVote, ScheduledMatch, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
 /**
@@ -1503,3 +1503,33 @@ export async function storeWrappedSnapshot(admin: SupabaseClient, groupId: strin
     .upsert({ group_id: uuid.parse(groupId), year: snapshot.year, snapshot }, { onConflict: 'group_id,year', ignoreDuplicates: true });
   if (error) throw error;
 }
+
+// ---------- Scheduled matches (MAR-795) ----------
+
+/**
+ * A group's matches still to be played, soonest first, with who is in and who
+ * is waiting. Leaves out cancelled ones. Members only (RLS).
+ */
+export async function listUpcomingMatches(client: SupabaseClient, groupId: string, now = new Date()): Promise<ScheduledMatch[]> {
+  const { data, error } = await client.from('scheduled_matches')
+    .select('id,group_id,created_by,starts_at,place,court_number,spots,places:scheduled_match_places(player_id,place,waiting)')
+    .eq('group_id', uuid.parse(groupId)).is('cancelled_at', null).gt('starts_at', now.toISOString())
+    .order('starts_at').order('id').order('place', { referencedTable: 'places' });
+  if (error) throw error;
+  return z.array(scheduledMatchRow).parse(data).map((row) => {
+    const players = row.places.filter((entry) => !entry.waiting).map((entry) => entry.player_id);
+    return {
+      id: row.id, groupId: row.group_id, createdBy: row.created_by, startsAt: row.starts_at,
+      place: row.place, courtNumber: row.court_number, spots: row.spots,
+      players,
+      waiting: row.places.filter((entry) => entry.waiting).map((entry) => entry.player_id),
+      spotsLeft: row.spots - players.length,
+    };
+  });
+}
+
+const scheduledMatchRow = z.object({
+  id: z.string(), group_id: z.string(), created_by: z.string().nullable(), starts_at: z.string(),
+  place: z.string().nullable(), court_number: z.number().int().nullable(), spots: z.number().int(),
+  places: z.array(z.object({ player_id: z.string(), waiting: z.boolean() })),
+});
