@@ -9,8 +9,8 @@ export const MAX_PLACE_LENGTH = 100;
 /** How long a match waits for its result on Home. Later, it was never played or was recorded on its own. */
 export const RESULT_WINDOW_DAYS = 7;
 
-/** How far from the agreed time a match recorded on its own can be dated and still be that one. */
-export const RECORDED_NEARBY_MS = 86_400_000;
+/** How long before the agreed time a match recorded on its own can be dated and still be that one. */
+export const RECORDED_EARLIER_MS = 86_400_000;
 
 /** Whether people can still sign up, or why not. */
 export type ScheduledMatchState = "open" | "cancelled" | "started";
@@ -34,7 +34,8 @@ export function withSignUps(match: ScheduledMatch, order: PlayerId[]): Scheduled
  * The scheduled matches nobody has recorded yet. `recorded` are the group's
  * matches that don't say which scheduled one they are: each stands for at most
  * one, the closest in time with the same four players that had started before
- * it finished (MAR-803).
+ * it finished. It can be dated days later: the + button dates a match when it's
+ * recorded (MAR-803).
  */
 export function withoutRecorded(
   scheduled: ScheduledMatch[],
@@ -43,10 +44,10 @@ export function withoutRecorded(
   const four = (ids: PlayerId[]) => [...ids].sort().join();
   const pairs = scheduled.flatMap((match) => recorded.flatMap((result) => {
     const startsAt = Date.parse(match.startsAt);
-    const apart = Math.abs(new Date(result.date).getTime() - startsAt);
+    const later = new Date(result.date).getTime() - startsAt;
     const finishedBefore = !!result.finishedAt && new Date(result.finishedAt).getTime() <= startsAt;
     const same = match.players.length === 4 && four(match.players) === four([...result.team1, ...result.team2]);
-    return same && !finishedBefore && apart <= RECORDED_NEARBY_MS ? [{ match, result, apart }] : [];
+    return same && !finishedBefore && later >= -RECORDED_EARLIER_MS ? [{ match, result, apart: Math.abs(later) }] : [];
   })).sort((a, b) => a.apart - b.apart);
 
   const done = new Set<ScheduledMatch>();

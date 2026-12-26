@@ -10,7 +10,7 @@ import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePre
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
-import { RECORDED_NEARBY_MS, RESULT_WINDOW_DAYS, scheduledMatchState, withoutRecorded, type ScheduledMatchState } from '@padelaso/domain/scheduled-matches';
+import { RECORDED_EARLIER_MS, RESULT_WINDOW_DAYS, scheduledMatchState, withoutRecorded, type ScheduledMatchState } from '@padelaso/domain/scheduled-matches';
 import type { Group, MatchVote, ScheduledMatch, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
@@ -1535,7 +1535,7 @@ export async function listUpcomingMatches(client: SupabaseClient, groupId: strin
   if (!started.length) return scheduled;
   const recorded = await client.from('matches').select('date,team1,team2,finishedAt:finished_at')
     .eq('group_id', groupId).is('scheduled_match_id', null)
-    .gte('date', new Date(Date.parse(started[0].startsAt) - RECORDED_NEARBY_MS).toISOString());
+    .gte('date', new Date(Date.parse(started[0].startsAt) - RECORDED_EARLIER_MS).toISOString());
   if (recorded.error) throw recorded.error;
   return [...withoutRecorded(started, recorded.data), ...scheduled.slice(started.length)];
 }
