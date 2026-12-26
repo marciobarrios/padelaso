@@ -11,7 +11,7 @@ import { useTranslations } from "use-intl";
 import { linkedHref, opensOverHome, withoutLinkedScreens } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
 import { useRememberedGroup } from "../groups/active-group";
-import { useGroupChange } from "../groups/group-changes";
+import { useGroupChange, useGroupLeft } from "../groups/group-changes";
 import { TabFrame } from "../components/tab-frame";
 import { useGroupMatches, useGroupSeason } from "../competition/use-group-season";
 import { MatchRow } from "../matches/matches";
@@ -31,10 +31,9 @@ export function AccountHome() {
   const common = useTranslations("common");
   const nav = useTranslations("nav");
   const [groups, setGroups] = useState<Group[] | null>(null);
-  // The groups show only once this visit's read settles: a group picked or
-  // created meanwhile isn't in the old list, and a revoked one still is.
-  const [fresh, setFresh] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Once shown, the groups stay while a visit reads them again, and if that read fails, so coming
+  // back never covers Home (MAR-810). What makes the old list wrong hides it: see `hideOld`.
+  const [list, setList] = useState<"loading" | "shown" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const reading = useRef<AbortController | null>(null);
   const userId = state.session?.user.id;
@@ -50,9 +49,8 @@ export function AccountHome() {
         .then(({ data, error }) => {
           if (abort.signal.aborted) return;
           if (error) throw error;
-          setFailed(false);
           setGroups(data);
-          setFresh(true);
+          setList("shown");
         })
         .catch((error: unknown) => {
           if (abort.signal.aborted) return;
@@ -73,36 +71,49 @@ export function AccountHome() {
           // before the error shows.
           if (AppState.currentState !== "active") return;
           if (retries > 0) return read(retries - 1);
-          setFailed(true);
+          setList((current) => (current === "shown" ? current : "failed"));
         });
     void read(1);
-    return () => {
-      abort.abort();
-      setFresh(false);
-    };
+    return () => abort.abort();
   }, [userId, attempt, focused]);
-  // Membership can change while the app is in the background: read it again on return.
+  const hideOld = () => setList((current) => (current === "shown" ? "loading" : current));
+  // Membership can change while the app is in the background: read it again on return, or, under
+  // another screen, on the way back to this one.
   useEffect(() => {
-    if (!focused) return;
     const subscription = AppState.addEventListener("change", (next) => {
       // The read in flight can't mark the list fresh any more, and the old
       // list is hidden in the same render as the new read starts.
       if (next === "active") {
         reading.current?.abort();
-        setFresh(false);
+        hideOld();
         setAttempt((value) => value + 1);
       }
     });
     return () => subscription.remove();
-  }, [focused]);
-  const rememberedId = useRememberedGroup(userId);
-  // The picker reads its own list, so it can offer a group joined on another device since this read.
+  }, []);
+  // The welcome screen isn't kept: they may have created their first group from it.
   useEffect(() => {
-    if (groups && rememberedId && !groups.some((group) => group.id === rememberedId)) setAttempt((value) => value + 1);
+    if (!focused && groups?.length === 0) hideOld();
+  }, [focused, groups]);
+  const rememberedId = useRememberedGroup(userId);
+  // A group created or joined since this read, or offered by the picker, which reads its own list.
+  useEffect(() => {
+    if (groups && rememberedId && !groups.some((group) => group.id === rememberedId)) {
+      hideOld();
+      setAttempt((value) => value + 1);
+    }
     // Only when the choice changes: a group they left would read forever.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rememberedId]);
-  const settled = fresh && groups !== null && rememberedId !== undefined;
+  useGroupLeft(
+    useCallback((left: string) => {
+      setGroups((current) => current && current.filter((group) => group.id !== left));
+      // A read in flight may still have it.
+      reading.current?.abort();
+      setAttempt((value) => value + 1);
+    }, []),
+  );
+  const settled = list === "shown" && groups !== null && rememberedId !== undefined;
   const active = settled ? chooseActiveGroup(groups, rememberedId) : null;
   // The link replaces the screens earlier links opened. A group or match opens over this screen, so
   // back returns here, and is done: coming back mustn't open it again. An invite takes this screen's
@@ -123,7 +134,7 @@ export function AccountHome() {
     }, [pending, navigation, controller]),
   );
   if (pending && !opensOverHome(pending)) return null;
-  if (failed) {
+  if (list === "failed") {
     return (
       <Cover>
         <Stack.Screen options={{ headerShown: false }} />
@@ -132,7 +143,7 @@ export function AccountHome() {
         <Action
           label={common("retry")}
           onPress={() => {
-            setFailed(false);
+            setList("loading");
             setGroups(null);
             setAttempt((value) => value + 1);
           }}
@@ -182,13 +193,12 @@ function Welcome() {
   );
 }
 
-/** Only mounted after membership is freshly confirmed for the focused account. */
+/** Only mounted once a read confirms membership; stays mounted under the screens opened from it. */
 function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId: string }) {
   const styles = useStyles();
   const ui = useUIStyles();
   const { state, refresh, refreshing, retry } = useGroupMatches(group.id);
-  // The header's boxes and the season card share one read of the season. Leaving Inicio
-  // unmounts this screen, so coming back reads everything again.
+  // The header's boxes and the season card share one read of the season.
   const season = useGroupSeason(group.id);
   // A match finished or saved in the background can land after that read: read again then.
   useGroupChange(group.id, () => {
@@ -197,6 +207,22 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
   });
   // Pull to refresh reads the invite prompt's members and the scheduled matches again too.
   const [pulls, setPulls] = useState(0);
+  const refreshAll = () => {
+    refresh();
+    season.refresh();
+    setPulls((value) => value + 1);
+  };
+  // Coming back reads everything again, with what was loaded still on screen. A group switched to
+  // from another tab mounts this under it, so its first focus is a return too.
+  const focused = useIsFocused();
+  const shown = useRef(!focused);
+  useFocusEffect(
+    useCallback(() => {
+      if (shown.current) refreshAll();
+      shown.current = true;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `refreshAll` is a new function every render; this screen is keyed by its group.
+    }, []),
+  );
   const t = useTranslations();
   const data = state.status === "ready" ? state.data : null;
   const players = new Map(data?.players.map((player) => [player.id, player]));
@@ -209,11 +235,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
       <GroupScreen
         stale={state.status === "ready" && state.stale}
         refreshing={refreshing}
-        refresh={() => {
-          refresh();
-          season.refresh();
-          setPulls((value) => value + 1);
-        }}
+        refresh={refreshAll}
       >
         <LiveMatchCard userId={userId} groups={groups} />
         <InvitePrompt group={group} revision={pulls} />
