@@ -20,6 +20,8 @@ it.each([
   // MAR-814: played earlier than agreed.
   ["finished shortly before the agreed time", [monday], [recorded("2026-12-21T19:45:00Z")], []],
   ["finished more than two hours before", [monday], [recorded("2026-12-21T17:59:00Z")], ["monday"]],
+  ["dated the night before, recorded shortly before the agreed time", [monday], [recorded("2026-12-20T21:00:00Z", { finishedAt: "2026-12-21T19:00:00Z" })], ["monday"]],
+  ["scored live and finished shortly before", [monday], [recorded("2026-12-21T17:00:00Z", { finishedAt: "2026-12-21T18:30:00Z" })], []],
   ["one result after another day's match is the early one's", [monday, tuesday], [recorded("2026-12-22T19:45:00Z")], ["monday"]],
   ["one result between two matches is the one that had started", [scheduled("first", "2026-12-21T17:00:00Z"), monday], [recorded("2026-12-21T19:45:00Z")], ["monday"]],
   ["recorded, and so dated, two days later", [monday], [recorded("2026-12-23T21:00:00Z")], []],

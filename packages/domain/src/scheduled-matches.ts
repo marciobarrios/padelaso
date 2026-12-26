@@ -48,11 +48,14 @@ export function withoutRecorded(
   const pairs = scheduled.flatMap((match) => recorded.flatMap((result) => {
     const startsAt = Date.parse(match.startsAt);
     const later = new Date(result.date).getTime() - startsAt;
-    const early = result.finishedAt ? startsAt - new Date(result.finishedAt).getTime() : -1;
+    const finished = result.finishedAt ? new Date(result.finishedAt).getTime() : Infinity;
+    const early = finished <= startsAt;
+    // finishedAt is when it was recorded; one dated well before the agreed time is another match, entered late.
+    const datedBefore = early ? 2 * PLAYED_EARLY_MS : RECORDED_EARLIER_MS;
     const same = match.players.length === 4 && four(match.players) === four([...result.team1, ...result.team2]);
-    if (!same || early > PLAYED_EARLY_MS || later < -RECORDED_EARLIER_MS) return [];
+    if (!same || startsAt - finished > PLAYED_EARLY_MS || later < -datedBefore) return [];
     // Half a day further away, so one that had started earlier that day comes first.
-    return [{ match, result, apart: Math.abs(later) + (early >= 0 ? 12 * 3_600_000 : 0) }];
+    return [{ match, result, apart: Math.abs(later) + (early ? 12 * 3_600_000 : 0) }];
   })).sort((a, b) => a.apart - b.apart);
 
   const done = new Set<ScheduledMatch>();
