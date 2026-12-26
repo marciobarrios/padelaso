@@ -696,6 +696,11 @@
         "negative": "La boulette est pour {name}\u00a0: {event}."
       }
     },
+    "unsaved": {
+      "failed": "Ton match n'a pas pu être enregistré.",
+      "recover": "Récupérer",
+      "discard": "Abandonner"
+    },
     "upcoming": {
       "title": "Prochains matchs",
       "propose": "Proposer un match",

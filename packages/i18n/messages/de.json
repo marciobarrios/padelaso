@@ -696,6 +696,11 @@
         "negative": "Der Patzer geht an {name}: {event}."
       }
     },
+    "unsaved": {
+      "failed": "Dein Match konnte nicht gespeichert werden.",
+      "recover": "Zurückholen",
+      "discard": "Verwerfen"
+    },
     "upcoming": {
       "title": "Nächste Matches",
       "propose": "Match vorschlagen",

@@ -696,6 +696,11 @@
         "negative": "The blooper goes to {name}: {event}."
       }
     },
+    "unsaved": {
+      "failed": "Your match wasn't saved.",
+      "recover": "Get it back",
+      "discard": "Discard"
+    },
     "upcoming": {
       "title": "Upcoming matches",
       "propose": "Propose a match",

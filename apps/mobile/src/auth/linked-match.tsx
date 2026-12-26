@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useColors, theme, themedStyles } from "../theme";
-import { router, Stack } from "expo-router";
+import { router, Stack, useIsFocused } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import { yearIfEarlier } from "@padelaso/domain/seasons";
 import type { RatingEvent } from "@padelaso/domain/elo";
@@ -65,6 +65,11 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     "loading" | "missing" | "failed" | "ready"
   >(seed ? "ready" : "loading");
   const saving = !!unsaved;
+  // The tab bar opens Home over this screen: a save that settles behind it waits, and moves
+  // this screen only once it's in front again. Until then the notice offers the form (MAR-809).
+  const focused = useIsFocused();
+  const [draftKey] = useState(unsaved?.key);
+  const waiting = id === draftKey && !focused;
   const match = unsaved?.match ?? loadedMatch;
   const players = unsaved?.players ?? loadedPlayers;
   // The events the list below shows, for the match's combos and the celebration when one unlocks.
@@ -113,17 +118,17 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     return () => subscription.remove();
   }, []);
   useEffect(() => {
-    if (!unsaved) return;
+    if (!unsaved || waiting) return;
     if (unsaved.state.status === "saved") router.setParams({ id: unsaved.state.matchId });
     // Saving again can't work: Home shows the result someone else recorded.
     else if (unsaved.state.status === "failed" && unsaved.state.code === "ALREADY_RECORDED") router.dismissTo("/");
     // Refused or not saved: back to the form, as it was, saying why.
     else if (unsaved.state.status === "failed")
       router.replace({ pathname: "/groups/[id]/matches/new", params: { id: unsaved.match.groupId, retry: unsaved.key } });
-  }, [unsaved]);
+  }, [unsaved, waiting]);
   useEffect(() => {
     const abort = new AbortController();
-    if (!supabase || !valid || saving) return;
+    if (!supabase || !valid || saving || waiting) return;
     // No optimistic data: a valid UUID is not authorization. RLS decides access.
     readMatchDetail(id, abort.signal).then(
       (data) => {
@@ -149,7 +154,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
       },
     );
     return () => abort.abort();
-  }, [id, valid, saving, state.session?.user.id, attempt, controller]);
+  }, [id, valid, saving, waiting, state.session?.user.id, attempt, controller]);
   // Back to the list at once; the match stays out of the lists while it's deleted,
   // and comes back, with the notice, if the delete fails.
   const remove = (target: Match) => {

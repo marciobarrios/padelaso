@@ -696,6 +696,11 @@
         "negative": "La papera è di {name}: {event}."
       }
     },
+    "unsaved": {
+      "failed": "Non è stato possibile salvare la tua partita.",
+      "recover": "Recupera",
+      "discard": "Scarta"
+    },
     "upcoming": {
       "title": "Prossime partite",
       "propose": "Proponi una partita",
