@@ -2,6 +2,7 @@
 // MVP and each player's Elo change, as the match detail shows them. Built on the
 // shared base in this folder (README.md).
 
+import type { CSSProperties } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { TIME_ZONE } from "@padelaso/i18n";
@@ -77,13 +78,16 @@ export async function loadMatchCard(
 /** Seven lines: what fits in 9:16 in place of the MVP, the combos or rivalry, and the highlights. */
 const MAX_STORY_LENGTH = 300;
 
+/** Up to `lines` lines, cut with «…» after them. */
+const clampLines = (lines: number): CSSProperties => ({ display: "block", lineClamp: lines, maxWidth: "100%" });
+
 // For a deleted player, who has no emoji of their own.
 const DELETED_PLAYER_EMOJI = "👤";
 
 /** The card's drawing, from data already read. Separate from the loading so fixtures can draw it. */
 export function MatchCardView({
   data,
-  context: { group, layout, locale, t, write },
+  context: { group, layout: roomy, locale, t, write },
 }: {
   data: MatchCardData;
   context: Pick<CardContext, "group" | "layout" | "locale" | "t" | "write">;
@@ -121,17 +125,25 @@ export function MatchCardView({
   const sameFirstNames = pairLabel(team1, false) === pairLabel(team2, false);
   const ratingOf = new Map((summary?.changes ?? []).map((rating) => [rating.playerId, rating]));
   // The link preview (1.91:1) puts the score and the players side by side and leaves out the rest.
-  const wide = layout.direction === "row";
+  const wide = roomy.direction === "row";
   const panel = wide ? { flex: 1 } : undefined;
-  const story = layout.format === "story" ? storyText() : null;
+  const story = roomy.format === "story" ? storyText() : null;
   const highlights = wide || story ? [] : matchHighlights(events);
   // «Combos: 🔫 Francotirador (Ana)»: the match's most fun line, under the MVP, in place of the rivalry.
   const combos = wide || story
     ? []
     : getMatchCombos(events).map(({ award, playerId }) => `${award.emoji} ${write(award.title)} (${firstName(playerMap.get(playerId))})`);
+  const showMvp = !wide && !story && mvpNames.length > 0;
+  const showRivalry = !wide && !story && combos.length === 0 && rivalry !== null;
+  // The usual spacing doesn't fit both the combos or rivalry and the highlights once there's an MVP or
+  // the names are long: the card would be cut at the top and bottom (MAR-791).
+  const crowded = (combos.length > 0 || showRivalry) && highlights.length > 0;
+  const layout = crowded ? { ...roomy, gap: roomy.gap * 0.7 } : roomy;
+  const square = layout.format === "square";
+  const mvpWraps = !crowded && !(square && (showRivalry || highlights.length > 0));
 
   return (
-    <CardFrame layout={layout} group={group} subtitle={subtitle}>
+    <CardFrame layout={roomy} blockGap={layout.gap} group={group} subtitle={subtitle}>
       <CardPanel layout={layout} style={panel}>
         <SetScore
           layout={layout}
@@ -149,9 +161,9 @@ export function MatchCardView({
         >
           {outcome}
         </div>
-        {!wide && !story && mvpNames.length > 0 && (
-          // Wraps rather than cut a name: on a tie, everyone tied is MVP.
-          <div style={{ display: "flex", fontSize: layout.text.body }}>
+        {showMvp && (
+          // On a tie everyone tied is MVP, so it takes a second line when there's room for one.
+          <div style={{ ...(mvpWraps ? clampLines(2) : oneLine), fontSize: layout.text.body }}>
             {`🏆 ${t("events.votes.mvp")} · ${mvpNames.join(", ")}`}
           </div>
         )}
@@ -160,7 +172,7 @@ export function MatchCardView({
           // line, cut with «…»; the story gives it three.
           <div
             style={{
-              ...(layout.format === "square" ? oneLine : { display: "block", lineClamp: 3, maxWidth: "100%" }),
+              ...(square ? oneLine : clampLines(3)),
               fontSize: layout.text.body,
               fontWeight: 700,
             }}
@@ -168,12 +180,10 @@ export function MatchCardView({
             {t("matches.combos.cardLine", { combos: combos.join(" · ") })}
           </div>
         ) : (
-          !wide &&
-          !story &&
-          rivalry && (
-            // About both players, never «you»: the image is for the group chat. The story wraps it;
-            // 1:1 has no room for a second line, so it's cut with «…» to keep the highlights.
-            <div style={{ ...(layout.format === "square" ? oneLine : { display: "flex" }), fontSize: layout.text.body }}>
+          showRivalry && (
+            // About both players, never «you»: the image is for the group chat. The story gives it
+            // three lines; 1:1 has no room for a second, so it's cut with «…» to keep the highlights.
+            <div style={{ ...(square ? oneLine : clampLines(3)), fontSize: layout.text.body }}>
               {`${RIVALRY_MOMENT_EMOJI[rivalry.code]} ${write(rivalryLine(rivalry, null, name))}`}
             </div>
           )
@@ -211,7 +221,7 @@ export function MatchCardView({
       )}
 
       {highlights.length > 0 &&
-        (layout.format === "square" ? (
+        (square ? (
           // No room for a second line in 1:1: one row, each chip cut with «…» when the names are long.
           <div style={{ display: "flex", gap: layout.gap * 0.4, minWidth: 0 }}>
             {highlights.map((highlight) => (
