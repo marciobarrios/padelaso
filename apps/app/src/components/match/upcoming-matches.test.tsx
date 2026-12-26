@@ -16,7 +16,7 @@ vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ user: { id
 vi.mock("@/lib/db-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db-hooks")>()),
   useUpcomingMatches: () => ({ upcoming: [match], failed: false }),
-  useGroupMembers: () => [],
+  useGroupMembers: () => ({ members: [], loaded: true }),
 }));
 vi.mock("@/lib/supabase-mutations", () => ({ saveScheduledMatch: save }));
 

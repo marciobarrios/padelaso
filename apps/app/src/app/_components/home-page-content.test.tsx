@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { SWRConfig } from "swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HomePageContent } from "./home-page-content";
@@ -55,7 +56,7 @@ beforeEach(() => {
 describe("home data", () => {
   it("shows server matches during revalidation only for their own group (PR #329)", async () => {
     const home = () => (
-      <GroupDataHydrator groupId="group-a" matches={[mapMatch(match)]} players={[mapPlayer(player)]}>
+      <GroupDataHydrator groupId="group-a" matches={[mapMatch(match)]} players={[mapPlayer(player)]} members={[]}>
         <HomePageContent />
       </GroupDataHydrator>
     );
@@ -71,5 +72,17 @@ describe("home data", () => {
     rerender(home());
     expect(screen.queryByText("Partido new")).toBeNull();
     await screen.findByText("0 partidos · 1 jugador");
+  });
+
+  it("sends the invite card with the page, so it doesn't push Home down later (MAR-804)", () => {
+    const member = { groupId: "group-a", userId: "ana", role: "admin" as const, joinedAt: "2026-11-06" };
+    const html = renderToString(
+      <IntlProvider>
+        <GroupDataHydrator groupId="group-a" matches={[mapMatch(match)]} players={[mapPlayer(player)]} members={[member]}>
+          <HomePageContent />
+        </GroupDataHydrator>
+      </IntlProvider>,
+    );
+    expect(html).toContain("Invita a tu grupo");
   });
 });

@@ -8,7 +8,7 @@ import type { Group } from "@padelaso/domain/types";
 import { TabHeader } from "@/components/layout/page-header";
 import { Ball } from "@/components/layout/ball";
 import { MatchCard } from "@/components/match/match-card";
-import { useCompetition, useMatches, usePlayers } from "@/lib/db-hooks";
+import { useCompetition, useGroupMembers, useMatches, usePlayers } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
@@ -30,12 +30,14 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
   const invite = useTranslations("groups.invite");
   const { matches, loaded: matchesLoaded } = useMatches(groupId);
   const { players, loaded: playersLoaded } = usePlayers(groupId);
+  const { members, loaded: membersLoaded } = useGroupMembers(groupId);
   const { competition } = useCompetition(groupId);
   const playerMap = buildPlayerMap(players);
   // A match needs four players: until then the empty home asks to invite them.
   const needsPlayers = !!group && players.length < 4;
 
-  if (!matchesLoaded || !playersLoaded) {
+  // The members decide whether the invite card goes above everything else.
+  if (!matchesLoaded || !playersLoaded || !membersLoaded) {
     return <><TabHeader /><LoadingStatus /></>;
   }
 
@@ -52,7 +54,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-5">
         {wrappedBanner}
 
-        {group && <InvitePrompt group={group} />}
+        {group && members.length === 1 && <InvitePrompt group={group} />}
 
         {group && <UpcomingMatches group={group} players={players} />}
 

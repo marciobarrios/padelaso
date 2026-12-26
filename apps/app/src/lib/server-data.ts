@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
 import { listGroupMatchEvents, listGroupMatchVotes, listMatches, listUpcomingMatches } from "@padelaso/data/queries";
 import { createServerSupabaseClient } from "./supabase-server";
-import { mapPlayer } from "./mappers";
+import { mapGroupMember, mapPlayer } from "./mappers";
 import { getServerAuth } from "./server-auth";
 import type { GroupId } from "@padelaso/domain/types";
 
@@ -51,6 +51,15 @@ export async function requireUpcomingMatches() {
     Sentry.captureException(error, { tags: { operation: "upcoming-matches" } });
     return undefined;
   });
+}
+
+/** The active group's members; undefined when they couldn't be read, so the browser reads them. */
+export async function requireGroupMembers() {
+  const { activeGroup } = await requireActiveGroup();
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.from("group_members").select("*").eq("group_id", activeGroup.id).order("joined_at");
+  if (error) Sentry.captureException(error, { tags: { operation: "group-members" } });
+  return data?.map(mapGroupMember);
 }
 
 export async function requireGroupContext(returnTo?: string) {

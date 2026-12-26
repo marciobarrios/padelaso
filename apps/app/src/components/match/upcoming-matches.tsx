@@ -31,7 +31,7 @@ export function UpcomingMatches({ group, players }: { group: Group; players: Pla
   const [proposing, setProposing] = useState(false);
   const timeZone = useViewerTimeZone(group.timezone ?? DEFAULT_GROUP_TIMEZONE);
   // Only someone else's match needs the viewer's role.
-  const members = useGroupMembers(upcoming?.some((match) => match.createdBy !== user?.id) ? group.id : undefined);
+  const { members } = useGroupMembers(upcoming?.some((match) => match.createdBy !== user?.id) ? group.id : undefined);
   const isAdmin = members.some((member) => member.userId === user?.id && member.role === "admin");
   const playerMap = buildPlayerMap(players);
   const myPlayerId = user ? players.find((player) => player.userId === user.id)?.id : undefined;
