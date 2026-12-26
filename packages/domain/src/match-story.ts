@@ -104,10 +104,12 @@ export function matchStory({ match, events, votes, rating, players, deletedLabel
   }
 
   function eloSentence(): Message | null {
-    // Ratings from before an edit, still being replayed, can name other players.
-    if (!rating || !rating.changes.every(({ playerId }) => match.team1.includes(playerId) || match.team2.includes(playerId))) {
-      return null;
-    }
+    if (!rating) return null;
+    // Right after an edit, until the ratings are read again, they can be about other players or another result.
+    const current =
+      rating.changes.every(({ playerId }) => match.team1.includes(playerId) || match.team2.includes(playerId)) &&
+      rating.teams.every(({ team, result }) => result === (winner === null ? "draw" : team === winner ? "win" : "loss"));
+    if (!current) return null;
     const upset = rating.teams.find(({ team, reason }) => team === winner && reason === "upset_win");
     const percent = upset && Math.round(upset.expected * 100);
     // While someone calibrates there's no reliable forecast.

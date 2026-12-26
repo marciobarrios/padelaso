@@ -681,7 +681,7 @@
       "upset": "And against the odds: Elo had {team} at {percent}%.",
       "elo": "Biggest Elo prize: +{points} for {names}.",
       "moment": {
-        "fun": "{name} brought the showtime: {event}.",
+        "fun": "{name} put on a show: {event}.",
         "positive": "{name} showed off: {event}.",
         "negative": "The blooper goes to {name}: {event}."
       }

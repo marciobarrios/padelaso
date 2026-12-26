@@ -98,6 +98,13 @@ describe("matchStory", () => {
     ]);
   });
 
+  it("leaves out the Elo while the ratings are still from before the score was corrected", () => {
+    expect(story("4-6", { events: events("a:ace"), rating: ratingOf("6-1", "6-4") })).toEqual([
+      "Carlos y Dani ganaron a Ana y Bea: 6-4.",
+      "Ana se lució: Ace.",
+    ]);
+  });
+
   it("has no story for a live match or one without a score", () => {
     expect(story("")).toEqual([]);
     expect(story("0-0", { events: events("a:ace") })).toEqual([]);
