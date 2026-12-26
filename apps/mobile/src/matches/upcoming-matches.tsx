@@ -215,8 +215,8 @@ function UpcomingMatchCard({
               </View>
             )}
             {isIn || waitingPlace > 0 ? (
-              <View style={styles.mine}>
-                <View style={styles.mineStatus} accessible accessibilityLiveRegion="polite">
+              <View style={[styles.mine, stacked && styles.stacked]}>
+                <View style={[styles.mineStatus, !stacked && styles.when]} accessible accessibilityLiveRegion="polite">
                   <Icon name={isIn ? "check" : "hourglass"} color={colors.text} size={16} />
                   <Text style={[styles.status, styles.shrink]}>{isIn ? t("youAreIn") : t("youAreWaiting", { place: waitingPlace })}</Text>
                 </View>
@@ -276,7 +276,7 @@ const useStyles = themedStyles((colors) =>
     shrink: { flexShrink: 1 },
     status: { color: colors.text, fontFamily: theme.font.semibold, fontSize: 14, lineHeight: 20 },
     waiting: { gap: theme.space.sm, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.border, paddingTop: 12 },
-    mine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
-    mineStatus: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+    mine: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+    mineStatus: { flexDirection: "row", alignItems: "center", gap: 6 },
   }),
 );
