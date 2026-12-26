@@ -107,7 +107,7 @@ export function matchStory({ match, events, votes, rating, players, deletedLabel
     if (!rating) return null;
     // Right after an edit, until the ratings are read again, they can be about other players or another result.
     const current =
-      rating.changes.every(({ playerId }) => match.team1.includes(playerId) || match.team2.includes(playerId)) &&
+      rating.changes.every(({ playerId, team }) => (team === 1 ? match.team1 : match.team2).includes(playerId)) &&
       rating.teams.every(({ team, result }) => result === (winner === null ? "draw" : team === winner ? "win" : "loss"));
     if (!current) return null;
     const upset = rating.teams.find(({ team, reason }) => team === winner && reason === "upset_win");

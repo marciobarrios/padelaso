@@ -98,9 +98,14 @@ describe("matchStory", () => {
     ]);
   });
 
-  it("leaves out the Elo while the ratings are still from before the score was corrected", () => {
+  it("leaves out the Elo while the ratings are still from before the match was corrected", () => {
     expect(story("4-6", { events: events("a:ace"), rating: ratingOf("6-1", "6-4") })).toEqual([
       "Carlos y Dani ganaron a Ana y Bea: 6-4.",
+      "Ana se lució: Ace.",
+    ]);
+    const swapped = { team1: ["a", "c"], team2: ["b", "d"], sets: sets("6-4") };
+    expect(story("", { match: swapped, events: events("a:ace"), rating: ratingOf("6-1", "6-4") })).toEqual([
+      "Ana y Carlos ganaron a Bea y Dani: 6-4.",
       "Ana se lució: Ace.",
     ]);
   });
