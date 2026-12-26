@@ -1,11 +1,12 @@
 import { inflateSync } from "node:zlib";
-import type { ReactElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { MatchEvent, MatchVote } from "@padelaso/domain/types";
 import { getMessageWriter, getTranslator } from "@/i18n/translator";
-import { renderCard } from "./card-route";
+import { drawImage } from "./emoji";
+import { keepTextCovered } from "./glyphs";
 import { MatchCardView, type MatchCardData } from "./match";
-import { CARD_COLORS, cardLayout } from "./theme";
+import { CARD_COLORS, cardFonts, cardLayout } from "./theme";
 
 const ids = ["a", "b", "c", "d"];
 
@@ -67,15 +68,22 @@ function column(png: Buffer, x: number): string[] {
   let above = Buffer.alloc(stride);
   return Array.from({ length: png.readUInt32BE(20) }, (_, y) => {
     const start = y * (stride + 1);
+    const filter = raw[start];
     const row = Buffer.from(raw.subarray(start + 1, start + 1 + stride));
     // Undo the row's PNG filter: none, left, up, average or Paeth.
     for (let i = 0; i < stride; i++) {
       const left = i < bytes ? 0 : row[i - bytes];
       const up = above[i];
       const corner = i < bytes ? 0 : above[i - bytes];
-      const [dl, du, dc] = [up - corner, left - corner, left + up - 2 * corner].map(Math.abs);
-      const paeth = dl <= du && dl <= dc ? left : du <= dc ? up : corner;
-      row[i] += [0, left, up, (left + up) >> 1, paeth][raw[start]];
+      if (filter === 1) row[i] += left;
+      else if (filter === 2) row[i] += up;
+      else if (filter === 3) row[i] += (left + up) >> 1;
+      else if (filter === 4) {
+        const toLeft = Math.abs(up - corner);
+        const toUp = Math.abs(left - corner);
+        const toCorner = Math.abs(left + up - 2 * corner);
+        row[i] += toLeft <= toUp && toLeft <= toCorner ? left : toUp <= toCorner ? up : corner;
+      }
     }
     above = row;
     return `#${row.toString("hex", x * bytes, x * bytes + 3)}`;
@@ -87,8 +95,13 @@ describe("match card with everything to show (MAR-791)", () => {
     const [t, write] = await Promise.all([getTranslator("es"), getMessageWriter("es")]);
     const layout = cardLayout(format);
     const group = { id: "g", name: "Jueves", emoji: "🎾" };
-    const element = MatchCardView({ data: crowded, context: { group, layout, locale: "es", t, write } }) as ReactElement;
-    const png = Buffer.from(await (await renderCard(element, format, "match.png")).arrayBuffer());
+    const card = MatchCardView({ data: crowded, context: { group, layout, locale: "es", t, write } });
+    const { fonts, covered } = await cardFonts();
+    // The card at its full size, but only its top drawn: drawing all the pixels takes seconds on CI.
+    const page = createElement("div", { style: { display: "flex", flexShrink: 0, width: layout.width, height: layout.height } }, card);
+    const height = layout.padding + layout.icon * 3;
+    const image = drawImage(keepTextCovered(page, covered) as ReactElement, { width: layout.width, height, fonts });
+    const png = Buffer.from(await image.arrayBuffer());
     // Down the panels' left padding, past their round corners: under the header comes the background,
     // then the first panel's top line. The card cuts both ends alike, so when it doesn't fit that
     // line is missing and the panel's inside comes first.
