@@ -8,7 +8,7 @@ import type { ScheduledMatch } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Icon } from "../components/icon";
 import { Sheet } from "../components/sheet";
-import { Action, Body, Card, ErrorText, Field, Screen, useStyles as useUIStyles } from "../components/ui";
+import { Action, Body, Card, ErrorText, Field, Screen, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useMounted } from "../groups/use-mounted";
 import { theme, themedStyles, useColors } from "../theme";
 import { DayCalendar } from "./day-calendar";
@@ -216,7 +216,7 @@ function Picked({ label, value, onPress }: { label: string; value: string; onPre
         onPress={onPress}
         style={({ pressed }) => [ui.input, styles.picked, pressed && ui.pressed]}
       >
-        <Text style={styles.pickedText}>{value}</Text>
+        <WholeWords label={value} style={styles.pickedText} />
         <Icon name="chevronDown" color={colors.accent} size={18} />
       </Pressable>
     </View>

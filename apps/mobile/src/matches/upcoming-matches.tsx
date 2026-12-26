@@ -34,6 +34,7 @@ export function UpcomingMatches({
   players,
   userId,
   revision,
+  settled: homeSettled,
   onUnknownPlayer,
 }: {
   group: Group;
@@ -41,6 +42,8 @@ export function UpcomingMatches({
   userId: string;
   /** A new value reads the matches again. */
   revision: number;
+  /** Nothing above the matches is still loading, so scrolling to a linked one lands on it. */
+  settled: boolean;
   /** Someone who joined after the players were read signed up. */
   onUnknownPlayer: () => void;
 }) {
@@ -108,6 +111,7 @@ export function UpcomingMatches({
           inviteCode={membership.group.inviteCode}
           players={players}
           me={me}
+          settled={homeSettled}
           canManage={isAdmin || match.createdBy === userId}
           onSignUp={(signedUp) => signUp(match, signedUp)}
         />
@@ -128,6 +132,7 @@ function UpcomingMatchCard({
   inviteCode,
   players,
   me,
+  settled: homeSettled,
   canManage,
   onSignUp,
 }: {
@@ -136,6 +141,7 @@ function UpcomingMatchCard({
   inviteCode: string;
   players: ReadonlyMap<string, GroupPlayer>;
   me: string | undefined;
+  settled: boolean;
   canManage: boolean;
   onSignUp: (signedUp: boolean) => void;
 }) {
@@ -149,6 +155,11 @@ function UpcomingMatchCard({
   const format = useFormatter();
   const view = useRef<HostInstance>(null);
   const scrollIntoView = useScrollIntoView();
+  useEffect(() => {
+    if (!homeSettled || linkedMatch !== match.id) return;
+    linkedMatch = null;
+    scrollIntoView?.(view.current);
+  }, [homeSettled, match.id, scrollIntoView]);
   const hasStarted = useHasStarted(match.startsAt);
   const startsAt = new Date(match.startsAt);
   const timeZone = phoneTimeZone();
@@ -169,15 +180,7 @@ function UpcomingMatchCard({
   }
 
   return (
-    <View
-      ref={view}
-      collapsable={false}
-      onLayout={() => {
-        if (linkedMatch !== match.id) return;
-        linkedMatch = null;
-        scrollIntoView?.(view.current);
-      }}
-    >
+    <View ref={view} collapsable={false}>
       <Card>
         <View style={[styles.top, stacked && styles.stacked]}>
           <View style={!stacked && styles.when}>
@@ -254,7 +257,7 @@ const useStyles = themedStyles((colors) =>
     section: { gap: theme.space.md },
     title: { color: colors.text, fontFamily: theme.font.heading, fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
     top: { flexDirection: "row", alignItems: "flex-start", gap: theme.space.sm },
-    stacked: { flexDirection: "column" },
+    stacked: { flexDirection: "column", alignItems: "stretch" },
     when: { flex: 1, minWidth: 0 },
     day: { color: colors.text, fontFamily: theme.font.heading, fontSize: 20, lineHeight: 26 },
     small: { fontSize: 14, lineHeight: 20 },
