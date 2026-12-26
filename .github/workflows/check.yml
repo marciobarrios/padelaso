@@ -21,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      # Turbo drops the oldest entries past this. Each run saves the whole cache,
+      # and GitHub keeps 10 GB for all workflows. One run's entries take ~35 MB.
+      TURBO_CACHE_MAX_SIZE: 500MB
       # Placeholders: `next build` needs them set, and nothing connects.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:24321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: local-test-anon-key
