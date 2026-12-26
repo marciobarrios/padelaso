@@ -129,6 +129,11 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
   useEffect(() => {
     const abort = new AbortController();
     if (!supabase || !valid || saving || waiting) return;
+    // Its save failed and the match was discarded, or went back to the form, while this screen was behind.
+    if (id === draftKey && shownGroup.current) {
+      backToMatchList(controller, id, shownGroup.current);
+      return;
+    }
     // No optimistic data: a valid UUID is not authorization. RLS decides access.
     readMatchDetail(id, abort.signal).then(
       (data) => {
@@ -154,7 +159,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
       },
     );
     return () => abort.abort();
-  }, [id, valid, saving, waiting, state.session?.user.id, attempt, controller]);
+  }, [id, draftKey, valid, saving, waiting, state.session?.user.id, attempt, controller]);
   // Back to the list at once; the match stays out of the lists while it's deleted,
   // and comes back, with the notice, if the delete fails.
   const remove = (target: Match) => {

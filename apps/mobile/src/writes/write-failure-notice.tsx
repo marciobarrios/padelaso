@@ -29,7 +29,10 @@ function UnsavedMatchNotice({ matchKey, groupId }: { matchKey: string; groupId: 
   const styles = useStyles();
   const t = useTranslations("matches.unsaved");
   const insets = useSafeAreaInsets();
+  // Gone at the first tap, so a second one can't open another, empty form.
+  const [opening, setOpening] = useState(false);
   useEffect(() => AccessibilityInfo.announceForAccessibility(t("failed")), [t]);
+  if (opening) return null;
   return (
     // Above the tab bar and the forms' buttons, which stay usable while it waits.
     <View pointerEvents="box-none" style={[styles.frame, { bottom: insets.bottom + 96 }]}>
@@ -41,7 +44,10 @@ function UnsavedMatchNotice({ matchKey, groupId }: { matchKey: string; groupId: 
             short
             inRow
             label={t("recover")}
-            onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id: groupId, retry: matchKey } })}
+            onPress={() => {
+              setOpening(true);
+              router.push({ pathname: "/groups/[id]/matches/new", params: { id: groupId, retry: matchKey } });
+            }}
           />
         </View>
       </View>
