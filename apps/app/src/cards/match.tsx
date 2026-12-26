@@ -74,8 +74,8 @@ export async function loadMatchCard(
   };
 }
 
-/** What fits in 9:16 in place of the MVP, the combos and the highlights, which the story tells. */
-const MAX_STORY_LENGTH = 330;
+/** Seven lines: what fits in 9:16 in place of the MVP, the combos or rivalry, and the highlights. */
+const MAX_STORY_LENGTH = 300;
 
 // For a deleted player, who has no emoji of their own.
 const DELETED_PLAYER_EMOJI = "👤";
@@ -169,6 +169,7 @@ export function MatchCardView({
           </div>
         ) : (
           !wide &&
+          !story &&
           rivalry && (
             // About both players, never «you»: the image is for the group chat. The story wraps it;
             // 1:1 has no room for a second line, so it's cut with «…» to keep the highlights.
@@ -205,7 +206,7 @@ export function MatchCardView({
 
       {story && (
         <CardPanel layout={layout}>
-          <div style={{ display: "block", fontSize: layout.text.small, lineHeight: 1.35 }}>{story}</div>
+          <div style={{ display: "block", fontSize: layout.text.small * 0.9, lineHeight: 1.3 }}>{story}</div>
         </CardPanel>
       )}
 
