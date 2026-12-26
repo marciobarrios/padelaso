@@ -236,15 +236,23 @@ export function useMatches(
 
 /**
  * The group's scheduled matches still without a result; undefined until read.
+ * `failed`: the last read didn't work, though an earlier one may have. SWR tries again.
  * Refetched on mount and on focus: people sign up while others look.
  */
-export function useUpcomingMatches(groupId?: GroupId): ScheduledMatch[] | undefined {
-  const { data } = useSWR(
+export function useUpcomingMatches(groupId?: GroupId): { upcoming: ScheduledMatch[] | undefined; failed: boolean } {
+  const { data, error } = useSWR(
     groupId ? keys.upcomingMatches(groupId) : null,
     () => listUpcomingMatches(getSupabase(), groupId!),
-    { dedupingInterval: 2_000, revalidateOnMount: true, revalidateOnFocus: true },
+    {
+      dedupingInterval: 2_000,
+      revalidateOnMount: true,
+      revalidateOnFocus: true,
+      onError: (cause: unknown) => {
+        Sentry.captureException(cause, { tags: { operation: "upcoming-matches" } });
+      },
+    },
   );
-  return data;
+  return { upcoming: data, failed: !!error };
 }
 
 /**

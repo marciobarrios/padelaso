@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import * as Sentry from "@sentry/nextjs";
 import { listGroupMatchEvents, listGroupMatchVotes, listMatches, listUpcomingMatches } from "@padelaso/data/queries";
 import { createServerSupabaseClient } from "./supabase-server";
 import { mapPlayer } from "./mappers";
@@ -46,7 +47,10 @@ export async function requireMatchList() {
 export async function requireUpcomingMatches() {
   const { activeGroup } = await requireActiveGroup();
   const supabase = await createServerSupabaseClient();
-  return listUpcomingMatches(supabase, activeGroup.id).catch(() => undefined);
+  return listUpcomingMatches(supabase, activeGroup.id).catch((error: unknown) => {
+    Sentry.captureException(error, { tags: { operation: "upcoming-matches" } });
+    return undefined;
+  });
 }
 
 export async function requireGroupContext(returnTo?: string) {

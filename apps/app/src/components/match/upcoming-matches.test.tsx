@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
 vi.mock("@/lib/db-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db-hooks")>()),
-  useUpcomingMatches: () => [match],
+  useUpcomingMatches: () => ({ upcoming: [match], failed: false }),
   useGroupMembers: () => [],
 }));
 vi.mock("@/lib/supabase-mutations", () => ({ saveScheduledMatch: save }));

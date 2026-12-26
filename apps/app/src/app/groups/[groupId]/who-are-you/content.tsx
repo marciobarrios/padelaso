@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
@@ -21,7 +21,8 @@ import { claimPlayer, createOwnPlayer } from "@/lib/supabase-mutations";
  * «¿Quién eres?»: a new member picks the player the organiser already made
  * for them, or creates one, so their matches and stats count as theirs.
  * Members with a linked player in the group skip straight to the app.
- * `scheduledMatchId`: they came to sign up for that match, so picking does it.
+ * `scheduledMatchId`: they came to sign up for that match, so picking does it,
+ * and so does already having a player.
  */
 export function WhoAreYouContent({ groupId, scheduledMatchId }: { groupId: string; scheduledMatchId?: string }) {
   const t = useTranslations("join.who");
@@ -37,12 +38,22 @@ export function WhoAreYouContent({ groupId, scheduledMatchId }: { groupId: strin
   // The name the database refused, so the message goes once the field changes.
   const [takenName, setTakenName] = useState<string | null>(null);
 
-  const alreadyLinked = !!user && players.some((p) => p.userId === user.id);
+  const ownPlayerId = user ? players.find((p) => p.userId === user.id)?.id : undefined;
   const free = players.filter((p) => !p.userId);
 
+  // Once: after picking, the players read again show the link too.
+  const signedUp = useRef(false);
+  const signUp = useCallback((playerId: string | undefined) => {
+    if (!scheduledMatchId || !playerId || signedUp.current) return;
+    signedUp.current = true;
+    void setSignUp({ scheduledMatchId, groupId, playerId, signedUp: true });
+  }, [scheduledMatchId, groupId]);
+
   useEffect(() => {
-    if (loaded && alreadyLinked) router.replace("/");
-  }, [loaded, alreadyLinked, router]);
+    if (!loaded || !ownPlayerId) return;
+    signUp(ownPlayerId);
+    router.replace("/");
+  }, [loaded, ownPlayerId, signUp, router]);
 
   function openCreate() {
     setName((current) => current || String(user?.user_metadata?.full_name ?? ""));
@@ -57,9 +68,7 @@ export function WhoAreYouContent({ groupId, scheduledMatchId }: { groupId: strin
       setBusy(null);
       return;
     }
-    if (scheduledMatchId && result.playerId) {
-      void setSignUp({ scheduledMatchId, groupId, playerId: result.playerId, signedUp: true });
-    }
+    signUp(result.playerId);
     posthog.capture("player_claimed", { group_id: groupId, method });
     // Linked now, or already had a player here: either way this step is done.
     invalidate(matchAll.players);
@@ -93,7 +102,7 @@ export function WhoAreYouContent({ groupId, scheduledMatchId }: { groupId: strin
     }
   }
 
-  if (!user || !loaded || alreadyLinked) return <LoadingFallback />;
+  if (!user || !loaded || ownPlayerId) return <LoadingFallback />;
 
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center px-4 py-12">
