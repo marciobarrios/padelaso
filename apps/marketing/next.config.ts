@@ -55,16 +55,21 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${appOrigin}/api/:path*`,
-      },
-      // Unprefixed pages are the Spanish ones: `/privacy` is served by `[locale]/privacy`. These
-      // rules replace next-intl's proxy, which ran a function on every visit to a static page.
-      { source: "/", destination: `/${defaultLocale}` },
-      { source: unprefixedPath, destination: `/${defaultLocale}/:path` },
-    ];
+    // Unprefixed pages are the Spanish ones: `/privacy` is served by `[locale]/privacy`. These
+    // rules replace next-intl's proxy, which ran a function on every visit to a static page.
+    return {
+      // The home page goes first. On Vercel, later rules see an in-site navigation to `/` as
+      // `/index.rsc`, and it would get the HTML page, or a 404, instead of the data Next asked for.
+      beforeFiles: [{ source: "/", destination: `/${defaultLocale}` }],
+      afterFiles: [
+        {
+          source: "/api/:path*",
+          destination: `${appOrigin}/api/:path*`,
+        },
+        { source: unprefixedPath, destination: `/${defaultLocale}/:path` },
+      ],
+      fallback: [],
+    };
   },
 };
 
