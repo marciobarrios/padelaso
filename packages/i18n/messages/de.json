@@ -476,7 +476,8 @@
       "noneFree": "Alle Spieler der Gruppe haben schon ein Konto.",
       "notListed": "Ich bin nicht auf der Liste",
       "taken": "Jemand anderes hat gerade {name} gewählt. Wähle einen anderen Spieler.",
-      "title": "Wer bist du?"
+      "title": "Wer bist du?",
+      "signUpIntro": "Wähle deinen Spieler und wir melden dich für das Match an."
     },
     "invitedAs": "{inviter} lädt dich als {player} zu {group} ein",
     "invitedAsNoInviter": "Du bist als {player} zu {group} eingeladen",
@@ -684,6 +685,37 @@
         "fun": "Für die Show sorgte {name}: {event}.",
         "positive": "{name} hat geglänzt: {event}.",
         "negative": "Der Patzer geht an {name}: {event}."
+      }
+    },
+    "upcoming": {
+      "title": "Nächste Matches",
+      "propose": "Match vorschlagen",
+      "edit": "Match bearbeiten",
+      "editMatch": "Match am {day} bearbeiten",
+      "playing": "Angemeldet",
+      "spotsLeft": "{count, plural, one {Noch # Platz frei} other {Noch # Plätze frei}}",
+      "full": "Voll",
+      "waiting": "Warteliste",
+      "youAreIn": "Du bist dabei",
+      "youAreWaiting": "Platz {place} auf der Warteliste",
+      "signUp": "Bin dabei",
+      "joinWaiting": "Auf die Warteliste",
+      "dropOut": "Abmelden",
+      "leaveWaiting": "Liste verlassen",
+      "form": {
+        "day": "Tag",
+        "time": "Uhrzeit",
+        "place": "Ort (optional)",
+        "court": "Court (optional)",
+        "spots": "Plätze",
+        "submit": "Vorschlagen",
+        "past": "Wähle einen Tag und eine Uhrzeit, die noch nicht vorbei sind.",
+        "fewerSpots": "Wer sich zuletzt angemeldet hat, kommt auf die Warteliste."
+      },
+      "cancel": {
+        "title": "Match absagen",
+        "description": "Es verschwindet für die ganze Gruppe von der Startseite. Das lässt sich nicht rückgängig machen.",
+        "keep": "Behalten"
       }
     }
   },

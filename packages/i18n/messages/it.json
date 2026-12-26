@@ -476,7 +476,8 @@
       "noneFree": "Tutti i giocatori del gruppo hanno già un account.",
       "notListed": "Non sono nella lista",
       "taken": "Qualcun altro ha appena scelto {name}. Scegli un altro giocatore.",
-      "title": "Chi sei?"
+      "title": "Chi sei?",
+      "signUpIntro": "Scegli il tuo giocatore e ti iscriviamo alla partita."
     },
     "invitedAs": "{inviter} ti invita in {group} come {player}",
     "invitedAsNoInviter": "Ti invitano in {group} come {player}",
@@ -684,6 +685,37 @@
         "fun": "Lo spettacolo l'ha offerto {name}: {event}.",
         "positive": "{name} ha dato spettacolo: {event}.",
         "negative": "La papera è di {name}: {event}."
+      }
+    },
+    "upcoming": {
+      "title": "Prossime partite",
+      "propose": "Proponi una partita",
+      "edit": "Modifica partita",
+      "editMatch": "Modifica la partita di {day}",
+      "playing": "Iscritti",
+      "spotsLeft": "{count, plural, one {Resta # posto} other {Restano # posti}}",
+      "full": "Al completo",
+      "waiting": "Lista d'attesa",
+      "youAreIn": "Hai un posto",
+      "youAreWaiting": "Numero {place} in lista d'attesa",
+      "signUp": "Ci sono",
+      "joinWaiting": "Entra in lista d'attesa",
+      "dropOut": "Mi ritiro",
+      "leaveWaiting": "Esci dalla lista",
+      "form": {
+        "day": "Giorno",
+        "time": "Ora",
+        "place": "Luogo (facoltativo)",
+        "court": "Campo (facoltativo)",
+        "spots": "Posti",
+        "submit": "Proponi",
+        "past": "Scegli un giorno e un'ora non ancora passati.",
+        "fewerSpots": "Gli ultimi iscritti passeranno in lista d'attesa."
+      },
+      "cancel": {
+        "title": "Annulla partita",
+        "description": "Sparirà dalla Home per tutto il gruppo. Non si può annullare l'operazione.",
+        "keep": "Mantienila"
       }
     }
   },

@@ -11,23 +11,28 @@ import type {
   MatchVote,
   Player,
   PlayerId,
+  ScheduledMatch,
   VoteType,
 } from "@padelaso/domain/types";
 import { validateMatchTeams } from "@padelaso/domain/matches";
+import { withSignUps } from "@padelaso/domain/scheduled-matches";
 import type { TypedPlayer } from "@padelaso/domain/players";
 import { keys } from "./supabase-hooks";
 import { change, optimistic } from "./optimistic";
 import {
   addMatchEvent,
+  cancelScheduledMatch,
   castMatchVote,
   createMatch,
   deleteMatch,
+  dropOutOfMatch,
   finishMatch,
   incrementMatchScore,
   removeMatchEvent,
   removeMatchVote,
   repointScoreToken,
   saveTypedPlayers,
+  signUpForMatch,
 } from "./supabase-mutations";
 import { revalidateGroupData } from "./server-actions";
 
@@ -272,5 +277,40 @@ export function setVote({
       votedForPlayerId
         ? castMatchVote(matchId, voterPlayerId, votedForPlayerId, voteType)
         : removeMatchVote(matchId, voterPlayerId, voteType),
+  });
+}
+
+/** Signs the player up or drops them out, at once on screen; the database decides who has a spot. */
+export function setSignUp({
+  scheduledMatchId,
+  groupId,
+  playerId,
+  signedUp,
+}: {
+  scheduledMatchId: string;
+  groupId: GroupId;
+  playerId: PlayerId;
+  signedUp: boolean;
+}) {
+  return optimistic({
+    changes: [
+      change<ScheduledMatch[] | undefined>(keys.upcomingMatches(groupId), (list) =>
+        list?.map((match) => {
+          if (match.id !== scheduledMatchId) return match;
+          const others = [...match.players, ...match.waiting].filter((id) => id !== playerId);
+          return withSignUps(match, signedUp ? [...others, playerId] : others);
+        })),
+    ],
+    write: () => (signedUp ? signUpForMatch : dropOutOfMatch)(scheduledMatchId, playerId),
+  });
+}
+
+export function cancelUpcomingMatch({ scheduledMatchId, groupId }: { scheduledMatchId: string; groupId: GroupId }) {
+  return optimistic({
+    changes: [
+      change<ScheduledMatch[] | undefined>(keys.upcomingMatches(groupId), (list) =>
+        list?.filter((match) => match.id !== scheduledMatchId)),
+    ],
+    write: () => cancelScheduledMatch(scheduledMatchId),
   });
 }

@@ -73,7 +73,7 @@ it("refuses a second player for a member who already has one in the group", asyn
 
   expect(await linkPlayer(users.organiser.client, other, users.organiser.id)).toEqual({ status: "already_linked" });
   expect(await createLinkedPlayer(users.organiser.client,
-    { name: "Duplicate", emoji: "🎾", userId: users.organiser.id, groupId })).toEqual({ status: "already_linked" });
+    { name: "Duplicate", emoji: "🎾", userId: users.organiser.id, groupId })).toEqual({ status: "already_linked", playerId: owned });
   expect(await linkedUser(other)).toBeNull();
 });
 
@@ -90,7 +90,7 @@ it("creates a player already linked to the member", async () => {
   // Retrying after the profile write failed repairs the profile instead of making a second player.
   must(await admin.from("profiles").update({ player_id: null }).eq("id", id));
   expect(await createLinkedPlayer(client, { name: `Gil ${run}`, emoji: "🦊", userId: id, groupId }))
-    .toEqual({ status: "already_linked" });
+    .toEqual({ status: "already_linked", playerId: result.playerId });
   const profile = must(await admin.from("profiles").select("player_id").eq("id", id).single()) as { player_id: string | null };
   expect(profile.player_id).toBe(result.playerId);
   must(await admin.from("group_members").delete().eq("group_id", groupId).eq("user_id", id));

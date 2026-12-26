@@ -1,11 +1,18 @@
-import { listUpcomingMatches } from "@padelaso/data/queries";
+import {
+  cancelScheduledMatch,
+  dropOutOfMatch,
+  listUpcomingMatches,
+  saveScheduledMatch,
+  signUpForMatch,
+} from "@padelaso/data/queries";
 import { afterAll, expect, it } from "vitest";
 import { integrationFixtures, must } from "@/test/integration";
 
 /**
  * MAR-795: the Data API has to join each match to scheduled_match_places, a
  * view, which only the real stack can prove. Who may read or sign up is
- * checked in pgTAP.
+ * checked in pgTAP. MAR-796: RLS skips a row it refuses instead of failing, so
+ * the writes have to notice.
  */
 
 const { admin, createUser, createGroup, cleanup } = integrationFixtures("scheduled");
@@ -35,4 +42,31 @@ it("lists a group's upcoming matches with who is in, who waits and the spots lef
     { id: full.id, players: players.slice(0, 2), waiting: [players[2]], spotsLeft: 0 },
     { id: later.id, place: "Club", courtNumber: 3, spots: 4, players: [], waiting: [], spotsLeft: 4 },
   ]);
+});
+
+it("lets the proposer edit and cancel, and refuses another member out loud", async () => {
+  const [proposer, other] = await Promise.all([createUser("proposer"), createUser("other")]);
+  const group = await createGroup("Scheduled writes", proposer.id, "member");
+  must(await admin.from("group_members").insert({ group_id: group, user_id: other.id, role: "member" }));
+  const [player] = must(await admin.from("players")
+    .insert({ name: "Otro", emoji: "P", group_id: group, user_id: other.id }).select("id")) as { id: string }[];
+  const upcoming = () => listUpcomingMatches(proposer.client, group);
+  const details = { startsAt: new Date(Date.now() + 86_400_000).toISOString(), place: " Club ", courtNumber: 2, spots: 1 };
+
+  await saveScheduledMatch(proposer.client, { groupId: group, details });
+  const [{ id }] = await upcoming();
+  // Signing up again keeps the one sign-up.
+  await signUpForMatch(other.client, id, player.id);
+  await signUpForMatch(other.client, id, player.id);
+  expect(await upcoming()).toMatchObject([{ place: "Club", courtNumber: 2, players: [player.id], waiting: [], spotsLeft: 0 }]);
+  await dropOutOfMatch(other.client, id, player.id);
+
+  await expect(saveScheduledMatch(other.client, { groupId: group, id, details })).rejects.toThrow();
+  await expect(cancelScheduledMatch(other.client, id)).rejects.toThrow();
+  await saveScheduledMatch(proposer.client, { groupId: group, id, details: { ...details, place: null, spots: 3 } });
+  expect(await upcoming()).toMatchObject([{ place: null, players: [], spots: 3, spotsLeft: 3 }]);
+
+  await cancelScheduledMatch(proposer.client, id);
+  expect(await upcoming()).toEqual([]);
+  await expect(saveScheduledMatch(proposer.client, { groupId: group, id, details })).rejects.toThrow();
 });

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { listGroupMatchEvents, listGroupMatchVotes, listMatches } from "@padelaso/data/queries";
+import { listGroupMatchEvents, listGroupMatchVotes, listMatches, listUpcomingMatches } from "@padelaso/data/queries";
 import { createServerSupabaseClient } from "./supabase-server";
 import { mapPlayer } from "./mappers";
 import { getServerAuth } from "./server-auth";
@@ -40,6 +40,13 @@ export async function requireMatchList() {
   const id = context.activeGroup.id;
   const [players, matches] = await Promise.all([fetchPlayers(id), fetchMatches(id)]);
   return { ...context, data: { players, matches } };
+}
+
+/** The active group's scheduled matches; undefined when they couldn't be read, so the browser reads them. */
+export async function requireUpcomingMatches() {
+  const { activeGroup } = await requireActiveGroup();
+  const supabase = await createServerSupabaseClient();
+  return listUpcomingMatches(supabase, activeGroup.id).catch(() => undefined);
 }
 
 export async function requireGroupContext(returnTo?: string) {

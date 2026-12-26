@@ -476,7 +476,8 @@
       "noneFree": "Tous les joueurs du groupe ont déjà un compte.",
       "notListed": "Je ne suis pas dans la liste",
       "taken": "Quelqu'un vient de choisir {name}. Choisis un autre joueur.",
-      "title": "Qui es-tu\u00a0?"
+      "title": "Qui es-tu\u00a0?",
+      "signUpIntro": "Choisis ton joueur et on t'inscrit au match."
     },
     "invitedAs": "{inviter} t'invite à rejoindre {group} en tant que {player}",
     "invitedAsNoInviter": "Tu es invité à rejoindre {group} en tant que {player}",
@@ -684,6 +685,37 @@
         "fun": "Le spectacle, c'était {name}\u00a0: {event}.",
         "positive": "{name} a brillé\u00a0: {event}.",
         "negative": "La boulette est pour {name}\u00a0: {event}."
+      }
+    },
+    "upcoming": {
+      "title": "Prochains matchs",
+      "propose": "Proposer un match",
+      "edit": "Modifier le match",
+      "editMatch": "Modifier le match du {day}",
+      "playing": "Inscrits",
+      "spotsLeft": "{count, plural, one {Il reste # place} other {Il reste # places}}",
+      "full": "Complet",
+      "waiting": "Liste d'attente",
+      "youAreIn": "Tu as ta place",
+      "youAreWaiting": "Numéro {place} sur la liste d'attente",
+      "signUp": "J'en suis",
+      "joinWaiting": "Rejoindre la liste d'attente",
+      "dropOut": "Me désinscrire",
+      "leaveWaiting": "Quitter la liste",
+      "form": {
+        "day": "Jour",
+        "time": "Heure",
+        "place": "Lieu (facultatif)",
+        "court": "Piste (facultatif)",
+        "spots": "Places",
+        "submit": "Proposer",
+        "past": "Choisis un jour et une heure qui ne sont pas encore passés.",
+        "fewerSpots": "Les derniers inscrits passeront sur la liste d'attente."
+      },
+      "cancel": {
+        "title": "Annuler le match",
+        "description": "Il disparaîtra de l'accueil pour tout le groupe. C'est irréversible.",
+        "keep": "Le garder"
       }
     }
   },

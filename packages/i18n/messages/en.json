@@ -476,7 +476,8 @@
       "noneFree": "Every player in the group already has an account.",
       "notListed": "I'm not on the list",
       "taken": "Someone else just picked {name}. Pick another player.",
-      "title": "Who are you?"
+      "title": "Who are you?",
+      "signUpIntro": "Pick your player and we'll sign you up for the match."
     },
     "invitedAs": "{inviter} invites you to {group} as {player}",
     "invitedAsNoInviter": "You're invited to {group} as {player}",
@@ -684,6 +685,37 @@
         "fun": "{name} put on a show: {event}.",
         "positive": "{name} showed off: {event}.",
         "negative": "The blooper goes to {name}: {event}."
+      }
+    },
+    "upcoming": {
+      "title": "Upcoming matches",
+      "propose": "Propose a match",
+      "edit": "Edit match",
+      "editMatch": "Edit the match on {day}",
+      "playing": "Signed up",
+      "spotsLeft": "{count, plural, one {# spot left} other {# spots left}}",
+      "full": "Full",
+      "waiting": "Waiting list",
+      "youAreIn": "You're in",
+      "youAreWaiting": "Number {place} on the waiting list",
+      "signUp": "Count me in",
+      "joinWaiting": "Join the waiting list",
+      "dropOut": "Drop out",
+      "leaveWaiting": "Leave the list",
+      "form": {
+        "day": "Day",
+        "time": "Time",
+        "place": "Place (optional)",
+        "court": "Court (optional)",
+        "spots": "Spots",
+        "submit": "Propose",
+        "past": "Pick a day and time that haven't passed yet.",
+        "fewerSpots": "The last people to sign up will move to the waiting list."
+      },
+      "cancel": {
+        "title": "Cancel match",
+        "description": "It will disappear from Home for the whole group. This can't be undone.",
+        "keep": "Keep it"
       }
     }
   },

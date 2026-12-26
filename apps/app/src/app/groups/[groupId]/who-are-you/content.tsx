@@ -14,14 +14,16 @@ import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { invalidate, keys, matchAll, usePlayers } from "@/lib/db-hooks";
+import { setSignUp } from "@/lib/match-writes";
 import { claimPlayer, createOwnPlayer } from "@/lib/supabase-mutations";
 
 /**
  * «¿Quién eres?»: a new member picks the player the organiser already made
  * for them, or creates one, so their matches and stats count as theirs.
  * Members with a linked player in the group skip straight to the app.
+ * `scheduledMatchId`: they came to sign up for that match, so picking does it.
  */
-export function WhoAreYouContent({ groupId }: { groupId: string }) {
+export function WhoAreYouContent({ groupId, scheduledMatchId }: { groupId: string; scheduledMatchId?: string }) {
   const t = useTranslations("join.who");
   const playerCopy = useTranslations("players");
   const router = useRouter();
@@ -54,6 +56,9 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
       setError(t("taken", { name: takenName ?? "" }));
       setBusy(null);
       return;
+    }
+    if (scheduledMatchId && result.playerId) {
+      void setSignUp({ scheduledMatchId, groupId, playerId: result.playerId, signedUp: true });
     }
     posthog.capture("player_claimed", { group_id: groupId, method });
     // Linked now, or already had a player here: either way this step is done.
@@ -97,7 +102,7 @@ export function WhoAreYouContent({ groupId }: { groupId: string }) {
           <Ball />
           <h1 className="text-4xl font-extrabold font-heading">{t("title")}</h1>
           <p className="text-sm text-muted-foreground text-pretty">
-            {mode === "pick" ? t("intro") : t("createIntro")}
+            {mode === "create" ? t("createIntro") : scheduledMatchId ? t("signUpIntro") : t("intro")}
           </p>
         </div>
 
