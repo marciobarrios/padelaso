@@ -4,7 +4,7 @@ import { ANDROID_CERT_FINGERPRINTS, APPLE_TEAM_ID, appleAppSiteAssociation, asse
 const fingerprint = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, "0").toUpperCase()).join(":");
 
 describe("app link files", () => {
-  it("claims only the season share and invite paths for the production iOS app", () => {
+  it("claims only the shared link paths for the production iOS app", () => {
     expect(appleAppSiteAssociation("ABCDE12345")).toEqual({
       applinks: {
         details: [
@@ -14,6 +14,7 @@ describe("app link files", () => {
               { "/": "/temporada", comment: "A shared season" },
               { "/": "/compartido/*", comment: "A link shared with an image card" },
               { "/": "/join/*", comment: "A group invite" },
+              { "/": "/partido/*", comment: "A scheduled match" },
             ],
           },
         ],

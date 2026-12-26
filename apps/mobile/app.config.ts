@@ -118,9 +118,9 @@ const config: ExpoConfig = {
     // and follow the phone's Touch feedback setting (src/live/haptics.ts).
     blockedPermissions: ["android.permission.VIBRATE"],
     // The shared season link, /temporada?grupo=…&temporada=… (seasonSharePath),
-    // the links shared with image cards, /compartido/… (shareLinkPath), and
-    // group invites, /join/CODE (invitePath). Only those paths, so other web
-    // links stay in the browser.
+    // the links shared with image cards, /compartido/… (shareLinkPath), group
+    // invites, /join/CODE (invitePath), and scheduled matches, /partido/…
+    // (scheduledMatchPath). Only those paths, so other web links stay in the browser.
     ...(variant.webHost
       ? {
           intentFilters: [
@@ -131,6 +131,7 @@ const config: ExpoConfig = {
                 { scheme: "https", host: variant.webHost, path: "/temporada" },
                 { scheme: "https", host: variant.webHost, pathPrefix: "/compartido/" },
                 { scheme: "https", host: variant.webHost, pathPrefix: "/join/" },
+                { scheme: "https", host: variant.webHost, pathPrefix: "/partido/" },
               ],
               category: ["BROWSABLE", "DEFAULT"],
             },

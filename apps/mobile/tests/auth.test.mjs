@@ -523,6 +523,16 @@ test("web invite links open the invite screen, with a personal invite's token an
   assert.equal(appPathForWebLink(`${origin}/join/ABCD1234`, null), null);
 });
 
+test("a scheduled match's link opens its screen, with nothing else in it", () => {
+  const origin = "https://app.padelaso.com";
+  const path = "/partido/ABCD1234/12345678-1234-1234-1234-123456789abc";
+  assert.equal(appPathForWebLink(`${origin}${path}`, origin), path);
+  assert.deepEqual(parseIncomingLink(`padelaso-dev:/${path}`, "padelaso-dev"), { kind: "destination", path });
+  assert.equal(opensOverHome(path), false);
+  for (const raw of [`${path}/extra`, `${path}?next=//evil.com`, `${path}#x`, "/partido/ABCD1234", "/partido/ABCD1234/example"])
+    assert.equal(appPathForWebLink(`${origin}${raw}`, origin), null, raw);
+});
+
 test("a shared web link saved while signed out resumes after sign-in", async () => {
   for (const [link, path] of [
     [

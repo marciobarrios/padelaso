@@ -198,7 +198,8 @@ linking and Apple provider fields were declared. The CLI also sent Apple's
 ## Deep links
 
 Only the build's scheme is accepted. Supported destinations are
-`padelaso-dev://matches/<UUID>` and `padelaso-dev://join/<invite-code>` (or the
+`padelaso-dev://matches/<UUID>`, `padelaso-dev://join/<invite-code>` and
+`padelaso-dev://partido/<invite-code>/<UUID>`, a scheduled match (or the
 test scheme). Pending destinations survive authentication/cancellation and
 process restart. A match is fetched with the authenticated client and RLS;
 a valid UUID alone grants no access. An invite is displayed after sign-in and

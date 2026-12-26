@@ -27,8 +27,7 @@ export function invitePath(code: string, playerToken?: string | null): string {
 }
 
 /**
- * A scheduled match's link (MAR-798): the group's code and the match. Not under
- * `/join/`, which the phone app opens: it has no scheduled matches yet.
+ * A scheduled match's link (MAR-798): the group's code and the match.
  */
 export function scheduledMatchPath(code: string, scheduledMatchId: string): string {
   return `/partido/${code}/${scheduledMatchId}`;
