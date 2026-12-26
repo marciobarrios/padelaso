@@ -210,7 +210,8 @@ function UpcomingMatchCard({
             onOpenChange={(open) => setDialog(open ? "edit" : null)}
             onCancelMatch={() => setDialog("cancel")}
           >
-            {match.players.length > 0 && (
+            {/* Once it starts nobody can sign up again, so a mistake couldn't be undone. */}
+            {!hasStarted && match.players.length > 0 && (
               <div className="space-y-3 border-t-2 border-dashed pt-4">
                 <p className="font-medium">{t("playing")}</p>
                 <PlayerRow ids={match.players} playerMap={playerMap} label={t("playing")} onRemove={askToRemove} />

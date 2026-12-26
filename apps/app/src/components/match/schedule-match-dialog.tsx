@@ -34,7 +34,11 @@ export function ScheduleMatchDialog(props: ScheduleMatchDialogProps) {
           <DialogTitle>{props.match ? t("edit") : t("propose")}</DialogTitle>
         </DialogHeader>
         <ScheduleMatchForm {...props} saving={saving} setSaving={setSaving} />
-        {props.children}
+        {props.children && (
+          <fieldset disabled={saving} className="min-w-0">
+            {props.children}
+          </fieldset>
+        )}
       </DialogContent>
     </Dialog>
   );
