@@ -24,6 +24,7 @@ export function MatchVoting({
   match,
   players,
   revision,
+  onVotes,
   onVoted,
 }: {
   match: Match;
@@ -31,6 +32,8 @@ export function MatchVoting({
   players: ReadonlyMap<string, PlayerSummary>;
   /** Changes whenever the match screen reads the match again. */
   revision: number;
+  /** The votes shown, each time they change (for the match's story); not called before they're read. */
+  onVotes: (votes: readonly MatchVote[]) => void;
   /** A vote was saved or taken back, even if this screen was left meanwhile. */
   onVoted: () => void;
 }) {
@@ -58,6 +61,10 @@ export function MatchVoting({
       current = false;
     };
   }, [match.id, revision, reads]);
+
+  useEffect(() => {
+    if (votes?.matchId === match.id) onVotes(votes.list);
+  }, [votes, match.id, onVotes]);
 
   const reread = () => setReads((value) => value + 1);
   // A vote shows at once, so the next tap acts on it; the read after the write confirms the tally.

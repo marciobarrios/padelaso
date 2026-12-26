@@ -26,6 +26,7 @@ import { MatchEventType, MatchEventId } from "@padelaso/domain/types";
 import { buildPlayerMap, getSetWins } from "@/lib/utils";
 import { MatchVoting } from "@/components/match/match-voting";
 import { MatchInvitePrompt } from "@/components/match/match-invite-prompt";
+import { MatchStory } from "@/components/match/match-story";
 import { MatchShareImage } from "@/components/match/match-share-image";
 import { ComboCelebration, MatchCombos } from "@/components/match/match-combos";
 import { getMatchCombos, getNewCombos, type MatchCombo } from "@padelaso/domain/stats";
@@ -268,6 +269,10 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         {activeGroup && match.finishedAt !== null && match.createdBy === user?.id && (
           <MatchInvitePrompt group={activeGroup} match={match} players={[...match.team1, ...match.team2].flatMap((id) => playerMap.get(id) ?? [])} />
+        )}
+
+        {eventsLoaded && (
+          <MatchStory match={match} events={events} votes={votes} ratingEvents={elo?.events} playerMap={playerMap} />
         )}
 
         <MatchCombos combos={combos} playerMap={playerMap} fresh={unlocked?.combos ?? []} />

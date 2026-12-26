@@ -63,12 +63,16 @@ const played: MatchCardData = {
   events: [event("bea", "vibora", 1), event("bea", "vibora", 2), event("carla", "cinta", 3), event("dani", "ace", 4), event("ana", "doble_falta", 5)],
   votes: [mvpVote("ana", "bea"), mvpVote("carla", "bea"), mvpVote("dani", "ana")],
   players,
-  ratings: [rating("ana", 1, 12, true), rating("bea", 1, 9), rating("carla", 2, -8), rating("dani", 2, -9)],
+  rating: {
+    changes: [rating("ana", 1, 12, true), rating("bea", 1, 9), rating("carla", 2, -8), rating("dani", 2, -9)],
+    teams: [],
+    anyProvisional: true,
+  },
   seasonsEnabled: true,
   rivalry: null,
 };
 
-async function draw(data: MatchCardData, locale: Locale, format: CardFormat = "story"): Promise<string> {
+async function draw(data: MatchCardData, locale: Locale, format: CardFormat = "square"): Promise<string> {
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
   const element = MatchCardView({ data, context: { group, layout: cardLayout(format), locale, t, write } }) as ReactElement;
   return renderToStaticMarkup(element).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -92,6 +96,20 @@ describe("match card", () => {
     expect(english).toContain("🏆 Ana and Bea");
     expect(english).toContain("🏆 MVP · Bea");
     expect(english).toContain("Bea +3 points");
+  });
+
+  it("tells the match's story in 9:16 in place of the lines it covers, only when it fits", async () => {
+    const story = await draw(played, "es", "story");
+    expect(story).toContain("Carla: Bendita red. La pifia la firmó Ana: Doble falta. Los votos no mienten: MVP para Bea (2 de 3).");
+    expect(story).not.toContain("🏆 MVP");
+    expect(story).not.toContain("×2");
+    expect(await draw(played, "en", "story")).toContain("The blooper goes to Ana: Double fault.");
+    expect(await draw(played, "es")).not.toContain("Los votos no mienten");
+
+    const long = players.map((player) => ({ ...player, name: player.name.repeat(12) }));
+    expect(await draw({ ...played, players: long }, "es", "story")).toContain("🏆 MVP");
+    // Only the result to tell: the score already says it.
+    expect(await draw({ ...played, events: [], votes: [] }, "es", "story")).not.toContain("no cedieron");
   });
 
   it("names each combo pulled off in the match and who did it, in the rivalry line's place", async () => {
@@ -123,7 +141,7 @@ describe("match card", () => {
     expect(text).toContain("🤝 Empate");
     expect(text).not.toMatch(/MVP|puntos|Pista|·.*×/);
 
-    const unrated = await draw({ ...quiet, ratings: null }, "es", "square");
+    const unrated = await draw({ ...quiet, rating: null }, "es", "square");
     expect(unrated).not.toMatch(/[↑↓=] [+−0]/);
   });
 });

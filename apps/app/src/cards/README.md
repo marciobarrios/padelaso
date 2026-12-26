@@ -30,7 +30,9 @@ differ by device.
 A card is one design. It takes every size from `context.layout`
 (`cardLayout(format)` in `theme.ts`: padding, gap, font sizes, icon size) and
 lays out by `layout.direction`: `column` for `story` and `square`, `row` for
-`og`. `story` and `square` carry the same content; only the link preview
+`og`. `story` and `square` carry the same content, except that the match card's
+`story` tells the match's story in place of its MVP, combo and highlight
+lines when it fits (MAR-557); only the link preview
 (`og`) may leave out secondary blocks rather than shrink text (the sample
 card drops the chips, the fourth player and the award there).
 

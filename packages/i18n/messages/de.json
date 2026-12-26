@@ -665,6 +665,26 @@
       "textOnly": "Dieser Browser kann keine Bilder teilen: WhatsApp öffnet sich mit der Nachricht und dem Link.",
       "pasteHint": "Wir kopieren die Nachricht mit dem Link: Füge sie ein, wenn du das Bild sendest.",
       "failed": "Das Senden hat nicht geklappt. Versuch es noch mal."
+    },
+    "story": {
+      "title": "Die Match-Story",
+      "comeback": "Aufholjagd! {winners} haben den ersten Satz verloren und am Ende {losers} geschlagen: {score}.",
+      "decider": "Der letzte Satz musste entscheiden, und {winners} haben {losers} geschlagen: {score}.",
+      "sweep": "{winners} haben gegen {losers} keinen Satz abgegeben: {score}.",
+      "win": "{winners} haben {losers} geschlagen: {score}.",
+      "draw": "{team1} gegen {team2} endete unentschieden: {score}.",
+      "times": "{event} ×{count}",
+      "combo": "{name} hat einen Erfolg freigeschaltet: {combo}.",
+      "mvp": "Stimmen lügen nicht: MVP für {name} ({votes} von {total}).",
+      "mvpLost": "Trotz Niederlage MVP: {name} mit {votes} von {total} Stimmen.",
+      "mvpShared": "Den MVP-Titel teilen sich {names}.",
+      "upset": "Und entgegen allen Erwartungen: Elo gab {team} eine Chance von {percent} %.",
+      "elo": "Größter Elo-Gewinn: +{points} für {names}.",
+      "moment": {
+        "fun": "Für die Show sorgte {name}: {event}.",
+        "positive": "{name} hat geglänzt: {event}.",
+        "negative": "Der Patzer geht an {name}: {event}."
+      }
     }
   },
   "native": {

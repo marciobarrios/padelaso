@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { getMemberGroupSettings } from "@padelaso/data/queries";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
+import type { RatingEvent } from "@padelaso/domain/elo";
 import type { Match } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Action, Body, useStyles as useUIStyles } from "../components/ui";
@@ -21,6 +22,7 @@ export function MatchCompetition({
   ratingsRevision,
   scoreCurrent,
   settling,
+  onRatings,
   onFinish,
 }: {
   match: Match;
@@ -30,6 +32,8 @@ export function MatchCompetition({
   scoreCurrent: boolean;
   /** Shown finished before the server has stored it: Elo waits for the finish and the score read after it. */
   settling: boolean;
+  /** The rating history shown, for the match's story; null while it's read. */
+  onRatings: (events: readonly RatingEvent[] | null) => void;
   /** Finishes in the background; the screen shows the match finished at once. */
   onFinish: () => void;
 }) {
@@ -48,7 +52,7 @@ export function MatchCompetition({
         // Mounted once finished, so it reads the rating history the finish replayed, and again
         // whenever a re-read brings other teams, score or date (MAR-499) or follows an edit to
         // another of the group's matches (MAR-505): the ratings were replayed. One key, one read.
-        <FinishedMatchElo key={`${ratingsRevision}:${ratingInputs(match)}`} match={match} />
+        <FinishedMatchElo key={`${ratingsRevision}:${ratingInputs(match)}`} match={match} onRatings={onRatings} />
       )}
     </>
   );
@@ -89,13 +93,21 @@ function LiveMatch({ match, onFinish }: { match: Match; onFinish: () => void }) 
   );
 }
 
-function FinishedMatchElo({ match }: { match: Match }) {
+function FinishedMatchElo({
+  match,
+  onRatings,
+}: {
+  match: Match;
+  onRatings: (events: readonly RatingEvent[] | null) => void;
+}) {
   const styles = useStyles();
   const { state, refreshing, refresh, retry } = useGroupElo(match.groupId);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const data = state.status === "ready" ? state.data : null;
   const stale = state.status === "ready" && state.stale;
+  const shown = data && !stale && !refreshing ? data.elo.events : null;
+  useEffect(() => onRatings(shown), [shown, onRatings]);
   if (state.status === "loading" || refreshing) return <Body muted>{t("elo.loading")}</Body>;
   if (state.status === "missing") return <Body muted>{t("season.missingGroup")}</Body>;
   if (data && !stale) {

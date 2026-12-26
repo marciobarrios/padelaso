@@ -4,7 +4,8 @@ import { useColors, theme, themedStyles } from "../theme";
 import { router, Stack } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
 import { yearIfEarlier } from "@padelaso/domain/seasons";
-import type { Match } from "@padelaso/domain/types";
+import type { RatingEvent } from "@padelaso/domain/elo";
+import type { Match, MatchVote } from "@padelaso/domain/types";
 import { TIME_ZONE } from "@padelaso/i18n";
 import { Action, BackToAccount, Body, NoAccessActions, Screen } from "../components/ui";
 import { HeaderAction, headerActions, headerDanger } from "../components/header-action";
@@ -17,6 +18,7 @@ import { MatchCompetition } from "../competition/match-competition";
 import { settleFinishedMatch } from "../competition/finished-match";
 import { MatchScoreboard, MatchWinner } from "../matches/matches";
 import { MatchRivalryLines } from "../matches/match-rivalry-lines";
+import { MatchStory } from "../matches/match-story";
 import { MatchEvents } from "../matches/match-events";
 import { MatchInvitePrompt } from "../matches/match-invite-prompt";
 import { MatchVoting } from "../matches/match-voting";
@@ -72,6 +74,9 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     (list: readonly { playerId: string; type: string }[]) => setEvents({ matchId, list }),
     [matchId],
   );
+  // The votes and ratings the cards below show, for the match's story.
+  const [votes, setVotes] = useState<readonly MatchVote[]>([]);
+  const [ratings, setRatings] = useState<readonly RatingEvent[] | null>(null);
   const { combos, unlocked, end: endCelebration } = useMatchCombos(
     matchId,
     events?.matchId === matchId ? events.list : null,
@@ -299,6 +304,9 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
         {match && match.finishedAt !== null && !scoreStale && !saving && !settling && match.createdBy === state.session?.user.id && (
           <MatchInvitePrompt key={`invite-${match.id}`} match={match} players={players} />
         )}
+        {match && events?.matchId === match.id && !saving && !scoreStale && !settling && (
+          <MatchStory match={match} events={events.list} votes={votes} ratingEvents={ratings} players={players} />
+        )}
         {match && !saving && <MatchCombos combos={combos} players={players} />}
         {/* As on the web: the live card (or, once finished, Elo), then MVP, then the events. */}
         {match && !saving && (
@@ -308,11 +316,12 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
             ratingsRevision={ratingsRevision}
             scoreCurrent={!scoreStale}
             settling={settling}
+            onRatings={setRatings}
             onFinish={() => finish(match)}
           />
         )}
         {match && !saving && state.session && <LiveMatchChoice userId={state.session.user.id} match={match} />}
-        {match && !saving && <MatchVoting match={match} players={players} revision={attempt} onVoted={() => announceToOthers(match.groupId)} />}
+        {match && !saving && <MatchVoting match={match} players={players} revision={attempt} onVotes={setVotes} onVoted={() => announceToOthers(match.groupId)} />}
         {match && !saving && <MatchEvents match={match} players={players} revision={attempt} onEvents={onEvents} onSaved={() => announceToOthers(match.groupId)} />}
         {unlocked && (
           <ComboCelebration key={unlocked.id} combos={unlocked.combos} players={players} onDone={endCelebration} />

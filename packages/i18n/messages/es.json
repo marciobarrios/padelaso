@@ -665,6 +665,26 @@
       "textOnly": "Este navegador no comparte imágenes: se abrirá WhatsApp con el mensaje y el enlace.",
       "pasteHint": "Copiamos el mensaje con el enlace: pégalo al enviar la imagen.",
       "failed": "No se pudo enviar. Inténtalo de nuevo."
+    },
+    "story": {
+      "title": "La crónica",
+      "comeback": "¡Remontada! {winners} perdieron el primer set y acabaron ganando a {losers}: {score}.",
+      "decider": "Hubo que ir al último set, y {winners} ganaron a {losers}: {score}.",
+      "sweep": "{winners} no cedieron ni un set ante {losers}: {score}.",
+      "win": "{winners} ganaron a {losers}: {score}.",
+      "draw": "{team1} contra {team2} acabó en empate: {score}.",
+      "times": "{event} ×{count}",
+      "combo": "{name} desbloqueó un logro: {combo}.",
+      "mvp": "Los votos no mienten: MVP para {name} ({votes} de {total}).",
+      "mvpLost": "Perder no le quitó el MVP a {name}: {votes} de {total} votos.",
+      "mvpShared": "El MVP se reparte entre {names}.",
+      "upset": "Y contra pronóstico: el Elo daba a {team} un {percent} % de opciones.",
+      "elo": "El mayor premio en Elo: +{points} para {names}.",
+      "moment": {
+        "fun": "El espectáculo lo puso {name}: {event}.",
+        "positive": "{name} se lució: {event}.",
+        "negative": "La pifia la firmó {name}: {event}."
+      }
     }
   },
   "native": {

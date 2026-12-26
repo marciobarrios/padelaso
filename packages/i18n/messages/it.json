@@ -665,6 +665,26 @@
       "textOnly": "Questo browser non condivide immagini: si aprirà WhatsApp con il messaggio e il link.",
       "pasteHint": "Copiamo il messaggio con il link: incollalo quando invii l'immagine.",
       "failed": "Invio non riuscito. Riprova."
+    },
+    "story": {
+      "title": "La cronaca",
+      "comeback": "Rimonta! {winners} hanno perso il primo set e hanno finito per battere {losers}: {score}.",
+      "decider": "Si è deciso tutto all'ultimo set, e {winners} hanno battuto {losers}: {score}.",
+      "sweep": "{winners} non hanno concesso nemmeno un set a {losers}: {score}.",
+      "win": "{winners} hanno battuto {losers}: {score}.",
+      "draw": "{team1} contro {team2} è finita in pareggio: {score}.",
+      "times": "{event} ×{count}",
+      "combo": "{name} ha sbloccato un traguardo: {combo}.",
+      "mvp": "I voti non mentono: MVP per {name} ({votes} su {total}).",
+      "mvpLost": "Perdere non ha tolto l'MVP a {name}: {votes} voti su {total}.",
+      "mvpShared": "L'MVP è diviso tra {names}.",
+      "upset": "E contro ogni pronostico: l'Elo dava a {team} {percent} % di possibilità.",
+      "elo": "Il premio Elo più grande: +{points} per {names}.",
+      "moment": {
+        "fun": "Lo spettacolo l'ha offerto {name}: {event}.",
+        "positive": "{name} ha dato spettacolo: {event}.",
+        "negative": "La papera è di {name}: {event}."
+      }
     }
   },
   "native": {
