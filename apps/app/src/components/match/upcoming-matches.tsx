@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Check, Hourglass, Pencil } from "lucide-react";
+import { CalendarPlus, Check, Hourglass, MessageCircle, Pencil } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
+import { scheduledMatchPath, whatsAppShareUrl } from "@padelaso/domain/invites";
 import type { Group, Player, PlayerId, ScheduledMatch } from "@padelaso/domain/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { matchDay } from "@/i18n/config";
+import { matchDay, matchTime } from "@/i18n/config";
 import { invalidate, keys, useGroupMembers, useUpcomingMatches } from "@/lib/db-hooks";
 import { cancelUpcomingMatch, setSignUp } from "@/lib/match-writes";
-import { buildPlayerMap, cn, recordResultPath, whoAreYouPath } from "@/lib/utils";
+import { buildPlayerMap, cn, recordResultPath, scheduledMatchAnchor, whoAreYouPath } from "@/lib/utils";
 import { useHasStarted, useViewerTimeZone } from "@/lib/viewer-clock";
 import { ScheduleMatchDialog } from "./schedule-match-dialog";
 
@@ -51,6 +52,7 @@ export function UpcomingMatches({ group, players }: { group: Group; players: Pla
           <UpcomingMatchCard
             key={match.id}
             match={match}
+            group={group}
             playerMap={playerMap}
             myPlayerId={myPlayerId}
             canManage={isAdmin || (!!user && match.createdBy === user.id)}
@@ -69,12 +71,14 @@ export function UpcomingMatches({ group, players }: { group: Group; players: Pla
 
 function UpcomingMatchCard({
   match,
+  group,
   playerMap,
   myPlayerId,
   canManage,
   timeZone,
 }: {
   match: ScheduledMatch;
+  group: Group;
   playerMap: Map<PlayerId, Player>;
   myPlayerId: PlayerId | undefined;
   canManage: boolean;
@@ -82,9 +86,17 @@ function UpcomingMatchCard({
 }) {
   const t = useTranslations("matches.upcoming");
   const card = useTranslations("matches.card");
+  const invite = useTranslations("groups.invite");
   const format = useFormatter();
   const router = useRouter();
   const [dialog, setDialog] = useState<"edit" | "cancel" | null>(null);
+
+  // Cards show up after the page has loaded, so the browser can't scroll to the link's match itself.
+  const ref = useRef<HTMLDivElement>(null);
+  const anchor = scheduledMatchAnchor(match.id);
+  useEffect(() => {
+    if (window.location.hash === `#${anchor}`) ref.current?.scrollIntoView({ block: "center" });
+  }, [anchor]);
 
   const hasStarted = useHasStarted(match.startsAt);
   const startsAt = new Date(match.startsAt);
@@ -102,8 +114,21 @@ function UpcomingMatchCard({
     if (myPlayerId) void setSignUp({ scheduledMatchId: match.id, groupId: match.groupId, playerId: myPlayerId, signedUp: false });
   }
 
+  function share() {
+    // The group's time, whatever the sender's: it is read where the match is played.
+    const groupTime = { timeZone: group.timezone ?? DEFAULT_GROUP_TIMEZONE };
+    const text = t("shareText", {
+      name: group.name,
+      emoji: group.emoji,
+      day: format.dateTime(startsAt, { ...matchDay, ...groupTime }),
+      time: format.dateTime(startsAt, { ...matchTime, ...groupTime }),
+    });
+    const url = new URL(scheduledMatchPath(group.inviteCode, match.id), window.location.origin).toString();
+    window.open(whatsAppShareUrl(text, url), "_blank", "noopener,noreferrer");
+  }
+
   return (
-    <Card>
+    <Card id={anchor} ref={ref}>
       <CardContent className="space-y-3 p-4">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
@@ -114,7 +139,7 @@ function UpcomingMatchCard({
             dateTime={match.startsAt}
             className="shrink-0 rounded-full bg-sun px-2.5 py-1 font-mono text-sm font-semibold text-ink tabular-nums"
           >
-            {format.dateTime(startsAt, { hour: "numeric", minute: "2-digit", timeZone })}
+            {format.dateTime(startsAt, { ...matchTime, timeZone })}
           </time>
           {canManage && (
             <Button
@@ -161,6 +186,10 @@ function UpcomingMatchCard({
                 {match.spotsLeft > 0 ? t("signUp") : t("joinWaiting")}
               </Button>
             )}
+            <Button variant="outline" className="w-full" onClick={share}>
+              <MessageCircle aria-hidden="true" />
+              {invite("whatsapp")}
+            </Button>
           </>
         )}
       </CardContent>

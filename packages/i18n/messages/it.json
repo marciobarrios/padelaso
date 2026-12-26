@@ -481,7 +481,16 @@
     },
     "invitedAs": "{inviter} ti invita in {group} come {player}",
     "invitedAsNoInviter": "Ti invitano in {group} come {player}",
-    "claimIntro": "Sei {player}? Collega il tuo giocatore così le tue partite e statistiche contano come tue."
+    "claimIntro": "Sei {player}? Collega il tuo giocatore così le tue partite e statistiche contano come tue.",
+    "match": {
+      "invited": "Ti invitano a giocare in {group}",
+      "spotIntro": "Entrerai nel gruppo con il posto già assegnato.",
+      "fullIntro": "Unisciti al gruppo e potrai entrare in lista d'attesa.",
+      "cancelled": "Questa partita è stata annullata",
+      "started": "Questa partita è già iniziata",
+      "closedIntro": "Unisciti a {group} per iscriverti alle prossime.",
+      "metadataTitle": "Partita su Padelaso"
+    }
   },
   "matches": {
     "title": "Partite",
@@ -703,6 +712,7 @@
       "dropOut": "Mi ritiro",
       "leaveWaiting": "Esci dalla lista",
       "recordResult": "Registra il risultato",
+      "shareText": "{name} {emoji}: {day}, {time}. Ci stai?",
       "alreadyRecorded": "Qualcuno ha già registrato il risultato di questa partita.",
       "noResultNeeded": "Questa partita non aspetta un risultato: è già stata registrata, annullata o rinviata.",
       "backHome": "Torna alla Home",

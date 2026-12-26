@@ -481,7 +481,16 @@
     },
     "invitedAs": "{inviter} et convida a {group} com a {player}",
     "invitedAsNoInviter": "Et conviden a {group} com a {player}",
-    "claimIntro": "Ets {player}? Vincula el teu jugador perquè els teus partits i estadístiques comptin com a teus."
+    "claimIntro": "Ets {player}? Vincula el teu jugador perquè els teus partits i estadístiques comptin com a teus.",
+    "match": {
+      "invited": "Et conviden a jugar a {group}",
+      "spotIntro": "Entraràs al grup ja amb plaça.",
+      "fullIntro": "Uneix-te al grup i podràs entrar a la llista d'espera.",
+      "cancelled": "Aquest partit s'ha cancel·lat",
+      "started": "Aquest partit ja ha començat",
+      "closedIntro": "Uneix-te a {group} per apuntar-te als pròxims.",
+      "metadataTitle": "Partit a Padelaso"
+    }
   },
   "matches": {
     "title": "Partits",
@@ -703,6 +712,7 @@
       "dropOut": "Desapuntar-me",
       "leaveWaiting": "Sortir de la llista",
       "recordResult": "Registra el resultat",
+      "shareText": "{name} {emoji}: {day}, {time}. T'hi apuntes?",
       "alreadyRecorded": "Algú ja ha registrat el resultat d'aquest partit.",
       "noResultNeeded": "Aquest partit no espera cap resultat: ja s'ha registrat, s'ha cancel·lat o s'ha ajornat.",
       "backHome": "Torna a Inici",

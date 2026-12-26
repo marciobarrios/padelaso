@@ -1,11 +1,11 @@
 import type { ErrorEvent, getClient } from "@sentry/nextjs";
 
-// Invite links carry secrets: the group code (/join/CODE, and the
+// Invite links carry secrets: the group code (/join/CODE, /partido/CODE/MATCH, and the
 // invite_code=eq.CODE filter the join page sends to PostgREST) and a personal
 // invite token (?p=TOKEN, MAR-309). They also travel URL-encoded, once or
 // more, inside sign-in redirects (next=, redirectTo=, redirect_to=).
 const SLASH = String.raw`(?:/|%(?:25)*2F)`;
-const INVITE_CODE = new RegExp(String.raw`(${SLASH}join${SLASH})[^/?#&%\s"'<>[\]\\]+`, "gi");
+const INVITE_CODE = new RegExp(String.raw`(${SLASH}(?:join|partido)${SLASH})[^/?#&%\s"'<>[\]\\]+`, "gi");
 const INVITE_PARAM = new RegExp(
   String.raw`(^|[?&]|%(?:25)*3F|%(?:25)*26)((?:p|invite_code)(?:=|%(?:25)*3D))[^&#%\s"'<>\\]+`,
   "gi",

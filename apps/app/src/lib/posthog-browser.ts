@@ -15,7 +15,7 @@ const dimensions = {
 
 const categories: Record<string, readonly string[]> = {
   source: ["onboarding", "group_switcher", "invite_link", "scorekeeper", "match_detail"],
-  method: ["invite_code", "personal_invite", "claimed_existing", "created_own"],
+  method: ["invite_code", "personal_invite", "scheduled_match", "claimed_existing", "created_own"],
   destination: ["pinned", "watch"],
   provider: ["google"],
   vote_type: ["mvp", "jugada_del_partido"],

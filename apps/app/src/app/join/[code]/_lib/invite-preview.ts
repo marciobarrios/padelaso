@@ -13,7 +13,7 @@ export type InviteLookup = GroupInvitePreview | "unknown" | "too-many-attempts";
  * The visitor's IP address. On Vercel, x-forwarded-for is set by the edge
  * (a value sent by the client is replaced), so a visitor can't pick it.
  */
-async function visitorAddress(): Promise<string> {
+export async function visitorAddress(): Promise<string> {
   const h = await headers();
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
 }

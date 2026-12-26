@@ -3,7 +3,7 @@
 // answers in. Inside a page or layout, use next-intl's `getTranslations` and
 // `getFormatter` (server) or `useTranslations` and `useFormatter` (client).
 
-import { createTranslator } from "next-intl";
+import { createFormatter, createTranslator } from "next-intl";
 import type { Locale } from "@padelaso/i18n";
 import { messageWriter, type WriteMessage } from "@padelaso/i18n/message";
 import spanishMessages from "@padelaso/i18n/messages/es.json";
@@ -29,6 +29,9 @@ async function createLocaleTranslator(locale: Locale) {
 }
 
 const translators: Partial<Record<Locale, ReturnType<typeof createLocaleTranslator>>> = {};
+
+/** Dates and numbers as `locale` writes them. */
+export const getFormatter = (locale: Locale) => createFormatter({ locale, ...intlDefaults });
 
 /**
  * Writes the domain's messages (keys and values, MAR-318) in `locale`:

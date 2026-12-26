@@ -10,7 +10,7 @@ import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePre
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
-import { RESULT_WINDOW_DAYS } from '@padelaso/domain/scheduled-matches';
+import { RESULT_WINDOW_DAYS, scheduledMatchState, type ScheduledMatchState } from '@padelaso/domain/scheduled-matches';
 import type { Group, MatchVote, ScheduledMatch, VoteType } from '@padelaso/domain/types';
 import { WRAPPED_SNAPSHOT_VERSION, type WrappedSnapshot } from '@padelaso/domain/wrapped';
 
@@ -1586,4 +1586,78 @@ export async function dropOutOfMatch(client: SupabaseClient, scheduledMatchId: s
   const { error } = await client.from('scheduled_match_signups').delete()
     .eq('scheduled_match_id', uuid.parse(scheduledMatchId)).eq('player_id', uuid.parse(playerId));
   if (error) throw error;
+}
+
+/** What a scheduled match's link shows before joining (MAR-798): never the group's id or who is in. */
+export interface ScheduledMatchInvite {
+  group: { name: string; emoji: string; timezone: string };
+  startsAt: string;
+  place: string | null;
+  courtNumber: number | null;
+  spotsLeft: number;
+  state: ScheduledMatchState;
+}
+
+const scheduledMatchInviteRows = z.array(z.object({
+  group_name: z.string(), group_emoji: z.string(), group_timezone: z.string(),
+  starts_at: z.string(), place: z.string().nullable(), court_number: z.number().int().nullable(),
+  spots_left: z.number().int(), cancelled: z.boolean(),
+})).max(1);
+
+/**
+ * The match behind a link, or null for a wrong code or match. Wrong links
+ * count as wrong invite codes; `visitor` is as in getGroupInvitePreview.
+ */
+export async function getScheduledMatchInvite(client: SupabaseClient, rawCode: string, matchId: string, visitor: string | null = null): Promise<ScheduledMatchInvite | null> {
+  const code = normalizeInviteCode(rawCode);
+  if (!code || !uuid.safeParse(matchId).success) return null;
+  const { data, error } = await client.rpc('get_scheduled_match_invite', { code, match_id: matchId, visitor });
+  if (error) throw error;
+  const [row] = scheduledMatchInviteRows.parse(data);
+  return row ? {
+    group: { name: row.group_name, emoji: row.group_emoji, timezone: row.group_timezone },
+    startsAt: row.starts_at, place: row.place, courtNumber: row.court_number,
+    // An edit can leave fewer spots than players.
+    spotsLeft: Math.max(0, row.spots_left),
+    state: scheduledMatchState({ startsAt: row.starts_at, cancelled: row.cancelled }),
+  } : null;
+}
+
+/** The match's group and state for one of its members, or null for anyone else (RLS). */
+export async function getScheduledMatchAsMember(client: SupabaseClient, matchId: string): Promise<{ groupId: string; state: ScheduledMatchState } | null> {
+  if (!uuid.safeParse(matchId).success) return null;
+  const { data, error } = await client.from('scheduled_matches').select('group_id,starts_at,cancelled_at').eq('id', matchId).maybeSingle();
+  if (error) throw error;
+  return data && {
+    groupId: data.group_id as string,
+    state: scheduledMatchState({ startsAt: data.starts_at as string, cancelled: data.cancelled_at !== null }),
+  };
+}
+
+/**
+ * How joining from a match's link went. `spot`: they are in; one is free but
+ * the app has to ask who they are first (`playerId` is null); none is left; or
+ * the match was cancelled or started.
+ */
+export interface ScheduledMatchJoin {
+  group: Group;
+  playerId: string | null;
+  spot: 'taken' | 'free' | 'full' | 'closed';
+}
+
+/**
+ * Joins like joinGroupByCode and takes a spot in the match. `player` is the one
+ * made for someone new; without a name, the app asks who they are. Null for an unknown code.
+ */
+export async function joinGroupByScheduledMatch(client: SupabaseClient, rawCode: string, matchId: string,
+  player: { name: string | null; emoji: string }): Promise<ScheduledMatchJoin | null> {
+  const code = normalizeInviteCode(rawCode);
+  if (!code) return null;
+  const { data, error } = await client.rpc('join_group_by_scheduled_match', {
+    code, match_id: uuid.parse(matchId), player_name: player.name, player_emoji: player.emoji,
+  });
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as Record<string, unknown>;
+  return { group: mapGroup(row), playerId: row.player_id as string | null, spot: row.spot as ScheduledMatchJoin['spot'] };
 }

@@ -20,6 +20,13 @@ export function whoAreYouPath(groupId: string, scheduledMatchId?: string) {
   return scheduledMatchId ? `${path}?match=${encodeURIComponent(scheduledMatchId)}` : path;
 }
 
+/** Home, scrolled to a scheduled match's card (MAR-798). */
+export function homeMatchPath(scheduledMatchId: string) {
+  return `/#${scheduledMatchAnchor(scheduledMatchId)}`;
+}
+
+export const scheduledMatchAnchor = (scheduledMatchId: string) => `partido-${scheduledMatchId}`;
+
 /** The match form for a scheduled match's result (MAR-797). */
 export function recordResultPath(scheduledMatchId: string) {
   return `/matches/new?scheduled=${encodeURIComponent(scheduledMatchId)}`;

@@ -12,6 +12,9 @@ export const matchDay = {
   month: "long",
 } as const satisfies DateTimeFormatOptions;
 
+/** When a match starts, as in "20:00". */
+export const matchTime = { hour: "numeric", minute: "2-digit" } as const satisfies DateTimeFormatOptions;
+
 /** The same day where space is short, as in "jue, 3 dic". */
 export const shortMatchDay = {
   weekday: "short",

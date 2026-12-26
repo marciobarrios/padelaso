@@ -12,6 +12,7 @@ describe("scrubInviteSecrets", () => {
     ["invite path", `https://app.padelaso.com/join/${CODE}`, "https://app.padelaso.com/join/[Filtered]"],
     ["personal invite", `/join/${CODE}?p=${TOKEN}`, "/join/[Filtered]?p=[Filtered]"],
     ["p after another param", `/join/${CODE}?utm=x&p=${TOKEN}#top`, "/join/[Filtered]?utm=x&p=[Filtered]#top"],
+    ["scheduled match link", `/auth/callback?next=%2Fpartido%2F${CODE}%2Fm1`, "/auth/callback?next=%2Fpartido%2F[Filtered]%2Fm1"],
     ["query string alone", `p=${TOKEN}`, "p=[Filtered]"],
     [
       "inside a next parameter",
