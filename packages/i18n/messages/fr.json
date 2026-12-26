@@ -481,7 +481,16 @@
     },
     "invitedAs": "{inviter} t'invite à rejoindre {group} en tant que {player}",
     "invitedAsNoInviter": "Tu es invité à rejoindre {group} en tant que {player}",
-    "claimIntro": "Tu es {player} ? Associe ton joueur pour que tes matchs et tes stats comptent pour toi."
+    "claimIntro": "Tu es {player} ? Associe ton joueur pour que tes matchs et tes stats comptent pour toi.",
+    "match": {
+      "invited": "On t'invite à jouer dans {group}",
+      "spotIntro": "Tu rejoindras le groupe avec une place déjà réservée.",
+      "fullIntro": "Rejoins le groupe et tu pourras t'inscrire sur la liste d'attente.",
+      "cancelled": "Ce match a été annulé",
+      "started": "Ce match a déjà commencé",
+      "closedIntro": "Rejoins {group} pour t'inscrire aux prochains.",
+      "metadataTitle": "Match sur Padelaso"
+    }
   },
   "matches": {
     "title": "Matchs",
@@ -703,6 +712,7 @@
       "dropOut": "Me désinscrire",
       "leaveWaiting": "Quitter la liste",
       "recordResult": "Enregistrer le résultat",
+      "shareText": "{name} {emoji}\u00a0: {day}, {time}. Tu viens\u00a0?",
       "alreadyRecorded": "Quelqu'un a déjà enregistré le résultat de ce match.",
       "noResultNeeded": "Ce match n'attend pas de résultat\u00a0: il a déjà été enregistré, annulé ou reporté.",
       "backHome": "Retour à l'accueil",

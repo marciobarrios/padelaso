@@ -481,7 +481,16 @@
     },
     "invitedAs": "{inviter} invites you to {group} as {player}",
     "invitedAsNoInviter": "You're invited to {group} as {player}",
-    "claimIntro": "Are you {player}? Link your player so your matches and stats count as yours."
+    "claimIntro": "Are you {player}? Link your player so your matches and stats count as yours.",
+    "match": {
+      "invited": "You're invited to play in {group}",
+      "spotIntro": "You'll join the group with a spot in this match.",
+      "fullIntro": "Join the group and you can get on the waiting list.",
+      "cancelled": "This match has been cancelled",
+      "started": "This match has already started",
+      "closedIntro": "Join {group} to sign up for the next ones.",
+      "metadataTitle": "Match on Padelaso"
+    }
   },
   "matches": {
     "title": "Matches",
@@ -703,6 +712,7 @@
       "dropOut": "Drop out",
       "leaveWaiting": "Leave the list",
       "recordResult": "Record result",
+      "shareText": "{name} {emoji}: {day}, {time}. Are you in?",
       "alreadyRecorded": "Someone has already recorded this match's result.",
       "noResultNeeded": "This match isn't waiting for a result: it's already been recorded, cancelled or postponed.",
       "backHome": "Back to Home",

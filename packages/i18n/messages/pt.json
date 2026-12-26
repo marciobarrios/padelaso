@@ -481,7 +481,16 @@
     },
     "invitedAs": "{inviter} convida-te para {group} como {player}",
     "invitedAsNoInviter": "Foste convidado para {group} como {player}",
-    "claimIntro": "És {player}? Associa o teu jogador para que as tuas partidas e estatísticas contem como tuas."
+    "claimIntro": "És {player}? Associa o teu jogador para que as tuas partidas e estatísticas contem como tuas.",
+    "match": {
+      "invited": "Convidam-te para jogar em {group}",
+      "spotIntro": "Entras no grupo já com vaga.",
+      "fullIntro": "Junta-te ao grupo e poderás entrar na lista de espera.",
+      "cancelled": "Esta partida foi cancelada",
+      "started": "Esta partida já começou",
+      "closedIntro": "Junta-te a {group} para te inscreveres nas próximas.",
+      "metadataTitle": "Partida no Padelaso"
+    }
   },
   "matches": {
     "title": "Partidas",
@@ -703,6 +712,7 @@
       "dropOut": "Desistir",
       "leaveWaiting": "Sair da lista",
       "recordResult": "Registar resultado",
+      "shareText": "{name} {emoji}: {day}, {time}. Alinhas?",
       "alreadyRecorded": "Alguém já registou o resultado desta partida.",
       "noResultNeeded": "Esta partida não está à espera de resultado: já foi registada, cancelada ou adiada.",
       "backHome": "Voltar ao Início",

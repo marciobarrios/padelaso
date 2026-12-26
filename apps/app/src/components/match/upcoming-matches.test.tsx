@@ -37,3 +37,14 @@ it("shows, edits and saves a match in the viewer's time zone", async () => {
     id: "m1", details: expect.objectContaining({ startsAt: "2099-01-16T02:00:00.000Z" }),
   })));
 });
+
+it("shares the match in the group's time zone", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  renderWithIntl(
+    <UpcomingMatches group={{ id: "g1", name: "Los del jueves", emoji: "🎾", inviteCode: "ABC123", timezone: "Europe/Madrid" } as Group} players={[]} />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Enviar por WhatsApp" }));
+  expect(new URL(String(open.mock.calls[0][0])).searchParams.get("text")).toBe(
+    `Los del jueves 🎾: viernes, 16 de enero, 2:30. ¿Te apuntas? ${window.location.origin}/partido/ABC123/m1`,
+  );
+});

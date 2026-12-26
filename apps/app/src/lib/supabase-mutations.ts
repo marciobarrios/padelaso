@@ -1,4 +1,5 @@
-import { cancelScheduledMatch as cancelScheduledMatchQuery, dropOutOfMatch as dropOutOfMatchQuery, saveScheduledMatch as saveScheduledMatchQuery, signUpForMatch as signUpForMatchQuery, castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, saveTypedPlayers as saveTypedPlayersQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { cancelScheduledMatch as cancelScheduledMatchQuery, dropOutOfMatch as dropOutOfMatchQuery, saveScheduledMatch as saveScheduledMatchQuery, signUpForMatch as signUpForMatchQuery, castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, joinGroupByScheduledMatch as joinGroupByScheduledMatchQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, saveTypedPlayers as saveTypedPlayersQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
+import { cleanPlayerName, DEFAULT_PLAYER_EMOJI, playerNameProblem } from "@padelaso/domain/players";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
 import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, ScheduledMatch, VoteType, ScoreToken } from "@padelaso/domain/types";
@@ -30,6 +31,17 @@ export async function joinGroupByCode(code: string): Promise<Group> {
 /** Joins with a personal invite; linkedPlayerId is null when it fell back to a plain join. */
 export async function joinGroupByPlayerInvite(code: string, token: string) {
   const joined = await joinGroupByPlayerInviteQuery(supabase(), code, token);
+  if (!joined) throw Object.assign(new Error("Unknown invite code"), { code: "P0002" });
+  return joined;
+}
+
+/**
+ * Joins from a scheduled match's link and takes a spot. `accountName` names the
+ * player made for someone new; one that can't be a player's name has them asked.
+ */
+export async function joinGroupByScheduledMatch(code: string, scheduledMatchId: string, accountName: string) {
+  const name = playerNameProblem(accountName, []) ? null : cleanPlayerName(accountName);
+  const joined = await joinGroupByScheduledMatchQuery(supabase(), code, scheduledMatchId, { name, emoji: DEFAULT_PLAYER_EMOJI });
   if (!joined) throw Object.assign(new Error("Unknown invite code"), { code: "P0002" });
   return joined;
 }

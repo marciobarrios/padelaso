@@ -1,6 +1,9 @@
 import {
   cancelScheduledMatch,
   dropOutOfMatch,
+  getScheduledMatchAsMember,
+  getScheduledMatchInvite,
+  joinGroupByScheduledMatch,
   listUpcomingMatches,
   saveScheduledMatch,
   signUpForMatch,
@@ -13,10 +16,11 @@ import { integrationFixtures, must } from "@/test/integration";
  * view, which only the real stack can prove. Who may read or sign up is
  * checked in pgTAP. MAR-796: RLS skips a row it refuses instead of failing, so
  * the writes have to notice. MAR-797: a match leaves the list with its result,
- * and the app tells a second result apart by the constraint's name.
+ * and the app tells a second result apart by the constraint's name. MAR-798: a
+ * link's reads and its join depend on the names and shapes the RPCs answer with.
  */
 
-const { admin, createUser, createGroup, cleanup } = integrationFixtures("scheduled");
+const { run, admin, createUser, createGroup, cleanup } = integrationFixtures("scheduled");
 
 afterAll(cleanup);
 
@@ -83,4 +87,25 @@ it("lets the proposer edit and cancel, and refuses another member out loud", asy
   await cancelScheduledMatch(proposer.client, id);
   expect(await upcoming()).toEqual([]);
   await expect(saveScheduledMatch(proposer.client, { groupId: group, id, details })).rejects.toThrow();
+});
+
+it("shows a match to someone with its link, who joins the group and takes a spot", async () => {
+  const [owner, friend] = await Promise.all([createUser("link-owner"), createUser("link-friend")]);
+  const group = await createGroup("Scheduled link", owner.id);
+  const { invite_code: code } = must(await admin.from("groups")
+    .update({ invite_code: `L${run.slice(0, 7).toUpperCase()}` }).eq("id", group).select("invite_code").single()) as { invite_code: string };
+  await saveScheduledMatch(owner.client, {
+    groupId: group, details: { startsAt: new Date(Date.now() + 86_400_000).toISOString(), place: "Club", courtNumber: null, spots: 1 },
+  });
+  const [{ id }] = await listUpcomingMatches(owner.client, group);
+
+  expect(await getScheduledMatchInvite(admin, code, id, `visitor-${run}`)).toMatchObject({
+    group: { name: "Scheduled link", timezone: "Europe/Madrid" }, place: "Club", spotsLeft: 1, state: "open",
+  });
+  expect(await getScheduledMatchAsMember(friend.client, id)).toBeNull();
+
+  const joined = await joinGroupByScheduledMatch(friend.client, code, id, { name: "Amiga", emoji: "P" });
+  expect(joined).toMatchObject({ group: { id: group }, playerId: expect.any(String), spot: "taken" });
+  expect(await listUpcomingMatches(friend.client, group)).toMatchObject([{ players: [joined!.playerId], spotsLeft: 0 }]);
+  expect(await getScheduledMatchAsMember(friend.client, id)).toEqual({ groupId: group, state: "open" });
 });
