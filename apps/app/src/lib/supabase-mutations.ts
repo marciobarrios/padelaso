@@ -36,10 +36,13 @@ export async function joinGroupByPlayerInvite(code: string, token: string) {
 }
 
 /**
- * Joins from a scheduled match's link and takes a spot. `accountName` names the
- * player made for someone new; one that can't be a player's name has them asked.
+ * Joins from a scheduled match's link and takes a spot. Someone new gets a
+ * player with their account's name; without a usable one, the app asks.
  */
-export async function joinGroupByScheduledMatch(code: string, scheduledMatchId: string, accountName: string) {
+export async function joinGroupByScheduledMatch(code: string, scheduledMatchId: string) {
+  // From the session: just after signing in, useAuth's user has no metadata yet.
+  const { data } = await supabase().auth.getSession();
+  const accountName = String(data.session?.user.user_metadata?.full_name ?? "");
   const name = playerNameProblem(accountName, []) ? null : cleanPlayerName(accountName);
   const joined = await joinGroupByScheduledMatchQuery(supabase(), code, scheduledMatchId, { name, emoji: DEFAULT_PLAYER_EMOJI });
   if (!joined) throw Object.assign(new Error("Unknown invite code"), { code: "P0002" });

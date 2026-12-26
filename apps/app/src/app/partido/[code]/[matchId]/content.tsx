@@ -33,7 +33,7 @@ export function MatchInviteContent({ code, matchId, match, signedIn }: {
   const card = useTranslations("matches.card");
   const format = useFormatter();
   const router = useRouter();
-  const { user, signInWithGoogle } = useAuth();
+  const { signInWithGoogle } = useAuth();
   const { setActiveGroup } = useGroup();
   const [status, setStatus] = useState<"idle" | "joining" | "signing-in">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function MatchInviteContent({ code, matchId, match, signedIn }: {
     setStatus("joining");
     setError(null);
     try {
-      const { group, playerId, spot } = await joinGroupByScheduledMatch(code, matchId, String(user?.user_metadata?.full_name ?? ""));
+      const { group, playerId, spot } = await joinGroupByScheduledMatch(code, matchId);
       posthog.capture("group_joined", { group_id: group.id, source: "invite_link", method: "scheduled_match", player_linked: !!playerId });
       invalidate(keys.groups());
       invalidate(matchAll.players);
@@ -65,13 +65,12 @@ export function MatchInviteContent({ code, matchId, match, signedIn }: {
   }
 
   useEffect(() => {
-    // Waits for the account, whose name the new player gets.
-    if (started.current || !signedIn || !user) return;
+    if (started.current || !signedIn) return;
     started.current = true;
     if (takeJoinIntent(link)) void join();
-    // join() is stable enough here: this runs once per page load.
+    // Runs once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, user]);
+  }, []);
 
   async function handleJoin() {
     if (signedIn) return join();
