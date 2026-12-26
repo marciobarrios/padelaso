@@ -64,11 +64,11 @@ const inviteSecretsIntegration = {
 // write is also captured from the same line, so the code keeps different failures in separate issues.
 function nameDatabaseError(event: ErrorEvent, error: unknown) {
   const exception = event.exception?.values?.[0];
-  if (!exception || !error || typeof error !== "object" || error instanceof Error) return;
+  if (!exception || !error || Object.getPrototypeOf(error) !== Object.prototype) return;
   const { code, message } = error as { code?: unknown; message?: unknown };
-  if (typeof code !== "string" || typeof message !== "string" || !message) return;
+  if (typeof message !== "string" || !message) return;
   exception.value = code ? `${message} (${code})` : message;
-  event.fingerprint ??= ["{{ default }}", code];
+  event.fingerprint ??= ["{{ default }}", String(code || "no code")];
 }
 
 // Bound both repeated failures and storms of distinct errors per runtime/tab.

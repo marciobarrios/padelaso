@@ -40,14 +40,13 @@ describe("database error titles", () => {
 
   it("titles each failed request with its message and code, and doesn't drop a second one as a repeat", () => {
     const beforeSend = createBeforeSend();
-    const send = (code: string, message: string) =>
-      beforeSend(browserEvent(), { originalException: { code, details: null, hint: null, message } });
+    const send = (error: { code?: string; message: string }) => beforeSend(browserEvent(), { originalException: error });
 
-    const deadlock = send("40P01", "deadlock detected");
+    const deadlock = send({ code: "40P01", message: "deadlock detected" });
     expect(deadlock?.exception?.values?.[0].value).toBe("deadlock detected (40P01)");
     expect(deadlock?.fingerprint).toEqual(["{{ default }}", "40P01"]);
-    // A request that never got an answer has an empty code.
-    expect(send("", "TypeError: Failed to fetch")?.exception?.values?.[0].value).toBe("TypeError: Failed to fetch");
-    expect(send("40P01", "deadlock detected")).toBeNull();
+    // Only the message: an answer from the gateway, not the database.
+    expect(send({ message: "upstream timed out" })?.exception?.values?.[0].value).toBe("upstream timed out");
+    expect(send({ code: "40P01", message: "deadlock detected" })).toBeNull();
   });
 });
