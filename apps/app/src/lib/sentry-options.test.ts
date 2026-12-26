@@ -30,3 +30,24 @@ describe("Sentry error storm guard", () => {
     expect(beforeSend({ type: undefined, message: "Another failure" })).not.toBeNull();
   });
 });
+
+// MAR-812: the browser SDK titles a plain object with its keys, so every database error looked the same.
+describe("database error titles", () => {
+  const browserEvent = () => ({
+    type: undefined,
+    exception: { values: [{ type: "Error", value: "Object captured as exception with keys: code, details, hint, message" }] },
+  });
+
+  it("titles each failed request with its message and code, and doesn't drop a second one as a repeat", () => {
+    const beforeSend = createBeforeSend();
+    const send = (code: string, message: string) =>
+      beforeSend(browserEvent(), { originalException: { code, details: null, hint: null, message } });
+
+    const deadlock = send("40P01", "deadlock detected");
+    expect(deadlock?.exception?.values?.[0].value).toBe("deadlock detected (40P01)");
+    expect(deadlock?.fingerprint).toEqual(["{{ default }}", "40P01"]);
+    // A request that never got an answer has an empty code.
+    expect(send("", "TypeError: Failed to fetch")?.exception?.values?.[0].value).toBe("TypeError: Failed to fetch");
+    expect(send("40P01", "deadlock detected")).toBeNull();
+  });
+});

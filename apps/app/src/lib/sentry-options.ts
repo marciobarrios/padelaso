@@ -1,4 +1,4 @@
-import type { ErrorEvent, getClient } from "@sentry/nextjs";
+import type { ErrorEvent, EventHint, getClient } from "@sentry/nextjs";
 
 // Invite links carry secrets: the group code (/join/CODE, /partido/CODE/MATCH, and the
 // invite_code=eq.CODE filter the join page sends to PostgREST) and a personal
@@ -60,6 +60,17 @@ const inviteSecretsIntegration = {
   },
 };
 
+// Supabase rejects with plain objects, which the browser SDK titles with their keys. Every failed
+// write is also captured from the same line, so the code keeps different failures in separate issues.
+function nameDatabaseError(event: ErrorEvent, error: unknown) {
+  const exception = event.exception?.values?.[0];
+  if (!exception || !error || typeof error !== "object" || error instanceof Error) return;
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  if (typeof code !== "string" || typeof message !== "string" || !message) return;
+  exception.value = code ? `${message} (${code})` : message;
+  event.fingerprint ??= ["{{ default }}", code];
+}
+
 // Bound both repeated failures and storms of distinct errors per runtime/tab.
 // This is intentionally in-memory: a new server instance gets a fresh budget.
 export function createBeforeSend() {
@@ -67,7 +78,8 @@ export function createBeforeSend() {
   let sent = 0;
   const seen = new Set<string>();
 
-  return (event: ErrorEvent): ErrorEvent | null => {
+  return (event: ErrorEvent, hint?: EventHint): ErrorEvent | null => {
+    nameDatabaseError(event, hint?.originalException);
     const now = Date.now();
     if (now - windowStartedAt >= 60_000) {
       windowStartedAt = now;
