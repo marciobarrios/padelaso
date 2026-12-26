@@ -698,6 +698,7 @@
     },
     "upcoming": {
       "title": "Upcoming matches",
+      "loadFailed": "Couldn't load the upcoming matches. Check your connection.",
       "propose": "Propose a match",
       "edit": "Edit match",
       "editMatch": "Edit the match on {day}",

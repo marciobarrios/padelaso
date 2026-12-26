@@ -518,6 +518,7 @@
   "matches.story.moment.positive": "{name} se lució: {event}.",
   "matches.story.moment.negative": "La pifia la firmó {name}: {event}.",
   "matches.upcoming.title": "Próximos partidos",
+  "matches.upcoming.loadFailed": "No pudimos cargar los próximos partidos. Revisa la conexión.",
   "matches.upcoming.propose": "Proponer un partido",
   "matches.upcoming.edit": "Editar partido",
   "matches.upcoming.editMatch": "Editar el partido del {day}",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import * as Sentry from "@sentry/nextjs";
 import { useTranslations } from "next-intl";
 import { DEFAULT_SPOTS, MAX_COURT_NUMBER, MAX_PLACE_LENGTH, MAX_SPOTS } from "@padelaso/domain/scheduled-matches";
 import type { GroupId, ScheduledMatch } from "@padelaso/domain/types";
@@ -80,7 +81,8 @@ function ScheduleMatchForm({
         },
       });
       onOpenChange(false);
-    } catch {
+    } catch (error) {
+      Sentry.captureException(error, { tags: { operation: "save-scheduled-match" } });
       setProblem("saveFailed");
     } finally {
       setSaving(false);

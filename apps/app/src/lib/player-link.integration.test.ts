@@ -71,7 +71,7 @@ it("refuses a second player for a member who already has one in the group", asyn
   const other = await newPlayer("Fede");
   expect((await linkPlayer(users.organiser.client, owned, users.organiser.id)).status).toBe("linked");
 
-  expect(await linkPlayer(users.organiser.client, other, users.organiser.id)).toEqual({ status: "already_linked" });
+  expect(await linkPlayer(users.organiser.client, other, users.organiser.id)).toEqual({ status: "already_linked", playerId: owned });
   expect(await createLinkedPlayer(users.organiser.client,
     { name: "Duplicate", emoji: "🎾", userId: users.organiser.id, groupId })).toEqual({ status: "already_linked", playerId: owned });
   expect(await linkedUser(other)).toBeNull();

@@ -18,7 +18,7 @@ export default function NewMatchPage({ searchParams }: { searchParams: Promise<{
   const { scheduled: scheduledId } = use(searchParams);
   const { activeGroup } = useGroup();
   const { players, loaded } = usePlayers(activeGroup?.id);
-  const upcoming = useUpcomingMatches(scheduledId ? activeGroup?.id : undefined);
+  const { upcoming } = useUpcomingMatches(scheduledId ? activeGroup?.id : undefined);
   const found = upcoming?.find((match) => match.id === scheduledId);
   const hasStarted = useHasStarted(found?.startsAt);
   // Kept once found: saving takes the match off the list while the form is still open.
