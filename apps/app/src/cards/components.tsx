@@ -74,6 +74,7 @@ export function CardFrame({
   subtitle,
   colors = CARD_COLORS,
   backdrop,
+  blockGap = layout.gap,
   children,
 }: {
   layout: CardLayout;
@@ -83,6 +84,8 @@ export function CardFrame({
   colors?: CardColors;
   /** An image URL drawn over the background colour, stretched to the card. */
   backdrop?: string;
+  /** The space between the header, the content's blocks and the footer. */
+  blockGap?: number;
   children: ReactNode;
 }) {
   const { padding, gap, text, icon } = layout;
@@ -94,7 +97,7 @@ export function CardFrame({
         display: "flex",
         flexDirection: "column",
         padding,
-        gap,
+        gap: blockGap,
         background: colors.background,
         ...(backdrop && { backgroundImage: `url(${backdrop})`, backgroundSize: "100% 100%" }),
         color: colors.text,
@@ -137,7 +140,7 @@ export function CardFrame({
           flexDirection: layout.direction,
           justifyContent: "center",
           alignItems: layout.direction === "row" ? "center" : "stretch",
-          gap,
+          gap: blockGap,
         }}
       >
         {children}
@@ -312,9 +315,9 @@ export function MomentChip({ layout, emoji, label, count }: { layout: CardLayout
         maxWidth: "100%",
       }}
     >
-      <span>{emoji}</span>
+      <span style={{ flexShrink: 0 }}>{emoji}</span>
       <span style={oneLine}>{label}</span>
-      {count !== undefined && count > 1 && <span style={{ ...bold, color: CARD_COLORS.primary }}>{`×${count}`}</span>}
+      {count !== undefined && count > 1 && <span style={{ ...bold, flexShrink: 0, color: CARD_COLORS.primary }}>{`×${count}`}</span>}
     </div>
   );
 }
