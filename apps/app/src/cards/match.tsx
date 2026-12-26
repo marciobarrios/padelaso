@@ -79,7 +79,7 @@ export async function loadMatchCard(
 const MAX_STORY_LENGTH = 300;
 
 /** Up to `lines` lines, cut with «…» after them. */
-const clampLines = (lines: number): CSSProperties => ({ display: "block", lineClamp: lines, maxWidth: "100%" });
+const clampLines = (lines: number): CSSProperties => ({ display: "block", lineClamp: lines, maxWidth: "100%", wordBreak: "break-word" });
 
 // For a deleted player, who has no emoji of their own.
 const DELETED_PLAYER_EMOJI = "👤";
