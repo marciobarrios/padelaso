@@ -5,6 +5,7 @@ import { listUpcomingMatches } from "@padelaso/data/queries";
 import type { ScheduledMatch } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { Action, Body, LoadingStatus, Screen } from "../components/ui";
+import { settled } from "../writes/background";
 
 /**
  * Reads one of the group's scheduled matches for the form in `children`, once:
@@ -27,7 +28,9 @@ export function WithScheduledMatch({
   useEffect(() => {
     if (!supabase) return;
     let current = true;
-    listUpcomingMatches(supabase, groupId).then(
+    const client = supabase;
+    // A sign-up made on Home just before may still be saving.
+    settled().then(() => listUpcomingMatches(client, groupId)).then(
       (matches) => current && setMatch(matches.find((item) => item.id === id) ?? null),
       () => current && setMatch("failed"),
     );

@@ -1,19 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
-import { cancelScheduledMatch, saveScheduledMatch } from "@padelaso/data/queries";
-import { DEFAULT_SPOTS, MAX_COURT_NUMBER, MAX_PLACE_LENGTH, MAX_SPOTS } from "@padelaso/domain/scheduled-matches";
+import { cancelScheduledMatch, dropOutOfMatch, listGroupPlayers, saveScheduledMatch, type GroupPlayer } from "@padelaso/data/queries";
+import { DEFAULT_SPOTS, MAX_COURT_NUMBER, MAX_PLACE_LENGTH, MAX_SPOTS, withSignUps } from "@padelaso/domain/scheduled-matches";
 import type { ScheduledMatch } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
+import { Avatar } from "../components/avatar";
 import { Icon } from "../components/icon";
 import { Sheet } from "../components/sheet";
 import { Action, Body, Card, ErrorText, Field, Screen, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { useMounted } from "../groups/use-mounted";
 import { theme, themedStyles, useColors } from "../theme";
+import { inBackground, reportWriteFailure } from "../writes/background";
 import { DayCalendar } from "./day-calendar";
 import { dayAgo, daysFromToday } from "./match-day";
-import { MATCH_DAY, MATCH_TIME, sentenceStart } from "./phone-clock";
+import { MATCH_DAY, MATCH_TIME, sentenceStart, useHasStarted } from "./phone-clock";
 
 const HOURS = [0, 4, 8, 12, 16, 20].map((first) => [0, 1, 2, 3].map((hour) => first + hour));
 const MINUTES = [0, 20, 40].map((first) => [0, 5, 10, 15].map((minute) => first + minute));
@@ -26,7 +28,7 @@ function atTime(date: Date, hours: number, minutes: number) {
 }
 
 /** Proposes a match, or edits or cancels `match` (MAR-799). Day and time are this phone's own, as on the web. */
-export function ScheduleMatchForm({ groupId, match }: { groupId: string; match?: ScheduledMatch }) {
+export function ScheduleMatchForm({ groupId, match: opened }: { groupId: string; match?: ScheduledMatch }) {
   const styles = useStyles();
   const ui = useUIStyles();
   const colors = useColors();
@@ -36,6 +38,9 @@ export function ScheduleMatchForm({ groupId, match }: { groupId: string; match?:
   const common = useTranslations("common");
   const format = useFormatter();
   const mounted = useMounted();
+  // Players taken off since the form opened; one whose write fails comes back.
+  const [takenOff, setTakenOff] = useState<string[]>([]);
+  const match = opened && withSignUps(opened, [...opened.players, ...opened.waiting].filter((id) => !takenOff.includes(id)));
   const [startsAt, setStartsAt] = useState(() => (match ? new Date(match.startsAt) : atTime(dayAgo(-1), 20, 0)));
   const [place, setPlace] = useState(match?.place ?? "");
   const [court, setCourt] = useState(match?.courtNumber ? String(match.courtNumber) : "");
@@ -87,6 +92,17 @@ export function ScheduleMatchForm({ groupId, match }: { groupId: string; match?:
       { text: t("cancel.keep"), style: "cancel" },
       { text: t("cancel.title"), style: "destructive", onPress: () => void write(() => cancelScheduledMatch(client, id)) },
     ]);
+  }
+
+  function takeOff(id: string, playerId: string) {
+    const client = supabase;
+    if (!client) return;
+    setTakenOff((current) => [...current, playerId]);
+    // Home waits for this write before it reads the matches again.
+    void inBackground(() => dropOutOfMatch(client, id, playerId)).catch(() => {
+      setTakenOff((current) => current.filter((other) => other !== playerId));
+      reportWriteFailure();
+    });
   }
 
   const moreSpots = (by: number) => setSpots((current) => Math.min(MAX_SPOTS, Math.max(1, current + by)));
@@ -158,6 +174,7 @@ export function ScheduleMatchForm({ groupId, match }: { groupId: string; match?:
           </View>
         )}
       </Card>
+      {match && <SignUps match={match} disabled={busy} onTakeOff={(playerId) => takeOff(match.id, playerId)} />}
       {match && <Action outline destructive label={t("cancel.title")} disabled={busy} onPress={() => confirmCancel(match.id)} />}
 
       <DayCalendar
@@ -202,6 +219,89 @@ export function ScheduleMatchForm({ groupId, match }: { groupId: string; match?:
   );
 }
 
+/**
+ * Who's in and who's waiting, each a button that asks to take them off the
+ * match, as on the web (MAR-811). Only the proposer and the group's admins get
+ * to this form. Gone once the match starts: nobody can sign up again then, so
+ * a mistake couldn't be undone.
+ */
+function SignUps({ match, disabled, onTakeOff }: { match: ScheduledMatch; disabled: boolean; onTakeOff: (playerId: string) => void }) {
+  const styles = useStyles();
+  const ui = useUIStyles();
+  const colors = useColors();
+  const t = useTranslations("matches.upcoming");
+  const common = useTranslations("common");
+  const members = useTranslations("groups.memberActions");
+  const hasStarted = useHasStarted(match.startsAt);
+  const [players, setPlayers] = useState<GroupPlayer[] | "failed" | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!supabase) return;
+    let current = true;
+    listGroupPlayers(supabase, match.groupId).then(
+      (found) => current && setPlayers(found),
+      () => current && setPlayers("failed"),
+    );
+    return () => {
+      current = false;
+    };
+  }, [match.groupId, attempt]);
+
+  if (hasStarted || match.players.length === 0 || !players) return null;
+  if (players === "failed")
+    return (
+      <Card>
+        <ErrorText>{t("loadFailed")}</ErrorText>
+        <Action
+          outline
+          label={common("retry")}
+          onPress={() => {
+            setPlayers(null);
+            setAttempt((value) => value + 1);
+          }}
+        />
+      </Card>
+    );
+
+  const confirm = (player: GroupPlayer) =>
+    Alert.alert(t("remove.title", { name: player.name }), t("remove.description"), [
+      { text: common("cancel"), style: "cancel" },
+      { text: members("removeAction"), style: "destructive", onPress: () => onTakeOff(player.id) },
+    ]);
+  const list = (label: string, ids: string[]) =>
+    ids.length > 0 && (
+      <View style={ui.field}>
+        <Body muted>{label}</Body>
+        <View style={styles.signUps}>
+          {ids
+            .flatMap((id) => players.find((player) => player.id === id) ?? [])
+            .map((player) => (
+              <Pressable
+                key={player.id}
+                accessibilityRole="button"
+                accessibilityLabel={t("remove.title", { name: player.name })}
+                accessibilityState={{ disabled }}
+                disabled={disabled}
+                onPress={() => confirm(player)}
+                style={({ pressed }) => [styles.signUp, (pressed || disabled) && ui.pressed]}
+              >
+                <Avatar emoji={player.emoji} size="sm" />
+                <Text numberOfLines={1} style={styles.signUpName}>{player.name}</Text>
+                <Icon name="x" color={colors.text} size={16} />
+              </Pressable>
+            ))}
+        </View>
+      </View>
+    );
+
+  return (
+    <Card>
+      {list(t("playing"), match.players)}
+      {list(t("waiting"), match.waiting)}
+    </Card>
+  );
+}
+
 /** A field whose value is picked in a sheet. */
 function Picked({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
   const styles = useStyles();
@@ -230,6 +330,19 @@ const useStyles = themedStyles((colors) =>
     stepper: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
     step: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: theme.control, borderWidth: 2, borderColor: colors.line },
     spots: { minWidth: 48, textAlign: "center", color: colors.text, fontFamily: theme.font.bold, fontSize: 20, lineHeight: 28 },
+    signUps: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
+    signUp: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "100%",
+      minHeight: 44,
+      paddingHorizontal: 10,
+      borderRadius: theme.control,
+      borderWidth: 2,
+      borderColor: colors.line,
+    },
+    signUpName: { flexShrink: 1, color: colors.text, fontFamily: theme.font.semibold, fontSize: 16, lineHeight: 22 },
     grid: { width: "100%", maxWidth: 420, alignSelf: "center", gap: theme.space.xs },
     row: { flexDirection: "row", gap: theme.space.xs },
     divider: { height: 2, marginVertical: theme.space.sm, backgroundColor: colors.border },
