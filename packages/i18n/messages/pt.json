@@ -696,6 +696,11 @@
         "negative": "A fífia foi de {name}: {event}."
       }
     },
+    "unsaved": {
+      "failed": "Não foi possível guardar a tua partida.",
+      "recover": "Recuperar",
+      "discard": "Descartar"
+    },
     "upcoming": {
       "title": "Próximas partidas",
       "loadFailed": "Não conseguimos carregar as próximas partidas. Verifica a ligação.",

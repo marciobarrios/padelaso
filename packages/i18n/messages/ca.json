@@ -696,6 +696,11 @@
         "negative": "La pífia la va signar {name}: {event}."
       }
     },
+    "unsaved": {
+      "failed": "No s'ha pogut desar el teu partit.",
+      "recover": "Recuperar",
+      "discard": "Descartar"
+    },
     "upcoming": {
       "title": "Pròxims partits",
       "loadFailed": "No hem pogut carregar els pròxims partits. Revisa la connexió.",
