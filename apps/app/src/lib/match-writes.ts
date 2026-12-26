@@ -58,6 +58,17 @@ function editMatch(matchId: MatchId, groupId: GroupId | undefined, edit: (match:
   ];
 }
 
+function withoutUpcoming(groupId: GroupId, scheduledMatchId: string) {
+  return change<ScheduledMatch[] | undefined>(keys.upcomingMatches(groupId), (list) =>
+    list?.filter((match) => match.id !== scheduledMatchId));
+}
+
+/** Whether a match was refused because its scheduled match already has a result (MAR-797). */
+function isScheduledMatchRecorded(error: unknown) {
+  const { code, message } = (error ?? {}) as { code?: string; message?: string };
+  return code === "23505" && !!message?.includes("matches_scheduled_match_id_key");
+}
+
 function now() {
   return new Date().toISOString();
 }
@@ -71,6 +82,7 @@ export function recordMatch({
   events,
   typed = [],
   live = false,
+  scheduled,
   onError,
 }: {
   userId: string;
@@ -82,13 +94,17 @@ export function recordMatch({
   /** Players typed into the form, saved just before the match. */
   typed?: TypedPlayer[];
   live?: boolean;
-  onError?: () => void;
+  /** The scheduled match this is the result of: its date and court, and it leaves the upcoming list. */
+  scheduled?: ScheduledMatch;
+  /** `alreadyRecorded`: someone else saved the scheduled match's result first. */
+  onError?: (alreadyRecorded: boolean) => void;
 }): MatchId {
   const id = crypto.randomUUID();
   const at = now();
   const match: Match = {
     id,
-    date: at,
+    date: scheduled && !live ? scheduled.startsAt : at,
+    courtNumber: scheduled?.courtNumber ?? undefined,
     team1,
     team2,
     sets,
@@ -126,6 +142,7 @@ export function recordMatch({
                     ]),
                 ]
               : []),
+            ...(scheduled ? [withoutUpcoming(groupId, scheduled.id)] : []),
           ]
         : []),
     ],
@@ -135,12 +152,16 @@ export function recordMatch({
       // A typed name someone else added meanwhile may be a player already picked for this match.
       if (validateMatchTeams(...teams)) throw new Error("A match needs four different players");
       const savedEvents = newEvents.map((event) => ({ ...event, playerId: savedId(event.playerId) }));
-      await createMatch(...teams, sets, userId, savedEvents, groupId, { live, id });
+      await createMatch(...teams, sets, userId, savedEvents, groupId, { live, id, scheduled });
       // A Shortcut token follows the newest live match; no-op without one.
       if (live) await repointScoreToken(userId, id);
     },
     revalidate: projections(groupId),
-    onError,
+    onError: (error) => {
+      const alreadyRecorded = isScheduledMatchRecorded(error);
+      onError?.(alreadyRecorded);
+      return alreadyRecorded ? "alreadyRecorded" : undefined;
+    },
   });
   return id;
 }
@@ -307,10 +328,7 @@ export function setSignUp({
 
 export function cancelUpcomingMatch({ scheduledMatchId, groupId }: { scheduledMatchId: string; groupId: GroupId }) {
   return optimistic({
-    changes: [
-      change<ScheduledMatch[] | undefined>(keys.upcomingMatches(groupId), (list) =>
-        list?.filter((match) => match.id !== scheduledMatchId)),
-    ],
+    changes: [withoutUpcoming(groupId, scheduledMatchId)],
     write: () => cancelScheduledMatch(scheduledMatchId),
   });
 }

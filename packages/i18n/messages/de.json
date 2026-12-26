@@ -702,6 +702,10 @@
       "joinWaiting": "Auf die Warteliste",
       "dropOut": "Abmelden",
       "leaveWaiting": "Liste verlassen",
+      "recordResult": "Ergebnis eintragen",
+      "alreadyRecorded": "Jemand hat das Ergebnis dieses Matches schon eingetragen.",
+      "noResultNeeded": "Dieses Match wartet nicht auf ein Ergebnis: Es wurde schon eingetragen, abgesagt oder verschoben.",
+      "backHome": "Zurück zum Start",
       "form": {
         "day": "Tag",
         "time": "Uhrzeit",

@@ -12,36 +12,50 @@ import { integrationFixtures, must } from "@/test/integration";
  * MAR-795: the Data API has to join each match to scheduled_match_places, a
  * view, which only the real stack can prove. Who may read or sign up is
  * checked in pgTAP. MAR-796: RLS skips a row it refuses instead of failing, so
- * the writes have to notice.
+ * the writes have to notice. MAR-797: a match leaves the list with its result,
+ * and the app tells a second result apart by the constraint's name.
  */
 
 const { admin, createUser, createGroup, cleanup } = integrationFixtures("scheduled");
 
 afterAll(cleanup);
 
-it("lists a group's upcoming matches with who is in, who waits and the spots left", async () => {
+it("lists a group's matches without a result, with who is in, who waits and the spots left", async () => {
   const member = await createUser("member");
   const group = await createGroup("Scheduled", member.id);
   const players = (must(await admin.from("players").insert(
-    ["Ana", "Luis", "Marta"].map((name) => ({ name, emoji: "P", group_id: group })),
+    ["Ana", "Luis", "Marta", "Pablo"].map((name) => ({ name, emoji: "P", group_id: group })),
   ).select("id")) as { id: string }[]).map(({ id }) => id);
 
   const now = new Date();
   const inDays = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
-  const [later, full] = must(await admin.from("scheduled_matches").insert([
+  const [later, full, , started] = must(await admin.from("scheduled_matches").insert([
     { group_id: group, starts_at: inDays(5), spots: 4, place: "Club", court_number: 3, cancelled_at: null },
     { group_id: group, starts_at: inDays(2), spots: 2, place: null, court_number: null, cancelled_at: null },
     { group_id: group, starts_at: inDays(1), spots: 4, place: null, court_number: null, cancelled_at: inDays(0) },
     { group_id: group, starts_at: inDays(-1), spots: 4, place: null, court_number: null, cancelled_at: null },
+    { group_id: group, starts_at: inDays(-8), spots: 4, place: null, court_number: null, cancelled_at: null },
   ]).select("id")) as { id: string }[];
-  for (const player_id of players) {
+  for (const player_id of players.slice(0, 3)) {
     must(await admin.from("scheduled_match_signups").insert({ scheduled_match_id: full.id, player_id }));
   }
 
-  expect(await listUpcomingMatches(member.client, group, now)).toMatchObject([
+  const list = () => listUpcomingMatches(member.client, group, now);
+  expect(await list()).toMatchObject([
+    { id: started.id, players: [] },
     { id: full.id, players: players.slice(0, 2), waiting: [players[2]], spotsLeft: 0 },
     { id: later.id, place: "Club", courtNumber: 3, spots: 4, players: [], waiting: [], spotsLeft: 4 },
   ]);
+
+  const recordStarted = () => member.client.from("matches").insert({
+    group_id: group, created_by: member.id, team1: players.slice(0, 2), team2: players.slice(2),
+    sets: [{ team1Score: 6, team2Score: 3 }], scheduled_match_id: started.id,
+  });
+  must(await recordStarted());
+  expect((await list()).map(({ id }) => id)).toEqual([full.id, later.id]);
+  expect((await recordStarted()).error).toMatchObject({
+    code: "23505", message: expect.stringContaining("matches_scheduled_match_id_key"),
+  });
 });
 
 it("lets the proposer edit and cancel, and refuses another member out loud", async () => {

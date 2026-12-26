@@ -1,7 +1,7 @@
 import { cancelScheduledMatch as cancelScheduledMatchQuery, dropOutOfMatch as dropOutOfMatchQuery, saveScheduledMatch as saveScheduledMatchQuery, signUpForMatch as signUpForMatchQuery, castMatchVote as castVote, removeMatchVote as removeVote, createGroup as createGroupQuery, getMatchDetail, updateMatch as updateMatchQuery, type UpdateMatchRequest, createLinkedPlayer, type GroupCreation, joinGroupByCode as joinGroupByCodeQuery, joinGroupByPlayerInvite as joinGroupByPlayerInviteQuery, createPlayerInvite as createPlayerInviteQuery, finishMatch as finishMatchQuery, incrementMatchScore as incrementScore, linkPlayer, unlinkPlayer, deletePlayer as deletePlayerQuery, removeGroupMember as removeGroupMemberQuery, saveGroupPlayer, saveTypedPlayers as saveTypedPlayersQuery, setGroupMemberRole as setGroupMemberRoleQuery, setGroupSeasonsEnabled, type GroupRole } from "@padelaso/data/queries";
 import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { getBrowserClient } from "./supabase";
-import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, VoteType, ScoreToken } from "@padelaso/domain/types";
+import { PlayerId, MatchId, MatchSet, MatchEventType, MatchEventId, GroupId, Group, ScheduledMatch, VoteType, ScoreToken } from "@padelaso/domain/types";
 
 function supabase() {
   return getBrowserClient();
@@ -115,7 +115,12 @@ export async function createMatch(
   userId: string,
   events: { id?: MatchEventId; playerId: PlayerId; type: MatchEventType }[] = [],
   groupId?: GroupId,
-  { live = false, id }: { live?: boolean; id?: MatchId } = {}
+  { live = false, id, scheduled }: {
+    live?: boolean;
+    id?: MatchId;
+    /** The scheduled match this is the result of. The database refuses a second one. */
+    scheduled?: Pick<ScheduledMatch, "id" | "startsAt" | "courtNumber">;
+  } = {}
 ) {
   const { data: match, error: matchError } = await supabase()
     .from("matches")
@@ -130,6 +135,9 @@ export async function createMatch(
       // Recordings are finished by the column default; live scoring is not
       // until someone finishes it.
       ...(live ? { finished_at: null } : {}),
+      ...(scheduled ? { scheduled_match_id: scheduled.id, court_number: scheduled.courtNumber } : {}),
+      // Live scoring starts now, whatever time was agreed.
+      ...(scheduled && !live ? { date: scheduled.startsAt } : {}),
     })
     .select("id")
     .single();

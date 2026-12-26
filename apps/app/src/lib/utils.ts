@@ -19,3 +19,8 @@ export function whoAreYouPath(groupId: string, scheduledMatchId?: string) {
   const path = `/groups/${groupId}/who-are-you`;
   return scheduledMatchId ? `${path}?match=${encodeURIComponent(scheduledMatchId)}` : path;
 }
+
+/** The match form for a scheduled match's result (MAR-797). */
+export function recordResultPath(scheduledMatchId: string) {
+  return `/matches/new?scheduled=${encodeURIComponent(scheduledMatchId)}`;
+}

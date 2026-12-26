@@ -702,6 +702,10 @@
       "joinWaiting": "Join the waiting list",
       "dropOut": "Drop out",
       "leaveWaiting": "Leave the list",
+      "recordResult": "Record result",
+      "alreadyRecorded": "Someone has already recorded this match's result.",
+      "noResultNeeded": "This match isn't waiting for a result: it's already been recorded, cancelled or postponed.",
+      "backHome": "Back to Home",
       "form": {
         "day": "Day",
         "time": "Time",

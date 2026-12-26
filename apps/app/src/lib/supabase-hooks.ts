@@ -235,7 +235,7 @@ export function useMatches(
 }
 
 /**
- * The group's scheduled matches still to be played; undefined until read.
+ * The group's scheduled matches still without a result; undefined until read.
  * Refetched on mount and on focus: people sign up while others look.
  */
 export function useUpcomingMatches(groupId?: GroupId): ScheduledMatch[] | undefined {

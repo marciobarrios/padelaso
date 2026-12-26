@@ -55,7 +55,7 @@ export interface Match {
   resultsCorrectedAt?: string | Date | null;
 }
 
-/** A match the group plans to play. It isn't a Match until its result is recorded. */
+/** A match the group plans to play, or has just played. It isn't a Match until its result is recorded. */
 export interface ScheduledMatch {
   id: string;
   groupId: GroupId;

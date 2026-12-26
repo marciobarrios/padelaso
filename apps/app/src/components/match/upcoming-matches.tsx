@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Check, Hourglass, Pencil } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -9,26 +10,19 @@ import type { Group, Player, PlayerId, ScheduledMatch } from "@padelaso/domain/t
 import { useAuth } from "@/components/auth/auth-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PlayerAvatar } from "@/components/players/player-avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { matchDay } from "@/i18n/config";
 import { invalidate, keys, useGroupMembers, useUpcomingMatches } from "@/lib/db-hooks";
 import { cancelUpcomingMatch, setSignUp } from "@/lib/match-writes";
-import { buildPlayerMap, whoAreYouPath } from "@/lib/utils";
+import { buildPlayerMap, cn, recordResultPath, whoAreYouPath } from "@/lib/utils";
+import { useHasStarted, useViewerTimeZone } from "@/lib/viewer-clock";
 import { ScheduleMatchDialog } from "./schedule-match-dialog";
 
-const subscribe = () => () => {};
-
-/** The viewer's time zone; the group's on the server, which can't know it. */
-function useViewerTimeZone(groupTimeZone: string) {
-  return useSyncExternalStore(
-    subscribe,
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone || groupTimeZone,
-    () => groupTimeZone,
-  );
-}
-
-/** Inicio's scheduled matches: who's coming, signing up, and proposing the next one (MAR-796). */
+/**
+ * Inicio's scheduled matches: who's coming, signing up, and proposing the next
+ * one (MAR-796). Once a match starts, its card asks for the result (MAR-797).
+ */
 export function UpcomingMatches({ group, players }: { group: Group; players: Player[] }) {
   const t = useTranslations("matches.upcoming");
   const { user } = useAuth();
@@ -92,6 +86,7 @@ function UpcomingMatchCard({
   const router = useRouter();
   const [dialog, setDialog] = useState<"edit" | "cancel" | null>(null);
 
+  const hasStarted = useHasStarted(match.startsAt);
   const startsAt = new Date(match.startsAt);
   const day = format.dateTime(startsAt, { ...matchDay, timeZone });
   const where = [match.place, match.courtNumber && card("court", { number: match.courtNumber })].filter(Boolean).join(" · ");
@@ -135,30 +130,38 @@ function UpcomingMatchCard({
         </div>
 
         <PlayerRow ids={match.players} playerMap={playerMap} label={t("playing")} />
-        <p className="text-sm font-semibold">
-          {match.spotsLeft > 0 ? t("spotsLeft", { count: match.spotsLeft }) : t("full")}
-        </p>
-        {match.waiting.length > 0 && (
-          <div className="space-y-2 border-t-2 border-dashed pt-3">
-            <p className="text-sm text-muted-foreground">{t("waiting")}</p>
-            <PlayerRow ids={match.waiting} playerMap={playerMap} label={t("waiting")} />
-          </div>
-        )}
-
-        {isIn || waitingPlace > 0 ? (
-          <div className="flex items-center justify-between gap-2">
-            <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-              {isIn ? <Check aria-hidden="true" className="size-4 shrink-0" /> : <Hourglass aria-hidden="true" className="size-4 shrink-0" />}
-              {isIn ? t("youAreIn") : t("youAreWaiting", { place: waitingPlace })}
-            </p>
-            <Button variant="outline" size="sm" className="min-h-11" onClick={dropOut}>
-              {isIn ? t("dropOut") : t("leaveWaiting")}
-            </Button>
-          </div>
+        {hasStarted ? (
+          <Link href={recordResultPath(match.id)} prefetch={false} className={cn(buttonVariants(), "w-full")}>
+            {t("recordResult")}
+          </Link>
         ) : (
-          <Button className="w-full" onClick={signUp}>
-            {match.spotsLeft > 0 ? t("signUp") : t("joinWaiting")}
-          </Button>
+          <>
+            <p className="text-sm font-semibold">
+              {match.spotsLeft > 0 ? t("spotsLeft", { count: match.spotsLeft }) : t("full")}
+            </p>
+            {match.waiting.length > 0 && (
+              <div className="space-y-2 border-t-2 border-dashed pt-3">
+                <p className="text-sm text-muted-foreground">{t("waiting")}</p>
+                <PlayerRow ids={match.waiting} playerMap={playerMap} label={t("waiting")} />
+              </div>
+            )}
+
+            {isIn || waitingPlace > 0 ? (
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+                  {isIn ? <Check aria-hidden="true" className="size-4 shrink-0" /> : <Hourglass aria-hidden="true" className="size-4 shrink-0" />}
+                  {isIn ? t("youAreIn") : t("youAreWaiting", { place: waitingPlace })}
+                </p>
+                <Button variant="outline" size="sm" className="min-h-11" onClick={dropOut}>
+                  {isIn ? t("dropOut") : t("leaveWaiting")}
+                </Button>
+              </div>
+            ) : (
+              <Button className="w-full" onClick={signUp}>
+                {match.spotsLeft > 0 ? t("signUp") : t("joinWaiting")}
+              </Button>
+            )}
+          </>
         )}
       </CardContent>
       {canManage && (
