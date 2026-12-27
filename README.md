@@ -77,8 +77,7 @@ run side by side. `pnpm exec portless list` shows the running URLs, and
 Tests, lint and type checks run on [Bun](https://bun.com)'s built-in tools: `bun test`,
 `bun lint` (with each workspace's ESLint config) and `bun check`. `mise.toml` pins the
 version, and `mise install` installs it. pnpm still manages the packages, and the apps
-still run on Node. `apps/mobile` keeps ESLint, `tsc` and `node --test`: its scripts are
-part of the native fingerprint, so changing them calls for a new store build.
+still run on Node. The mobile tests stay on `node --test`.
 
 Database tests require the disposable local stack to be running:
 

@@ -110,6 +110,7 @@ function ShareSheet({ onClose, ...props }: ShareCardProps & { onClose: () => voi
   useEffect(() => {
     if (images[format]) return;
     let current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the size as loading as its download starts
     setImages((loaded) => ({ ...loaded, [format]: { status: "loading" } }));
     downloadCard(request, format, locale).then(
       (file) => {

@@ -142,13 +142,17 @@ export function MatchEvents({
   const shownIdOf = (id: string) => [...savedIds.current].find(([, saved]) => saved === id)?.[0];
   const stillAdding = new Set(adding.map((event) => event.id));
   const events = detail
-    ? [...detail.events.filter((event) => !stillAdding.has(shownIdOf(event.id) ?? "")), ...adding]
+    ? // eslint-disable-next-line react-hooks/refs -- savedIds is written just before the setDetail that shows it
+      [...detail.events.filter((event) => !stillAdding.has(shownIdOf(event.id) ?? "")), ...adding]
+        // eslint-disable-next-line react-hooks/refs -- as above
         .filter((event) => !removing.has(event.id) && !removing.has(shownIdOf(event.id) ?? ""))
         .reverse()
     : [];
   const eventsKey = detail ? events.map((event) => `${event.playerId}:${event.type}`).join(",") : null;
   const latestEvents = useRef(events);
-  latestEvents.current = events;
+  useEffect(() => {
+    latestEvents.current = events;
+  });
   useEffect(() => {
     if (eventsKey !== null) onEvents?.(latestEvents.current);
   }, [eventsKey, onEvents]);
