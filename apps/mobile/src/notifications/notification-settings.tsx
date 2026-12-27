@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Linking, StyleSheet, Switch, View } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, Switch, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useTranslations } from "use-intl";
 import { listNotificationMutes, setNotificationMuted } from "@padelaso/data/queries";
@@ -108,6 +108,8 @@ export function NotificationSettings({ groupId }: { groupId: string }) {
                   value={!muted.includes(kind)}
                   onValueChange={(on) => turn(kind, on)}
                   trackColor={{ true: colors.accent }}
+                  // Android's own is green.
+                  thumbColor={Platform.OS === "android" ? colors.surface : undefined}
                 />
               )}
             </View>
