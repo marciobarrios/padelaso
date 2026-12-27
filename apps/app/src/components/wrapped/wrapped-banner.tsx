@@ -1,8 +1,7 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Gift, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,20 +11,15 @@ import { useGroup } from "@/components/group/group-provider";
 import type { WrappedBannerInfo } from "@/lib/wrapped-data";
 
 /**
- * Home's place for the banner. It stays mounted whether or not the server
- * sent one, so switching to another group (a client-only change) asks the
- * server for that group's banner.
+ * Home's place for the banner, mounted when Home's content shows. After a switch
+ * to another group the server sends that group's banner; if it comes after the
+ * content, it waits for the next visit instead of pushing Home down (MAR-813).
  */
 export function WrappedBannerSlot({ groupId, banner }: { groupId: string; banner: WrappedBannerInfo | null }) {
   const { activeGroup } = useGroup();
-  const router = useRouter();
   const otherGroup = !!activeGroup && activeGroup.id !== groupId;
-
-  useEffect(() => {
-    if (otherGroup) router.refresh();
-  }, [otherGroup, router]);
-
-  if (otherGroup || !banner) return null;
+  const [late] = useState(otherGroup);
+  if (late || otherGroup || !banner) return null;
   return <WrappedBanner key={`${banner.groupId}:${banner.year}`} {...banner} />;
 }
 

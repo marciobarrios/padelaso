@@ -383,13 +383,14 @@ export function useMatchVotes(matchId: MatchId): MatchVote[] {
 export function useAllMatchEvents(
   groupId?: GroupId
 ): { events: MatchEvent[]; loaded: boolean } {
-  const { data, isLoading } = useSWR(
+  const { data, error, isLoading } = useSWR(
     groupId ? keys.allMatchEvents(groupId) : null,
     () => listGroupMatchEvents(getSupabase(), groupId!),
     { revalidateIfStale: true, dedupingInterval: 2_000 },
   );
 
-  return { events: data ?? [], loaded: data !== undefined || !isLoading };
+  // A failed read counts as loaded, as in useGroupMembers.
+  return { events: data ?? [], loaded: data !== undefined || !!error || !isLoading };
 }
 
 export function useAllMatchVotes(
