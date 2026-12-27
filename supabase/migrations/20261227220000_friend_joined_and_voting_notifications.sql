@@ -22,7 +22,7 @@
 --
 -- Rollback: select cron.unschedule('queue-friend-joined-notifications'); delete
 -- the two kinds from private.notification_queue and
--- private.notification_deliveries; drop the two triggers, note_group_arrival,
+-- private.notification_deliveries; drop the three triggers, note_group_arrival,
 -- queue_friend_joined_notifications and the table; restore queue_match_recorded
 -- from 20261227180000 and notification_content from 20261227200000; drop
 -- can_still_vote.
