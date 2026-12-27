@@ -29,7 +29,7 @@
 -- triggers, the functions and the two tables; restore drop_muted_notifications
 -- from 20261227090000.
 
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 
 -- ------------------------------------------------------------
 -- Tables
@@ -101,16 +101,22 @@ begin
     v_told := old.team1 || old.team2;
   end if;
 
-  perform private.queue_notification(new.group_id, p.user_id, 'match_recorded', new.id, v_send_after)
-  from public.players as p
-  where p.id = any (new.team1 || new.team2)
-    and p.id <> all (v_told)
-    and p.user_id is distinct from new.created_by
-    -- Nor whoever finished it. At depth 2 this match was finished by the next
-    -- one starting (MAR-664), and whoever started that one doesn't know.
-    and (p.user_id is distinct from (select auth.uid()) or pg_catalog.pg_trigger_depth() > 1)
-    and p.user_id is not null
-    and p.deleted_at is null;
+  perform private.queue_notification(new.group_id, told.user_id, 'match_recorded', new.id, v_send_after)
+  from (
+    select p.user_id
+    from public.players as p
+    where p.id = any (new.team1 || new.team2)
+      and p.id <> all (v_told)
+      and p.user_id is distinct from new.created_by
+      -- Nor whoever finished it. At depth 2 this match was finished by the next
+      -- one starting (MAR-664), and whoever started that one doesn't know.
+      and (p.user_id is distinct from (select auth.uid()) or pg_catalog.pg_trigger_depth() > 1)
+      and p.user_id is not null
+      and p.deleted_at is null
+    -- Memberships are locked in this order everywhere, or two writes could
+    -- each wait for the other.
+    order by p.user_id
+  ) as told;
 
   -- After queuing, which locks memberships: the order drop_muted_notifications
   -- takes them in.
@@ -220,7 +226,8 @@ begin
     select q.id, q.group_id, q.user_id
     from private.notification_queue as q
     where q.send_after <= pg_catalog.now()
-    order by q.send_after
+    -- The order memberships are locked in everywhere.
+    order by q.group_id, q.user_id
     limit 500
   loop
     -- The membership first, as drop_muted_notifications does: the other way
@@ -230,9 +237,15 @@ begin
     where gm.group_id = v_due.group_id and gm.user_id = v_due.user_id
     for key share;
 
+    -- One locked by a match edit is being postponed: waiting for it could
+    -- make the edit wait for this.
     with due as (
       delete from private.notification_queue as q
-      where q.id = v_due.id and q.send_after <= pg_catalog.now()
+      where q.id = (
+        select free.id from private.notification_queue as free
+        where free.id = v_due.id and free.send_after <= pg_catalog.now()
+        for update skip locked
+      )
       returning q.*
     )
     insert into private.notification_deliveries (group_id, user_id, kind, subject_id, details, token)
@@ -312,32 +325,37 @@ begin
       or private.notification_content(d.group_id, d.user_id, d.kind, d.subject_id) is null
     );
 
+  -- Checked again here, in the statement that reads what each one says.
   with due as (
-    select d.id from private.notification_deliveries as d
-    where d.status = 'waiting' and d.next_at <= pg_catalog.now()
+    select d.id, n.locale, said.content
+    from private.notification_deliveries as d
+    join public.notification_devices as n on n.token = d.token and n.user_id = d.user_id
+    cross join lateral (
+      select private.notification_content(d.group_id, d.user_id, d.kind, d.subject_id) as content
+    ) as said
+    where d.status = 'waiting' and d.next_at <= pg_catalog.now() and said.content is not null
     order by d.next_at
     limit 10
-    for update skip locked
+    for update of d skip locked
   ),
   claimed as (
     update private.notification_deliveries as d
     set status = 'sending', attempts = d.attempts + 1
     from due
     where d.id = due.id
-    returning d.*
+    returning d.*, due.locale, due.content
   )
   select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
     'id', c.id,
     'token', c.token,
-    'locale', n.locale,
+    'locale', c.locale,
     'kind', c.kind,
     'groupId', c.group_id,
     'subjectId', c.subject_id,
-    'content', private.notification_content(c.group_id, c.user_id, c.kind, c.subject_id)
+    'content', c.content
   )), '[]')
   into v_messages
-  from claimed as c
-  join public.notification_devices as n on n.token = c.token;
+  from claimed as c;
 
   with due as (
     select d.id from private.notification_deliveries as d

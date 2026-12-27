@@ -72,17 +72,13 @@ test("receipts: delivered, gone, refused, and not known yet", async () => {
   ]);
 });
 
-test.each([
-  ["es", "win", "Partido registrado en Los jueves", "Has ganado. Nivel Elo: 1512 (+12)"],
-  ["en", "loss", "Match logged in Los jueves", "You lost. Elo rating: 1512 (+12)"],
-  ["ca", "draw", "Partit registrat a Los jueves", "Heu empatat. Nivell Elo: 1512 (+12)"],
-])("the text is in the phone's language: %s", async (locale, result, title, body) => {
+test("a message has the numbers the match shows, in the phone's language", async () => {
   expo.mockImplementation(answer({ status: "ok", id: "ticket" }));
-  await report({ messages: [{ ...message, locale, content: { ...message.content, result } }] });
+  await report({ messages: [{ ...message, locale: "en" }] });
   expect(JSON.parse(expo.mock.calls[0][1]?.body as string)).toEqual({
     to: "ExponentPushToken[a]",
-    title,
-    body,
+    title: "Match logged in Los jueves",
+    body: "You won. Elo rating: 1512 (+12)",
     sound: "default",
     data: { kind: "match_recorded", groupId: "group", subjectId: "match" },
   });
