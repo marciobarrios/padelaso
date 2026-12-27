@@ -11,8 +11,9 @@
 --
 -- New objects only: nothing existing changes.
 --
--- Rollback: drop the functions, the three tables, then the domain. It loses
--- registered phones (the app registers them again) and the settings.
+-- Rollback: drop register_notification_device and queue_notification, the
+-- three tables, drop_muted_notifications, then the domain. It loses registered
+-- phones (the app registers them again) and the settings.
 
 create domain public.notification_kind as text
   constraint notification_kind_known check (value in (

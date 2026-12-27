@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(25);
 
 -- MAR-817: people register only their own phone and change only their own
 -- settings; a burst leaves one waiting notification; signing out, leaving the
@@ -83,6 +83,9 @@ SELECT public.register_notification_device('phone-b', 'android', 'en');
 SELECT is((SELECT count(*)::int FROM public.notification_devices), 2, 'a phone moves to the account that signs in on it');
 SELECT pg_temp.act_as(1);
 SELECT is_empty('SELECT * FROM public.notification_devices', 'and stops belonging to the one before');
+SELECT pg_temp.act_as(2);
+DELETE FROM public.notification_devices WHERE token = 'phone-b';
+SELECT results_eq('SELECT token FROM public.notification_devices', $$VALUES ('phone-a')$$, 'people remove their own phones');
 
 SELECT pg_temp.act_as(1, 'mcp-client');
 SELECT throws_ok(
