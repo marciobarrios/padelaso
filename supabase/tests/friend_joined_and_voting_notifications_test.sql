@@ -132,10 +132,13 @@ LANGUAGE sql AS $$
   INSERT INTO public.match_votes (match_id, voter_player_id, voted_for_player_id, vote_type)
   VALUES (pg_temp.m(p_n), pg_temp.p(p_player), pg_temp.p(1), 'mvp');
 $$;
+-- What each account would be sent about match n, of what is waiting.
 CREATE FUNCTION pg_temp.waiting(p_n int) RETURNS text
 LANGUAGE sql AS $$
-  SELECT string_agg(right(user_id::text, 1) || ':' || kind, ' ' ORDER BY user_id, kind::text)
-  FROM private.notification_queue WHERE subject_id = pg_temp.m(p_n);
+  SELECT string_agg(right(q.user_id::text, 1) || ':' || q.kind, ' ' ORDER BY q.user_id, q.kind::text)
+  FROM private.notification_queue AS q
+  WHERE q.subject_id = pg_temp.m(p_n)
+    AND private.notification_content(q.group_id, q.user_id, q.kind, q.subject_id, q.details) IS NOT NULL;
 $$;
 CREATE FUNCTION pg_temp.says(p_n int, p_account int, p_kind text) RETURNS jsonb
 LANGUAGE sql AS $$
@@ -151,7 +154,7 @@ SELECT pg_temp.act_as(1);
 SELECT pg_temp.record(1);
 RESET ROLE;
 SELECT is(pg_temp.waiting(1), '2:voting_open 3:match_recorded 4:match_recorded',
-  'recording a match queues one per player: that voting is open only for whoever turned the other off');
+  'recording a match tells each player once: that voting is open only to whoever turned the other off');
 SELECT is(pg_temp.says(1, 4, 'match_recorded') -> 'canVote', 'true', 'that it was recorded also says they can vote');
 SELECT is(pg_temp.says(1, 3, 'match_recorded') -> 'canVote', 'false', 'not to someone who turned voting off');
 SELECT is(pg_temp.says(1, 2, 'voting_open'), '{"group": "Arrive"}'::jsonb, 'the other one only says voting is open');
@@ -167,13 +170,16 @@ UPDATE public.matches SET sets = '[{"team1Score": 6, "team2Score": 0}]' WHERE id
 RESET ROLE;
 SELECT results_eq(
   $$SELECT count(*)::int, min(send_after) FROM private.notification_queue$$,
-  $$VALUES (3, now() + interval '2 minutes')$$,
+  $$VALUES (4, now() + interval '2 minutes')$$,
   'an edit postpones both kinds, and adds none'
 );
 
-INSERT INTO public.notification_mutes (group_id, user_id, kind)
-VALUES ('20000000-0000-0000-0000-000000000821', '10000000-0000-0000-0000-000000821002', 'voting_open');
-SELECT is(pg_temp.waiting(1), '3:match_recorded 4:match_recorded', 'turning voting off too stops it');
+SELECT pg_temp.record(3);
+INSERT INTO public.notification_mutes (group_id, user_id, kind) VALUES
+  ('20000000-0000-0000-0000-000000000821', '10000000-0000-0000-0000-000000821002', 'voting_open'),
+  ('20000000-0000-0000-0000-000000000821', '10000000-0000-0000-0000-000000821004', 'match_recorded');
+SELECT is(pg_temp.waiting(3), '3:match_recorded 4:voting_open',
+  'turning both off stops it, and turning off the first while it waits leaves that voting is open');
 SELECT pg_temp.record(2, true);
 SELECT is(pg_temp.waiting(2), NULL, 'a live match has no voting to announce');
 

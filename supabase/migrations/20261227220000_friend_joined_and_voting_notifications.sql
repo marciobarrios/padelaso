@@ -3,7 +3,7 @@
 --
 -- Voting opens the moment a match is recorded, so «match recorded» says it too,
 -- to whoever can still vote. «Voting is open» is only for those who turned that
--- one off: nobody gets both.
+-- one off, even while it waited: nobody gets both.
 --
 -- Joining a group and getting a player each note down the person, once per
 -- group. A job tells the other members when five minutes pass without anyone
@@ -17,7 +17,7 @@
 -- it writes. It only notes the row's own person and group.
 --
 -- Changes two functions: queue_match_recorded (20261227180000, security
--- definer, as before) picks the kind, and notification_content (20261227200000)
+-- definer, as before) queues both kinds, and notification_content (20261227200000)
 -- knows both kinds and whether the person can vote.
 --
 -- Rollback: select cron.unschedule('queue-friend-joined-notifications'); delete
@@ -53,13 +53,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- Never waits for the membership, nor fails if it's gone: whoever is being
-  -- removed right now isn't arriving.
+  -- Locks the membership, so it doesn't fail for someone being removed right now.
   insert into private.group_arrivals as a (group_id, user_id)
   select gm.group_id, gm.user_id
   from public.group_members as gm
   where gm.group_id = new.group_id and gm.user_id = new.user_id
-  for key share skip locked
+  for key share
   on conflict (group_id, user_id) do update
   set arrived_at = excluded.arrived_at;
   return null;
@@ -141,7 +140,7 @@ select cron.schedule('queue-friend-joined-notifications', '* * * * *',
 -- Voting is open
 -- ------------------------------------------------------------
 
--- As in 20261227180000, except for the kind.
+-- As in 20261227180000, plus voting_open.
 create or replace function private.queue_match_recorded()
 returns trigger
 language plpgsql
@@ -161,18 +160,9 @@ begin
     v_told := old.team1 || old.team2;
   end if;
 
-  -- That it was recorded also says that voting is open, so only someone who
-  -- turned that one off gets the other.
-  perform private.queue_notification(
-    new.group_id,
-    told.user_id,
-    (case when exists (
-      select 1 from public.notification_mutes as mute
-      where mute.group_id = new.group_id and mute.user_id = told.user_id and mute.kind = 'match_recorded'
-    ) then 'voting_open' else 'match_recorded' end)::public.notification_kind,
-    new.id,
-    v_send_after
-  )
+  -- Both kinds, but one is sent: see notification_content.
+  perform private.queue_notification(new.group_id, told.user_id, 'match_recorded', new.id, v_send_after),
+    private.queue_notification(new.group_id, told.user_id, 'voting_open', new.id, v_send_after)
   from (
     select p.user_id
     from public.players as p
@@ -268,6 +258,11 @@ as $$
       join public.groups as g on g.id = m.group_id
       where m.id = p_subject_id and m.group_id = p_group_id
         and private.can_still_vote(m.id, p_user_id)
+        -- That the match was recorded says it too.
+        and exists (
+          select 1 from public.notification_mutes as mute
+          where mute.group_id = p_group_id and mute.user_id = p_user_id and mute.kind = 'match_recorded'
+        )
     )
     when p_kind = 'friend_joined' then (
       select pg_catalog.jsonb_build_object('group', g.name, 'members', who.members, 'players', who.names)
