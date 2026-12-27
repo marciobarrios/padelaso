@@ -109,7 +109,7 @@ export function UpcomingMatches({
   return (
     <>
       {/* Once there is something to hear about. */}
-      {loaded && (played || matches.length > 0) && <NotificationPrompt />}
+      {(played || !!matches?.length) && <NotificationPrompt />}
       <View style={styles.section}>
         {(!loaded || matches.length > 0) && <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />}
         {!loaded && <ErrorText>{t("loadFailed")}</ErrorText>}
