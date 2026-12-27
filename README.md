@@ -138,6 +138,15 @@ reads groups, matches and stats, and records new matches. See [apps/app/MCP.md](
 variables. Set `MCP_RESOURCE_URL` to the `app.padelaso.com` URL so that requests proxied through
 the marketing domain advertise the same resource.
 
+Notifications are sent by the product's `/api/notifications/send`, which the
+database calls every minute there is something due. Tell each hosted database
+where that is, once (without it, nothing is sent):
+
+```sql
+insert into private.notification_sender (url)
+values ('https://app.padelaso.com/api/notifications/send');
+```
+
 ## Product features
 
 - Groups with invite codes and admin/member roles
