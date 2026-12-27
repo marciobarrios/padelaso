@@ -43,7 +43,7 @@ either one turns the sharing off.
 
 For a fast loop, scope with Turbo/pnpm filters, e.g.
 `pnpm --filter @padelaso/domain test`, `pnpm --filter @padelaso/app test`.
-The web apps' Turbo `typecheck` waits for their own `build`, so `tsc` reads
+The web apps' Turbo `typecheck` waits for their own `build`, so `bun check` reads
 finished route types in `.next/types` instead of files `next build` is
 rewriting. Root `pnpm typecheck` therefore builds `apps/app` and
 `apps/marketing` first; `pnpm --filter @padelaso/app typecheck` skips that
@@ -70,7 +70,7 @@ pnpm build
 ## Verification
 
 - Domain logic (scoring, stats, rankings) lives in `packages/domain`: unit
-  test in Vitest first, failing on base.
+  test (`bun test`) first, failing on base.
 - SQL migrations, RLS, constraints, functions and RPC contracts: pgTAP test in
   `supabase/tests` (`pnpm test:db`), including a test that a non-member
   **cannot** read or write.

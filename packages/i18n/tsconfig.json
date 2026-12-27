@@ -2,7 +2,7 @@
   "extends": "@padelaso/typescript-config/base.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "types": ["node"]
+    "types": ["node", "bun-types/vitest"]
   },
   "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
 }

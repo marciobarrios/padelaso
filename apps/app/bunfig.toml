@@ -1,0 +1,11 @@
+# `pnpm test` runs three groups of files (package.json): components (.test.tsx)
+# with this DOM, the other tests in Node, and Server Components (.rsc.test.ts)
+# with React's server build.
+[test]
+environment = "happy-dom"
+preload = ["./test.setup.ts"]
+# .integration.test.ts needs a local Supabase: `pnpm test:integration`.
+pathIgnorePatterns = [".next/**", "**/*.integration.test.ts", "**/*.rsc.test.ts"]
+# On by default for tests that import from "vitest". These tests were written
+# without it, for Vitest 4.
+clearMocks = false

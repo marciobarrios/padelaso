@@ -103,6 +103,7 @@ export function InviteContent({ code, preview, signedIn, memberGroupId, playerTo
       // A member who tapped a plain «Unirme» never chose the player: ask.
       if (choice === "personal" || (choice && !claiming)) {
         started.current = true;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- joins once, on load
         void join(choice);
       }
     }

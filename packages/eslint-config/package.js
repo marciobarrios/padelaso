@@ -1,4 +1,4 @@
-// For the shared packages, which `tsc` checks: ESLint adds only our own rules.
+// For the shared packages, which `bun check` checks: ESLint adds only our own rules.
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 import zod from "./zod.js";

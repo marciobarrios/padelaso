@@ -93,12 +93,14 @@ export function AccountHome() {
   }, []);
   // The welcome screen isn't kept: they may have created their first group from it.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only on leaving the screen with no groups
     if (!focused && groups?.length === 0) hideOld();
   }, [focused, groups]);
   const rememberedId = useRememberedGroup(userId);
   // A group created or joined since this read, or offered by the picker, which reads its own list.
   useEffect(() => {
     if (groups && rememberedId && !groups.some((group) => group.id === rememberedId)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hides the old list as its new read starts
       hideOld();
       setAttempt((value) => value + 1);
     }

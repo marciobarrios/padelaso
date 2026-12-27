@@ -76,6 +76,7 @@ export function EditMatchDialog({
 
   useEffect(() => {
     // The dialog mounts afresh each time it opens, so this reads the match once per edit.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read() sets state only after its request
     void read();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
