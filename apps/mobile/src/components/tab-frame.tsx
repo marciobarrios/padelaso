@@ -128,7 +128,8 @@ export function TabBar({ tab, id, atRoot = false }: { tab: Tab | null; id: strin
   const t = useTranslations();
   const insets = useSafeAreaInsets();
   const targets = {
-    home: () => router.navigate("/"),
+    // Goes back to the Inicio already loaded; navigate would open another one on top.
+    home: () => router.dismissTo("/"),
     players: () => router.navigate(`/groups/${id}/players`),
     newMatch: () => router.push(`/groups/${id}/matches/new`),
     stats: () => router.navigate(`/groups/${id}`),
