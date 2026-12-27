@@ -22,11 +22,14 @@ import { HomeStats } from "./home-stats";
 export function HomePageContent({ wrappedBanner }: { wrappedBanner?: ReactNode }) {
   const { activeGroup } = useGroup();
   const [openedGroupId] = useState(activeGroup?.id);
+  // Stays true on the way back to the first group, whose season may not have loaded yet.
+  const [switched, setSwitched] = useState(false);
+  if (!switched && activeGroup?.id !== openedGroupId) setSwitched(true);
   return (
     <HomeGroupContent
       key={activeGroup?.id}
       group={activeGroup}
-      switched={activeGroup?.id !== openedGroupId}
+      switched={switched}
       wrappedBanner={wrappedBanner}
     />
   );
