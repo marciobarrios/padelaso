@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Turbo drops the oldest entries past this. Each run saves the whole cache,
+      # Turbo drops the oldest entries past this. Each push to main saves it all,
       # and GitHub keeps 10 GB for all workflows. One run's entries take ~35 MB.
       TURBO_CACHE_MAX_SIZE: 500MB
       # Placeholders: `next build` needs them set, and nothing connects.
@@ -40,13 +40,21 @@ jobs:
 
       # Turbo replays lint, typecheck, build and test for packages whose inputs
       # match an earlier run, so a web-only PR doesn't rebuild the mobile app.
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ runner.os }}-
 
       - run: pnpm exec turbo lint typecheck build test
+
+      # Only main saves. A PR's copy helps only that PR, and takes room from the
+      # native build caches.
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
 
   # pgTAP and integration tests against a local Supabase.
   database:
