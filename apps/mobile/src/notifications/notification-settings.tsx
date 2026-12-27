@@ -109,7 +109,7 @@ export function NotificationSettings({ groupId }: { groupId: string }) {
                   onValueChange={(on) => turn(kind, on)}
                   trackColor={{ true: colors.accent }}
                   // Android's own is green.
-                  thumbColor={Platform.OS === "android" ? colors.surface : undefined}
+                  thumbColor={Platform.OS === "android" ? colors.onAccent : undefined}
                 />
               )}
             </View>
