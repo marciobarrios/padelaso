@@ -1,6 +1,7 @@
 "use client";
 
 import { SWRConfig, unstable_serialize } from "swr";
+import type { Competition } from "./competition";
 import { keys } from "./supabase-hooks";
 import type { GroupId, GroupMember, Match, MatchEvent, MatchVote, Player, ScheduledMatch } from "@padelaso/domain/types";
 
@@ -12,6 +13,7 @@ interface GroupDataHydratorProps {
   members?: GroupMember[];
   events?: MatchEvent[];
   votes?: MatchVote[];
+  competition?: Competition;
   children: React.ReactNode;
 }
 
@@ -27,6 +29,7 @@ export function GroupDataHydrator({
   members,
   events,
   votes,
+  competition,
   children,
 }: GroupDataHydratorProps) {
   const fallback: Record<string, unknown> = {};
@@ -42,6 +45,8 @@ export function GroupDataHydrator({
     fallback[unstable_serialize(keys.allMatchEvents(groupId))] = events;
   if (votes !== undefined)
     fallback[unstable_serialize(keys.allMatchVotes(groupId))] = votes;
+  if (competition !== undefined)
+    fallback[unstable_serialize(keys.competition(groupId))] = competition;
   return (
     <SWRConfig
       value={{

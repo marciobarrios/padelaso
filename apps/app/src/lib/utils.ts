@@ -20,6 +20,9 @@ export function whoAreYouPath(groupId: string, scheduledMatchId?: string) {
   return scheduledMatchId ? `${path}?match=${encodeURIComponent(scheduledMatchId)}` : path;
 }
 
+/** How many recent matches Home shows; the server sends only their events with the page. */
+export const HOME_MATCHES = 10;
+
 /** Home, scrolled to a scheduled match's card (MAR-798). */
 export function homeMatchPath(scheduledMatchId: string) {
   return `/#${scheduledMatchAnchor(scheduledMatchId)}`;
