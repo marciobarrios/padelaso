@@ -47,13 +47,13 @@ export function formatLocalDay(day: string, locale: string): string {
   );
 }
 
-/**
- * «La temporada T<n> está en cierre hasta el <fecha>…», where the date is the
- * last day matches still count: the day before the season closes.
- */
+/** «7 de enero» in `locale`: the last day matches still count, the day before the season closes. */
+export const seasonLastDay = (season: Pick<GroupSeason, "closesAt" | "timezone">, locale: string): string =>
+  formatSeasonDate(new Date(new Date(season.closesAt).getTime() - 1), season.timezone, locale);
+
+/** «La temporada T<n> está en cierre hasta el <fecha>…», up to its last day. */
 export function graceBanner(season: GroupSeason, locale: string): Message {
-  const lastDay = formatSeasonDate(new Date(new Date(season.closesAt).getTime() - 1), season.timezone, locale);
-  return message("seasons.graceBanner", { season: seasonShortName(season), lastDay });
+  return message("seasons.graceBanner", { season: seasonShortName(season), lastDay: seasonLastDay(season, locale) });
 }
 
 /** «Corregido el <fecha>» for a season whose standings changed after it ended (MAR-255); null if never. */

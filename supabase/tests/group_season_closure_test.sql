@@ -8,7 +8,7 @@ SELECT plan(50);
 -- standings, champions, podium and awards are snapshotted once (version 1);
 -- a later correction adds a version and never rewrites the earlier ones.
 -- Seasons disabled pause closures; re-enabling takes them, as retroactive.
--- Closure runs on read (no scheduler), so the tests pass the instant.
+-- Closure uses the clock, so the tests pass the instant.
 
 INSERT INTO auth.users (id, email)
 VALUES

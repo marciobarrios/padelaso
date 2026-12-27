@@ -1089,6 +1089,18 @@
         "title": "El teu partit comença aviat",
         "body": "{group}: {match}"
       }
+    },
+    "seasonClosing": {
+      "title": "La temporada {season} es tanca aviat",
+      "body": "{group}: vas {rank}. Registra abans que acabi el {lastDay} els partits que faltin."
+    },
+    "seasonClosed": {
+      "title": "S'ha tancat la temporada {season}",
+      "body": "{group}: has quedat {rank}.{count, plural, =0 {} one { Trofeu: {awards}.} other { Trofeus: {awards}.}}"
+    },
+    "seasonOvertaken": {
+      "title": "{count, plural, one {{players} t'ha avançat} other {{players} t'han avançat}}",
+      "body": "{group}: ara vas {rank} a la temporada {season}."
     }
   },
   "oauth": {

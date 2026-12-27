@@ -74,8 +74,8 @@ It replays the whole group instead when there is no stored projection, it is
 from another projection version or timezone, or the kept rows do not line up
 with the matches. A group timezone change replays the whole group too. The
 replay runs in the writing transaction, so a rollback undoes it. It does not
-sync seasons: they still roll over on read, and a quarter without a season row
-uses the latest rules, as its season will.
+sync seasons: they still roll over on read or on schedule, and a quarter
+without a season row uses the latest rules, as its season will.
 
 Lock order: a transaction that writes several matches of one group in
 separate statements holds the group lock from its first write. Another
@@ -166,13 +166,14 @@ the rule and projection versions.
 | 1 | `retroactive` | The season was backfilled (`backfilled_at`), or it was already `closed` with no snapshot: it closed while the group had seasons disabled |
 | 2, 3… | `correction` | A correction record of the closed quarter (`correction_id` links it: who, when, why, old and new champions, podium and awards) |
 
-- **No scheduler.** `private.close_group_seasons` runs on every
-  `get_group_seasons` read and every `refresh_group_projections` (before its
-  replay), in place of the bare season sync, and before seasons are switched
+- **On a schedule, and on read.** Every five minutes the `close-due-seasons`
+  job runs `private.close_group_seasons` for the groups with something due
+  (MAR-822). It also runs on every `get_group_seasons` read and every
+  `refresh_group_projections` (before its replay), in place of the bare season sync, and before seasons are switched
   on or off. It takes the group's projection lock, syncs the seasons, then
   snapshots every `closed` season without one. So a quarter closes on the
-  first read or refresh after `closes_at`; until then nobody sees it closed,
-  as during its grace days, and a change to it is in version 1 and in its
+  first job, read or refresh after `closes_at`; until then nobody sees it
+  closed, as during its grace days, and a change to it is in version 1 and in its
   correction record (owner-visible trail: who, when, old and new podium and
   awards). A read with nothing due (no season past its
   `closes_at` without a snapshot, and a season covering now) only syncs, as

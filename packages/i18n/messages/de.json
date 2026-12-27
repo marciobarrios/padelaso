@@ -1089,6 +1089,18 @@
         "title": "Dein Match beginnt bald",
         "body": "{group}: {match}"
       }
+    },
+    "seasonClosing": {
+      "title": "Die Saison {season} schließt bald",
+      "body": "{group}: Du bist {rank} in der Tabelle. Trag fehlende Matches bis zum Ende des {lastDay} ein."
+    },
+    "seasonClosed": {
+      "title": "Die Saison {season} ist abgeschlossen",
+      "body": "{group}: Du bist {rank} geworden.{count, plural, =0 {} one { Trophäe: {awards}.} other { Trophäen: {awards}.}}"
+    },
+    "seasonOvertaken": {
+      "title": "{count, plural, one {{players} hat dich überholt} other {{players} haben dich überholt}}",
+      "body": "{group}: Du bist jetzt {rank} in der Saison {season}."
     }
   },
   "oauth": {
