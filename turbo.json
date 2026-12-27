@@ -75,5 +75,6 @@
         "EXPO_PUBLIC_SENTRY_DSN"
       ]
     }
-  }
+  },
+  "concurrency": "4"
 }
