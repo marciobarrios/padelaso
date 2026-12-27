@@ -84,6 +84,9 @@ pnpm db:stop
 
 `pnpm db:start` runs `supabase start`, and first starts Colima when Docker is
 not running and Colima is installed.
+It starts only the services the apps and tests use; `pnpm db:start --full` adds
+Studio, Mailpit, Storage and the rest. A stack that's already running keeps its
+services until `pnpm db:stop`.
 
 `pnpm check` includes `pnpm test:db`, so start the local stack before running the
 complete gate. CI creates and tears down its own stack automatically.
