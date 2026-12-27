@@ -22,4 +22,4 @@ export {
   keys,
   matchAll,
 } from "./supabase-hooks";
-export type { Competition } from "./supabase-hooks";
+export type { Competition } from "./competition";

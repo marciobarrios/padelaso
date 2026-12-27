@@ -2,6 +2,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
 import { listGroupMatchEvents, listGroupMatchVotes, listMatches, listUpcomingMatches } from "@padelaso/data/queries";
+import { loadCompetition } from "./competition";
 import { createServerSupabaseClient } from "./supabase-server";
 import { mapGroupMember, mapPlayer } from "./mappers";
 import { getServerAuth } from "./server-auth";
@@ -60,6 +61,24 @@ export async function requireGroupMembers() {
   const { data, error } = await supabase.from("group_members").select("*").eq("group_id", activeGroup.id).order("joined_at");
   if (error) Sentry.captureException(error, { tags: { operation: "group-members" } });
   return data?.map(mapGroupMember);
+}
+
+/** The active group's seasons and standings; undefined when they couldn't be read, so the browser reads them. */
+export async function requireCompetition() {
+  const { activeGroup } = await requireActiveGroup();
+  return loadCompetition(await createServerSupabaseClient(), activeGroup.id).catch((error: unknown) => {
+    Sentry.captureException(error, { tags: { operation: "competition" } });
+    return undefined;
+  });
+}
+
+/** The active group's match events; undefined when they couldn't be read, so the browser reads them. */
+export async function requireMatchEvents() {
+  const { activeGroup } = await requireActiveGroup();
+  return listGroupMatchEvents(await createServerSupabaseClient(), activeGroup.id).catch((error: unknown) => {
+    Sentry.captureException(error, { tags: { operation: "match-events" } });
+    return undefined;
+  });
 }
 
 export async function requireGroupContext(returnTo?: string) {
