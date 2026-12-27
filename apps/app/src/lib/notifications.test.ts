@@ -20,11 +20,9 @@ const expo = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubGlobal("fetch", expo);
-  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.restoreAllMocks();
   expo.mockReset();
 });
 

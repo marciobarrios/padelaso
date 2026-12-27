@@ -1,6 +1,7 @@
 import { roundRating } from "@padelaso/domain/elo";
 import { formatEloChange, shownElo, shownEloChange } from "@padelaso/domain/elo-display";
 import { locales } from "@padelaso/i18n";
+import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as z from "zod";
 import { getTranslator } from "@/i18n/translator";
@@ -104,17 +105,17 @@ async function send(message: Notification): Promise<Outcome> {
       data: { kind: message.kind, groupId: message.groupId, subjectId: message.subjectId },
     });
   } catch (error) {
-    return failed("send", error, neverConnected(error));
+    return failed(error, neverConnected(error));
   }
   // A 502 or 504 comes from in front of Expo, which may have taken it.
-  if (!response.ok) return failed("send", response.status, ![502, 504].includes(response.status));
+  if (!response.ok) return failed(new Error(`Expo answered ${response.status}`), ![502, 504].includes(response.status));
 
   try {
     const { data } = z.object({ data: answerSchema }).parse(await response.json());
     if (data.status === "error") return refusal(data);
     return data.id ? { outcome: "accepted", ticket: data.id } : { outcome: "done" };
   } catch (error) {
-    return failed("send", error, false);
+    return failed(error, false);
   }
 }
 
@@ -131,7 +132,7 @@ async function checkReceipts(receipts: { id: string; ticket: string }[]) {
       return [{ id, ...(receipt.status === "ok" ? { outcome: "done" as const } : refusal(receipt)) }];
     });
   } catch (error) {
-    console.error("Notification receipts failed", error);
+    reportError(error);
     return [];
   }
 }
@@ -139,13 +140,17 @@ async function checkReceipts(receipts: { id: string; ticket: string }[]) {
 function refusal({ message, details }: Extract<z.infer<typeof answerSchema>, { status: "error" }>): Outcome {
   if (details?.error === "DeviceNotRegistered") return { outcome: "gone" };
   // The message can quote the phone's token.
-  console.error("Notification refused", details?.error ?? message?.replace(/\[[^\]]*\]/g, "[…]"));
+  reportError(new Error(`Notification refused: ${details?.error ?? message?.replace(/\[[^\]]*\]/g, "[…]")}`));
   return { outcome: "refused" };
 }
 
-function failed(step: string, reason: unknown, surelyNotSent: boolean): Outcome {
-  console.error(`Notification ${step} failed`, reason);
+function failed(error: unknown, surelyNotSent: boolean): Outcome {
+  reportError(error);
   return { outcome: surelyNotSent ? "refused" : "done" };
+}
+
+function reportError(error: unknown) {
+  Sentry.captureException(error, { tags: { operation: "send-notification" } });
 }
 
 function post(path: string, body: object) {
