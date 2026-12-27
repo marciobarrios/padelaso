@@ -81,3 +81,27 @@ test("a message has the numbers the match shows, in the phone's language", async
     data: { kind: "match_recorded", groupId: "group", subjectId: "match" },
   });
 });
+
+test.each([
+  ["scheduled_match_signup", { spotsLeft: 1, players: ["Ana", "Leo"] }, "Ana y Leo se han apuntado",
+    "Los jueves: jue, 31 dic, 20:30 · Club Norte · Pista 3. Queda 1 plaza."],
+  ["scheduled_match_full", { spotsLeft: 0, players: ["Ana", "Leo", "Pau"], place: null, courtNumber: null }, "¡Partido completo!",
+    "Los jueves: jue, 31 dic, 20:30. Juegas con Ana, Leo y Pau."],
+  ["scheduled_match_reminder", { timeZone: "America/New_York" }, "Tu partido empieza pronto",
+    "Los jueves: jue, 31 dic, 14:30 · Club Norte · Pista 3"],
+])("%s says when it is in the group's time, wherever this runs", async (kind, content, title, body) => {
+  expo.mockImplementation(answer({ status: "ok", id: "ticket" }));
+  await report({
+    messages: [{
+      ...message,
+      kind,
+      content: {
+        group: "Los jueves", timeZone: "Europe/Madrid", startsAt: "2026-12-31T19:30:00+00:00",
+        place: "Club Norte", courtNumber: 3, spotsLeft: 2, players: [], ...content,
+      },
+    }],
+  });
+  expect(JSON.parse(expo.mock.calls[0][1]?.body as string)).toMatchObject({
+    title, body, data: { kind, groupId: "group", subjectId: "match" },
+  });
+});
