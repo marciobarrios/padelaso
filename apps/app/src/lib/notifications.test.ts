@@ -118,3 +118,25 @@ test.each([
     title, body, data: { kind, groupId: "group", subjectId: "match" },
   });
 });
+
+test.each([
+  ["season_closing", {}, "La temporada T4 2026 se cierra pronto",
+    "Los jueves: vas 2.º. Registra antes del final del 7 de enero los partidos que falten."],
+  ["season_closed", {}, "Se ha cerrado la temporada T4 2026", "Los jueves: has quedado 2.º."],
+  ["season_closed", { rank: 1, awards: ["podium", "on_fire", "champion"] }, "Se ha cerrado la temporada T4 2026",
+    "Los jueves: has quedado 1.º. Trofeos: Campeón de la temporada y En racha."],
+  ["season_overtaken", { players: ["Ana", "Leo"] }, "Ana y Leo te han adelantado", "Los jueves: ahora vas 2.º en la temporada T4 2026."],
+])("%s says how the season is going", async (kind, content, title, body) => {
+  expo.mockImplementation(answer({ status: "ok", id: "ticket" }));
+  await report({
+    messages: [{
+      ...message,
+      kind,
+      content: {
+        group: "Los jueves", timeZone: "Europe/Madrid", year: 2026, quarter: 4, closesAt: "2027-01-07T23:00:00+00:00",
+        rank: 2, awards: [], players: [], ...content,
+      },
+    }],
+  });
+  expect(JSON.parse(expo.mock.calls[0][1]?.body as string)).toMatchObject({ title, body });
+});

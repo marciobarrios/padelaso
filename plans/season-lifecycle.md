@@ -68,11 +68,13 @@ Existing statistics do not read `finished_at`; they are unchanged.
 
 ## Rollover
 
-There is no scheduler. `private.sync_group_seasons(group_id, now)` brings one
-group up to date and runs:
+`private.sync_group_seasons(group_id, now)` brings one group up to date and
+runs:
 
 - in the migration, for every group (the backfill);
 - in `create_group`, so a new group starts with its current quarter active;
+- in the `close-due-seasons` job, every five minutes, for the groups with a
+  quarter to start or close (MAR-822);
 - in `get_group_seasons`, before every read, through
   `private.close_group_seasons`, which then snapshots the quarters that
   closed (MAR-240, see [competition-projections.md](competition-projections.md)).

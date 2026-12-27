@@ -1,11 +1,14 @@
 import { roundRating } from "@padelaso/domain/elo";
 import { formatEloChange, shownElo, shownEloChange } from "@padelaso/domain/elo-display";
+import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
+import { ordinal, seasonLastDay, seasonShortName } from "@padelaso/domain/season-copy";
+import { awardName } from "@padelaso/domain/season-recap";
 import { locales } from "@padelaso/i18n";
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as z from "zod";
 import { matchTime, shortMatchDay } from "@/i18n/config";
-import { getFormatter, getTranslator } from "@/i18n/translator";
+import { getFormatter, getMessageWriter, getTranslator } from "@/i18n/translator";
 
 /*
  * Sends the notifications the database hands out (MAR-819), through Expo's
@@ -56,6 +59,19 @@ const messageSchema = z.discriminatedUnion("kind", [
       place: z.string().nullable(),
       courtNumber: z.number().nullable(),
       spotsLeft: z.number(),
+      players: z.array(z.string()),
+    }),
+  }),
+  deliverySchema.extend({
+    kind: z.enum(["season_closing", "season_closed", "season_overtaken"]),
+    content: z.object({
+      group: z.string(),
+      timeZone: z.string(),
+      year: z.number(),
+      quarter: z.literal([1, 2, 3, 4]),
+      closesAt: z.string(),
+      rank: z.number(),
+      awards: z.array(z.enum(SEASON_AWARD_TYPES)),
       players: z.array(z.string()),
     }),
   }),
@@ -123,6 +139,10 @@ async function textOf(message: Notification) {
         body: t("notifications.friendJoined.body", { group, members }),
       };
     }
+    case "season_closing":
+    case "season_closed":
+    case "season_overtaken":
+      return seasonText(message);
     default:
       return scheduledMatchText(message);
   }
@@ -170,6 +190,39 @@ async function scheduledMatchText({
       return {
         title: t("notifications.scheduledMatch.reminder.title"),
         body: t("notifications.scheduledMatch.reminder.body", { group, match }),
+      };
+  }
+}
+
+async function seasonText({ locale, kind, content }: Extract<Notification, { kind: `season_${string}` }>) {
+  const t = await getTranslator(locale);
+  const write = await getMessageWriter(locale);
+  const format = getFormatter(locale);
+  const { group, timeZone: timezone, closesAt, players } = content;
+  const season = write(seasonShortName(content));
+  const rank = write(ordinal(content.rank));
+  switch (kind) {
+    case "season_closing":
+      return {
+        title: t("notifications.seasonClosing.title", { season }),
+        body: t("notifications.seasonClosing.body", { group, rank, lastDay: seasonLastDay({ closesAt, timezone }, locale) }),
+      };
+    case "season_closed": {
+      // A champion is always on the podium too.
+      const awards = SEASON_AWARD_TYPES.filter(
+        (award) => content.awards.includes(award) && !(award === "podium" && content.awards.includes("champion")),
+      );
+      return {
+        title: t("notifications.seasonClosed.title", { season }),
+        body: t("notifications.seasonClosed.body", {
+          group, rank, count: awards.length, awards: format.list(awards.map((award) => write(awardName(award)))),
+        }),
+      };
+    }
+    case "season_overtaken":
+      return {
+        title: t("notifications.seasonOvertaken.title", { count: players.length, players: format.list(players) }),
+        body: t("notifications.seasonOvertaken.body", { group, rank, season }),
       };
   }
 }

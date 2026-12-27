@@ -1089,6 +1089,18 @@
         "title": "Your match starts soon",
         "body": "{group}: {match}"
       }
+    },
+    "seasonClosing": {
+      "title": "The {season} season closes soon",
+      "body": "{group}: you're {rank}. Log any missing matches by the end of {lastDay}."
+    },
+    "seasonClosed": {
+      "title": "The {season} season has closed",
+      "body": "{group}: you finished {rank}.{count, plural, =0 {} one { Trophy: {awards}.} other { Trophies: {awards}.}}"
+    },
+    "seasonOvertaken": {
+      "title": "{count, plural, one {{players} has overtaken you} other {{players} have overtaken you}}",
+      "body": "{group}: you're now {rank} in the {season} season."
     }
   },
   "oauth": {
