@@ -35,7 +35,7 @@ type Load =
  * takes a spot (MAR-799). Only signed-in people reach it.
  */
 export default function MatchInviteScreen() {
-  const params = useLocalSearchParams<{ code: string; matchId: string }>();
+  const params = useLocalSearchParams<{ code?: string; matchId: string }>();
   const code = normalizeInviteCode(params.code ?? "");
   const { matchId } = params;
   const { controller, state } = useAuth();
@@ -59,7 +59,7 @@ export default function MatchInviteScreen() {
   }
 
   useEffect(() => {
-    if (!supabase || !code || !userId) {
+    if (!supabase || !userId) {
       setLoad({ kind: "invalid" });
       return;
     }
@@ -76,7 +76,7 @@ export default function MatchInviteScreen() {
         setLoad({ kind: "opening" });
         return openHome();
       }
-      const match = await getScheduledMatchInvite(client, code, matchId);
+      const match = code ? await getScheduledMatchInvite(client, code, matchId) : null;
       if (current) setLoad(match ? { kind: "ready", match } : { kind: "invalid" });
     })().catch((cause: unknown) => {
       if (current) setLoad({ kind: inviteCodeFailure(cause) === "too-many-attempts" ? "tooManyAttempts" : "failed" });

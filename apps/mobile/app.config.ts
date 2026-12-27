@@ -103,6 +103,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: variant.id,
+    // The Firebase project that delivers Android notifications (RELEASE.md).
+    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
     versionCode: Number(buildNumber),
     // The ball sits inside the adaptive icon's 66% safe zone. The monochrome
     // layer is the themed icon on Android 13+.
@@ -153,6 +155,8 @@ const config: ExpoConfig = {
     // list them as per-app languages. Android applies a change without restarting.
     ["expo-localization", { supportedLocales: ["es", "en", "ca"], allowDynamicLocaleChangesAndroid: true }],
     ["expo-splash-screen", { image: "./assets/splash-ball.png", imageWidth: 96, backgroundColor: "#2f57f5" }],
+    // Android draws the icon in one colour, from its transparency.
+    ["expo-notifications", { icon: "./assets/notification-icon.png", color: "#2f57f5" }],
     "@bacons/apple-targets",
     "./plugins/with-watch-build-number",
     "./plugins/with-crash-reports",

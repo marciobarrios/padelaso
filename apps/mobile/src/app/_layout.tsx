@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from "../auth/provider";
 import { settings } from "../config/settings";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
+import { PhoneNotifications } from "../notifications/phone-notifications";
 import { WriteFailureNotice } from "../writes/write-failure-notice";
 
 export { RootRouteError as ErrorBoundary } from "../components/route-error";
@@ -161,6 +162,7 @@ function Navigation() {
           {/* No swipe back: the screen's own way out also clears the link. */}
           <Stack.Screen name="join/[code]" options={{ ...titled(t("titles.invite")), headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="partido/[code]/[matchId]" options={{ ...titled(t("titles.invite")), headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="scheduled/[matchId]" options={{ ...titled(t("titles.match")), headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="settings" options={titled(nav("settings"))} />
           <Stack.Screen name="live" options={titled(t("titles.scorer"))} />
         </Stack.Protected>
@@ -173,6 +175,7 @@ function Navigation() {
         <Stack.Screen name="auth/callback" options={{ ...titled(t("titles.authCallback")), headerShown: true }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false }} />
       </Stack>
+      <PhoneNotifications />
       <WriteFailureNotice />
     </SafeAreaProvider>
   );

@@ -183,6 +183,31 @@ Before the store release, declare **Crash data** (not linked to the person,
 not for tracking) in App Store Connect's privacy section and in the Play
 Console's data safety form.
 
+## Notifications
+
+The app asks Expo's push service for the phone's token and stores it in the
+account (MAR-818). A build without `EAS_PROJECT_ID` can't get one, so it never
+asks for permission and settings show only the switches.
+
+**Setup, once** (owner):
+
+1. **iPhone.** With the paid Apple team, run `pnpm dlx eas-cli@27.11.0 credentials`
+   and add an Apple push key to the Expo project. The app ID needs the Push
+   Notifications capability; automatic signing adds it.
+2. **Android.** Create a Firebase project with one Android app per package name,
+   download its `google-services.json`, and set `GOOGLE_SERVICES_JSON` to the
+   file's path when building (an EAS file variable works). Upload the project's
+   FCM V1 service account key with the same `credentials` command.
+3. **Sender.** Save the web app's address in the production database, as the
+   root README's notifications section explains.
+
+**Check a build** on a real iPhone and a real Android phone: turn notifications
+on from Inicio, have someone else record a match you played, and open the
+notification with the app closed. Then sign out and repeat: nothing arrives.
+
+Before the store release, also declare **Device ID** (linked to the person, for
+app functionality, not for tracking) in both stores' privacy forms.
+
 ## Store listings
 
 The App Store and Google Play text lives here, so it's reviewed like code
@@ -270,6 +295,7 @@ not a publishable key.
 | `APP_BUILD_NUMBER` | Build number above | Shell or EAS environment, per build |
 | `APPLE_TEAM_ID` | Apple Developer team ID (not a secret) | Shell, `.env.local` or EAS environment |
 | `EAS_PROJECT_ID` | Expo project UUID, for EAS builds and `eas metadata` | Shell or EAS environment |
+| `GOOGLE_SERVICES_JSON` | Path to Firebase's `google-services.json`, for Android notifications | EAS file variable, or the shell; not in the repository |
 | Apple distribution certificate and provisioning profiles | iPhone and Watch signing | Xcode automatic signing or EAS credentials (MAR-170) |
 | Android upload keystore | Google Play upload signing | EAS credentials or a password manager (MAR-171) |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Path to a Google Play service account key, only to push the Play listing | A password manager; never the repository |

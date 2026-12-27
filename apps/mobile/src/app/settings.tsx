@@ -14,6 +14,7 @@ import { DeleteAccount } from "../auth/delete-account";
 import { languageChoices } from "../i18n/catalogs";
 import { useGroupRoster } from "../competition/use-group-season";
 import { LanguagePicker } from "../i18n/language-picker";
+import { NotificationSettings } from "../notifications/notification-settings";
 import { theme, themedStyles } from "../theme";
 
 export { RouteError as ErrorBoundary } from "../components/route-error";
@@ -31,6 +32,7 @@ export default function SettingsScreen() {
     <Screen>
       <AppearancePicker />
       {state.session && languageChoices.length > 1 && <LanguagePicker />}
+      {state.session && group && <NotificationSettings key={group} groupId={group} />}
       {state.session && (
         <Section title={t("settings.account")}>
           {/* At the large text sizes, a long email wraps after its «@» or a dot. */}
