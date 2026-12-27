@@ -83,11 +83,12 @@ export function registerPhone(locale: Locale, channelName: string) {
 
 /**
  * Or Expo would register the phone again on the next launch, and learn its next
- * token on its own. `setAutoServerRegistrationEnabledAsync(false)` does this by
- * storing null, which throws on iOS (expo-notifications 58.1.8), so store an
- * empty registration instead: it reads as not enabled.
+ * token on its own. The library's own way stores null, which throws on iOS
+ * (expo-notifications 58.1.8), but first it cancels a token update still being
+ * sent. So call it, then store an empty registration: it reads as not enabled.
  */
 async function stopAutoRegistration() {
+  await Notifications.setAutoServerRegistrationEnabledAsync(false).catch(() => {});
   await requireNativeModule<{ setRegistrationInfoAsync(info: string): Promise<void> }>(
     "NotificationsServerRegistrationModule",
   ).setRegistrationInfoAsync("{}");
