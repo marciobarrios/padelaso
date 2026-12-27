@@ -36,7 +36,16 @@ const messageSchema = z.discriminatedUnion("kind", [
       result: z.enum(["win", "draw", "loss"]),
       ratingBefore: z.number(),
       ratingAfter: z.number(),
+      canVote: z.boolean(),
     }),
+  }),
+  deliverySchema.extend({
+    kind: z.literal("voting_open"),
+    content: z.object({ group: z.string() }),
+  }),
+  deliverySchema.extend({
+    kind: z.literal("friend_joined"),
+    content: z.object({ group: z.string(), members: z.number(), players: z.array(z.string()) }),
   }),
   deliverySchema.extend({
     kind: z.enum(["scheduled_match_signup", "scheduled_match_full", "scheduled_match_reminder"]),
@@ -99,8 +108,27 @@ export async function sendDueNotifications(admin: SupabaseClient, key: string): 
 
 /** The title and text, in the phone's language. */
 async function textOf(message: Notification) {
-  if (message.kind !== "match_recorded") return scheduledMatchText(message);
-  const { locale, content } = message;
+  switch (message.kind) {
+    case "match_recorded":
+      return matchRecordedText(message);
+    case "voting_open": {
+      const t = await getTranslator(message.locale);
+      return { title: t("notifications.votingOpen.title"), body: t("notifications.votingOpen.body", message.content) };
+    }
+    case "friend_joined": {
+      const { locale, content: { group, members, players } } = message;
+      const t = await getTranslator(locale);
+      return {
+        title: t("notifications.friendJoined.title", { count: players.length, players: getFormatter(locale).list(players) }),
+        body: t("notifications.friendJoined.body", { group, members }),
+      };
+    }
+    default:
+      return scheduledMatchText(message);
+  }
+}
+
+async function matchRecordedText({ locale, content }: Extract<Notification, { kind: "match_recorded" }>) {
   const t = await getTranslator(locale);
   // As getGroupElo reads them, so these are the numbers the match shows.
   const ratingBefore = roundRating(content.ratingBefore);
@@ -111,6 +139,7 @@ async function textOf(message: Notification) {
       result: content.result,
       rating: shownElo(ratingAfter),
       change: formatEloChange(shownEloChange({ ratingBefore, ratingAfter })),
+      canVote: content.canVote ? "yes" : "no",
     }),
   };
 }
@@ -119,7 +148,7 @@ async function scheduledMatchText({
   locale,
   kind,
   content: { group, timeZone, startsAt, place, courtNumber, spotsLeft, players },
-}: Exclude<Notification, { kind: "match_recorded" }>) {
+}: Extract<Notification, { kind: `scheduled_match_${string}` }>) {
   const t = await getTranslator(locale);
   const format = getFormatter(locale);
   // The group's time: the server doesn't know the phone's.

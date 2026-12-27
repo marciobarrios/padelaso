@@ -1085,7 +1085,15 @@
   "notifications": {
     "matchRecorded": {
       "title": "Match enregistré dans {group}",
-      "body": "{result, select, win {Tu as gagné.} loss {Tu as perdu.} other {Match nul.}} Niveau Elo\u00a0: {rating} ({change})"
+      "body": "{result, select, win {Tu as gagné.} loss {Tu as perdu.} other {Match nul.}} Niveau Elo\u00a0: {rating} ({change}){canVote, select, yes { Vote pour le MVP\u00a0!} other {}}"
+    },
+    "votingOpen": {
+      "title": "Vote pour le MVP\u00a0!",
+      "body": "{group}\u00a0: qui a été le meilleur du match\u00a0?"
+    },
+    "friendJoined": {
+      "title": "{count, plural, =0 {Il y a du nouveau monde dans le groupe} one {{players} est dans le groupe} other {{players} sont dans le groupe}}",
+      "body": "{group}\u00a0: vous êtes maintenant {members}."
     },
     "scheduledMatch": {
       "signup": {

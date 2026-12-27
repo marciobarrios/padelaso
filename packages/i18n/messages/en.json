@@ -1085,7 +1085,15 @@
   "notifications": {
     "matchRecorded": {
       "title": "Match logged in {group}",
-      "body": "{result, select, win {You won.} loss {You lost.} other {It was a draw.}} Elo rating: {rating} ({change})"
+      "body": "{result, select, win {You won.} loss {You lost.} other {It was a draw.}} Elo rating: {rating} ({change}){canVote, select, yes { Vote for the MVP!} other {}}"
+    },
+    "votingOpen": {
+      "title": "Vote for the MVP!",
+      "body": "{group}: who was the best player of the match?"
+    },
+    "friendJoined": {
+      "title": "{count, plural, =0 {There's someone new in the group} one {{players} is now in the group} other {{players} are now in the group}}",
+      "body": "{group}: there are {members} of you now."
     },
     "scheduledMatch": {
       "signup": {

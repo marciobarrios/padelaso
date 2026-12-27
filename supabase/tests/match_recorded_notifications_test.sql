@@ -49,10 +49,11 @@ LANGUAGE sql AS $$
 $$;
 
 -- Accounts with match n waiting, and empties the queue for the next case.
+-- Voting (MAR-821) is queued with it and has its own tests.
 CREATE FUNCTION pg_temp.waiting(p_n int) RETURNS text
 LANGUAGE sql AS $$
-  WITH gone AS (DELETE FROM private.notification_queue WHERE subject_id = pg_temp.m(p_n) RETURNING user_id)
-  SELECT string_agg(right(user_id::text, 1), ',' ORDER BY user_id) FROM gone;
+  WITH gone AS (DELETE FROM private.notification_queue WHERE subject_id = pg_temp.m(p_n) RETURNING user_id, kind)
+  SELECT string_agg(right(user_id::text, 1), ',' ORDER BY user_id) FROM gone WHERE kind = 'match_recorded';
 $$;
 
 -- ------------------------------------------------------------
@@ -96,7 +97,7 @@ UPDATE public.matches SET sets = '[{"team1Score": 0, "team2Score": 6}]' WHERE id
 UPDATE public.matches SET sets = '[{"team1Score": 6, "team2Score": 1}]' WHERE id = pg_temp.m(6);
 RESET ROLE;
 SELECT results_eq(
-  $$SELECT count(*)::int, min(send_after) FROM private.notification_queue$$,
+  $$SELECT count(*)::int, min(send_after) FROM private.notification_queue WHERE kind = 'match_recorded'$$,
   $$VALUES (3, now() + interval '2 minutes')$$,
   'editing it three times leaves one per player, and waits again'
 );
@@ -161,7 +162,7 @@ CREATE TEMP TABLE claimed AS SELECT pg_temp.claim() AS claim;
 SELECT is((SELECT pg_temp.tokens(claim) FROM claimed), 'phone-2,phone-3', 'each phone is handed out');
 SELECT results_eq(
   $$SELECT m ->> 'locale', m -> 'content' FROM claimed, jsonb_array_elements(claim -> 'messages') AS m WHERE m ->> 'token' = 'phone-3'$$,
-  $$SELECT 'ca', jsonb_build_object('group', 'Recorded', 'result', 'loss', 'ratingBefore', rating_before, 'ratingAfter', rating_after)
+  $$SELECT 'ca', jsonb_build_object('group', 'Recorded', 'result', 'loss', 'ratingBefore', rating_before, 'ratingAfter', rating_after, 'canVote', true)
     FROM public.group_rating_events WHERE match_id = pg_temp.m(7) AND player_id = pg_temp.p(3)$$,
   'with its language and only its own Elo change'
 );
@@ -194,13 +195,14 @@ SELECT pg_temp.act_as(1);
 SELECT pg_temp.record(8);
 SELECT pg_temp.later();
 SELECT private.send_due_notifications();
-SELECT is((SELECT count(*)::int FROM private.notification_deliveries), 2, 'two phones left to tell');
+SELECT is((SELECT count(*)::int FROM private.notification_deliveries WHERE kind = 'match_recorded'), 2, 'two phones left to tell');
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as(3);
-INSERT INTO public.notification_mutes (group_id, kind) VALUES ('20000000-0000-0000-0000-000000000819', 'match_recorded');
+INSERT INTO public.notification_mutes (group_id, kind) VALUES
+  ('20000000-0000-0000-0000-000000000819', 'match_recorded'), ('20000000-0000-0000-0000-000000000819', 'voting_open');
 RESET ROLE;
-SELECT results_eq('SELECT token FROM private.notification_deliveries', $$VALUES ('phone-4')$$, 'turning the kind off stops it');
+SELECT results_eq($$SELECT token FROM private.notification_deliveries WHERE kind = 'match_recorded'$$, $$VALUES ('phone-4')$$, 'turning the kind off stops it');
 
 UPDATE public.notification_devices SET user_id = '10000000-0000-0000-0000-000000819001' WHERE token = 'phone-4';
 SELECT is(pg_temp.tokens(pg_temp.claim()), NULL, 'a phone now used by someone else does not get it');
