@@ -1054,6 +1054,25 @@
         "undoDescription": "{event} by {player}. Only this one is removed.",
         "undoConfirm": "Undo"
       }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "hint": "Choose what you hear about in this group. It applies to all your phones.",
+      "off": "This phone isn't getting notifications yet.",
+      "turnOn": "Turn on notifications",
+      "blocked": "Padelaso's notifications are turned off in this phone's settings.",
+      "loadFailed": "Couldn't load your notifications. Try again.",
+      "kinds": {
+        "match_recorded": "A match you played is logged",
+        "scheduled_match_signup": "Someone signs up for your match",
+        "scheduled_match_full": "Your match is full",
+        "scheduled_match_reminder": "Your match starts soon"
+      },
+      "prompt": {
+        "title": "Want a heads-up?",
+        "body": "Find out when one of your matches is logged, when someone signs up for the next one, or when it's about to start.",
+        "notNow": "Not now"
+      }
     }
   },
   "nav": {

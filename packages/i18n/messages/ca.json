@@ -1054,6 +1054,25 @@
         "undoDescription": "{event} de {player}. Només es treu aquest.",
         "undoConfirm": "Desfer"
       }
+    },
+    "notifications": {
+      "title": "Notificacions",
+      "hint": "Tria de què t'avisem en aquest grup. Val per a tots els teus telèfons.",
+      "off": "Aquest telèfon encara no rep notificacions.",
+      "turnOn": "Activa les notificacions",
+      "blocked": "Les notificacions de Padelaso estan desactivades a la configuració d'aquest telèfon.",
+      "loadFailed": "No s'han pogut carregar les teves notificacions. Torna-ho a provar.",
+      "kinds": {
+        "match_recorded": "Registren un partit que has jugat",
+        "scheduled_match_signup": "Algú s'apunta al teu partit",
+        "scheduled_match_full": "El teu partit està complet",
+        "scheduled_match_reminder": "El teu partit comença aviat"
+      },
+      "prompt": {
+        "title": "T'avisem?",
+        "body": "Assabenta't quan registrin un partit teu, quan algú s'apunti al proper o quan estigui a punt de començar.",
+        "notNow": "Ara no"
+      }
     }
   },
   "nav": {

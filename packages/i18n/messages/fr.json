@@ -1054,6 +1054,25 @@
         "undoDescription": "{event} de {player}. Seul celui-ci est retiré.",
         "undoConfirm": "Annuler"
       }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "hint": "Choisis ce dont on te prévient dans ce groupe. Ça s'applique à tous tes téléphones.",
+      "off": "Ce téléphone ne reçoit pas encore de notifications.",
+      "turnOn": "Activer les notifications",
+      "blocked": "Les notifications de Padelaso sont désactivées dans les réglages de ce téléphone.",
+      "loadFailed": "Impossible de charger tes notifications. Réessaie.",
+      "kinds": {
+        "match_recorded": "Un match que tu as joué est enregistré",
+        "scheduled_match_signup": "Quelqu'un s'inscrit à ton match",
+        "scheduled_match_full": "Ton match est complet",
+        "scheduled_match_reminder": "Ton match commence bientôt"
+      },
+      "prompt": {
+        "title": "On te prévient\u00a0?",
+        "body": "Sois au courant quand un de tes matchs est enregistré, quand quelqu'un s'inscrit au prochain ou quand il va commencer.",
+        "notNow": "Pas maintenant"
+      }
     }
   },
   "nav": {

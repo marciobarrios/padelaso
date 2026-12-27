@@ -1,12 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as z from 'zod';
+import type { Locale } from '@padelaso/i18n';
 import { ratingTable, roundRating, type GroupElo, type PlayerRating, type PlayerRatingState, type PreMatchRating, type RatingEvent } from '@padelaso/domain/elo';
 import { seasonChallengeGoal, type SeasonChallenge } from '@padelaso/domain/season-challenge';
 import { seasonKeyOf, standingsTable, type SeasonStandingsTable, type SeasonTally } from '@padelaso/domain/seasons';
 import { compareSeasonAwards, SEASON_AWARD_TYPES, type SeasonAward, type SeasonAwardType } from '@padelaso/domain/season-awards';
 import { mapGroup, mapMatch, mapMatchEvent, mapMatchVote } from './mappers';
 import { MATCH_EVENTS_GROUP_SELECT, MATCH_VOTES_GROUP_SELECT } from './selects';
-import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference } from './contracts';
+import { groupSeasonsSchema, localePreferenceSchema, scoreSchema, type LocalePreference, type NotificationKind } from './contracts';
 import type { GroupSeasons } from '@padelaso/domain/season-lifecycle';
 import { normalizeInviteCode, normalizePlayerInviteToken, type MatchInviteLink } from '@padelaso/domain/invites';
 import { cleanPlayerName, playerNameProblem, playerWithName, type TypedPlayer } from '@padelaso/domain/players';
@@ -1338,6 +1339,38 @@ export async function setMyLocalePreference(client: SupabaseClient, locale: Loca
   const { error } = await client.from('user_preferences')
     .upsert({ locale: localePreferenceSchema.parse(locale) }, { onConflict: 'user_id' });
   if (error) throw error;
+}
+
+/** Stores the phone in the caller's account and session, or updates it (MAR-817). Safe to repeat. */
+export async function registerNotificationDevice(
+  client: SupabaseClient,
+  device: { token: string; platform: 'ios' | 'android'; locale: Locale },
+): Promise<void> {
+  const { error } = await client.rpc('register_notification_device', device);
+  if (error) throw error;
+}
+
+/** The kinds the caller turned off in the group; the rest are on. RLS returns only their own rows. */
+export async function listNotificationMutes(client: SupabaseClient, groupId: string): Promise<NotificationKind[]> {
+  const { data, error } = await client.from('notification_mutes').select('kind').eq('group_id', groupId);
+  if (error) throw error;
+  return data.map((row) => row.kind as NotificationKind);
+}
+
+/** Turns a kind off or back on for the caller in the group. Safe to repeat. */
+export async function setNotificationMuted(
+  client: SupabaseClient,
+  groupId: string,
+  kind: NotificationKind,
+  muted: boolean,
+): Promise<void> {
+  const mutes = client.from('notification_mutes');
+  // user_id defaults to auth.uid(), and RLS limits the delete to the caller's rows.
+  const { error } = muted
+    ? await mutes.insert({ group_id: groupId, kind })
+    : await mutes.delete().eq('group_id', groupId).eq('kind', kind);
+  // Already off, from another phone.
+  if (error && !(muted && error.code === '23505')) throw error;
 }
 
 /**
