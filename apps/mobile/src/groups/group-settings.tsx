@@ -27,7 +27,7 @@ import { webOrigin } from "../config/settings";
 import { useMessage } from "../i18n/message";
 import { theme, themedStyles, useColors } from "../theme";
 import { GroupEmojiPicker } from "./emoji-picker";
-import { announceGroupChange } from "./group-changes";
+import { announceGroupChange, announceGroupLeft } from "./group-changes";
 import { inviteUrl } from "./invite-actions";
 import { InviteQrSheet } from "./invite-qr-sheet";
 import { useMounted } from "./use-mounted";
@@ -213,7 +213,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     try {
       await leaveGroup(supabase, id, userId);
       // The group screen under this one finds it gone, even if this one was closed meanwhile.
-      announceGroupChange(id);
+      announceGroupLeft(id);
       // The account screen reads the groups again and opens another one, if any.
       if (mounted.current) router.dismissTo("/");
     } catch {
@@ -230,7 +230,7 @@ export function GroupSettingsScreen({ id }: { id: string }) {
     try {
       await deleteGroup(supabase, id);
       // The group screen under this one finds it gone, even if this one was closed meanwhile.
-      announceGroupChange(id);
+      announceGroupLeft(id);
       // The account screen reads the groups again and opens another one, if any.
       if (mounted.current) router.dismissTo("/");
     } catch (cause) {

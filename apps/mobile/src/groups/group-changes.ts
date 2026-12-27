@@ -10,6 +10,24 @@ export function announceGroupChange(groupId: string, except?: (groupId: string) 
   for (const listener of listeners) if (listener !== except) listener(groupId);
 }
 
+const leftListeners = new Set<(groupId: string) => void>();
+
+/** The person left or deleted this group: Home, which stays loaded under other screens, must not show it again. */
+export function announceGroupLeft(groupId: string) {
+  for (const listener of leftListeners) listener(groupId);
+  announceGroupChange(groupId);
+}
+
+/** Calls `onLeft` right away, even while another screen covers this one. It must be a stable function. */
+export function useGroupLeft(onLeft: (groupId: string) => void) {
+  useEffect(() => {
+    leftListeners.add(onLeft);
+    return () => {
+      leftListeners.delete(onLeft);
+    };
+  }, [onLeft]);
+}
+
 /**
  * Calls `onChange` each time this group, or one of its players, changes on this
  * device: right away while the screen shows, otherwise once when the user returns
