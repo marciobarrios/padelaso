@@ -42,7 +42,8 @@ LANGUAGE plpgsql AS $$
 DECLARE
   v_told text;
 BEGIN
-  PERFORM private.queue_season_notifications();
+  PERFORM private.queue_season_closing_notifications();
+  PERFORM private.queue_season_overtaken_notifications();
   SELECT string_agg(concat_ws(':', right(q.user_id::text, 1), substr(q.kind, 8), c ->> 'rank',
     (SELECT string_agg(n, '+') FROM jsonb_array_elements_text(c -> 'players') AS n)), ' ' ORDER BY q.user_id)
   INTO v_told
@@ -103,7 +104,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.record(5, 5, 1, 6, 4, 5);
 RESET ROLE;
 SELECT pg_temp.wait();
-SELECT private.queue_season_notifications();
+SELECT private.queue_season_overtaken_notifications();
 CREATE FUNCTION pg_temp.still_waiting() RETURNS text
 LANGUAGE sql AS $$
   SELECT string_agg(concat_ws(':', right(q.user_id::text, 1), c ->> 'rank', c ->> 'players'), ' ' ORDER BY q.user_id)

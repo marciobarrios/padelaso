@@ -20,10 +20,11 @@
 -- Changes one function: notification_content (20261227220000) knows the three
 -- kinds.
 --
--- Rollback: select cron.unschedule('close-due-seasons') and
--- cron.unschedule('queue-season-notifications'); delete the three kinds from
+-- Rollback: select cron.unschedule(jobname) from cron.job where jobname in
+-- ('close-due-seasons', 'queue-season-closing-notifications',
+-- 'queue-season-overtaken-notifications'); delete the three kinds from
 -- private.notification_queue and private.notification_deliveries; drop the
--- three match triggers, note_season_change, queue_season_notifications,
+-- three match triggers, note_season_change, the two queue_season_* functions,
 -- close_due_seasons and the two tables; restore notification_content from
 -- 20261227220000. Seasons closed meanwhile stay closed.
 
@@ -88,7 +89,7 @@ create table private.season_told (
 );
 
 comment on table private.season_told is
-  'What each player has been told about a season (MAR-822). Written by private.queue_season_notifications.';
+  'What each player has been told about a season (MAR-822). Written by the private.queue_season_* functions.';
 
 create index season_told_player_id_idx on private.season_told (player_id);
 
@@ -147,7 +148,7 @@ $$;
 revoke all on function private.note_season_change() from public, anon, authenticated;
 
 -- Named to run after matches_queue_recorded_*, which locks memberships: the
--- order queue_season_notifications takes them in.
+-- order queue_season_overtaken_notifications takes them in.
 create trigger matches_queue_season_change_insert
   after insert on public.matches
   for each row
@@ -174,7 +175,10 @@ create trigger matches_queue_season_change_delete
 -- Every minute
 -- ------------------------------------------------------------
 
-create function private.queue_season_notifications()
+-- Two jobs, so each locks memberships in the order they are locked in
+-- everywhere, and a failure in one doesn't stop the other notifications.
+
+create function private.queue_season_closing_notifications()
 returns void
 language plpgsql
 volatile
@@ -183,9 +187,6 @@ set search_path = ''
 as $$
 declare
   v record;
-  v_group_id uuid;
-  v_changed_by uuid[];
-  v_overtaken_by uuid[];
 begin
   -- Closing soon, and closed. closes_at is midnight after the last day. A
   -- result two days old isn't news: seasons turned on again, or old matches.
@@ -218,8 +219,28 @@ begin
     set closing_told = t.closing_told or excluded.closing_told,
         closed_told = t.closed_told or excluded.closed_told;
   end loop;
+end;
+$$;
 
-  -- Overtaken, in the seasons still open.
+revoke all on function private.queue_season_closing_notifications() from public, anon, authenticated;
+
+select cron.schedule('queue-season-closing-notifications', '* * * * *',
+  'select private.queue_season_closing_notifications()');
+
+create function private.queue_season_overtaken_notifications()
+returns void
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $$
+declare
+  v record;
+  v_group_id uuid;
+  v_changed_by uuid[];
+  v_overtaken_by uuid[];
+begin
+  -- In the seasons still open.
   for v_group_id in
     select c.group_id
     from private.season_changes as c
@@ -276,10 +297,10 @@ begin
 end;
 $$;
 
-revoke all on function private.queue_season_notifications() from public, anon, authenticated;
+revoke all on function private.queue_season_overtaken_notifications() from public, anon, authenticated;
 
--- Its own job, so a failure here doesn't stop the other notifications.
-select cron.schedule('queue-season-notifications', '* * * * *', 'select private.queue_season_notifications()');
+select cron.schedule('queue-season-overtaken-notifications', '* * * * *',
+  'select private.queue_season_overtaken_notifications()');
 
 -- ------------------------------------------------------------
 -- What they say
