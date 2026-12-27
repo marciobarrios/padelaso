@@ -390,7 +390,7 @@
     "metaTitle": "Política de privacidade · Padelaso",
     "metaDescription": "Que dados o Padelaso trata, para quê, com quem os partilhamos e como exercer os teus direitos, incluindo as ligações a assistentes de IA.",
     "title": "Política de privacidade",
-    "updated": "Atualizado a 21 de dezembro de 2026",
+    "updated": "Atualizado a 27 de dezembro de 2026",
     "intro": "O Padelaso é uma app para acompanhar as partidas de padel do teu grupo de amigos. Esta política explica que dados tratamos quando usas o padelaso.com, a app web, a app móvel ou as ligações a assistentes de IA, e o que podes fazer com eles.",
     "controller": {
       "heading": "Quem é o responsável",
@@ -401,7 +401,7 @@
       "account": "A tua conta: quando entras com a Apple ou a Google, recebemos o teu e-mail, o teu nome e a tua foto de perfil, se o fornecedor os partilhar. Com a Apple, podes ocultar o teu e-mail real.",
       "groups": "Os teus grupos: os grupos que crias ou em que entras, os respetivos jogadores (nome e emoji), as partidas com as equipas, resultados, data, campo e eventos, os votos de cada partida e os convites.",
       "players": "Um jogador pode aparecer num grupo mesmo sem ter conta: é adicionado por outro membro com o nome que o grupo usa. Se associares esse jogador à tua conta, as partidas dele passam a fazer parte do teu histórico.",
-      "preferences": "As tuas preferências, como o idioma da app.",
+      "preferences": "As tuas preferências, como o idioma da app e as notificações que desativas em cada grupo. Se ativares as notificações na app móvel, guardamos também um identificador do teu telemóvel para as enviar, e apagamo-lo quando terminas a sessão.",
       "technical": "Dados técnicos: os registos do servidor (endereço IP, navegador, data e página pedida) necessários para servir o site e protegê-lo de abusos.",
       "errors": "Relatórios de erros: quando algo falha na app web, enviamos ao Sentry um relatório com o erro e o navegador. Pode incluir uma gravação dos momentos anteriores à falha, com todo o texto mascarado e sem imagens. Não anexamos o teu nome nem o teu e-mail. Na app móvel, o relatório leva a data, o tipo de erro, em que ponto do código falhou, a versão da app e dados técnicos do telemóvel, como o modelo, o sistema e a memória. Antes de o enviar, retiramos os textos que podem ter dados teus ou do grupo: nomes, e-mails, ligações e partidas. Não gravamos o ecrã.",
       "analytics": "Estatísticas de visitas: o Vercel Web Analytics conta as visitas de forma agregada, sem cookies e sem te seguir entre sites."
@@ -420,7 +420,7 @@
     },
     "providers": {
       "heading": "Fornecedores",
-      "list": "Usamos fornecedores que tratam dados por nossa conta e apenas para prestar o serviço: Supabase (base de dados e início de sessão), Vercel (alojamento e estatísticas de visitas), Sentry (relatórios de erros) e Apple e Google (início de sessão).",
+      "list": "Usamos fornecedores que tratam dados por nossa conta e apenas para prestar o serviço: Supabase (base de dados e início de sessão), Vercel (alojamento e estatísticas de visitas), Sentry (relatórios de erros), Expo (envio de notificações) e Apple e Google (início de sessão e entrega de notificações).",
       "transfers": "Alguns podem tratar dados fora do Espaço Económico Europeu. Nesse caso, fazem-no com garantias adequadas, como as cláusulas contratuais-tipo da Comissão Europeia."
     },
     "retention": {
