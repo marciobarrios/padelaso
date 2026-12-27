@@ -161,7 +161,7 @@ CREATE TEMP TABLE claimed AS SELECT pg_temp.claim() AS claim;
 SELECT is((SELECT pg_temp.tokens(claim) FROM claimed), 'phone-2,phone-3', 'each phone is handed out');
 SELECT results_eq(
   $$SELECT m ->> 'locale', m -> 'content' FROM claimed, jsonb_array_elements(claim -> 'messages') AS m WHERE m ->> 'token' = 'phone-3'$$,
-  $$SELECT 'ca', jsonb_build_object('group', 'Recorded', 'result', 'loss', 'ratingBefore', rating_before, 'ratingAfter', rating_after)
+  $$SELECT 'ca', jsonb_build_object('group', 'Recorded', 'result', 'loss', 'ratingBefore', rating_before, 'ratingAfter', rating_after, 'canVote', true)
     FROM public.group_rating_events WHERE match_id = pg_temp.m(7) AND player_id = pg_temp.p(3)$$,
   'with its language and only its own Elo change'
 );

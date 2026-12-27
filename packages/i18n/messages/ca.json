@@ -1066,7 +1066,15 @@
   "notifications": {
     "matchRecorded": {
       "title": "Partit registrat a {group}",
-      "body": "{result, select, win {Has guanyat.} loss {Has perdut.} other {Heu empatat.}} Nivell Elo: {rating} ({change})"
+      "body": "{result, select, win {Has guanyat.} loss {Has perdut.} other {Heu empatat.}} Nivell Elo: {rating} ({change}){canVote, select, yes { Vota l'MVP!} other {}}"
+    },
+    "votingOpen": {
+      "title": "Vota l'MVP!",
+      "body": "{group}: qui va ser el millor del partit?"
+    },
+    "friendJoined": {
+      "title": "{count, plural, =0 {Hi ha gent nova al grup} one {{players} ja és al grup} other {{players} ja són al grup}}",
+      "body": "{group}: ja sou {members}."
     },
     "scheduledMatch": {
       "signup": {
