@@ -31,9 +31,10 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-function keep({ status, canAskAgain }: Notifications.NotificationPermissionsStatus) {
-  // `granted` stays true on Android with notifications turned off; `status` doesn't.
-  permission = status === "granted" ? "on" : canAskAgain ? "ask" : "blocked";
+function keep({ status, granted, canAskAgain }: Notifications.NotificationPermissionsStatus) {
+  // Android keeps `granted` once allowed, also with notifications then turned off in its settings:
+  // `status` tells them apart, and asking again would show nothing.
+  permission = status === "granted" ? "on" : canAskAgain && !granted ? "ask" : "blocked";
   for (const listener of listeners) listener();
 }
 

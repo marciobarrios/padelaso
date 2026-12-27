@@ -13,6 +13,7 @@ import { Action, Card, ErrorText, useKeepAtTop, useStacked, useStyles as useUISt
 import { useGroupChange } from "../groups/group-changes";
 import { appLink } from "../groups/invite-actions";
 import { theme, themedStyles, useColors } from "../theme";
+import { NotificationPrompt } from "../notifications/notification-prompt";
 import { inBackground, reportWriteFailure, settled } from "../writes/background";
 import { MATCH_DAY, MATCH_TIME, phoneTimeZone, sentenceStart, useHasStarted } from "./phone-clock";
 
@@ -33,12 +34,15 @@ export function UpcomingMatches({
   group,
   players,
   userId,
+  played,
   revision,
   onUnknownPlayer,
 }: {
   group: Group;
   players: ReadonlyMap<string, GroupPlayer>;
   userId: string;
+  /** The group has recorded a match. */
+  played: boolean;
   /** A new value reads the matches again. */
   revision: number;
   /** Someone who joined after the players were read signed up. */
@@ -103,28 +107,32 @@ export function UpcomingMatches({
   };
 
   return (
-    <View style={styles.section}>
-      {(!loaded || matches.length > 0) && <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />}
-      {!loaded && <ErrorText>{t("loadFailed")}</ErrorText>}
-      {loaded && matches.map((match) => (
-        <UpcomingMatchCard
-          key={match.id}
-          match={match}
-          group={group}
-          inviteCode={membership.group.inviteCode}
-          players={players}
-          me={me}
-          canManage={isAdmin || match.createdBy === userId}
-          onSignUp={(signedUp) => signUp(match, signedUp)}
+    <>
+      {/* Once there is something to hear about. */}
+      {loaded && (played || matches.length > 0) && <NotificationPrompt />}
+      <View style={styles.section}>
+        {(!loaded || matches.length > 0) && <WholeWords accessibilityRole="header" label={t("title")} style={styles.title} />}
+        {!loaded && <ErrorText>{t("loadFailed")}</ErrorText>}
+        {loaded && matches.map((match) => (
+          <UpcomingMatchCard
+            key={match.id}
+            match={match}
+            group={group}
+            inviteCode={membership.group.inviteCode}
+            players={players}
+            me={me}
+            canManage={isAdmin || match.createdBy === userId}
+            onSignUp={(signedUp) => signUp(match, signedUp)}
+          />
+        ))}
+        <Action
+          outline
+          icon="calendarPlus"
+          label={t("propose")}
+          onPress={() => router.push({ pathname: "/groups/[id]/schedule", params: { id: group.id } })}
         />
-      ))}
-      <Action
-        outline
-        icon="calendarPlus"
-        label={t("propose")}
-        onPress={() => router.push({ pathname: "/groups/[id]/schedule", params: { id: group.id } })}
-      />
-    </View>
+      </View>
+    </>
   );
 }
 
