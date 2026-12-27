@@ -28,7 +28,7 @@ on Vercel while Turborepo coordinates local and CI tasks.
 
 ### Prerequisites
 
-- Node.js 26.13.1 and pnpm 12.23.0, pinned in `mise.toml` (run `mise install`)
+- Node.js 26.13.1, Bun 1.5.0 and pnpm 12.23.0, pinned in `mise.toml` (run `mise install`)
 - A Supabase project for the authenticated application
 - Docker or Podman for the local Supabase test stack
 
@@ -73,6 +73,12 @@ run fails with "no TTY is available for sudo", start the proxy yourself with
 subdomain, for example `https://fix-ui.app.padelaso.localhost`, so worktrees can
 run side by side. `pnpm exec portless list` shows the running URLs, and
 `PORTLESS=0 pnpm dev` skips the proxy and serves on a plain port.
+
+Tests, lint and type checks run on [Bun](https://bun.com)'s built-in tools: `bun test`,
+`bun lint` (with each workspace's ESLint config) and `bun check`. `mise.toml` pins the
+version, and `mise install` installs it. pnpm still manages the packages, and the apps
+still run on Node. `apps/mobile` keeps ESLint, `tsc` and `node --test`: its scripts are
+part of the native fingerprint, so changing them calls for a new store build.
 
 Database tests require the disposable local stack to be running:
 

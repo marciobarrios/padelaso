@@ -7,7 +7,7 @@ the behaviour breaks. The rules are in
 [season-lifecycle.md](season-lifecycle.md) and the stored projections in
 [competition-projections.md](competition-projections.md).
 
-`pnpm check` runs all of them (Vitest, `pnpm test:db`, `pnpm test:integration`).
+`pnpm check` runs all of them (`pnpm test`, `pnpm test:db`, `pnpm test:integration`).
 Test names are quoted so they can be found with a search.
 
 Paths used below:

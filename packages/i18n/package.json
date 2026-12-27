@@ -12,10 +12,10 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "check:messages": "node scripts/check-messages.ts --require-complete=en,ca,pt,fr,it,de",
-    "lint": "tsc --noEmit && pnpm check:messages && node scripts/translate.ts --check",
-    "test": "vitest run",
+    "lint": "bun check && pnpm check:messages && node scripts/translate.ts --check",
+    "test": "bun test --parallel=4",
     "translate": "node scripts/translate.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23"
@@ -25,9 +25,8 @@
     "@padelaso/domain": "workspace:*",
     "@padelaso/typescript-config": "workspace:*",
     "@types/node": "^20",
+    "bun-types": "1.5.0",
     "typescript": "^5",
-    "use-intl": "4.15.1",
-    "vite": "^6.4.3",
-    "vitest": "^4.1.11"
+    "use-intl": "4.15.1"
   }
 }
