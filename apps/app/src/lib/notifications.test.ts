@@ -13,7 +13,7 @@ const message = {
   kind: "match_recorded",
   groupId: "group",
   subjectId: "match",
-  content: { group: "Los jueves", result: "win", ratingBefore: 1500.4, ratingAfter: 1511.46 },
+  content: { group: "Los jueves", result: "win", ratingBefore: 1500.4, ratingAfter: 1511.46, canVote: false },
 };
 
 const expo = vi.fn<typeof fetch>();
@@ -80,6 +80,19 @@ test("a message has the numbers the match shows, in the phone's language", async
     sound: "default",
     data: { kind: "match_recorded", groupId: "group", subjectId: "match" },
   });
+});
+
+test.each([
+  ["match_recorded", { ...message.content, canVote: true }, "Partido registrado en Los jueves",
+    "Has ganado. Nivel Elo: 1512 (+12) ¡Vota al MVP!"],
+  ["voting_open", { group: "Los jueves" }, "¡Vota al MVP!", "Los jueves: ¿quién fue el mejor del partido?"],
+  ["friend_joined", { group: "Los jueves", members: 6, players: ["Ana", "Leo"] }, "Ana y Leo ya están en el grupo",
+    "Los jueves: ya sois 6."],
+  ["friend_joined", { group: "Los jueves", members: 5, players: [] }, "Hay gente nueva en el grupo", "Los jueves: ya sois 5."],
+])("%s says what happened", async (kind, content, title, body) => {
+  expo.mockImplementation(answer({ status: "ok", id: "ticket" }));
+  await report({ messages: [{ ...message, kind, content }] });
+  expect(JSON.parse(expo.mock.calls[0][1]?.body as string)).toMatchObject({ title, body });
 });
 
 test.each([
