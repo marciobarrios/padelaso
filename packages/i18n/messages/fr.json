@@ -1064,9 +1064,11 @@
       "loadFailed": "Impossible de charger tes notifications. Réessaie.",
       "kinds": {
         "match_recorded": "Un match que tu as joué est enregistré",
+        "voting_open": "Tu peux voter pour le MVP de ton match",
         "scheduled_match_signup": "Quelqu'un s'inscrit à ton match",
         "scheduled_match_full": "Ton match est complet",
-        "scheduled_match_reminder": "Ton match commence bientôt"
+        "scheduled_match_reminder": "Ton match commence bientôt",
+        "friend_joined": "Quelqu'un rejoint le groupe"
       },
       "prompt": {
         "title": "On te prévient\u00a0?",

@@ -1064,9 +1064,11 @@
       "loadFailed": "No s'han pogut carregar les teves notificacions. Torna-ho a provar.",
       "kinds": {
         "match_recorded": "Registren un partit que has jugat",
+        "voting_open": "Ja pots votar l'MVP del teu partit",
         "scheduled_match_signup": "Algú s'apunta al teu partit",
         "scheduled_match_full": "El teu partit està complet",
-        "scheduled_match_reminder": "El teu partit comença aviat"
+        "scheduled_match_reminder": "El teu partit comença aviat",
+        "friend_joined": "Entra gent nova al grup"
       },
       "prompt": {
         "title": "T'avisem?",

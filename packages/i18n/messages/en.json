@@ -1064,9 +1064,11 @@
       "loadFailed": "Couldn't load your notifications. Try again.",
       "kinds": {
         "match_recorded": "A match you played is logged",
+        "voting_open": "You can vote for the MVP of your match",
         "scheduled_match_signup": "Someone signs up for your match",
         "scheduled_match_full": "Your match is full",
-        "scheduled_match_reminder": "Your match starts soon"
+        "scheduled_match_reminder": "Your match starts soon",
+        "friend_joined": "Someone new joins the group"
       },
       "prompt": {
         "title": "Want a heads-up?",

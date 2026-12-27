@@ -1064,9 +1064,11 @@
       "loadFailed": "Não foi possível carregar as tuas notificações. Tenta novamente.",
       "kinds": {
         "match_recorded": "Registam uma partida que jogaste",
+        "voting_open": "Já podes votar no MVP da tua partida",
         "scheduled_match_signup": "Alguém se inscreve na tua partida",
         "scheduled_match_full": "A tua partida está completa",
-        "scheduled_match_reminder": "A tua partida começa em breve"
+        "scheduled_match_reminder": "A tua partida começa em breve",
+        "friend_joined": "Entra gente nova no grupo"
       },
       "prompt": {
         "title": "Avisamos-te?",

@@ -13,9 +13,11 @@ import { askForNotifications, useNotificationPermission } from "./phone";
 /** The kinds the server sends today, in the order settings show them. */
 const kinds = [
   "match_recorded",
+  "voting_open",
   "scheduled_match_signup",
   "scheduled_match_full",
   "scheduled_match_reminder",
+  "friend_joined",
 ] as const satisfies readonly NotificationKind[];
 
 /**

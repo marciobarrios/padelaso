@@ -1064,9 +1064,11 @@
       "loadFailed": "Deine Benachrichtigungen konnten nicht geladen werden. Versuch es noch einmal.",
       "kinds": {
         "match_recorded": "Ein Match von dir wird eingetragen",
+        "voting_open": "Du kannst für den MVP deines Matches abstimmen",
         "scheduled_match_signup": "Jemand meldet sich für dein Match an",
         "scheduled_match_full": "Dein Match ist voll",
-        "scheduled_match_reminder": "Dein Match beginnt bald"
+        "scheduled_match_reminder": "Dein Match beginnt bald",
+        "friend_joined": "Jemand Neues kommt in die Gruppe"
       },
       "prompt": {
         "title": "Sollen wir dir Bescheid geben?",
