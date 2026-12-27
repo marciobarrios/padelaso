@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
+import { requireNativeModule } from "expo";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
@@ -81,6 +82,18 @@ export function registerPhone(locale: Locale, channelName: string) {
 }
 
 /**
+ * Or Expo would register the phone again on the next launch, and learn its next
+ * token on its own. `setAutoServerRegistrationEnabledAsync(false)` does this by
+ * storing null, which throws on iOS (expo-notifications 58.1.8), so store an
+ * empty registration instead: it reads as not enabled.
+ */
+async function stopAutoRegistration() {
+  await requireNativeModule<{ setRegistrationInfoAsync(info: string): Promise<void> }>(
+    "NotificationsServerRegistrationModule",
+  ).setRegistrationInfoAsync("{}");
+}
+
+/**
  * Signed out: the server forgets this phone with the session, but offline it
  * can't be told, so the phone also stops accepting notifications by itself.
  */
@@ -88,8 +101,10 @@ export function unregisterPhone() {
   inOrder(async () => {
     if (!projectId) return;
     await Notifications.dismissAllNotificationsAsync();
-    // Or Expo would learn the phone's next token on its own.
-    await Notifications.setAutoServerRegistrationEnabledAsync(false);
-    await Notifications.unregisterForNotificationsAsync();
+    try {
+      await stopAutoRegistration();
+    } finally {
+      await Notifications.unregisterForNotificationsAsync();
+    }
   });
 }

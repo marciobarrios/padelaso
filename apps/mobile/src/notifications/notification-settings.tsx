@@ -104,12 +104,14 @@ export function NotificationSettings({ groupId }: { groupId: string }) {
               </View>
               {muted && (
                 <Switch
+                  // React Native aligns it to the top on iOS.
+                  style={styles.switch}
                   accessibilityLabel={t(`kinds.${kind}`)}
                   value={!muted.includes(kind)}
                   onValueChange={(on) => turn(kind, on)}
                   trackColor={{ true: colors.accent }}
-                  // Android's own is green.
-                  thumbColor={Platform.OS === "android" ? colors.onAccent : undefined}
+                  // Android's own is green; iOS's is white, lost on the dark mode accent.
+                  thumbColor={Platform.OS === "android" || !muted.includes(kind) ? colors.onAccent : undefined}
                 />
               )}
             </View>
@@ -123,4 +125,5 @@ export function NotificationSettings({ groupId }: { groupId: string }) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: 52 },
   label: { flex: 1 },
+  switch: { alignSelf: "center" },
 });
