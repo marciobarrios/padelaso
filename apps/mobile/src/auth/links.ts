@@ -3,8 +3,9 @@ import { parseShareLanding, SHARE_LANDING_PREFIX, shareTargetAppPath } from "@pa
 const uuid =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 // An invite may carry a personal invite's token (`?p=`, MAR-309), and nothing else.
-// A scheduled match's link has the group's code and the match (MAR-798).
-const destination = new RegExp(`^/(matches/${uuid}|partido/[A-Za-z0-9_-]{4,64}/${uuid}|join/[A-Za-z0-9_-]{4,64}(\\?p=[0-9a-f]{32})?)$`);
+// A scheduled match's link has the group's code and the match (MAR-798); its
+// notification, only the match (MAR-818).
+const destination = new RegExp(`^/(matches/${uuid}|scheduled/${uuid}|partido/[A-Za-z0-9_-]{4,64}/${uuid}|join/[A-Za-z0-9_-]{4,64}(\\?p=[0-9a-f]{32})?)$`);
 // The group's competition screens: season, «Nivel Elo», a player and the Hall of Fame.
 const groupScreen = new RegExp(`^/groups/${uuid}(/elo|/hall-of-fame|/players/${uuid})?$`);
 // Only the group screen takes a query: `temporada` opens that season («2026-Q1»).

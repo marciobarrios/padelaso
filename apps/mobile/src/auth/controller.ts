@@ -33,7 +33,7 @@ export type AuthState = {
 type Attempt = { owner: string | null; expires: number };
 
 /** Auth session ID from an access token, without trusting it for authorization. */
-function sessionId(token: string | undefined) {
+export function sessionId(token: string | undefined) {
   try {
     const part = token?.split(".")[1];
     if (!part) return null;

@@ -241,7 +241,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
       >
         <LiveMatchCard userId={userId} groups={groups} />
         <InvitePrompt group={group} revision={pulls} />
-        {data && <UpcomingMatches group={data.group} players={players} userId={userId} revision={pulls} onUnknownPlayer={refresh} />}
+        {data && <UpcomingMatches group={data.group} players={players} userId={userId} played={data.matches.length > 0} revision={pulls} onUnknownPlayer={refresh} />}
         {data ? (
           <>
             {data.matches.length === 0 && (

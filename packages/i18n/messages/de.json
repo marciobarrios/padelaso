@@ -1054,6 +1054,27 @@
         "undoDescription": "{event} von {player}. Nur dieses wird entfernt.",
         "undoConfirm": "Rückgängig"
       }
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "hint": "Wähle, worüber wir dich in dieser Gruppe informieren. Das gilt für alle deine Handys.",
+      "off": "Dieses Handy bekommt noch keine Benachrichtigungen.",
+      "turnOn": "Benachrichtigungen einschalten",
+      "blocked": "Die Benachrichtigungen von Padelaso sind in den Einstellungen dieses Handys ausgeschaltet.",
+      "loadFailed": "Deine Benachrichtigungen konnten nicht geladen werden. Versuch es noch einmal.",
+      "kinds": {
+        "match_recorded": "Ein Match von dir wird eingetragen",
+        "voting_open": "Du kannst für den MVP deines Matches abstimmen",
+        "scheduled_match_signup": "Jemand meldet sich für dein Match an",
+        "scheduled_match_full": "Dein Match ist voll",
+        "scheduled_match_reminder": "Dein Match beginnt bald",
+        "friend_joined": "Jemand Neues kommt in die Gruppe"
+      },
+      "prompt": {
+        "title": "Sollen wir dir Bescheid geben?",
+        "body": "Erfahre, wenn ein Match von dir eingetragen wird, sich jemand für das nächste anmeldet oder es gleich losgeht.",
+        "notNow": "Jetzt nicht"
+      }
     }
   },
   "nav": {

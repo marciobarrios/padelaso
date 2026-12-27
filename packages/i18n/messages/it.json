@@ -1054,6 +1054,27 @@
         "undoDescription": "{event} di {player}. Viene rimosso solo questo.",
         "undoConfirm": "Annulla"
       }
+    },
+    "notifications": {
+      "title": "Notifiche",
+      "hint": "Scegli di cosa avvisarti in questo gruppo. Vale per tutti i tuoi telefoni.",
+      "off": "Questo telefono non riceve ancora notifiche.",
+      "turnOn": "Attiva le notifiche",
+      "blocked": "Le notifiche di Padelaso sono disattivate nelle impostazioni di questo telefono.",
+      "loadFailed": "Impossibile caricare le tue notifiche. Riprova.",
+      "kinds": {
+        "match_recorded": "Viene registrata una partita che hai giocato",
+        "voting_open": "Puoi votare l'MVP della tua partita",
+        "scheduled_match_signup": "Qualcuno si iscrive alla tua partita",
+        "scheduled_match_full": "La tua partita è al completo",
+        "scheduled_match_reminder": "La tua partita inizia tra poco",
+        "friend_joined": "Entra gente nuova nel gruppo"
+      },
+      "prompt": {
+        "title": "Ti avvisiamo?",
+        "body": "Scopri quando viene registrata una tua partita, quando qualcuno si iscrive alla prossima o quando sta per iniziare.",
+        "notNow": "Non ora"
+      }
     }
   },
   "nav": {

@@ -114,3 +114,15 @@ export type SupportedLocale = Locale;
  */
 export const localePreferenceSchema = z.enum(SUPPORTED_LOCALES).nullable();
 export type LocalePreference = z.infer<typeof localePreferenceSchema>;
+
+/** What a notification can be about: the database's `notification_kind` (MAR-817). */
+export type NotificationKind =
+  | 'match_recorded'
+  | 'voting_open'
+  | 'friend_joined'
+  | 'season_closing'
+  | 'season_closed'
+  | 'season_overtaken'
+  | 'scheduled_match_signup'
+  | 'scheduled_match_full'
+  | 'scheduled_match_reminder';

@@ -390,7 +390,7 @@
     "metaTitle": "Privacy policy · Padelaso",
     "metaDescription": "What data Padelaso handles, why, who we share it with and how to use your rights, including connections to AI assistants.",
     "title": "Privacy policy",
-    "updated": "Updated December 21, 2026",
+    "updated": "Updated December 27, 2026",
     "intro": "Padelaso is an app for following your friends' padel matches. This policy explains what data we handle when you use padelaso.com, the web app, the mobile app or connections to AI assistants, and what you can do about it.",
     "controller": {
       "heading": "Who's responsible",
@@ -401,7 +401,7 @@
       "account": "Your account: when you sign in with Apple or Google, we receive your email, name and profile photo, if the provider shares them. With Apple you can hide your real email.",
       "groups": "Your groups: the groups you create or join, their players (name and emoji), matches with their teams, scores, date, court and events, the votes for each match and invites.",
       "players": "A player can appear in a group without having an account: another member adds them under the name the group uses. If you link that player to your account, their matches become part of your history.",
-      "preferences": "Your preferences, such as the app language.",
+      "preferences": "Your preferences, such as the app language and the notifications you turn off in each group. If you turn on notifications in the mobile app, we also store an identifier for your phone so we can send them, and delete it when you sign out. If you sign out while offline, we keep it until you sign in and out again on that phone with a connection, or delete your account.",
       "technical": "Technical data: the server logs (IP address, browser, date and requested page) needed to serve the site and protect it from abuse.",
       "errors": "Error reports: when something breaks in the web app, we send Sentry a report with the error and the browser. It can include a recording of the moments before the error, with all text masked and no images. We don't attach your name or email. In the mobile app, the report carries the date, the type of error, where in the code it failed, the app version, and technical details of the phone, such as its model, system and memory. Before sending it, we remove any text that could hold your data or your group's: names, emails, links and matches. We don't record the screen.",
       "analytics": "Visit stats: Vercel Web Analytics counts visits in aggregate, without cookies and without tracking you across websites."
@@ -420,7 +420,7 @@
     },
     "providers": {
       "heading": "Providers",
-      "list": "We use providers that handle data on our behalf and only to provide the service: Supabase (database and sign-in), Vercel (hosting and visit stats), Sentry (error reports) and Apple and Google (sign-in).",
+      "list": "We use providers that handle data on our behalf and only to provide the service: Supabase (database and sign-in), Vercel (hosting and visit stats), Sentry (error reports), Expo (sending notifications) and Apple and Google (sign-in and delivering notifications).",
       "transfers": "Some may handle data outside the European Economic Area. When they do, they use appropriate safeguards, such as the European Commission's standard contractual clauses."
     },
     "retention": {

@@ -390,7 +390,7 @@
     "metaTitle": "Política de privacitat · Padelaso",
     "metaDescription": "Quines dades tracta Padelaso, per a què, amb qui les compartim i com exercir els teus drets, incloses les connexions amb assistents d'IA.",
     "title": "Política de privacitat",
-    "updated": "Actualitzat el 21 de desembre de 2026",
+    "updated": "Actualitzat el 27 de desembre de 2026",
     "intro": "Padelaso és una app per seguir els partits de pàdel del teu grup d'amics. Aquesta política explica quines dades tractem quan fas servir padelaso.com, l'app web, l'app mòbil o les connexions amb assistents d'IA, i què pots fer-ne.",
     "controller": {
       "heading": "Qui n'és responsable",
@@ -401,7 +401,7 @@
       "account": "El teu compte: quan entres amb Apple o Google rebem el teu correu, el teu nom i la teva foto de perfil, si el proveïdor els comparteix. Amb Apple pots amagar el teu correu real.",
       "groups": "Els teus grups: els grups que crees o als quals t'uneixes, els seus jugadors (nom i emoji), els partits amb els seus equips, marcadors, data, pista i esdeveniments, els vots de cada partit i les invitacions.",
       "players": "Un jugador pot aparèixer en un grup encara que no tingui compte: l'afegeix un altre membre amb el nom que fa servir el grup. Si vincules aquest jugador al teu compte, els seus partits passen a formar part del teu historial.",
-      "preferences": "Les teves preferències, com l'idioma de l'app.",
+      "preferences": "Les teves preferències, com l'idioma de l'app i les notificacions que desactives a cada grup. Si actives les notificacions a l'app mòbil, també desem un identificador del teu telèfon per enviar-te-les, i l'esborrem quan tanques la sessió. Si la tanques sense connexió, el conservem fins que tornis a entrar i sortir amb connexió en aquest telèfon o eliminis el teu compte.",
       "technical": "Dades tècniques: els registres del servidor (adreça IP, navegador, data i pàgina sol·licitada) que calen per servir el web i protegir-lo d'abusos.",
       "errors": "Informes d'errors: quan alguna cosa falla a l'app web, enviem a Sentry un informe amb l'error i el navegador. Pot incloure un enregistrament dels moments anteriors a l'error, amb tot el text emmascarat i sense imatges. No hi adjuntem el teu nom ni el teu correu. A l'app mòbil, l'informe porta la data, el tipus d'error, en quin punt del codi ha fallat, la versió de l'app i dades tècniques del telèfon, com ara el model, el sistema i la memòria. Abans d'enviar-lo, traiem els textos que poden portar dades teves o del grup: noms, correus, enllaços i partits. No gravem la pantalla.",
       "analytics": "Estadístiques de visites: Vercel Web Analytics compta les visites de manera agregada, sense galetes i sense seguir-te entre llocs web."
@@ -420,7 +420,7 @@
     },
     "providers": {
       "heading": "Proveïdors",
-      "list": "Fem servir proveïdors que tracten dades per compte nostre i només per oferir el servei: Supabase (base de dades i inici de sessió), Vercel (allotjament i estadístiques de visites), Sentry (informes d'errors) i Apple i Google (inici de sessió).",
+      "list": "Fem servir proveïdors que tracten dades per compte nostre i només per oferir el servei: Supabase (base de dades i inici de sessió), Vercel (allotjament i estadístiques de visites), Sentry (informes d'errors), Expo (enviament de notificacions) i Apple i Google (inici de sessió i lliurament de notificacions).",
       "transfers": "Alguns poden tractar dades fora de l'Espai Econòmic Europeu. En aquest cas ho fan amb garanties adequades, com les clàusules contractuals tipus de la Comissió Europea."
     },
     "retention": {
