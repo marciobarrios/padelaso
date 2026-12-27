@@ -89,11 +89,13 @@ begin
     )
     select p.*,
       -- Those before their own are on the match they signed up for.
-      greatest(p.signed_up_at, t.signups_until) as knows_until,
+      coalesce(t.signups_until, p.signed_up_at) as knows_until,
       coalesce(t.full_told, false) as full_told,
       t.reminded_for
     from playing as p
-    left join private.scheduled_match_told as t on t.scheduled_match_id = p.id and t.user_id = p.user_id
+    -- Someone who dropped out and signed up again starts over.
+    left join private.scheduled_match_told as t
+      on t.scheduled_match_id = p.id and t.user_id = p.user_id and t.signups_until >= p.signed_up_at
     where p.user_id is not null
     -- The order memberships are locked in everywhere.
     order by p.group_id, p.user_id, p.starts_at

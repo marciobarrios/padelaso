@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(22);
 
 -- MAR-820: people with a spot in a scheduled match hear about sign-ups, that
 -- it's full, and once before it starts.
@@ -115,6 +115,11 @@ SELECT is(pg_temp.told(4), NULL, 'a match moved to later waits for its new time'
 UPDATE public.scheduled_matches SET starts_at = now() + interval '1 hour' WHERE id = pg_temp.m(4);
 SELECT pg_temp.drop_out(4, 4);
 SELECT is(pg_temp.told(4), '5:reminder 6:full 6:reminder', 'and reminds whoever has a spot by then');
+UPDATE public.scheduled_matches SET spots = 3 WHERE id = pg_temp.m(4);
+SELECT pg_temp.sign_up(4, 4, '1 minute');
+SELECT is(pg_temp.told(4), '4:reminder', 'someone who dropped out and signed up again is reminded');
+SELECT pg_temp.drop_out(4, 4);
+UPDATE public.scheduled_matches SET spots = 2 WHERE id = pg_temp.m(4);
 
 -- ------------------------------------------------------------
 -- What stops one already on its way
