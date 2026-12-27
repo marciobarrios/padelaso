@@ -31,11 +31,12 @@ describe("Sentry error storm guard", () => {
   });
 });
 
-// MAR-812: the browser SDK titles a plain object with its keys, so every database error looked the same.
+// MAR-812: the browser SDK describes a plain object by its keys and marks it synthetic, and Sentry
+// titles a synthetic error with the function that reported it, ignoring its message.
 describe("database error titles", () => {
   const browserEvent = () => ({
     type: undefined,
-    exception: { values: [{ type: "Error", value: "Object captured as exception with keys: code, details, hint, message" }] },
+    exception: { values: [{ type: "Error", value: "Object captured as exception with keys: code, details, hint, message", mechanism: { type: "generic", handled: true, synthetic: true } }] },
   });
 
   it("titles each failed request with its message and code, and doesn't drop a second one as a repeat", () => {
@@ -44,6 +45,7 @@ describe("database error titles", () => {
 
     const deadlock = send({ code: "40P01", message: "deadlock detected" });
     expect(deadlock?.exception?.values?.[0].value).toBe("deadlock detected (40P01)");
+    expect(deadlock?.exception?.values?.[0].mechanism).toMatchObject({ handled: true, synthetic: false });
     expect(deadlock?.fingerprint).toEqual(["{{ default }}", "40P01"]);
     // Only the message: an answer from the gateway, not the database.
     expect(send({ message: "upstream timed out" })?.exception?.values?.[0].value).toBe("upstream timed out");
