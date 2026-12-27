@@ -33,18 +33,16 @@
   },
   "scripts": {
     "build": "tsc",
-    "lint": "eslint src && tsc --noEmit",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "lint": "bun lint src && bun check",
+    "test": "bun test --parallel=4",
+    "typecheck": "bun check"
   },
   "devDependencies": {
     "@padelaso/eslint-config": "workspace:*",
     "@padelaso/typescript-config": "workspace:*",
     "eslint": "^9",
     "jsqr": "1.4.0",
-    "typescript": "^5",
-    "vite": "^6.4.3",
-    "vitest": "^4.1.11"
+    "typescript": "^5"
   },
   "dependencies": {
     "uqr": "0.1.3"

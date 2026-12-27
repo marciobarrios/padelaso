@@ -67,6 +67,7 @@ export function MatchInviteContent({ code, matchId, match, signedIn }: {
   useEffect(() => {
     if (started.current || !signedIn) return;
     started.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- joins once, on load
     if (takeJoinIntent(link)) void join();
     // Runs once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps

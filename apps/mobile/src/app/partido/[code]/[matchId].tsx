@@ -60,6 +60,7 @@ export default function MatchInviteScreen() {
 
   useEffect(() => {
     if (!supabase || !userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the link is read again when it or the user changes
       setLoad({ kind: "invalid" });
       return;
     }

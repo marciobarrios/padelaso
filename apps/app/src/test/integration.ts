@@ -1,5 +1,5 @@
 // Setup shared by the `*.integration.test.ts` files, which run against the
-// local Supabase stack (`vitest.integration.setup.ts` sets its URL and keys).
+// local Supabase stack (`scripts/test-integration.mjs` sets its URL and keys).
 
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";

@@ -87,6 +87,7 @@ function ShareSheetBody({ card, groupId, params, link }: ShareCardProps) {
   useEffect(() => {
     if (images[format]) return;
     const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the size as loading as its fetch starts
     setImages((current) => ({ ...current, [format]: { status: "loading" } }));
     fetchCardFile({ ...request, format }, controller.signal)
       .then((file) => {
