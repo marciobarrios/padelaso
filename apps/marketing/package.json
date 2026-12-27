@@ -6,9 +6,9 @@
     "dev": "portless run --name marketing.padelaso next dev",
     "build": "next build",
     "start": "next start --port 3001",
-    "lint": "eslint && pnpm check:messages",
+    "lint": "bun lint && pnpm check:messages",
     "check:messages": "node ../../packages/i18n/scripts/check-messages.ts --require-complete=en,ca,pt,fr,it,de messages",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@padelaso/i18n": "workspace:*",

@@ -77,6 +77,7 @@ export default function InviteScreen() {
 
   useEffect(() => {
     if (!supabase || !code || !userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the link is read again when it or the user changes
       setLoad({ kind: "invalid" });
       return;
     }

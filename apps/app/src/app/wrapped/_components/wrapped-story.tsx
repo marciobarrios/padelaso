@@ -122,18 +122,17 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
     pressedAt.current = null;
     setHolding(false);
   };
-  const zone = (step: number) => ({
+  const zone = {
     "data-story-zone": true,
     onPointerDown: press,
-    onPointerUp: (event: React.PointerEvent) => release(event, step),
     onPointerLeave: cancel,
     onPointerCancel: cancel,
     onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
-    // Keyboard and screen readers: a click without a pointer press.
-    onClick: (event: React.MouseEvent) => {
-      if (event.detail === 0) go(step);
-    },
-  });
+  };
+  // Keyboard and screen readers: a click without a pointer press.
+  const click = (event: React.MouseEvent, step: number) => {
+    if (event.detail === 0) go(step);
+  };
 
   const zoneClass =
     "h-full cursor-default focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-[var(--story-fg)]";
@@ -201,8 +200,8 @@ export function WrappedStory({ title, edition, slides, closeHref, held = false }
 
         {/* Tap zones under the content: the left third goes back, the rest forward. */}
         <div className="absolute inset-0 z-0 flex">
-          <button type="button" aria-label={t("previous")} disabled={index === 0} className={cn(zoneClass, "w-1/3")} {...zone(-1)} />
-          <button type="button" aria-label={t("next")} disabled={index === last} className={cn(zoneClass, "flex-1")} {...zone(1)} />
+          <button type="button" aria-label={t("previous")} disabled={index === 0} className={cn(zoneClass, "w-1/3")} {...zone} onPointerUp={(event) => release(event, -1)} onClick={(event) => click(event, -1)} />
+          <button type="button" aria-label={t("next")} disabled={index === last} className={cn(zoneClass, "flex-1")} {...zone} onPointerUp={(event) => release(event, 1)} onClick={(event) => click(event, 1)} />
         </div>
 
         {/* Stays mounted, so screen readers hear each new slide. Taps on it work

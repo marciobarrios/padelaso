@@ -6,10 +6,13 @@
     "dev": "portless run --name app.padelaso next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.mts",
-    "typecheck": "tsc --noEmit",
+    "lint": "bun lint",
+    "test": "pnpm test:dom && pnpm test:node && pnpm test:rsc",
+    "test:dom": "bun test --parallel=4 --isolate=modules .test.tsx",
+    "test:node": "bun test --parallel=4 --environment=node --path-ignore-patterns='.next/**' --path-ignore-patterns='**/*.{test.tsx,integration.test.ts,rsc.test.ts}'",
+    "test:rsc": "bun test --conditions=react-server --environment=node --path-ignore-patterns='.next/**' .rsc.test.ts",
+    "test:integration": "node scripts/test-integration.mjs",
+    "typecheck": "bun check",
     "twemoji": "node scripts/twemoji.mjs"
   },
   "dependencies": {
@@ -55,15 +58,12 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^4.7.0",
     "babel-plugin-react-compiler": "^1.0.0",
+    "bun-types": "1.5.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
     "happy-dom": "^20.14.6",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "vite": "^6.4.3",
-    "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^4.1.11"
+    "typescript": "^5"
   }
 }
