@@ -1063,6 +1063,12 @@
     "signOut": "Sign out",
     "stats": "Stats"
   },
+  "notifications": {
+    "matchRecorded": {
+      "title": "Match logged in {group}",
+      "body": "{result, select, win {You won.} loss {You lost.} other {It was a draw.}} Elo rating: {rating} ({change})"
+    }
+  },
   "oauth": {
     "alsoReceives": "It will also receive: {scopes}.",
     "back": "Back",

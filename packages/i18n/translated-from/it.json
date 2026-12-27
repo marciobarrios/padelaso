@@ -823,6 +823,8 @@
   "nav.settings": "Ajustes",
   "nav.signOut": "Salir",
   "nav.stats": "Stats",
+  "notifications.matchRecorded.title": "Partido registrado en {group}",
+  "notifications.matchRecorded.body": "{result, select, win {Has ganado.} loss {Has perdido.} other {Habéis empatado.}} Nivel Elo: {rating} ({change})",
   "oauth.alsoReceives": "También recibirá: {scopes}.",
   "oauth.back": "Volver",
   "oauth.can.groups": "Ver los grupos a los que perteneces",
