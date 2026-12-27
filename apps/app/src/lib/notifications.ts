@@ -4,7 +4,8 @@ import { locales } from "@padelaso/i18n";
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as z from "zod";
-import { getTranslator } from "@/i18n/translator";
+import { matchTime, shortMatchDay } from "@/i18n/config";
+import { getFormatter, getTranslator } from "@/i18n/translator";
 
 /*
  * Sends the notifications the database hands out (MAR-819), through Expo's
@@ -18,23 +19,41 @@ const EXPO = "https://exp.host/--/api/v2/push";
 /** The route has 60 seconds; a round takes up to 20. The rest waits a minute. */
 const STOP_CLAIMING_AFTER_MS = 35_000;
 
-const claimSchema = z.object({
-  messages: z.array(
-    z.object({
-      id: z.string(),
-      token: z.string(),
-      locale: z.enum(locales),
-      kind: z.literal("match_recorded"),
-      groupId: z.string(),
-      subjectId: z.string(),
-      content: z.object({
-        group: z.string(),
-        result: z.enum(["win", "draw", "loss"]),
-        ratingBefore: z.number(),
-        ratingAfter: z.number(),
-      }),
+const deliverySchema = z.object({
+  id: z.string(),
+  token: z.string(),
+  locale: z.enum(locales),
+  groupId: z.string(),
+  subjectId: z.string(),
+});
+
+/** What each kind says, from private.notification_content. */
+const messageSchema = z.discriminatedUnion("kind", [
+  deliverySchema.extend({
+    kind: z.literal("match_recorded"),
+    content: z.object({
+      group: z.string(),
+      result: z.enum(["win", "draw", "loss"]),
+      ratingBefore: z.number(),
+      ratingAfter: z.number(),
     }),
-  ),
+  }),
+  deliverySchema.extend({
+    kind: z.enum(["scheduled_match_signup", "scheduled_match_full", "scheduled_match_reminder"]),
+    content: z.object({
+      group: z.string(),
+      timeZone: z.string(),
+      startsAt: z.string(),
+      place: z.string().nullable(),
+      courtNumber: z.number().nullable(),
+      spotsLeft: z.number(),
+      players: z.array(z.string()),
+    }),
+  }),
+]);
+
+const claimSchema = z.object({
+  messages: z.array(messageSchema),
   receipts: z.array(z.object({ id: z.string(), ticket: z.string() })),
 });
 
@@ -78,8 +97,10 @@ export async function sendDueNotifications(admin: SupabaseClient, key: string): 
   return true;
 }
 
-/** The title and text, in the phone's language. Only about the person it's for. */
-async function textOf({ locale, content }: Notification) {
+/** The title and text, in the phone's language. */
+async function textOf(message: Notification) {
+  if (message.kind !== "match_recorded") return scheduledMatchText(message);
+  const { locale, content } = message;
   const t = await getTranslator(locale);
   // As getGroupElo reads them, so these are the numbers the match shows.
   const ratingBefore = roundRating(content.ratingBefore);
@@ -92,6 +113,36 @@ async function textOf({ locale, content }: Notification) {
       change: formatEloChange(shownEloChange({ ratingBefore, ratingAfter })),
     }),
   };
+}
+
+async function scheduledMatchText({
+  locale,
+  kind,
+  content: { group, timeZone, startsAt, place, courtNumber, spotsLeft, players },
+}: Exclude<Notification, { kind: "match_recorded" }>) {
+  const t = await getTranslator(locale);
+  const format = getFormatter(locale);
+  // The group's time: the server doesn't know the phone's.
+  const when = format.dateTime(new Date(startsAt), { ...shortMatchDay, ...matchTime, timeZone });
+  const match = [when, place, courtNumber && t("matches.card.court", { number: courtNumber })].filter(Boolean).join(" · ");
+  const names = { count: players.length, players: format.list(players) };
+  switch (kind) {
+    case "scheduled_match_signup":
+      return {
+        title: t("notifications.scheduledMatch.signup.title", names),
+        body: t("notifications.scheduledMatch.signup.body", { group, match, spotsLeft }),
+      };
+    case "scheduled_match_full":
+      return {
+        title: t("notifications.scheduledMatch.full.title"),
+        body: t("notifications.scheduledMatch.full.body", { group, match, ...names }),
+      };
+    case "scheduled_match_reminder":
+      return {
+        title: t("notifications.scheduledMatch.reminder.title"),
+        body: t("notifications.scheduledMatch.reminder.body", { group, match }),
+      };
+  }
 }
 
 /** One request per message: a phone with a bad token can't spoil the others'. */

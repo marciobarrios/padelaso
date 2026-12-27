@@ -1067,6 +1067,20 @@
     "matchRecorded": {
       "title": "Match enregistré dans {group}",
       "body": "{result, select, win {Tu as gagné.} loss {Tu as perdu.} other {Match nul.}} Niveau Elo\u00a0: {rating} ({change})"
+    },
+    "scheduledMatch": {
+      "signup": {
+        "title": "{count, plural, one {{players} s'est inscrit} other {{players} se sont inscrits}}",
+        "body": "{group}\u00a0: {match}. {spotsLeft, plural, =0 {Plus de place.} one {Il reste # place.} other {Il reste # places.}}"
+      },
+      "full": {
+        "title": "Le match est complet\u00a0!",
+        "body": "{group}\u00a0: {match}.{count, plural, =0 {} other { Tu joues avec {players}.}}"
+      },
+      "reminder": {
+        "title": "Ton match commence bientôt",
+        "body": "{group}\u00a0: {match}"
+      }
     }
   },
   "oauth": {
