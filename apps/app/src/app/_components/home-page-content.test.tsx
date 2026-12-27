@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { SWRConfig } from "swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,7 @@ import { mapMatch, mapPlayer } from "@/lib/mappers";
 import { IntlProvider } from "@/test/intl";
 
 const { state, query } = vi.hoisted(() => ({
-  state: { groupId: "group-a" },
+  state: { groupId: "group-a", upcoming: { upcoming: [] as unknown[] | undefined, failed: false } },
   query: vi.fn(),
 }));
 
@@ -22,7 +22,9 @@ vi.mock("@/components/match/upcoming-matches", () => ({ UpcomingMatches: () => n
 vi.mock("./home-stats", () => ({ HomeStats: () => null }));
 vi.mock("@/lib/db-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db-hooks")>()),
-  useCompetition: () => ({ competition: undefined, error: undefined, retry: () => {} }),
+  useCompetition: () => ({ competition: {}, error: undefined, retry: () => {} }),
+  useAllMatchEvents: () => ({ events: [], loaded: true }),
+  useUpcomingMatches: () => state.upcoming,
 }));
 vi.mock("@/components/match/match-card", () => ({
   MatchCard: ({ match }: { match: { id: string } }) => <p>Partido {match.id}</p>,
@@ -50,6 +52,7 @@ const match = { id: "new", group_id: "group-a", date: "2026-11-06", team1: [], t
 
 beforeEach(() => {
   state.groupId = "group-a";
+  state.upcoming = { upcoming: [], failed: false };
   query.mockReset().mockImplementation(async (table: string) => ({ data: table === "players" ? [player] : [], error: null }));
 });
 
@@ -71,6 +74,29 @@ describe("home data", () => {
     state.groupId = "group-b";
     rerender(home());
     expect(screen.queryByText("Partido new")).toBeNull();
+    await screen.findByText("0 partidos · 1 jugador");
+  });
+
+  it.each([
+    ["are read", { upcoming: [], failed: false }],
+    ["can't be read", { upcoming: undefined, failed: true }],
+  ])("after a group switch, waits until the upcoming matches %s (MAR-813)", async (_, settled) => {
+    const { rerender } = render(<HomePageContent />, {
+      wrapper: ({ children }) => (
+        <IntlProvider>
+          <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>
+        </IntlProvider>
+      ),
+    });
+    await screen.findByText("0 partidos · 1 jugador");
+    state.groupId = "group-b";
+    state.upcoming = { upcoming: undefined, failed: false };
+    rerender(<HomePageContent />);
+    await waitFor(() => expect(query).toHaveBeenCalledWith("matches", "group-b"));
+    await act(async () => {});
+    expect(screen.queryByText("0 partidos · 1 jugador")).toBeNull();
+    state.upcoming = settled;
+    rerender(<HomePageContent />);
     await screen.findByText("0 partidos · 1 jugador");
   });
 

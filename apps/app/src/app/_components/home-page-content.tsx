@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -8,7 +8,7 @@ import type { Group } from "@padelaso/domain/types";
 import { TabHeader } from "@/components/layout/page-header";
 import { Ball } from "@/components/layout/ball";
 import { MatchCard } from "@/components/match/match-card";
-import { useCompetition, useGroupMembers, useMatches, usePlayers } from "@/lib/db-hooks";
+import { useAllMatchEvents, useCompetition, useGroupMembers, useMatches, usePlayers, useUpcomingMatches } from "@/lib/db-hooks";
 import { useGroup } from "@/components/group/group-provider";
 import { buildPlayerMap } from "@/lib/utils";
 import { LoadingStatus } from "@/components/layout/loading-fallback";
@@ -21,23 +21,41 @@ import { HomeStats } from "./home-stats";
 /** `wrappedBanner`: the yearly Wrapped's banner (MAR-496), when the server decided to show it. */
 export function HomePageContent({ wrappedBanner }: { wrappedBanner?: ReactNode }) {
   const { activeGroup } = useGroup();
-  return <HomeGroupContent key={activeGroup?.id} group={activeGroup} wrappedBanner={wrappedBanner} />;
+  const [openedGroupId] = useState(activeGroup?.id);
+  // Stays true on the way back to the first group, whose season may not have loaded yet.
+  const [switched, setSwitched] = useState(false);
+  if (!switched && activeGroup?.id !== openedGroupId) setSwitched(true);
+  return (
+    <HomeGroupContent
+      key={activeGroup?.id}
+      group={activeGroup}
+      switched={switched}
+      wrappedBanner={wrappedBanner}
+    />
+  );
 }
 
-function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrappedBanner?: ReactNode }) {
+/** `switched`: the group was picked on Home, so the server sent nothing for it. */
+function HomeGroupContent({ group, switched, wrappedBanner }: { group: Group | null; switched: boolean; wrappedBanner?: ReactNode }) {
   const groupId = group?.id;
   const t = useTranslations("matches");
   const invite = useTranslations("groups.invite");
   const { matches, loaded: matchesLoaded } = useMatches(groupId);
   const { players, loaded: playersLoaded } = usePlayers(groupId);
   const { members, loaded: membersLoaded } = useGroupMembers(groupId);
-  const { competition } = useCompetition(groupId);
+  const { upcoming, failed: upcomingFailed } = useUpcomingMatches(groupId);
+  const { competition, error: competitionError } = useCompetition(groupId);
+  // The match cards' combos. Only a switch waits for them.
+  const { loaded: eventsLoaded } = useAllMatchEvents(switched ? groupId : undefined);
   const playerMap = buildPlayerMap(players);
   // A match needs four players: until then the empty home asks to invite them.
   const needsPlayers = !!group && players.length < 4;
 
-  // The members decide whether the invite card goes above everything else.
-  if (!matchesLoaded || !playersLoaded || !membersLoaded) {
+  // Everything that adds height, so nothing moves once Home is shown (MAR-813). The
+  // season and the combos don't come with the page: opening Home shows it before them.
+  const upcomingLoaded = !group || !!upcoming || upcomingFailed;
+  const seasonLoaded = !group || !!competition || !!competitionError;
+  if (!matchesLoaded || !playersLoaded || !membersLoaded || !upcomingLoaded || (switched && !(seasonLoaded && eventsLoaded))) {
     return <><TabHeader /><LoadingStatus /></>;
   }
 
