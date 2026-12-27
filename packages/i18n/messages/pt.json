@@ -1063,6 +1063,12 @@
     "signOut": "Sair",
     "stats": "Stats"
   },
+  "notifications": {
+    "matchRecorded": {
+      "title": "Partida registada em {group}",
+      "body": "{result, select, win {Ganhaste.} loss {Perdeste.} other {Empataram.}} Nível Elo: {rating} ({change})"
+    }
+  },
   "oauth": {
     "alsoReceives": "Também vai receber: {scopes}.",
     "back": "Voltar",

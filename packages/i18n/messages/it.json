@@ -1063,6 +1063,12 @@
     "signOut": "Esci",
     "stats": "Stats"
   },
+  "notifications": {
+    "matchRecorded": {
+      "title": "Partita registrata in {group}",
+      "body": "{result, select, win {Hai vinto.} loss {Hai perso.} other {Avete pareggiato.}} Rating Elo: {rating} ({change})"
+    }
+  },
   "oauth": {
     "alsoReceives": "Riceverà anche: {scopes}.",
     "back": "Indietro",

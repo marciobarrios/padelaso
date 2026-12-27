@@ -1063,6 +1063,12 @@
     "signOut": "Abmelden",
     "stats": "Stats"
   },
+  "notifications": {
+    "matchRecorded": {
+      "title": "Match eingetragen in {group}",
+      "body": "{result, select, win {Du hast gewonnen.} loss {Du hast verloren.} other {Unentschieden.}} Elo-Zahl: {rating} ({change})"
+    }
+  },
   "oauth": {
     "alsoReceives": "Erhält außerdem: {scopes}.",
     "back": "Zurück",

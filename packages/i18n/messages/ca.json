@@ -1063,6 +1063,12 @@
     "signOut": "Surt",
     "stats": "Stats"
   },
+  "notifications": {
+    "matchRecorded": {
+      "title": "Partit registrat a {group}",
+      "body": "{result, select, win {Has guanyat.} loss {Has perdut.} other {Heu empatat.}} Nivell Elo: {rating} ({change})"
+    }
+  },
   "oauth": {
     "alsoReceives": "També rebrà: {scopes}.",
     "back": "Torna",
