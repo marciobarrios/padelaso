@@ -79,11 +79,12 @@ const messageSchema = z.discriminatedUnion("kind", [
 ]);
 
 const claimSchema = z.object({
-  messages: z.array(messageSchema),
+  // Each is read on its own, by `deliver`: one that can't be read mustn't stop the others.
+  messages: z.array(z.looseObject({ id: z.string(), kind: z.string() })),
   receipts: z.array(z.object({ id: z.string(), ticket: z.string() })),
 });
 
-type Notification = z.infer<typeof claimSchema>["messages"][number];
+type Notification = z.infer<typeof messageSchema>;
 
 /** An Expo ticket (it took the message) or receipt (Apple or Google did). */
 const answerSchema = z.discriminatedUnion("status", [
@@ -111,7 +112,7 @@ export async function sendDueNotifications(admin: SupabaseClient, key: string): 
     if (messages.length === 0 && receipts.length === 0) break;
 
     const [sent, checked] = await Promise.all([
-      Promise.all(messages.map(async (message) => ({ id: message.id, ...(await send(message)) }))),
+      Promise.all(messages.map(async (message) => ({ id: message.id, ...(await deliver(message)) }))),
       checkReceipts(receipts),
     ]);
     const { error: recordError } = await admin.rpc("record_notification_results", {
@@ -121,6 +122,12 @@ export async function sendDueNotifications(admin: SupabaseClient, key: string): 
     if (recordError) throw recordError;
   } while (Date.now() - started < STOP_CLAIMING_AFTER_MS);
   return true;
+}
+
+/** The database can know a kind this code doesn't yet: a retry may find the code that does. */
+async function deliver(claimed: z.infer<typeof claimSchema>["messages"][number]): Promise<Outcome> {
+  const { data: message, error } = messageSchema.safeParse(claimed);
+  return message ? send(message) : failed(new Error(`Can't read a notification: ${claimed.kind}`, { cause: error }), true);
 }
 
 /** The title and text, in the phone's language. */
