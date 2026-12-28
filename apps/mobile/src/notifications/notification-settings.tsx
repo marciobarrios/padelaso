@@ -17,6 +17,9 @@ const kinds = [
   "scheduled_match_signup",
   "scheduled_match_full",
   "scheduled_match_reminder",
+  "season_closing",
+  "season_closed",
+  "season_overtaken",
   "friend_joined",
 ] as const satisfies readonly NotificationKind[];
 

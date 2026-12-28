@@ -1068,6 +1068,9 @@
         "scheduled_match_signup": "Qualcuno si iscrive alla tua partita",
         "scheduled_match_full": "La tua partita è al completo",
         "scheduled_match_reminder": "La tua partita inizia tra poco",
+        "season_closing": "La stagione si chiude presto",
+        "season_closed": "La stagione si è chiusa",
+        "season_overtaken": "Qualcuno ti supera nella stagione",
         "friend_joined": "Entra gente nuova nel gruppo"
       },
       "prompt": {
