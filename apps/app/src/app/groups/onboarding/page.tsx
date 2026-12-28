@@ -8,9 +8,9 @@ export default async function GroupOnboardingPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   // Invite links shared before /join existed keep working.
-  const raw = (await searchParams).code;
+  const { code: raw, create } = await searchParams;
   const code = typeof raw === "string" ? normalizeInviteCode(raw) : null;
   if (code) redirect(invitePath(code));
 
-  return <GroupOnboardingContent />;
+  return <GroupOnboardingContent create={create !== undefined} />;
 }

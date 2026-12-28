@@ -423,7 +423,13 @@
     "settings": "Réglages du groupe",
     "unknownMember": "Utilisateur",
     "you": "(toi)",
-    "yourGroups": "Tes groupes"
+    "yourGroups": "Tes groupes",
+    "sample": {
+      "name": "Groupe d’exemple",
+      "explore": "Explorer un groupe d’exemple",
+      "create": "Crée ton groupe",
+      "leave": "Quitter"
+    }
   },
   "invites": {
     "shareText": "Rejoins {name} {emoji} sur Padelaso pour noter nos matchs\u00a0!",

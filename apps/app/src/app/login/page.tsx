@@ -53,6 +53,15 @@ function LoginContent() {
       >
         {t("auth.signInWithGoogle")}
       </Button>
+      {/* Only accounts can read the sample, so this signs in first. */}
+      <Button
+        onClick={() => signInWithGoogle("/sample")}
+        variant="outline"
+        size="lg"
+        className="-mt-4 w-full max-w-xs"
+      >
+        {t("groups.sample.explore")}
+      </Button>
     </div>
   );
 }

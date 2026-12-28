@@ -18,6 +18,7 @@ import {
 } from "@/lib/db-hooks";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { buildSeasonOptions, defaultSeasonId } from "@padelaso/domain/season-lifecycle";
 import { getSeasonMatches, seasonKeyOf } from "@padelaso/domain/seasons";
 import { useGroup } from "@/components/group/group-provider";
@@ -434,7 +435,8 @@ function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }
           </TabsContent>
         </Tabs>
 
-        <div className="mt-10"><AskAssistant /></div>
+        {/* Assistants can't read the sample group. */}
+        {!isSampleGroup(activeGroup?.id) && <div className="mt-10"><AskAssistant /></div>}
       </div>
     </>
   );

@@ -423,7 +423,13 @@
     "settings": "Group settings",
     "unknownMember": "User",
     "you": "(you)",
-    "yourGroups": "Your groups"
+    "yourGroups": "Your groups",
+    "sample": {
+      "name": "Sample group",
+      "explore": "Explore a sample group",
+      "create": "Create your group",
+      "leave": "Leave"
+    }
   },
   "invites": {
     "shareText": "Join {name} {emoji} on Padelaso to log our matches!",

@@ -12,7 +12,7 @@ import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { loadClientMessages } from "@/i18n/messages";
 import { getAccountLocale } from "@/i18n/request-locale";
-import { getServerAuth } from "@/lib/server-auth";
+import { getSampleGroup, getServerAuth } from "@/lib/server-auth";
 import "./padelaso.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,11 +57,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, messages, account, auth, cookieStore] = await Promise.all([
+  const [locale, messages, account, auth, sampleGroup, cookieStore] = await Promise.all([
     getLocale(),
     getLocale().then(loadClientMessages),
     getAccountLocale(),
     getServerAuth(),
+    getSampleGroup(),
     cookies(),
   ]);
   const saved = cookieStore.get("padelaso_appearance")?.value;
@@ -89,6 +90,7 @@ export default async function RootLayout({
               initialUserId={auth.user?.id}
               initialGroups={auth.user ? auth.groups : undefined}
               initialActiveGroupId={auth.groups.find((group) => group.id === auth.activeGroupId)?.id ?? auth.groups[0]?.id}
+              sampleGroup={sampleGroup}
             >
               <OptimisticProvider>{children}</OptimisticProvider>
             </AuthProvider>

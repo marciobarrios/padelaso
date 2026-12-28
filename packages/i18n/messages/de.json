@@ -423,7 +423,13 @@
     "settings": "Gruppeneinstellungen",
     "unknownMember": "Nutzer",
     "you": "(du)",
-    "yourGroups": "Deine Gruppen"
+    "yourGroups": "Deine Gruppen",
+    "sample": {
+      "name": "Beispielgruppe",
+      "explore": "Beispielgruppe ansehen",
+      "create": "Erstelle deine Gruppe",
+      "leave": "Verlassen"
+    }
   },
   "invites": {
     "shareText": "Komm zu {name} {emoji} auf Padelaso und trag mit uns unsere Matches ein!",

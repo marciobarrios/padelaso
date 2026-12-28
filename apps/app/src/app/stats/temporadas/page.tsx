@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { MobileShell } from "@/components/layout/mobile-shell";
-import { getServerAuth } from "@/lib/server-auth";
+import { requireActiveGroup } from "@/lib/server-data";
 import { SeasonHistoryContent } from "./content";
 
 /**
@@ -9,9 +8,7 @@ import { SeasonHistoryContent } from "./content";
  * group prefetch other pages hydrate.
  */
 export default async function SeasonHistoryPage() {
-  const { user, groups } = await getServerAuth();
-  if (!user) redirect("/login");
-  if (groups.length === 0) redirect("/groups/onboarding");
+  await requireActiveGroup();
   return (
     <MobileShell>
       <SeasonHistoryContent />

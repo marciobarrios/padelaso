@@ -423,7 +423,13 @@
     "settings": "Ajustes del grupo",
     "unknownMember": "Usuario",
     "you": "(tú)",
-    "yourGroups": "Tus grupos"
+    "yourGroups": "Tus grupos",
+    "sample": {
+      "name": "Grupo de muestra",
+      "explore": "Explorar un grupo de muestra",
+      "create": "Crea tu grupo",
+      "leave": "Salir"
+    }
   },
   "invites": {
     "shareText": "¡Únete a {name} {emoji} en Padelaso para apuntar nuestros partidos!",

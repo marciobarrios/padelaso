@@ -30,6 +30,7 @@ import { MatchStory } from "@/components/match/match-story";
 import { MatchShareImage } from "@/components/match/match-share-image";
 import { ComboCelebration, MatchCombos } from "@/components/match/match-combos";
 import { getMatchCombos, getNewCombos, type MatchCombo } from "@padelaso/domain/stats";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { VOTE_CONFIGS } from "@padelaso/domain/events";
 import { liveMatchNote } from "@padelaso/domain/elo-display";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
@@ -197,6 +198,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
     );
   }
 
+  const sample = isSampleGroup(activeGroup?.id);
   const playerMap = buildPlayerMap(players);
   const eventCounts = new Map<MatchEventType, number>();
   for (const event of events) eventCounts.set(event.type, (eventCounts.get(event.type) ?? 0) + 1);
@@ -217,7 +219,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
       <PageHeader
         title={t("match")}
         back
-        action={
+        action={!sample && (
           <div className="flex gap-1">
             <Link
               href={`/matches/${matchId}/scorekeeper`}
@@ -244,7 +246,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
               <Trash2 className="size-4 text-destructive" aria-hidden="true" />
             </Button>
           </div>
-        }
+        )}
       />
       <div className="mx-auto max-w-lg px-4">
         <div className="score-cover pb-6">
@@ -323,7 +325,7 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
         <section>
           <div className="mb-3 flex items-center justify-between gap-2 px-1">
             <h2 className="text-2xl">{t("detail.events")}</h2>
-            <button
+            {!sample && <button
               type="button"
               className="uppercase -mr-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold tracking-[.08em] text-primary hover:bg-accent"
               aria-haspopup="dialog"
@@ -334,14 +336,14 @@ export function MatchDetailContent({ matchId }: { matchId: string }) {
             >
               <Plus className="size-3.5" strokeWidth={3} aria-hidden="true" />
               {t("detail.add")}
-            </button>
+            </button>}
           </div>
 
           <EventFeed
             events={events}
             playerMap={playerMap}
             loaded={eventsLoaded}
-            onRemove={handleRemoveEvent}
+            onRemove={sample ? undefined : handleRemoveEvent}
             known={knownEvents}
           />
           {addMounted && (

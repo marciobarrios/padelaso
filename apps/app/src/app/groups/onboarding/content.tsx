@@ -5,9 +5,9 @@ import { Ball } from "@/components/layout/ball";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, UserPlus, LogOut } from "lucide-react";
+import { Eye, Plus, UserPlus, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CreatorPlayerStep } from "@/components/group/creator-player-step";
@@ -23,7 +23,8 @@ import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
 // Invite links (/groups/onboarding?code=X, the old format) are redirected to
 // /join/X by page.tsx before this renders; «Unirse con código» is for typed codes.
-export function GroupOnboardingContent() {
+/** `create`: straight to creating a group, also for someone who has one (from the sample group). */
+export function GroupOnboardingContent({ create = false }: { create?: boolean }) {
   const t = useTranslations("groups");
   const who = useTranslations("join.who");
   const tInvites = useTranslations("invites");
@@ -32,7 +33,7 @@ export function GroupOnboardingContent() {
   const { user, loading, signOut } = useAuth();
   const { groups, loading: groupLoading, setActiveGroup } = useGroup();
 
-  const [mode, setMode] = useState<"choice" | "create" | "who" | "join">("choice");
+  const [mode, setMode] = useState<"choice" | "create" | "who" | "join">(create ? "create" : "choice");
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState<string>(DEFAULT_GROUP_EMOJI);
   const [joinCode, setJoinCode] = useState("");
@@ -53,10 +54,10 @@ export function GroupOnboardingContent() {
       return;
     }
     // Only for people who arrive with a group; a group made or joined here navigates itself.
-    if (!groupLoading && groups.length > 0 && !leaving.current) {
+    if (!groupLoading && groups.length > 0 && !create && !leaving.current) {
       router.replace("/");
     }
-  }, [loading, groupLoading, user, groups.length, router]);
+  }, [loading, groupLoading, user, groups.length, create, router]);
 
   async function handleCreate(player?: { name: string; emoji: string }) {
     if (!name.trim() || !user || creating.current) return;
@@ -96,7 +97,7 @@ export function GroupOnboardingContent() {
     }
   }
 
-  if (loading || !user || groupLoading || groups.length > 0) {
+  if (loading || !user || groupLoading || (groups.length > 0 && !create)) {
     return <LoadingFallback />;
   }
 
@@ -130,6 +131,10 @@ export function GroupOnboardingContent() {
               <UserPlus className="size-5 mr-2" />
               {t("onboarding.joinWithCode")}
             </Button>
+            <a href="/sample" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full h-14 text-lg")}>
+              <Eye className="size-5 mr-2" aria-hidden="true" />
+              {t("sample.explore")}
+            </a>
           </div>
         )}
 

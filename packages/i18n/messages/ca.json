@@ -423,7 +423,13 @@
     "settings": "Configuració del grup",
     "unknownMember": "Usuari",
     "you": "(tu)",
-    "yourGroups": "Els teus grups"
+    "yourGroups": "Els teus grups",
+    "sample": {
+      "name": "Grup de mostra",
+      "explore": "Explora un grup de mostra",
+      "create": "Crea el teu grup",
+      "leave": "Surt"
+    }
   },
   "invites": {
     "shareText": "Uneix-te a {name} {emoji} a Padelaso per apuntar els nostres partits!",

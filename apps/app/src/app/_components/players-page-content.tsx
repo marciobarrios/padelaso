@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { PlayerList } from "@/components/players/player-list";
 import { CreatePlayerDialog } from "@/components/players/create-player-dialog";
 import { TabHeader } from "@/components/layout/page-header";
@@ -15,7 +16,7 @@ export function PlayersPageContent() {
 
   return (
     <>
-      <TabHeader title={t("title")} action={<CreatePlayerDialog />} />
+      <TabHeader title={t("title")} action={!isSampleGroup(activeGroup?.id) && <CreatePlayerDialog />} />
       <div className="max-w-lg mx-auto">
         {loaded ? <PlayerList players={players} /> : <LoadingStatus />}
       </div>

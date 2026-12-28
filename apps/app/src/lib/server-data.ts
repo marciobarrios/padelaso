@@ -5,13 +5,15 @@ import { listGroupMatchEvents, listGroupMatchVotes, listMatches, listUpcomingMat
 import { loadCompetition } from "./competition";
 import { createServerSupabaseClient } from "./supabase-server";
 import { mapGroupMember, mapPlayer } from "./mappers";
-import { getServerAuth } from "./server-auth";
+import { getSampleGroup, getServerAuth } from "./server-auth";
 import type { GroupId } from "@padelaso/domain/types";
 
-/** Resolve membership before loading any group data. */
+/** The group on screen: the sample while someone explores it, otherwise one of theirs. Resolve it before loading any group data. */
 export async function requireActiveGroup(returnTo?: string) {
   const { user, groups, activeGroupId } = await getServerAuth();
   if (!user) redirect(returnTo ? `/login?redirectTo=${encodeURIComponent(returnTo)}` : "/login");
+  const sample = await getSampleGroup();
+  if (sample) return { user, activeGroup: sample };
   if (groups.length === 0) redirect("/groups/onboarding");
 
   const activeGroup =
