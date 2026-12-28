@@ -57,7 +57,7 @@ export function PlayersScreen({ id }: { id: string }) {
   const wrap = useWindowDimensions().fontScale > 1;
   if (state.status !== "ready") {
     const status = <GroupNotReady state={state} retry={retry} loading={t("players.loading")} failed={t("players.failed")} />;
-    return state.status === "loading" ? <TabFrame tab="players" id={id}>{status}</TabFrame> : status;
+    return state.status === "missing" ? status : <TabFrame tab="players" id={id}>{status}</TabFrame>;
   }
   const { data } = state;
   return (
