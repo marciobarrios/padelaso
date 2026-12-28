@@ -48,7 +48,11 @@ function Navigation() {
   const { state } = useAuth();
   const userId = state.session?.user.id;
   useStoredScoreQueues(userId, state.status);
-  useEffect(() => stopExploringForOthers(userId), [userId]);
+  // A session that couldn't be checked, as offline, isn't signing out.
+  const settled = state.status === "ready" || state.status === "signedOut";
+  useEffect(() => {
+    if (settled) stopExploringForOthers(userId);
+  }, [settled, userId]);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");
