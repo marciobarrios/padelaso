@@ -3,6 +3,7 @@ import { Alert, AppState, RefreshControl, StyleSheet, Text, View } from "react-n
 import { useColors, theme, themedStyles } from "../theme";
 import { router, Stack, useIsFocused } from "expo-router";
 import { deleteMatch, finishMatch, isUuid, type PlayerSummary } from "@padelaso/data/queries";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { yearIfEarlier } from "@padelaso/domain/seasons";
 import type { RatingEvent } from "@padelaso/domain/elo";
 import type { Match, MatchVote } from "@padelaso/domain/types";
@@ -230,7 +231,7 @@ export function LinkedMatch({ id, listGroup }: { id: string; listGroup?: string 
     <WithTabBar tab="home" id={match?.groupId ?? (listGroup && isUuid(listGroup) ? listGroup : undefined)}>
       {/* Always rendered: the header keeps the last options it was given, so without a match they're cleared. */}
       <MatchHeaderActions
-        match={match && !saving ? match : null}
+        match={match && !saving && !isSampleGroup(match.groupId) ? match : null}
         userId={state.session?.user.id}
         onDelete={() => match && confirmDelete(match)}
       />

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Platform, Pressable, Share, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 import { router } from "expo-router";
 import type { StoredSeasonAward } from "@padelaso/data/queries";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { getSeasonAwardState, type SeasonAwardType } from "@padelaso/domain/season-awards";
 import type { GroupSeason } from "@padelaso/domain/season-lifecycle";
 import type { Message } from "@padelaso/domain/message";
@@ -128,7 +129,7 @@ export function ShareSeasonButton({ groupId, season }: { groupId: string; season
   const t = useTranslations("native.season");
   const copy = useTranslations("awards");
   const m = useMessage();
-  if (!webOrigin) return null;
+  if (!webOrigin || isSampleGroup(groupId)) return null;
   const url = `${webOrigin}${seasonSharePath(groupId, seasonKeyOf(season))}`;
   const title = t("shareTitle", { season: m(seasonName(season)) });
   const text = t("shareText", { title, status: m(seasonStatusLabel(season.status)).toLowerCase() });

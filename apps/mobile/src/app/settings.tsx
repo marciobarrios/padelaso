@@ -8,6 +8,7 @@ import { watchSpike } from "../../modules/watch-spike";
 import { Action, Body, Card, Screen, Section, WholeBody } from "../components/ui";
 import { serverOrigin, settings } from "../config/settings";
 import { useTranslations } from "use-intl";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { useAuth } from "../auth/provider";
 import { AccountActions } from "../auth/account-actions";
 import { DeleteAccount } from "../auth/delete-account";
@@ -32,7 +33,7 @@ export default function SettingsScreen() {
     <Screen>
       <AppearancePicker />
       {state.session && languageChoices.length > 1 && <LanguagePicker />}
-      {state.session && group && <NotificationSettings key={group} groupId={group} />}
+      {state.session && group && !isSampleGroup(group) && <NotificationSettings key={group} groupId={group} />}
       {state.session && (
         <Section title={t("settings.account")}>
           {/* At the large text sizes, a long email wraps after its «@» or a dot. */}

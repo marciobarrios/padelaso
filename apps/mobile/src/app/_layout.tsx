@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 import { AppearanceProvider } from "../appearance";
 import { AuthProvider, useAuth } from "../auth/provider";
 import { settings } from "../config/settings";
+import { stopExploring } from "../groups/sample-group";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
 import { PhoneNotifications } from "../notifications/phone-notifications";
@@ -45,7 +46,10 @@ function Navigation() {
   const colors = useColors();
   const { fontScale, width } = useWindowDimensions();
   const { state } = useAuth();
-  useStoredScoreQueues(state.session?.user.id, state.status);
+  const userId = state.session?.user.id;
+  useStoredScoreQueues(userId, state.status);
+  // Another account on this phone starts from its own groups, not from the sample.
+  useEffect(() => (userId ? stopExploring : undefined), [userId]);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");
@@ -106,7 +110,7 @@ function Navigation() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <Stack
-        key={`${state.session?.user.id ?? "signed-out"}:${state.revision}`}
+        key={`${userId ?? "signed-out"}:${state.revision}`}
         screenOptions={{
           headerStyle: { backgroundColor: colors.court },
           headerTintColor: "white",

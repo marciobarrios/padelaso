@@ -423,7 +423,13 @@
     "settings": "Configuració del grup",
     "unknownMember": "Usuari",
     "you": "(tu)",
-    "yourGroups": "Els teus grups"
+    "yourGroups": "Els teus grups",
+    "sample": {
+      "name": "Grup de mostra",
+      "explore": "Explora un grup de mostra",
+      "create": "Crea el teu grup",
+      "leave": "Surt"
+    }
   },
   "invites": {
     "shareText": "Uneix-te a {name} {emoji} a Padelaso per apuntar els nostres partits!",
@@ -817,6 +823,7 @@
     "auth": {
       "sampleOnly": "Ets en el mode d'exemple. Configura un backend per iniciar la sessió.",
       "exploreSample": "Explora l'exemple",
+      "sampleAfterSignIn": "Inicia sessió i s'obrirà el grup de mostra.",
       "restoring": "Recuperant la teva sessió…",
       "linkSaved": "Hem desat el teu enllaç. Podràs continuar després d'entrar amb el teu compte.",
       "checkSession": "Comprova la sessió",

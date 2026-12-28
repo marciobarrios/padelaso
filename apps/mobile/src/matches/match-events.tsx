@@ -6,6 +6,7 @@ import * as Crypto from "expo-crypto";
 import { useTranslations } from "use-intl";
 import { addMatchEvents, getMatchDetail, removeMatchEvent, type PlayerSummary } from "@padelaso/data/queries";
 import { EVENT_CONFIGS, getEventConfig } from "@padelaso/domain/events";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import type { Match, MatchEventType } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { useMessage } from "../i18n/message";
@@ -44,6 +45,7 @@ export function MatchEvents({
   const t = useTranslations("matches");
   const m = useMessage();
   const stacked = useStacked();
+  const readOnly = isSampleGroup(match.groupId);
   const [detail, setDetailState] = useState<{ events: Event[]; version: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -160,16 +162,18 @@ export function MatchEvents({
     <View style={styles.section}>
       <View style={[styles.header, stacked && styles.stacked]}>
         <WholeWords accessibilityRole="header" label={t("detail.events")} style={styles.heading} />
-        <Pressable
-          accessibilityRole="button"
-          disabled={!detail}
-          onPress={() => setOpen(true)}
-          hitSlop={8}
-          style={({ pressed }) => [styles.add, pressed && styles.pressed]}
-        >
-          <Icon name="plus" color={colors.accent} size={14} strokeWidth={3} />
-          <Text style={styles.addLabel}>{t("detail.add").toUpperCase()}</Text>
-        </Pressable>
+        {!readOnly && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={!detail}
+            onPress={() => setOpen(true)}
+            hitSlop={8}
+            style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+          >
+            <Icon name="plus" color={colors.accent} size={14} strokeWidth={3} />
+            <Text style={styles.addLabel}>{t("detail.add").toUpperCase()}</Text>
+          </Pressable>
+        )}
       </View>
       {detail && events.length === 0 && <Text style={styles.empty}>{t("events.empty")}</Text>}
       {events.length > 0 && (
@@ -193,15 +197,17 @@ export function MatchEvents({
                         })
                       : <Text style={styles.label}>{label}</Text>}
                   </WholeWords>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("events.remove", { event: label })}
-                    onPress={() => void remove(event)}
-                    hitSlop={7}
-                    style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.removeMark} allowFontScaling={false}>✕</Text>
-                  </Pressable>
+                  {!readOnly && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t("events.remove", { event: label })}
+                      onPress={() => void remove(event)}
+                      hitSlop={7}
+                      style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
+                    >
+                      <Text style={styles.removeMark} allowFontScaling={false}>✕</Text>
+                    </Pressable>
+                  )}
                 </View>
               </Arrival>
             );

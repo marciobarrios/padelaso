@@ -9,6 +9,7 @@ import { deviceTimeZone } from "@padelaso/domain/season-lifecycle";
 import { Action, Body, ErrorText, Field, Heading, Screen, TextLink } from "../../components/ui";
 import { supabase } from "../../auth/client";
 import { useAuth } from "../../auth/provider";
+import { stopExploring } from "../../groups/sample-group";
 import { useMounted } from "../../groups/use-mounted";
 import { GroupEmojiPicker, PlayerEmojiPicker } from "../../groups/emoji-picker";
 
@@ -65,6 +66,7 @@ export default function CreateGroupScreen() {
       // Seasons follow the creator's calendar, like on the web.
       creation.current ??= newGroupCreation();
       const group = await createGroup(supabase, { name: name.trim(), emoji, timezone: deviceTimeZone(), player }, creation.current);
+      stopExploring();
       // Next, as on the web: invite friends, or skip to the group.
       if (mounted.current) router.replace(`/groups/${group.id}/invite`);
     } catch {

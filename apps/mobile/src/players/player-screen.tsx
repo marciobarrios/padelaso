@@ -4,6 +4,7 @@ import { Stack, router, useNavigation } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
 import { deletePlayer, linkPlayer, unlinkPlayer, type GroupPlayer } from "@padelaso/data/queries";
 import { getEventConfig } from "@padelaso/domain/events";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { canEditPlayer } from "@padelaso/domain/players";
 import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
 import type { Match, MatchEvent, MatchEventType } from "@padelaso/domain/types";
@@ -73,10 +74,12 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
       </Screen>
     );
 
+  // Nobody can be, invite or correct a player of the sample.
+  const readOnly = isSampleGroup(id);
   const own = !!userId && player.userId === userId;
-  const canLink = !!userId && player.userId === null && !data.players.some((candidate) => candidate.userId === userId);
+  const canLink = !readOnly && !!userId && player.userId === null && !data.players.some((candidate) => candidate.userId === userId);
   const canDelete = !!userId && player.createdBy === userId;
-  const canEdit = canEditPlayer(player, userId);
+  const canEdit = !readOnly && canEditPlayer(player, userId);
 
   async function change(write: () => Promise<unknown>, failed: Failure, done?: () => void) {
     if (busy) return;
@@ -158,7 +161,7 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
       {player.userId !== null && <LinkedBadge />}
       <View style={styles.actions}>
         {canLink && <Action outline short icon="userCheck" label={players("profile.itsMe")} disabled={busy} onPress={link} />}
-        {player.userId === null && <PlayerInvite group={data.group} player={player} />}
+        {player.userId === null && !readOnly && <PlayerInvite group={data.group} player={player} />}
         {own && <Action outline short icon="unlink" label={players("profile.unlink")} disabled={busy} onPress={confirmUnlink} />}
         {failure && <ErrorText>{players(`profile.${failure}`)}</ErrorText>}
         <ShareCardButton

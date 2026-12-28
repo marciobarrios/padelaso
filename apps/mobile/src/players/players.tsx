@@ -14,6 +14,7 @@ import {
   type PlayerSaveFailure,
 } from "@padelaso/data/queries";
 import { personalInviteShareText, whatsAppShareUrl } from "@padelaso/domain/invites";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { DEFAULT_PLAYER_EMOJI, PLAYER_NAME_MAX_LENGTH, canEditPlayer } from "@padelaso/domain/players";
 import {
   Action,
@@ -93,7 +94,7 @@ export function PlayersScreen({ id }: { id: string }) {
                     </View>
                   )}
                   {/* Players nobody has linked yet: send their owner a personal invite, as on the web. */}
-                  {player.userId === null && <PlayerInviteLink group={data.group} player={player} />}
+                  {player.userId === null && !isSampleGroup(id) && <PlayerInviteLink group={data.group} player={player} />}
                 </View>
               </Pressable>
             );
