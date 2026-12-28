@@ -65,6 +65,14 @@ test("a report keeps the failure and the build, and no text from the app (MAR-16
   });
 });
 
+test("a report keeps an error's code only when it looks like one (MAR-831)", () => {
+  const sentCode = (error_code) => redactEvent({ type: undefined, tags: { error_code } }).tags.error_code;
+  for (const code of ["ERR_NOTIFICATIONS_SERVER_ERROR", "E_REGISTRATION_FAILED", "42501", "-25308"])
+    assert.equal(sentCode(code), code);
+  for (const text of ["ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]", "0f9c2d1e-1234-4321-8321-cba987654321", email, "", undefined])
+    assert.equal(sentCode(text), undefined, text);
+});
+
 test("only the JavaScript engine's own messages stay readable, without the names in them", () => {
   const messages = {
     [`Cannot read property '${name}' of undefined`]: "Cannot read property [Filtered] of undefined",

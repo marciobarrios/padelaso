@@ -7,6 +7,8 @@ import { AndroidImportance } from "expo-notifications";
 import type { Locale } from "@padelaso/i18n";
 import { registerNotificationDevice } from "@padelaso/data/queries";
 import { supabase } from "../auth/client";
+import { reportError } from "../diagnostics/crash-reports";
+import { isOffline } from "./offline";
 
 // Expo's push service needs the build's Expo project (EAS_PROJECT_ID, RELEASE.md).
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
@@ -67,7 +69,9 @@ let last: Promise<void> = Promise.resolve();
 function inOrder(task: () => Promise<void>) {
   last = last.then(task).catch((error: unknown) => {
     // Tried again on the next return to the app. The device log is what a real-phone check reads.
-    console.warn("[notifications] couldn't register or unregister this phone", (error as { code?: string } | null)?.code);
+    const code = (error as { code?: string } | null)?.code;
+    console.warn("[notifications] couldn't register or unregister this phone", code);
+    if (!isOffline(error)) reportError(error, code);
   });
 }
 

@@ -32,7 +32,7 @@ if (dsn && !__DEV__) {
   });
 }
 
-/** Reports an error the app caught and recovered from. Does nothing without a DSN. */
-export function reportError(error: unknown) {
-  Sentry.captureException(error);
+/** Reports an error the app caught and recovered from, with its code if it helps. Does nothing without a DSN. */
+export function reportError(error: unknown, code?: string) {
+  Sentry.captureException(error, { tags: { error_code: code } });
 }
