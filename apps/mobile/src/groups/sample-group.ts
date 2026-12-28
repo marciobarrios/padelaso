@@ -17,6 +17,17 @@ function set(next: boolean) {
 export const startExploring = () => set(true);
 export const stopExploring = () => set(false);
 
+let account: string | undefined;
+
+/**
+ * Ends it when that account signs out, so the next one on this phone starts from its own groups. Kept here, not in
+ * a component: Android draws the whole app again when the text size changes, and that isn't signing out.
+ */
+export function stopExploringForOthers(userId: string | undefined) {
+  if (account && account !== userId) stopExploring();
+  account = userId;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
