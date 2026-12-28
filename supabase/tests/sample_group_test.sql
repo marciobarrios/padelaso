@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(22);
+SELECT plan(25);
 
 -- MAR-832: everyone signed in reads the sample group, nobody changes it, and
 -- it stays out of group lists, assistants (OAuth tokens) and signed-out reads.
@@ -176,6 +176,50 @@ SET LOCAL ROLE anon;
 SELECT is(
   (SELECT count(*) FROM public.players) + (SELECT count(*) FROM public.matches), 0::bigint,
   'signed-out callers read nothing');
+RESET ROLE;
+
+-- ------------------------------------------------------------
+-- MAR-835: it keeps itself recent
+-- ------------------------------------------------------------
+SELECT set_config('request.jwt.claims', '', true);
+
+-- What the scheduled job runs.
+DO $$ BEGIN EXECUTE (SELECT command FROM cron.job WHERE jobname = 'refresh-sample-group' AND active); END $$;
+
+SELECT results_eq(
+  $$ SELECT (SELECT count(*) FROM public.players WHERE group_id = private.sample_group_id()),
+       (SELECT max(date) > now() - interval '4 days' FROM public.matches WHERE group_id = private.sample_group_id()),
+       (SELECT count(DISTINCT m.id) FROM public.matches AS m
+         JOIN public.match_events AS e ON e.match_id = m.id JOIN public.match_votes AS v ON v.match_id = m.id
+         WHERE m.group_id = private.sample_group_id()) >= 60,
+       EXISTS (SELECT 1 FROM public.group_season_snapshots WHERE group_id = private.sample_group_id()) $$,
+  $$ VALUES (8::bigint, true, true, true) $$,
+  'the job builds a group with recent matches, highlights, votes and a closed season'
+);
+
+-- The job's first run of a quarter, in winter and in summer time.
+CREATE FUNCTION pg_temp.opening(p_now timestamptz) RETURNS TABLE (quarter integer, matches bigint, ranked boolean)
+LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM private.refresh_sample_group(p_now);
+  RETURN QUERY
+    SELECT s.quarter::integer,
+      (SELECT count(*) FROM public.matches AS m
+        WHERE m.group_id = s.group_id AND m.date >= s.starts_at AND m.date < p_now),
+      EXISTS (SELECT 1 FROM public.group_season_standings AS t
+        WHERE t.group_id = s.group_id AND t.year = s.year AND t.quarter = s.quarter)
+    FROM public.group_seasons AS s
+    WHERE s.group_id = private.sample_group_id() AND s.starts_at <= p_now AND s.ends_at > p_now;
+END;
+$$;
+SELECT results_eq(
+  $$ SELECT * FROM pg_temp.opening('2026-01-01 11:30+00') UNION ALL SELECT * FROM pg_temp.opening('2026-07-01 11:30+00') $$,
+  $$ VALUES (1, 1::bigint, true), (3, 1::bigint, true) $$,
+  'a new season has a match from its first day'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT throws_ok('SELECT private.refresh_sample_group()', '42501', NULL, 'the apps cannot run the refresh');
 RESET ROLE;
 
 SELECT * FROM finish();
