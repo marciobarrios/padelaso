@@ -7,28 +7,14 @@ import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
 import { saveWrappedBanner } from "@/app/wrapped/actions";
 import { wrappedHref } from "@/app/wrapped/_components/wrapped-href";
-import { useGroup } from "@/components/group/group-provider";
 import type { WrappedBannerInfo } from "@/lib/wrapped-data";
-
-/**
- * Home's place for the banner, mounted when Home's content shows. After a switch
- * to another group the server sends that group's banner; if it comes after the
- * content, it waits for the next visit instead of pushing Home down (MAR-813).
- */
-export function WrappedBannerSlot({ groupId, banner }: { groupId: string; banner: WrappedBannerInfo | null }) {
-  const { activeGroup } = useGroup();
-  const otherGroup = !!activeGroup && activeGroup.id !== groupId;
-  const [late] = useState(otherGroup);
-  if (late || otherGroup || !banner) return null;
-  return <WrappedBanner key={`${banner.groupId}:${banner.year}`} {...banner} />;
-}
 
 /**
  * «Tu Wrapped 2026 está listo» on Home (MAR-496), on its own pink ticket. The filled button opens that story; when it's the player's,
  * an outline button below opens the group's. «Cerrar para siempre» saves the
  * choice with the account; Settings shows the banner again.
  */
-function WrappedBanner({ year, scope }: WrappedBannerInfo) {
+export function WrappedBanner({ year, scope }: WrappedBannerInfo) {
   const t = useTranslations("wrapped.banner");
   const [state, save, pending] = useActionState(saveWrappedBanner, "idle");
   const [closed, setClosed] = useState(false);

@@ -44,7 +44,7 @@ const messageSchema = z.discriminatedUnion("kind", [
     }),
   }),
   deliverySchema.extend({
-    kind: z.literal("voting_open"),
+    kind: z.enum(["voting_open", "admin_handover"]),
     content: z.object({ group: z.string() }),
   }),
   deliverySchema.extend({
@@ -131,6 +131,10 @@ async function textOf(message: Notification) {
     case "voting_open": {
       const t = await getTranslator(message.locale);
       return { title: t("notifications.votingOpen.title"), body: t("notifications.votingOpen.body", message.content) };
+    }
+    case "admin_handover": {
+      const t = await getTranslator(message.locale);
+      return { title: t("notifications.adminHandover.title", message.content), body: t("notifications.adminHandover.body") };
     }
     case "friend_joined": {
       const { locale, content: { group, members, players } } = message;

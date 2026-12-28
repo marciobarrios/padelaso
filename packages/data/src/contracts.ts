@@ -125,4 +125,5 @@ export type NotificationKind =
   | 'season_overtaken'
   | 'scheduled_match_signup'
   | 'scheduled_match_full'
-  | 'scheduled_match_reminder';
+  | 'scheduled_match_reminder'
+  | 'admin_handover';

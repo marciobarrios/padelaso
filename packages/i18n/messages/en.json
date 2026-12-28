@@ -360,6 +360,11 @@
   "groups": {
     "addMeLater": "Add me later",
     "admin": "Admin",
+    "adminHandover": {
+      "title": "You're now the group's admin",
+      "body": "The only admin deleted their account, and you've been in the group longest.",
+      "dismiss": "Close notice"
+    },
     "back": "Back",
     "codePlaceholder": "E.g. ABC123",
     "createError": "Couldn't create the group",
@@ -1078,7 +1083,8 @@
         "season_closing": "The season closes soon",
         "season_closed": "The season has closed",
         "season_overtaken": "Someone overtakes you in the season",
-        "friend_joined": "Someone new joins the group"
+        "friend_joined": "Someone new joins the group",
+        "admin_handover": "You become the group's admin"
       },
       "prompt": {
         "title": "Want a heads-up?",
@@ -1132,6 +1138,10 @@
     "seasonOvertaken": {
       "title": "{count, plural, one {{players} has overtaken you} other {{players} have overtaken you}}",
       "body": "{group}: you're now {rank} in the {season} season."
+    },
+    "adminHandover": {
+      "title": "You're now the admin of {group}",
+      "body": "The only admin deleted their account, and you've been in the group longest."
     }
   },
   "oauth": {

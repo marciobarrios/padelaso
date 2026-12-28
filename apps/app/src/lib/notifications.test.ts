@@ -88,6 +88,8 @@ test.each([
   ["voting_open", { group: "Los jueves" }, "¡Vota al MVP!", "Los jueves: ¿quién fue el mejor del partido?"],
   ["friend_joined", { group: "Los jueves", members: 6, players: ["Ana", "Leo"] }, "Ana y Leo ya están en el grupo",
     "Los jueves: ya sois 6."],
+  ["admin_handover", { group: "Los jueves" }, "Ahora eres admin de Los jueves",
+    "El único admin eliminó su cuenta y eres quien lleva más tiempo en el grupo."],
   ["friend_joined", { group: "Los jueves", members: 5, players: [] }, "Hay gente nueva en el grupo", "Los jueves: ya sois 5."],
 ])("%s says what happened", async (kind, content, title, body) => {
   expo.mockImplementation(answer({ status: "ok", id: "ticket" }));

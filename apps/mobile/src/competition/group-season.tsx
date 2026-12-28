@@ -36,6 +36,7 @@ import {
 import { Action, Body, GroupScreen, LoadingStatus, MissingGroup, Screen, useStyles as useUIStyles } from "../components/ui";
 import { useAuth } from "../auth/provider";
 import { rememberGroup } from "../groups/active-group";
+import { AdminHandoverNotice } from "../groups/admin-handover-notice";
 import { useGroupChange } from "../groups/group-changes";
 import { theme, themedStyles, useColors } from "../theme";
 import { useLocale, useTranslations } from "use-intl";
@@ -114,6 +115,7 @@ export function GroupSeasonScreen({ id, season, opened }: { id: string; season?:
   return (
     <TabFrame tab="stats" id={id} name={group.name}>
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
+      <AdminHandoverNotice key={id} groupId={id} aboveCover />
       <SeasonView
         key={opened}
         data={state.data}

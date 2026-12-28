@@ -21,6 +21,7 @@ const kinds = [
   "season_closed",
   "season_overtaken",
   "friend_joined",
+  "admin_handover",
 ] as const satisfies readonly NotificationKind[];
 
 /**

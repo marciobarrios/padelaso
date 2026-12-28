@@ -360,6 +360,11 @@
   "groups": {
     "addMeLater": "Afegir-me més tard",
     "admin": "Admin",
+    "adminHandover": {
+      "title": "Ara ets admin del grup",
+      "body": "L'únic admin va eliminar el seu compte i ets qui fa més temps que és al grup.",
+      "dismiss": "Tanca l'avís"
+    },
     "back": "Enrere",
     "codePlaceholder": "Ex.: ABC123",
     "createError": "No s'ha pogut crear el grup",
@@ -1078,7 +1083,8 @@
         "season_closing": "La temporada es tanca aviat",
         "season_closed": "La temporada s'ha tancat",
         "season_overtaken": "Algú t'avança a la temporada",
-        "friend_joined": "Entra gent nova al grup"
+        "friend_joined": "Entra gent nova al grup",
+        "admin_handover": "Passes a ser admin del grup"
       },
       "prompt": {
         "title": "T'avisem?",
@@ -1132,6 +1138,10 @@
     "seasonOvertaken": {
       "title": "{count, plural, one {{players} t'ha avançat} other {{players} t'han avançat}}",
       "body": "{group}: ara vas {rank} a la temporada {season}."
+    },
+    "adminHandover": {
+      "title": "Ara ets admin de {group}",
+      "body": "L'únic admin va eliminar el seu compte i ets qui fa més temps que és al grup."
     }
   },
   "oauth": {
