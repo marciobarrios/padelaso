@@ -1068,6 +1068,9 @@
         "scheduled_match_signup": "Someone signs up for your match",
         "scheduled_match_full": "Your match is full",
         "scheduled_match_reminder": "Your match starts soon",
+        "season_closing": "The season closes soon",
+        "season_closed": "The season has closed",
+        "season_overtaken": "Someone overtakes you in the season",
         "friend_joined": "Someone new joins the group"
       },
       "prompt": {

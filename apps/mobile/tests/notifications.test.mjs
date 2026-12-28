@@ -12,8 +12,10 @@ test("a notification opens the screen it's about, and nothing else its data says
     [{ kind: "scheduled_match_signup", groupId, subjectId }, `/scheduled/${subjectId}`],
     [{ kind: "scheduled_match_full", groupId, subjectId }, `/scheduled/${subjectId}`],
     [{ kind: "scheduled_match_reminder", groupId, subjectId }, `/scheduled/${subjectId}`],
-    // A kind added after this build.
+    [{ kind: "season_closed", groupId, subjectId, season: "2026-Q4" }, `/groups/${groupId}?temporada=2026-Q4`],
     [{ kind: "season_closed", groupId, subjectId }, `/groups/${groupId}`],
+    // A kind added after this build.
+    [{ kind: "group_renamed", groupId, subjectId }, `/groups/${groupId}`],
     [{ kind: "match_recorded", groupId, subjectId: "../settings" }, null],
     [{ kind: "scheduled_match_full", groupId }, null],
     [{ kind: "season_closed", groupId: `${groupId}/invite` }, null],

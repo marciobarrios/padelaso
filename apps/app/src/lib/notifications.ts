@@ -3,6 +3,7 @@ import { formatEloChange, shownElo, shownEloChange } from "@padelaso/domain/elo-
 import { SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { ordinal, seasonLastDay, seasonShortName } from "@padelaso/domain/season-copy";
 import { awardName } from "@padelaso/domain/season-recap";
+import { seasonKeyOf } from "@padelaso/domain/seasons";
 import { locales } from "@padelaso/i18n";
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -235,7 +236,13 @@ async function send(message: Notification): Promise<Outcome> {
       to: message.token,
       ...(await textOf(message)),
       sound: "default",
-      data: { kind: message.kind, groupId: message.groupId, subjectId: message.subjectId },
+      data: {
+        kind: message.kind,
+        groupId: message.groupId,
+        subjectId: message.subjectId,
+        // The app opens a season by its quarter («2026-Q4»), not its id.
+        ...("quarter" in message.content && { season: seasonKeyOf(message.content) }),
+      },
     });
   } catch (error) {
     return failed(error, neverConnected(error));
