@@ -1068,6 +1068,9 @@
         "scheduled_match_signup": "Jemand meldet sich für dein Match an",
         "scheduled_match_full": "Dein Match ist voll",
         "scheduled_match_reminder": "Dein Match beginnt bald",
+        "season_closing": "Die Saison schließt bald",
+        "season_closed": "Die Saison ist abgeschlossen",
+        "season_overtaken": "Jemand überholt dich in der Saison",
         "friend_joined": "Jemand Neues kommt in die Gruppe"
       },
       "prompt": {

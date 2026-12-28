@@ -138,5 +138,7 @@ test.each([
       },
     }],
   });
-  expect(JSON.parse(expo.mock.calls[0][1]?.body as string)).toMatchObject({ title, body });
+  expect(JSON.parse(expo.mock.calls[0][1]?.body as string)).toMatchObject({
+    title, body, data: { kind, groupId: "group", subjectId: "match", season: "2026-Q4" },
+  });
 });
