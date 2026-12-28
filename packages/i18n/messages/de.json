@@ -823,6 +823,7 @@
     "auth": {
       "sampleOnly": "Du bist im Beispielmodus. Richte ein Backend ein, um dich anzumelden.",
       "exploreSample": "Beispiel ansehen",
+      "sampleAfterSignIn": "Melde dich an, dann öffnet sich die Beispielgruppe.",
       "restoring": "Deine Sitzung wird wiederhergestellt…",
       "linkSaved": "Wir haben deinen Link gespeichert. Du kannst weitermachen, sobald du dich angemeldet hast.",
       "checkSession": "Sitzung prüfen",

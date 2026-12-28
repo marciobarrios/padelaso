@@ -823,6 +823,7 @@
     "auth": {
       "sampleOnly": "You're in sample mode. Set up a backend to sign in.",
       "exploreSample": "Explore the sample",
+      "sampleAfterSignIn": "Sign in and the sample group will open.",
       "restoring": "Restoring your session…",
       "linkSaved": "We saved your link. You can continue after you sign in.",
       "checkSession": "Check session",

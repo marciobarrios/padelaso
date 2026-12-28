@@ -617,6 +617,7 @@
   "native.settings.watchFailed": "No se pudo abrir la prueba. Instala una compilación nativa con el módulo del Watch.",
   "native.auth.sampleOnly": "Estás en el modo de ejemplo. Configura un backend para iniciar sesión.",
   "native.auth.exploreSample": "Explorar ejemplo",
+  "native.auth.sampleAfterSignIn": "Inicia sesión y se abrirá el grupo de muestra.",
   "native.auth.restoring": "Recuperando tu sesión…",
   "native.auth.linkSaved": "Guardamos tu enlace. Podrás continuar después de entrar con tu cuenta.",
   "native.auth.checkSession": "Comprobar sesión",

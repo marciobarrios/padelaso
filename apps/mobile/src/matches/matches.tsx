@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, Stack } from "expo-router";
 import { useFormatter, useTranslations } from "use-intl";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { getMatchTeamSlots, getSetWins, type MatchTeamSlot, type TeamSlotPlayer } from "@padelaso/domain/matches";
 import { yearIfEarlier } from "@padelaso/domain/seasons";
 import type { Match } from "@padelaso/domain/types";
@@ -253,10 +254,12 @@ export function MatchesScreen({ id }: { id: string }) {
       {/* The web's header action: the round white «+» beside the title. */}
       <Stack.Screen
         options={headerActions(
-          <HeaderAction
-            label={matches("newMatch")}
-            onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
-          />,
+          isSampleGroup(id) ? null : (
+            <HeaderAction
+              label={matches("newMatch")}
+              onPress={() => router.push({ pathname: "/groups/[id]/matches/new", params: { id } })}
+            />
+          ),
         )}
       />
       {data.matches.length === 0 ? (

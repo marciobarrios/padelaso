@@ -9,9 +9,11 @@ import { theme, themedStyles } from "../theme";
 import { supabase } from "./client";
 import { useAuth } from "./provider";
 import { useTranslations } from "use-intl";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { linkedHref, opensOverHome, withoutLinkedScreens } from "./links";
 import { chooseActiveGroup } from "../groups/active-group-choice";
 import { useRememberedGroup } from "../groups/active-group";
+import { SAMPLE_GROUP, startExploring, useExploring } from "../groups/sample-group";
 import { useGroupChange, useGroupLeft } from "../groups/group-changes";
 import { TabFrame } from "../components/tab-frame";
 import { useGroupMatches, useGroupSeason } from "../competition/use-group-season";
@@ -99,6 +101,7 @@ export function AccountHome() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- only on leaving the screen with no groups
     if (!focused && groups?.length === 0) hideOld();
   }, [focused, groups]);
+  const exploring = useExploring();
   const rememberedId = useRememberedGroup(userId);
   // A group created or joined since this read, or offered by the picker, which reads its own list.
   useEffect(() => {
@@ -139,6 +142,7 @@ export function AccountHome() {
     }, [pending, navigation, controller]),
   );
   if (pending && !opensOverHome(pending)) return null;
+  if (exploring && userId) return <Home key={SAMPLE_GROUP.id} group={SAMPLE_GROUP} groups={[]} userId={userId} />;
   if (list === "failed") {
     return (
       <Cover>
@@ -175,7 +179,7 @@ export function AccountHome() {
   return <Welcome />;
 }
 
-/** Signed in without a group: create one or join with a code, as the web's onboarding. */
+/** Signed in without a group: create one, join with a code or look around the sample, as the web's onboarding. */
 function Welcome() {
   const styles = useStyles();
   const { state, controller } = useAuth();
@@ -191,6 +195,7 @@ function Welcome() {
         </View>
         <Action icon="plus" label={t("groups.createGroup")} onPress={() => router.push("/groups/new")} />
         <Action outline icon="userPlus" label={t("groups.onboarding.joinWithCode")} onPress={() => router.push("/groups/join")} />
+        <Action outline label={t("groups.sample.explore")} onPress={startExploring} />
         <View style={styles.links}>
           <TextLink label={t("nav.settings")} onPress={() => router.push("/settings")} />
           <TextLink label={t("native.settings.signOut")} disabled={state.busy} onPress={() => void controller?.signOut()} />
@@ -202,10 +207,12 @@ function Welcome() {
   );
 }
 
-/** Only mounted once a read confirms membership; stays mounted under the screens opened from it. */
+/** Only mounted for the sample, or once a read confirms membership; stays mounted under the screens opened from it. */
 function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId: string }) {
   const styles = useStyles();
   const ui = useUIStyles();
+  // Nothing in the sample can be changed: no scorer, invites or notifications.
+  const sample = isSampleGroup(group.id);
   const { state, refresh, refreshing, retry } = useGroupMatches(group.id);
   // The header's boxes and the season card share one read of the season.
   const season = useGroupSeason(group.id);
@@ -246,12 +253,12 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
         refreshing={refreshing}
         refresh={refreshAll}
       >
-        <LiveMatchCard userId={userId} groups={groups} />
-        <InvitePrompt group={group} revision={pulls} />
-        {data && <UpcomingMatches group={data.group} players={players} userId={userId} played={data.matches.length > 0} revision={pulls} onUnknownPlayer={refresh} />}
+        {!sample && <LiveMatchCard userId={userId} groups={groups} />}
+        {!sample && <InvitePrompt group={group} revision={pulls} />}
+        {data && !sample && <UpcomingMatches group={data.group} players={players} userId={userId} played={data.matches.length > 0} revision={pulls} onUnknownPlayer={refresh} />}
         {data ? (
           <>
-            {data.matches.length === 0 && (
+            {data.matches.length === 0 && !sample && (
               <View style={styles.empty}>
                 <Ball />
                 <Text style={[ui.body, ui.muted, styles.centred]}>{t("matches.home.empty")}</Text>
