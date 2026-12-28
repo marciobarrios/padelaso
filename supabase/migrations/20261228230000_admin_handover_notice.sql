@@ -18,10 +18,13 @@
 -- Changes the notification_kind domain (one more value) and one function:
 -- notification_content (20261228090000) knows the new kind.
 --
--- Rollback: delete the kind from private.notification_queue,
--- private.notification_deliveries and public.notification_mutes; drop the
--- trigger, the three functions and the column; restore notification_content
--- from 20261228090000 and the domain's check from 20261227090000.
+-- Rollback, before reverting the apps' code: the earlier sender can't read the
+-- new kind, and loses every notification it claimed along with one. Drop the
+-- trigger; delete the kind from private.notification_queue,
+-- private.notification_deliveries and public.notification_mutes; restore
+-- notification_content from 20261228090000 and the domain's check from
+-- 20261227090000. After reverting the code, drop the three functions and the
+-- column.
 
 alter domain public.notification_kind drop constraint notification_kind_known;
 alter domain public.notification_kind add constraint notification_kind_known check (value in (
