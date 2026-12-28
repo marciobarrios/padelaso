@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 import { AppearanceProvider } from "../appearance";
 import { AuthProvider, useAuth } from "../auth/provider";
 import { settings } from "../config/settings";
+import { stopExploringForOthers } from "../groups/sample-group";
 import { LocaleProvider } from "../i18n/provider";
 import { useStoredScoreQueues } from "../live/scorer";
 import { PhoneNotifications } from "../notifications/phone-notifications";
@@ -45,7 +46,13 @@ function Navigation() {
   const colors = useColors();
   const { fontScale, width } = useWindowDimensions();
   const { state } = useAuth();
-  useStoredScoreQueues(state.session?.user.id, state.status);
+  const userId = state.session?.user.id;
+  useStoredScoreQueues(userId, state.status);
+  // A session that couldn't be checked, as offline, isn't signing out.
+  const settled = state.status === "ready" || state.status === "signedOut";
+  useEffect(() => {
+    if (settled) stopExploringForOthers(userId);
+  }, [settled, userId]);
   const t = useTranslations("native");
   const common = useTranslations("common");
   const groups = useTranslations("groups");
@@ -106,7 +113,7 @@ function Navigation() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <Stack
-        key={`${state.session?.user.id ?? "signed-out"}:${state.revision}`}
+        key={`${userId ?? "signed-out"}:${state.revision}`}
         screenOptions={{
           headerStyle: { backgroundColor: colors.court },
           headerTintColor: "white",

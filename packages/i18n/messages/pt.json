@@ -423,7 +423,13 @@
     "settings": "Definições do grupo",
     "unknownMember": "Utilizador",
     "you": "(tu)",
-    "yourGroups": "Os teus grupos"
+    "yourGroups": "Os teus grupos",
+    "sample": {
+      "name": "Grupo de exemplo",
+      "explore": "Explorar um grupo de exemplo",
+      "create": "Cria o teu grupo",
+      "leave": "Sair"
+    }
   },
   "invites": {
     "shareText": "Junta-te a {name} {emoji} no Padelaso para registarmos as nossas partidas!",
@@ -817,6 +823,7 @@
     "auth": {
       "sampleOnly": "Estás no modo de exemplo. Configura um backend para iniciar sessão.",
       "exploreSample": "Explorar exemplo",
+      "sampleAfterSignIn": "Inicia sessão e o grupo de exemplo abre-se.",
       "restoring": "A recuperar a tua sessão…",
       "linkSaved": "Guardámos o teu link. Podes continuar depois de entrares com a tua conta.",
       "checkSession": "Verificar sessão",

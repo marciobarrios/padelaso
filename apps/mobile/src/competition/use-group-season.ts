@@ -6,8 +6,6 @@ import {
   getGroupSeasonSnapshots,
   getGroupSeasonStandings,
   getGroupSeasons,
-  getMemberGroup,
-  getMemberGroupSettings,
   getSeasonChallenges,
   isUuid,
   listGroupMatchEvents,
@@ -21,7 +19,9 @@ import {
 } from "@padelaso/data/queries";
 import type { Match, MatchEvent } from "@padelaso/domain/types";
 import { getCombosByMatch, type MatchCombo } from "@padelaso/domain/stats";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { supabase } from "../auth/client";
+import { readGroup, readGroupSettings } from "../groups/sample-group";
 import {
   readGroupElo,
   readGroupSeason,
@@ -59,8 +59,9 @@ async function load(groupId: string, onMember?: (groupId: string) => void): Prom
   const votes = listGroupMatchVotes(client, groupId).catch(() => null);
   const data = await readGroupSeason({
     member: () =>
-      getMemberGroup(client, groupId).then((group) => {
-        if (group) onMember?.(group.id);
+      readGroup(client, groupId).then((group) => {
+        // Nobody is a member of the sample, so it never becomes the group they come back to.
+        if (group && !isSampleGroup(group.id)) onMember?.(group.id);
         return group;
       }),
     seasons: () => getGroupSeasons(client, groupId),
@@ -90,7 +91,7 @@ async function loadHallOfFame(groupId: string): Promise<HallOfFameData | null> {
   seasonsRead.catch(() => {});
   snapshotsRead.catch(() => {});
   playersRead.catch(() => {});
-  const group = await getMemberGroup(client, groupId);
+  const group = await readGroup(client, groupId);
   if (!group) return null;
   const seasons = await seasonsRead;
   // Disabled seasons show only a notice: the other reads don't matter.
@@ -103,7 +104,7 @@ async function loadElo(groupId: string): Promise<GroupEloData | null> {
   if (!supabase || !isUuid(groupId)) return null;
   const client = supabase;
   return readGroupElo({
-    member: () => getMemberGroupSettings(client, groupId),
+    member: () => readGroupSettings(client, groupId),
     players: () => listGroupPlayers(client, groupId),
     elo: () => getGroupElo(client, groupId),
   });
@@ -121,7 +122,7 @@ async function loadRoster(groupId: string): Promise<GroupRosterData | null> {
   const playersRead = listGroupPlayers(client, groupId);
   // A non-member reads no players: membership decides «missing».
   playersRead.catch(() => {});
-  const group = await getMemberGroupSettings(client, groupId);
+  const group = await readGroupSettings(client, groupId);
   if (!group) return null;
   return { group, players: await playersRead };
 }
@@ -144,7 +145,7 @@ async function loadMatches(groupId: string): Promise<GroupMatchesData | null> {
   const events = listGroupMatchEvents(client, groupId).catch(() => []);
   // A non-member reads nothing: membership decides «missing».
   rest.catch(() => {});
-  const group = await getMemberGroupSettings(client, groupId);
+  const group = await readGroupSettings(client, groupId);
   if (!group) return null;
   const [[players, matches], matchEvents] = await Promise.all([rest, events]);
   return { group, players, matches, combos: getCombosByMatch(matchEvents) };

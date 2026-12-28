@@ -5,11 +5,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useTranslations } from "use-intl";
 import { useAuth } from "../auth/provider";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { rememberGroup } from "../groups/active-group";
 import { GroupPicker } from "../groups/group-picker";
+import { stopExploring } from "../groups/sample-group";
 import { theme, themedStyles, useColors } from "../theme";
 import { HeaderAction } from "./header-action";
-import { TabBarBelow, TabHeader, WholeWords } from "./ui";
+import { Action, TabBarBelow, TabHeader, WholeWords } from "./ui";
 
 const icons = {
   home: "M3 10 12 3l9 7v11h-7v-7h-4v7H3Z",
@@ -25,7 +27,7 @@ export type Tab = Exclude<keyof typeof icons, "newMatch">;
 export function TabFrame({
   tab,
   id,
-  name,
+  name: groupName,
   emoji,
   summary,
   stats,
@@ -45,6 +47,9 @@ export function TabFrame({
   const styles = useStyles();
   const t = useTranslations();
   const insets = useSafeAreaInsets();
+  // The sample isn't one of their groups: its name is translated, and the header doesn't offer to switch or add.
+  const sample = isSampleGroup(id);
+  const name = sample && groupName !== undefined ? t("groups.sample.name") : groupName;
   // The title and the group's name only have room side by side up to the default text size.
   const wrap = useWindowDimensions().fontScale > 1;
   // Stats goes on in blue under the header, so dark mode's rule moves below that part (its name means it has loaded).
@@ -58,7 +63,12 @@ export function TabFrame({
   const header = (
     <View style={[styles.header, joined && styles.joined]}>
       <View style={[styles.row, wrap && styles.wrap]}>
-        {tab === "home" ? (
+        {tab === "home" && sample ? (
+          <View accessible accessibilityRole="header" accessibilityLabel={name} style={[styles.titleWrap, styles.row]}>
+            <Text style={styles.emoji}>{emoji}</Text>
+            <WholeWords label={name ?? ""} numberOfLines={wrap ? undefined : 1} style={[styles.title, styles.name]} />
+          </View>
+        ) : tab === "home" ? (
           <Pressable
             onPress={chooseGroup}
             accessibilityRole="button"
@@ -85,9 +95,14 @@ export function TabFrame({
             style={[styles.title, name ? styles.tabTitle : styles.titleWrap, wrap && styles.ownLine]}
           />
         )}
-        {((tab !== "home" && name) || action) && (
+        {((tab !== "home" && name) || (action && !sample)) && (
           <View style={[styles.row, styles.beside]}>
-            {tab !== "home" && name && (
+            {tab !== "home" && name && sample && (
+              <View style={[styles.pill, styles.row]}>
+                <WholeWords label={name} numberOfLines={wrap ? undefined : 1} style={styles.pillText} />
+              </View>
+            )}
+            {tab !== "home" && name && !sample && (
               <Pressable
                 onPress={chooseGroup}
                 accessibilityRole="button"
@@ -97,7 +112,7 @@ export function TabFrame({
                 <Text style={styles.chevron}>▾</Text>
               </Pressable>
             )}
-            {action && <HeaderAction label={action.label} onPress={action.onPress} />}
+            {action && !sample && <HeaderAction label={action.label} onPress={action.onPress} />}
           </View>
         )}
       </View>
@@ -127,6 +142,12 @@ export function TabBar({ tab, id, atRoot = false }: { tab: Tab | null; id: strin
   const colors = useColors();
   const t = useTranslations();
   const insets = useSafeAreaInsets();
+  const sample = isSampleGroup(id);
+  const leave = () => {
+    stopExploring();
+    // On Inicio, it changes under them.
+    if (tab !== "home" || !atRoot) router.dismissTo("/");
+  };
   const targets = {
     // Goes back to the Inicio already loaded; navigate would open another one on top.
     home: () => router.dismissTo("/"),
@@ -137,8 +158,15 @@ export function TabBar({ tab, id, atRoot = false }: { tab: Tab | null; id: strin
   };
   return (
     <>
-      <View accessibilityRole="tablist" style={[styles.nav, { paddingBottom: Math.max(10, insets.bottom) }]}>
+      {sample && (
+        <View style={styles.sample}>
+          <Action short inRow icon="plus" maxScale={1.4} label={t("groups.sample.create")} onPress={() => router.push("/groups/new")} />
+          <Action short inRow outline maxScale={1.4} label={t("groups.sample.leave")} onPress={leave} />
+        </View>
+      )}
+      <View accessibilityRole="tablist" style={[styles.nav, sample && styles.navUnder, { paddingBottom: Math.max(10, insets.bottom) }]}>
         {(["home", "players", "newMatch", "stats", "settings"] as const).map((key) => {
+          if (key === "newMatch" && sample) return null;
           const add = key === "newMatch";
           const selected = key === tab;
           const label = add ? t("matches.newMatch") : t(`nav.${key}`);
@@ -269,6 +297,19 @@ const useStyles = themedStyles((colors) =>
       borderTopColor: colors.line,
       borderTopWidth: 3,
     },
+    // The sample's way out and on, always in view above the tabs.
+    sample: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingTop: 10,
+      paddingBottom: 6,
+      backgroundColor: colors.surface,
+      borderTopColor: colors.line,
+      borderTopWidth: 3,
+    },
+    navUnder: { borderTopWidth: 0 },
     tab: { flex: 1, minHeight: 56, alignItems: "center", justifyContent: "center", gap: 4 },
     selected: { backgroundColor: colors.sun, borderRadius: 16 },
     label: { fontFamily: theme.font.bold, fontSize: 12, textAlign: "center", color: colors.muted },

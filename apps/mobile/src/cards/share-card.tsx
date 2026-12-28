@@ -7,6 +7,7 @@ import * as Sharing from "expo-sharing";
 import { useLocale, useTranslations } from "use-intl";
 import { recordCardShare, SHARE_FORMATS, type CardShareEvent, type ShareFormat } from "@padelaso/data/cards";
 import type { Locale } from "@padelaso/i18n";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { shareLinkPath, type ShareTarget } from "@padelaso/domain/share-links";
 import { supabase } from "../auth/client";
 import { Action, Body, ErrorText, Heading, useStacked } from "../components/ui";
@@ -71,6 +72,8 @@ export function ShareCardButton({ primary = false, ...props }: ShareCardProps) {
   const [open, setOpen] = useState(false);
   // A build with no web app has nothing to draw the card.
   if (!serverOrigin) return null;
+  // Its link would ask whoever opens it to join a group nobody can join.
+  if (isSampleGroup(props.groupId)) return null;
   return (
     <>
       <Action outline={!primary} short icon="image" label={t("button")} onPress={() => setOpen(true)} />
