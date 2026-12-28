@@ -1,7 +1,8 @@
 import type { ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
 import { Ball } from "./ball";
-import { Action, Body, Heading, Screen } from "./ui";
+import { Cover } from "./cover";
+import { Action, Body, Heading } from "./ui";
 import { getLocales } from "expo-localization";
 import { IntlProvider, useTranslations } from "use-intl";
 import { reportError } from "../diagnostics/crash-reports";
@@ -14,7 +15,7 @@ export function RouteError({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error), [error]);
   // Do not render raw errors: they can contain URLs, credentials or stack traces.
   return (
-    <Screen>
+    <Cover>
       <Ball />
       <Heading>{t("error")}</Heading>
       <Body>{t("errorHint")}</Body>
@@ -24,7 +25,7 @@ export function RouteError({ error, retry }: ErrorBoundaryProps) {
           void retry();
         }}
       />
-    </Screen>
+    </Cover>
   );
 }
 
