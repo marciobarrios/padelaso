@@ -189,6 +189,11 @@ By hand, or when the command fails:
   the touched pages, Vercel runtime errors for 15 minutes, plus Supabase
   MCP `query_logs` (API, auth, Postgres) and `get_advisors` (security) for
   the production project.
+- Sentry's `database-jobs` cron monitor alerts when a scheduled database job
+  keeps failing, when notifications can't be sent, or when the database stops
+  checking in (MAR-824). To see which, read-only:
+  `select * from private.health_problems()`. The address it checks in with is
+  the one row of `private.health_monitor`.
 - PostgREST's «Warp server error: Thread killed by timeout manager» lines
   alone don't mean a request failed (MAR-443). In the sample below they most
   likely came from Warp's timeout manager closing keep-alive connections
