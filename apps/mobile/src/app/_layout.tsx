@@ -113,6 +113,9 @@ function Navigation() {
           headerTitleAlign: "left",
           headerBackButtonDisplayMode: "minimal",
           headerShadowVisible: false,
+          // In iOS release builds each screen sets the status bar and ignores <StatusBar>, so in light mode it
+          // turned black over the blue header. The development client reads only <StatusBar> (MAR-829).
+          statusBarStyle: "light",
           contentStyle: { backgroundColor: colors.background },
           headerTitleStyle,
           // Signed out, the app starts on the closed account screen and goes on to sign-in: make that step look like
