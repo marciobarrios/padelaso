@@ -22,7 +22,7 @@ import { invalidate, keys } from "@/lib/supabase-hooks";
 import { inviteCodeFailure } from "@padelaso/domain/invites";
 import { createGroup, joinGroupByCode } from "@/lib/supabase-mutations";
 import { cn, whoAreYouPath } from "@/lib/utils";
-import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "@padelaso/domain/groups";
+import { DEFAULT_GROUP_EMOJI, GROUP_EMOJIS, isSampleGroup } from "@padelaso/domain/groups";
 import { newGroupCreation, type GroupCreation } from "@padelaso/data/queries";
 
 
@@ -97,6 +97,15 @@ export function GroupSwitcher({ home = false }: { home?: boolean }) {
   }
 
   if (!activeGroup) return null;
+  // The sample isn't one of the person's groups: only its name, on Inicio.
+  if (isSampleGroup(activeGroup.id)) {
+    return home ? (
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden="true" className="shrink-0 text-[0.85em] leading-none tracking-normal">{activeGroup.emoji}</span>
+        <span className="truncate">{activeGroup.name}</span>
+      </span>
+    ) : null;
+  }
 
   return (
     <Drawer open={open} onOpenChange={(o) => { setOpen(o); if (!o) setMode("list"); }}>

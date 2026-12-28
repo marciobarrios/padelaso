@@ -31,6 +31,7 @@ import { useGroup } from "@/components/group/group-provider";
 import { deletePlayer, linkPlayerToUser, unlinkPlayerFromUser } from "@/lib/supabase-mutations";
 import { useAuth } from "@/components/auth/auth-provider";
 import { revalidateGroupData } from "@/lib/server-actions";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
 import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
@@ -69,6 +70,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
   const { events: playerEvents, loaded: eventsLoaded } = usePlayerEvents(playerId, activeGroup?.id);
   const { elo } = useGroupElo(activeGroup?.id);
 
+  const sample = isSampleGroup(activeGroup?.id);
   const player = allPlayers.find((p) => p.id === playerId);
   const playerMap = buildPlayerMap(allPlayers);
 
@@ -166,7 +168,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
       <PageHeader
         title={player.name}
         back
-        action={
+        action={!sample && (
           <div className="flex gap-1">
             <Button
               variant="ghost"
@@ -187,7 +189,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
               </Button>
             )}
           </div>
-        }
+        )}
       />
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
         <PlayerTradingCard player={player} matches={playerMatches} events={playerEvents} />
@@ -208,7 +210,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
         )}
 
         {/* Account actions and the share button, kept close together */}
-        <div className="space-y-3">
+        {!sample && <div className="space-y-3">
           {user && (
             <>
               {canLinkSelf && (
@@ -242,7 +244,7 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
           )}
 
           <PlayerCardImageLinks playerId={player.id} />
-        </div>
+        </div>}
 
         {/* Win/loss stats */}
         <div className="grid grid-cols-3 gap-2.5">

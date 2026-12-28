@@ -7,7 +7,7 @@ import posthog from "posthog-js";
 import { resetBrowserFunnelId } from "@/lib/posthog-browser";
 import { getBrowserClient } from "@/lib/supabase";
 import { GroupProvider } from "@/components/group/group-provider";
-import { clearActiveGroupCookie } from "@/lib/active-group-cookie";
+import { clearActiveGroupCookie, clearSampleGroupCookie } from "@/lib/active-group-cookie";
 
 interface AuthContextValue {
   user: Pick<User, "id" | "user_metadata"> | null;
@@ -23,11 +23,13 @@ export function AuthProvider({
   initialUserId,
   initialGroups,
   initialActiveGroupId,
+  sampleGroup,
 }: {
   children: React.ReactNode;
   initialUserId?: string;
   initialGroups?: Group[];
   initialActiveGroupId?: string;
+  sampleGroup?: Group | null;
 }) {
   const supabase = getBrowserClient();
   const [user, setUser] = useState<AuthContextValue["user"]>(
@@ -56,6 +58,8 @@ export function AuthProvider({
         posthog.reset();
       }
       if (event === "SIGNED_OUT") {
+        // Also when the session ends by itself: the next sign-in opens their own group.
+        clearSampleGroupCookie();
         window.location.replace("/login");
       }
     });
@@ -91,6 +95,7 @@ export function AuthProvider({
         key={user?.id}
         initialGroups={user ? initialGroups : undefined}
         initialActiveGroupId={user ? initialActiveGroupId : undefined}
+        sampleGroup={user ? sampleGroup : null}
       >
         {children}
       </GroupProvider>

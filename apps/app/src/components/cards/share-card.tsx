@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, ImageIcon, Link2, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cardImagePath, recordCardShare, SHARE_FORMATS, type CardImageRequest, type CardShareEvent, type ShareFormat } from "@padelaso/data/cards";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { shareLinkPath, type ShareTarget } from "@padelaso/domain/share-links";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
@@ -52,6 +53,8 @@ export function canShareFiles(file: File): boolean {
  */
 export function ShareCardButton(props: ShareCardProps) {
   const t = useTranslations("cards.share");
+  // The cards and the link back are for a group's members, and the sample has none.
+  if (isSampleGroup(props.groupId)) return null;
   return (
     <Drawer onOpenChange={props.onOpenChange}>
       <DrawerTrigger asChild>

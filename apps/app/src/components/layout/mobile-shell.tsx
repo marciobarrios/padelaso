@@ -1,12 +1,16 @@
 "use client";
 
 import { DetailLink } from "./detail-link";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Home, Users, BarChart3, Plus, Settings, LogOut } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGroup } from "@/components/group/group-provider";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { isSampleGroup } from "@padelaso/domain/groups";
+import { clearSampleGroupCookie } from "@/lib/active-group-cookie";
+import { cn } from "@/lib/utils";
 import { LoadingFallback } from "./loading-fallback";
 import { PullToRefresh } from "./pull-to-refresh";
 
@@ -32,12 +36,17 @@ function isCurrent(href: string, pathname: string) {
 export function BottomNav() {
   const t = useTranslations();
   const pathname = usePathname();
+  const { activeGroup } = useGroup();
+  const sample = isSampleGroup(activeGroup?.id);
+  // Nothing can be recorded or set in the sample.
+  const items = sample ? NAV_ITEMS.filter(({ label }) => label !== "newMatch" && label !== "settings") : NAV_ITEMS;
   // Only iOS WebKit supports -webkit-touch-callout. Safari there adds its own gap
   // under the bar, so iOS gets less padding than every other browser.
   return (
     <nav className="fixed bottom-0 inset-x-0 z-40 border-t-[3px] border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] supports-[-webkit-touch-callout:none]:pb-[max(0px,calc(env(safe-area-inset-bottom)-1rem))]">
-      <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-2 pt-2 gap-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) =>
+      {sample && <SampleGroupActions />}
+      <div className={cn("grid items-center max-w-lg mx-auto px-2 pt-2 gap-1", sample ? "grid-cols-3" : "grid-cols-5")}>
+        {items.map(({ href, label, icon: Icon }) =>
           label === "newMatch" ? (
             <DetailLink
               key={href}
@@ -66,6 +75,28 @@ export function BottomNav() {
   );
 }
 
+/** Always in view in the sample group: out of it, or on to a group of their own. */
+function SampleGroupActions() {
+  const t = useTranslations("groups.sample");
+  const leave = () => {
+    clearSampleGroupCookie();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load, so no page of the sample stays in the router's cache
+    window.location.assign("/");
+  };
+  return (
+    <div className="mx-auto flex max-w-lg gap-2 px-3 pt-3">
+      <Button variant="outline" onClick={leave}>
+        <LogOut aria-hidden="true" />
+        {t("leave")}
+      </Button>
+      <Link href="/groups/onboarding?create" prefetch={false} className={cn(buttonVariants(), "min-w-0 flex-1")}>
+        <Plus aria-hidden="true" />
+        {t("create")}
+      </Link>
+    </div>
+  );
+}
+
 export function SignOutButton() {
   const { signOut } = useAuth();
   const t = useTranslations("nav");
@@ -83,13 +114,14 @@ export function SignOutButton() {
  */
 export function MobileShell({ children, refreshable = true }: { children: React.ReactNode; refreshable?: boolean }) {
   const { user } = useAuth();
-  const { groups, loading } = useGroup();
-  if (!user || loading || groups.length === 0) return <LoadingFallback />;
+  const { groups, activeGroup, loading } = useGroup();
+  const sample = isSampleGroup(activeGroup?.id);
+  if (!user || loading || (groups.length === 0 && !sample)) return <LoadingFallback />;
   // Every screen keeps the tab bar, so home is one tap away from any match or
   // player. The pinned scorer skips the shell to take the whole screen.
   return (
     <div className="flex flex-col min-h-dvh">
-      <main className="flex-1 pb-28">
+      <main className={cn("flex-1", sample ? "pb-44" : "pb-28")}>
         {refreshable ? <PullToRefresh>{children}</PullToRefresh> : children}
       </main>
       <BottomNav />

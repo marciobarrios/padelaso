@@ -35,6 +35,7 @@ import { SeasonChallengeProgress } from "@/components/season/season-challenge-pr
 import { SeasonPlace } from "@/components/season/season-place";
 import { cn } from "@/lib/utils";
 import { HowItWorksSheet } from "./how-it-works-sheet";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { ShareSeasonImageButton } from "./share-season-image";
 import { RankingRow } from "./ranking-row";
 import { SeasonSteps, SeasonStatusChip } from "./season-selector";
@@ -241,7 +242,7 @@ export function SeasonTab({
           recap={final ? m(seasonRecapLine(seasonMatches.length, standings.length)) : undefined}
           notes={podiumNotes}
           share={
-            final ? (
+            final && !isSampleGroup(groupId) ? (
               <div className="grid gap-2">
                 <ShareSeasonImageButton key={`${groupId}:${key}`} groupId={groupId} season={key} />
                 <ShareSeasonButton groupId={groupId} season={season} />

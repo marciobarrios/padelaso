@@ -5,6 +5,7 @@ import { Ball } from "@/components/layout/ball";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { MatchCard } from "@/components/match/match-card";
@@ -24,7 +25,7 @@ export function MatchesPageContent() {
     <>
       <PageHeader backHref="/"
         title={t("title")}
-        action={
+        action={!isSampleGroup(activeGroup?.id) && (
           <Link
             href="/matches/new"
             prefetch={false}
@@ -33,7 +34,7 @@ export function MatchesPageContent() {
           >
             <Plus className="size-5" aria-hidden="true" />
           </Link>
-        }
+        )}
       />
       {!matchesLoaded || !playersLoaded ? (
         <LoadingStatus />

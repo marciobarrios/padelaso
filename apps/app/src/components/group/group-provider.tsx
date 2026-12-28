@@ -3,12 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Group } from "@padelaso/domain/types";
 import { useGroups } from "@/lib/db-hooks";
-import { ACTIVE_GROUP_COOKIE, setActiveGroupCookie } from "@/lib/active-group-cookie";
+import { ACTIVE_GROUP_COOKIE, clearSampleGroupCookie, setActiveGroupCookie } from "@/lib/active-group-cookie";
 
 const STORAGE_KEY = ACTIVE_GROUP_COOKIE;
 
 interface GroupContextValue {
+  /** The person's own groups, never the sample. */
   groups: Group[];
+  /** One of `groups`, or the sample group while they look around it. */
   activeGroup: Group | null;
   setActiveGroup: (group: Group) => void;
   setActiveGroupId: (id: string) => void;
@@ -21,20 +23,25 @@ interface GroupProviderProps {
   children: React.ReactNode;
   initialGroups?: Group[];
   initialActiveGroupId?: string | null;
+  /** Set while the person looks around the sample group. */
+  sampleGroup?: Group | null;
 }
 
 export function GroupProvider({
   children,
   initialGroups,
   initialActiveGroupId,
+  sampleGroup,
 }: GroupProviderProps) {
   const { groups: fetchedGroups, loaded: groupsLoaded } = useGroups(initialGroups);
   const [optimisticGroup, setOptimisticGroup] = useState<Group | null>(null);
   const [activeGroupId, setActiveGroupIdState] = useState<string | null>(
     initialActiveGroupId ?? null
   );
-  // If the server provided an active group ID, we're already initialized
-  const [initialized, setInitialized] = useState(!!initialActiveGroupId);
+  // If the server provided the group to show, we're already initialized
+  const [initialized, setInitialized] = useState(!!initialActiveGroupId || !!sampleGroup);
+  // Picking, creating or joining a group leaves the sample.
+  const [leftSample, setLeftSample] = useState(false);
 
   // Merge fetched groups with optimistic group (if not yet in fetched list)
   const groups = useMemo(
@@ -78,6 +85,8 @@ export function GroupProvider({
   }, [groups, activeGroupId, initialized]);
 
   function setActiveGroupId(id: string) {
+    clearSampleGroupCookie();
+    setLeftSample(true);
     setActiveGroupIdState(id);
     localStorage.setItem(STORAGE_KEY, id);
     setActiveGroupCookie(id);
@@ -85,13 +94,16 @@ export function GroupProvider({
 
   // Optimistically set a newly created/joined group as active
   const setActiveGroup = useCallback((group: Group) => {
+    clearSampleGroupCookie();
+    setLeftSample(true);
     setOptimisticGroup(group);
     setActiveGroupIdState(group.id);
     localStorage.setItem(STORAGE_KEY, group.id);
     setActiveGroupCookie(group.id);
   }, []);
 
-  const activeGroup = groups.find((g) => g.id === activeGroupId) ?? null;
+  const ownGroup = groups.find((g) => g.id === activeGroupId) ?? null;
+  const activeGroup = (!leftSample && sampleGroup) || ownGroup;
   // Loading until both initialization and first groups fetch complete
   const loading = !initialized || (!groupsLoaded && !initialGroups);
 

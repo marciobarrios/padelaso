@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { getWrappedSnapshot, isWrappedBannerDismissed } from "@padelaso/data/queries";
 import { computeGroupWrapped, computePlayerWrapped, getWrappedEdition, wrappedAvailability, type GroupWrapped, type PlayerWrapped } from "@padelaso/domain/wrapped";
 import { latestWrappedYear, wrappedBannerYear } from "@padelaso/domain/wrapped-display";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
 import type { Group, Match, Player } from "@padelaso/domain/types";
 import type { User } from "@supabase/supabase-js";
@@ -31,6 +32,7 @@ export interface WrappedStories {
  * and by RLS.
  */
 export async function loadWrappedStories(user: User, group: Group, data: { players: Player[] }, now = new Date()): Promise<WrappedStories | null> {
+  if (isSampleGroup(group.id)) return null;
   const year = latestWrappedYear(now, groupTimeZone(group));
   if (year === null) return null;
   const input = await loadWrappedInput(await createServerSupabaseClient(), group.id, year, now);
@@ -66,6 +68,7 @@ export async function wrappedBannerFor(
   data: Promise<{ players: Player[]; matches: Match[] }>,
   now = new Date(),
 ): Promise<WrappedBannerInfo | null> {
+  if (isSampleGroup(group.id)) return null;
   const timeZone = groupTimeZone(group);
   const year = wrappedBannerYear(now, timeZone);
   if (year === null) return null;

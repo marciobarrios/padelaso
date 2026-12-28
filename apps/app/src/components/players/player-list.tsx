@@ -3,6 +3,7 @@
 import { DetailLink } from "@/components/layout/detail-link";
 import { UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import { Player } from "@padelaso/domain/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Ball } from "@/components/layout/ball";
@@ -44,7 +45,7 @@ export function PlayerList({ players }: PlayerListProps) {
             )}
           </DetailLink>
           {/* Players nobody has linked yet: send their owner a personal invite. */}
-          {user && !player.userId && (
+          {user && !player.userId && !isSampleGroup(player.groupId) && (
             <div className="pr-2 shrink-0">
               <PlayerInviteButton player={player} compact />
             </div>

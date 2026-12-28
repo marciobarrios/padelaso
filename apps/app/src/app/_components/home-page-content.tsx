@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { isSampleGroup } from "@padelaso/domain/groups";
 import type { Group } from "@padelaso/domain/types";
 import { TabHeader } from "@/components/layout/page-header";
 import { Ball } from "@/components/layout/ball";
@@ -62,7 +63,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
 
         {group && members.length === 1 && <InvitePrompt group={group} />}
 
-        {group && <UpcomingMatches group={group} players={players} />}
+        {group && !isSampleGroup(group.id) && <UpcomingMatches group={group} players={players} />}
 
         {matches.length === 0 && (
           <div className="mb-8 text-center text-muted-foreground">
