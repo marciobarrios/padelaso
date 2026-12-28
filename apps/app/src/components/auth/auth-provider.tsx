@@ -58,6 +58,8 @@ export function AuthProvider({
         posthog.reset();
       }
       if (event === "SIGNED_OUT") {
+        // Also when the session ends by itself: the next sign-in opens their own group.
+        clearSampleGroupCookie();
         window.location.replace("/login");
       }
     });
@@ -84,7 +86,6 @@ export function AuthProvider({
 
   async function signOut() {
     clearActiveGroupCookie();
-    clearSampleGroupCookie();
     await supabase.auth.signOut({ scope: "local" });
   }
 

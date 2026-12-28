@@ -131,8 +131,8 @@ export function GroupOnboardingContent({ create = false }: { create?: boolean })
               <UserPlus className="size-5 mr-2" />
               {t("onboarding.joinWithCode")}
             </Button>
-            <a href="/sample" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full h-14 text-lg")}>
-              <Eye className="size-5 mr-2" aria-hidden="true" />
+            <a href="/sample" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full h-14 px-2")}>
+              <Eye className="size-5" aria-hidden="true" />
               {t("sample.explore")}
             </a>
           </div>
