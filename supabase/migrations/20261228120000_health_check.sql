@@ -1,7 +1,7 @@
 -- MAR-824: tell the owner when a scheduled job keeps failing or notifications
 -- can't be sent. Until now the only trace was in the database.
 --
--- Every five minutes the database checks in with one Sentry cron monitor and
+-- Every fifteen minutes the database checks in with one Sentry cron monitor and
 -- says whether anything is wrong. It talks to Sentry directly, because the web
 -- app may be what's down. Sentry also alerts when the check-ins stop, which
 -- covers what the database can't report: itself, pg_cron or pg_net not working.
@@ -80,7 +80,7 @@ as $$
     body := pg_catalog.jsonb_build_object(
       'status', case when exists (select 1 from private.health_problems()) then 'error' else 'ok' end,
       'monitor_config', pg_catalog.jsonb_build_object(
-        'schedule', pg_catalog.jsonb_build_object('type', 'crontab', 'value', '*/5 * * * *'),
+        'schedule', pg_catalog.jsonb_build_object('type', 'crontab', 'value', '*/15 * * * *'),
         'checkin_margin', 5,
         'failure_issue_threshold', 2,
         'recovery_threshold', 1
@@ -92,4 +92,4 @@ $$;
 
 revoke all on function private.check_health() from public, anon, authenticated;
 
-select cron.schedule('check-health', '*/5 * * * *', 'select private.check_health()');
+select cron.schedule('check-health', '*/15 * * * *', 'select private.check_health()');
