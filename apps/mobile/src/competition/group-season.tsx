@@ -115,7 +115,7 @@ export function GroupSeasonScreen({ id, season, opened }: { id: string; season?:
   return (
     <TabFrame tab="stats" id={id} name={group.name}>
     <GroupScreen stale={state.stale} refreshing={refreshing} refresh={refresh}>
-      <AdminHandoverNotice groupId={id} />
+      <AdminHandoverNotice key={id} groupId={id} aboveCover />
       <SeasonView
         key={opened}
         data={state.data}

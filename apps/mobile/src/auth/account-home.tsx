@@ -255,7 +255,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
         refresh={refreshAll}
       >
         {!sample && <LiveMatchCard userId={userId} groups={groups} />}
-        {!sample && <AdminHandoverNotice groupId={group.id} />}
+        {!sample && <AdminHandoverNotice key={group.id} groupId={group.id} />}
         {!sample && <InvitePrompt group={group} revision={pulls} />}
         {data && !sample && <UpcomingMatches group={data.group} players={players} userId={userId} played={data.matches.length > 0} revision={pulls} onUnknownPlayer={refresh} />}
         {data ? (
