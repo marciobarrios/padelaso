@@ -9,6 +9,7 @@ import {
   Player,
 } from "./types";
 import { compareIds, getEligibleMatchResult, getSetWins, sortChronologically, toMicros } from "./matches";
+import { isMatchFinished } from "./season-lifecycle";
 import { FUN_AWARD_CONFIGS, type FunAwardConfig } from "./events";
 import { message, messageKeyOf, type Message } from "./message";
 
@@ -20,6 +21,19 @@ export interface PlayerStats {
   winRate: number;
   currentStreak: number;
   bestStreak: number;
+}
+
+// ---------- Which matches count ----------
+
+/**
+ * The matches stats count: finished ones, as in seasons, Elo, Wrapped and
+ * rivalries. Stats, player pages, Inicio, the player card image and the MCP
+ * tools all start from these, and take events and votes from them with
+ * filterEventsToMatches, so a match still scored live changes none of their
+ * figures (MAR-558). The functions below count whatever they are given.
+ */
+export function getCountedMatches<M extends Pick<Match, "finishedAt">>(matches: readonly M[]): M[] {
+  return matches.filter(isMatchFinished);
 }
 
 // ---------- Time ranges ----------
@@ -44,7 +58,7 @@ export function filterMatchesFrom<M extends Pick<Match, "date">>(matches: M[], c
   return cutoffMs == null ? matches : matches.filter((m) => new Date(m.date).getTime() >= cutoffMs);
 }
 
-/** Events of the given matches only, e.g. those of a time range. */
+/** Events (or votes) of the given matches only, e.g. those of a time range. */
 export function filterEventsToMatches<E extends Pick<StatsEvent, "matchId">>(
   events: E[],
   matches: Pick<Match, "id">[],

@@ -27,6 +27,7 @@ import {
   getGroupResults,
   getEventLeaderboards,
   getEventRecords,
+  getCountedMatches,
   getPairStats,
   getHeadToHeadStats,
   getMvpRankings,
@@ -130,15 +131,18 @@ export function StatsPageContent({ link }: { link?: SeasonLink }) {
   return <StatsResults link={link} matches={matches} />;
 }
 
-function StatsResults({ link, matches }: { link?: SeasonLink; matches: Match[] }) {
+function StatsResults({ link, matches: groupMatches }: { link?: SeasonLink; matches: Match[] }) {
   const t = useTranslations("stats");
   const format = useFormatter();
   const message = useMessage();
   const tCommon = useTranslations("common");
   const { activeGroup } = useGroup();
   const { players, loaded: playersLoaded } = usePlayers(activeGroup?.id);
-  const { events, loaded: eventsLoaded } = useAllMatchEvents(activeGroup?.id);
-  const { votes, loaded: votesLoaded } = useAllMatchVotes(activeGroup?.id);
+  const { events: groupEvents, loaded: eventsLoaded } = useAllMatchEvents(activeGroup?.id);
+  const { votes: groupVotes, loaded: votesLoaded } = useAllMatchVotes(activeGroup?.id);
+  const matches = getCountedMatches(groupMatches);
+  const events = filterEventsToMatches(groupEvents, matches);
+  const votes = filterEventsToMatches(groupVotes, matches);
   const { elo } = useGroupElo(activeGroup?.id);
   const { user } = useAuth();
   const { competition, error: competitionError, retry: retryCompetition } = useCompetition(activeGroup?.id);

@@ -34,7 +34,7 @@ import { revalidateGroupData } from "@/lib/server-actions";
 import { isSampleGroup } from "@padelaso/domain/groups";
 import { getEventConfig } from "@padelaso/domain/events";
 import { MatchEventType } from "@padelaso/domain/types";
-import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
+import { calculatePlayerStats, filterEventsToMatches, getCountedMatches, getPartnerStats } from "@padelaso/domain/stats";
 import { buildPlayerMap, cn } from "@/lib/utils";
 import { PlayerEloCard } from "@/components/elo/player-elo-card";
 import { DEFAULT_GROUP_TIMEZONE } from "@padelaso/domain/season-lifecycle";
@@ -66,8 +66,10 @@ export function PlayerProfileContent({ playerId }: { playerId: string }) {
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const { players: allPlayers, loaded: playersLoaded } = usePlayers(activeGroup?.id);
-  const { matches: playerMatches, loaded: matchesLoaded } = usePlayerMatches(playerId, activeGroup?.id);
-  const { events: playerEvents, loaded: eventsLoaded } = usePlayerEvents(playerId, activeGroup?.id);
+  const { matches, loaded: matchesLoaded } = usePlayerMatches(playerId, activeGroup?.id);
+  const { events, loaded: eventsLoaded } = usePlayerEvents(playerId, activeGroup?.id);
+  const playerMatches = getCountedMatches(matches);
+  const playerEvents = filterEventsToMatches(events, playerMatches);
   const { elo } = useGroupElo(activeGroup?.id);
 
   const sample = isSampleGroup(activeGroup?.id);

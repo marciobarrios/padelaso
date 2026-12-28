@@ -6,7 +6,7 @@ import { deletePlayer, linkPlayer, unlinkPlayer, type GroupPlayer } from "@padel
 import { getEventConfig } from "@padelaso/domain/events";
 import { isSampleGroup } from "@padelaso/domain/groups";
 import { canEditPlayer } from "@padelaso/domain/players";
-import { calculatePlayerStats, getPartnerStats } from "@padelaso/domain/stats";
+import { calculatePlayerStats, filterEventsToMatches, getCountedMatches, getPartnerStats } from "@padelaso/domain/stats";
 import type { Match, MatchEvent, MatchEventType } from "@padelaso/domain/types";
 import { supabase } from "../auth/client";
 import { useAuth } from "../auth/provider";
@@ -73,6 +73,9 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
         <BackToAccount />
       </Screen>
     );
+
+  const matches = record.status === "ready" ? getCountedMatches(record.data.matches) : [];
+  const events = record.status === "ready" && record.data.events ? filterEventsToMatches(record.data.events, matches) : null;
 
   // Nobody can be, invite or correct a player of the sample.
   const readOnly = isSampleGroup(id);
@@ -150,8 +153,8 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
           ),
         }}
       />
-      {record.status === "ready" && record.data.events ? (
-        <PlayerCard player={player} matches={record.data.matches} events={record.data.events} />
+      {events ? (
+        <PlayerCard player={player} matches={matches} events={events} />
       ) : (
         <>
           <Body>{t(record.status === "ready" ? "stats.failed" : "matches.failed")}</Body>
@@ -174,16 +177,16 @@ export function PlayerScreen({ id, playerId }: { id: string; playerId: string })
       </View>
       {record.status === "ready" && (
         <>
-          <Results player={player} matches={record.data.matches} />
-          <WeekStreakCard matches={record.data.matches} timeZone={data.seasons.timezone} />
+          <Results player={player} matches={matches} />
+          <WeekStreakCard matches={matches} timeZone={data.seasons.timezone} />
         </>
       )}
       <PlayerEloCard data={data} player={player} />
       {record.status === "ready" && (
         <>
-          <WinRateAndPartner player={player} players={data.players} matches={record.data.matches} />
-          <PlayerRivalries groupId={id} player={player} players={data.players} matches={record.data.matches} />
-          {record.data.events && <Events events={record.data.events} />}
+          <WinRateAndPartner player={player} players={data.players} matches={matches} />
+          <PlayerRivalries groupId={id} player={player} players={data.players} matches={matches} />
+          {events && <Events events={events} />}
         </>
       )}
     </GroupScreen>
