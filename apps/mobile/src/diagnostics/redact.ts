@@ -12,6 +12,9 @@ const contextFields: Record<string, readonly string[]> = {
   os: ["name", "version", "build"],
 };
 const tagNames = ["runtime_version", "event.origin", "event.environment"];
+// Only reportError sets `error_code`, so native crashes don't have it. Codes look like
+// ERR_NOTIFICATIONS_SERVER_ERROR, 42501 or -25308; anything else could be private.
+const errorCode = /^-?[A-Z0-9_]{1,60}$/;
 // No function name: a line of the error's message can be read as a stack frame, and its
 // text would land there. The source map gives the name back from the line and column.
 const frameFields = ["filename", "lineno", "colno", "in_app"];
@@ -49,6 +52,14 @@ function redactException({ type, value, mechanism, stacktrace }: Exception): Exc
   };
 }
 
+function redactTags(tags: NonNullable<ErrorEvent["tags"]>) {
+  const code = tags.error_code;
+  return {
+    ...pick(tags, tagNames),
+    ...(typeof code === "string" && errorCode.test(code) && { error_code: code }),
+  };
+}
+
 /** The event to send for an error: where it happened and on what build and phone, with no text from the app. */
 export function redactEvent(event: ErrorEvent): ErrorEvent {
   const contexts: NonNullable<ErrorEvent["contexts"]> = {};
@@ -69,7 +80,7 @@ export function redactEvent(event: ErrorEvent): ErrorEvent {
     debug_meta: event.debug_meta,
     // Sentry looks up the city from the connection's IP unless the event brings its own location.
     user: { geo: {} },
-    tags: pick(event.tags ?? {}, tagNames),
+    tags: redactTags(event.tags ?? {}),
     contexts,
     exception: { values: event.exception?.values?.map(redactException) },
   };

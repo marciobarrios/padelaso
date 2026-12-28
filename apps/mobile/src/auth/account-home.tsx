@@ -3,6 +3,7 @@ import { Cover } from "../components/cover";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, Stack, useFocusEffect, useIsFocused, useNavigation, type Href, type NativeStackNavigationProp } from "expo-router";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Action, Body, Card, GroupScreen, LoadingStatus, Screen, TextLink, useStyles as useUIStyles, WholeWords } from "../components/ui";
 import { theme, themedStyles } from "../theme";
 import { supabase } from "./client";
@@ -30,6 +31,8 @@ export function AccountHome() {
   const t = useTranslations("native");
   const common = useTranslations("common");
   const nav = useTranslations("nav");
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const [groups, setGroups] = useState<Group[] | null>(null);
   // Once shown, the groups stay while a visit reads them again, and if that read fails, so coming
   // back never covers Home (MAR-810). What makes the old list wrong hides it: see `hideOld`.
@@ -158,10 +161,14 @@ export function AccountHome() {
   }
   if (!settled) {
     return (
-      <Screen>
+      <>
         <Stack.Screen options={{ headerShown: false }} />
-        <LoadingStatus label={t("account.loadingGroups")} />
-      </Screen>
+        {/* The status bar's text is white: without a header it needs its own blue, as in TabFrame. */}
+        <View style={[styles.statusBar, { height: insets.top }]} />
+        <Screen>
+          <LoadingStatus label={t("account.loadingGroups")} />
+        </Screen>
+      </>
     );
   }
   if (active && userId) return <Home key={active.id} group={active} groups={groups} userId={userId} />;
@@ -289,6 +296,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
 
 const useStyles = themedStyles((colors) =>
   StyleSheet.create({
+    statusBar: { backgroundColor: colors.court },
     welcome: { gap: theme.space.sm },
     intro: { color: colors.muted, fontFamily: theme.font.body, fontSize: 14, lineHeight: 20 },
     links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: theme.space.lg },
