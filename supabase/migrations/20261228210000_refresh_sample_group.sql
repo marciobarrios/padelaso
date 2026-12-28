@@ -1,30 +1,41 @@
--- ============================================================
--- Sample group (MAR-832). Writes, but only to the sample group.
--- ============================================================
+-- MAR-835: the sample group (MAR-832) keeps itself recent. Its matches are
+-- dated back from the day it's built, by a script someone had to remember to
+-- run; now a scheduled job rebuilds it every day.
+--
+--   * private.refresh_sample_group() is that script, which it replaces, with
+--     one more match on the first morning of each quarter. The job runs after
+--     that match ends, so a new season is empty for half a day at most.
+--   * Every day, not every week: private.health_problems() tells the owner
+--     about a job whose last three runs failed, and runs are kept for a week.
+--   * The job only writes to the sample group. By hand, to not wait for it:
+--     select private.refresh_sample_group();
+--
+-- New objects only: nothing existing changes.
+--
+-- Rollback: select cron.unschedule('refresh-sample-group'); drop the function.
+-- The sample stays as the last run left it.
+
 -- Builds the made-up group people explore before creating their own, from
--- scratch: 8 players and 60 to 75 matches over the last 17 to 21 weeks, with
+-- scratch: 8 players and 60 to 80 matches over the last 17 to 21 weeks, with
 -- highlights, votes, one or two closed seasons with their awards, the current
--- season and Elo. The newest match is always from the last few days.
---
--- Run it again to bring the dates up to today: once a month is enough, and a
--- few weeks into a quarter, so the current season has matches. Everything is
--- picked from fixed seeds, so the players keep their IDs and personalities,
--- and running it twice on the same day gives the same group.
---
--- One statement, so it's one transaction: people looking at the sample see the
--- old one until the new one is complete. It needs 20261228180000_sample_group.
---
---   pnpm exec supabase db query --remote=<project ref> -f supabase/ops/sample_group.sql
--- ------------------------------------------------------------
-do $sample$
+-- season and Elo. Everything is picked from fixed seeds, so the players keep
+-- their IDs and personalities, and running it twice on the same day gives the
+-- same group. People looking at the sample see the old one until the new one is
+-- complete.
+create function private.refresh_sample_group(p_now timestamptz default pg_catalog.now())
+returns void
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $$
 declare
   c_group constant uuid := private.sample_group_id();
   c_timezone constant text := 'Europe/Madrid';
   c_weeks constant integer := 21;
-  v_now constant timestamptz := pg_catalog.now();
   -- Monday of the first week.
   v_first constant date :=
-    pg_catalog.date_trunc('week', v_now at time zone c_timezone)::date - 7 * c_weeks;
+    pg_catalog.date_trunc('week', p_now at time zone c_timezone)::date - 7 * c_weeks;
   v_season record;
   -- The first match's day: a first season of under four weeks is left out.
   v_start date := v_first;
@@ -32,7 +43,7 @@ begin
   -- Two runs at once take turns, as everything about the group is deleted first.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('sample_group', 0));
 
-  if private.season_quarter_start(v_now - 7 * (c_weeks - 4) * interval '1 day', c_timezone)
+  if private.season_quarter_start(p_now - 7 * (c_weeks - 4) * interval '1 day', c_timezone)
     > private.season_quarter_start(v_first::timestamp at time zone c_timezone, c_timezone) then
     v_start := (private.season_quarter_start(v_first::timestamp at time zone c_timezone, c_timezone)
       + interval '3 months')::date;
@@ -40,14 +51,14 @@ begin
 
   -- Fixed random numbers from 0 to 1, by seed.
   create or replace function pg_temp.dice(p_seed text) returns double precision
-  language sql immutable as $$
+  language sql immutable as $fn$
     select ('x' || pg_catalog.substr(pg_catalog.md5(p_seed), 1, 8))::bit(32)::bigint / 4294967296.0;
-  $$;
+  $fn$;
   -- Fixed IDs that are valid version 4 UUIDs, which the apps check.
   create or replace function pg_temp.sample_id(p_seed text) returns uuid
-  language sql immutable as $$
+  language sql immutable as $fn$
     select overlay(overlay(pg_catalog.md5('sample:' || p_seed) placing '4' from 13) placing '8' from 17)::uuid;
-  $$;
+  $fn$;
 
   delete from public.groups where id = c_group;
 
@@ -57,7 +68,7 @@ begin
 
   -- skill: Elo-like level. keenness: how often they play. favourite: the
   -- highlight they are known for.
-  create temporary table sample_players on commit drop as
+  create temporary table sample_players as
   select pg_temp.sample_id('player:' || p.name) as id, p.*
   from (values
     ('Lucía', '🦊', 1640, 1.0, 'dejada_imposible'),
@@ -75,7 +86,7 @@ begin
   from sample_players as p;
 
   -- Three or four matches a week, never one that hasn't been played yet.
-  create temporary table sample_matches on commit drop as
+  create temporary table sample_matches as
   select slots.seed, slots.starts_at, drawn.players[1:2] as team1, drawn.players[3:4] as team2
   from (
     select w || ':' || s.day || ':' || s.start as seed,
@@ -83,6 +94,16 @@ begin
     from pg_catalog.generate_series(0, c_weeks) as w
     cross join (values (1, time '20:00'), (3, time '19:30'), (5, time '10:30'), (5, time '12:00')) as s(day, start)
     where s.start <> time '12:00' or pg_temp.dice('second:' || w) < 0.4
+    -- And one on the first morning of each quarter, so its season never waits
+    -- days for a match.
+    union all
+    select 'opening:' || extract(quarter from q.starts_on), (q.starts_on + time '10:00') at time zone c_timezone
+    from (
+      select distinct private.season_quarter_start((v_first + 7 * w)::timestamp at time zone c_timezone, c_timezone)
+        as starts_on
+      from pg_catalog.generate_series(0, c_weeks) as w
+      union select private.season_quarter_start(p_now, c_timezone)
+    ) as q
   ) as slots
   -- The four who play, keener players more often, in a random order.
   cross join lateral (
@@ -94,10 +115,10 @@ begin
     ) as four
   ) as drawn
   where slots.starts_at >= v_start::timestamp at time zone c_timezone
-    and slots.starts_at < v_now - interval '2 hours';
+    and slots.starts_at < p_now - interval '2 hours';
 
   -- Best of three. The better team wins more sets.
-  create temporary table sample_results on commit drop as
+  create temporary table sample_results as
   with chances as (
     select m.*, 1 / (1 + pg_catalog.power(10, (
       (select sum(p.skill) from sample_players as p where p.id = any (m.team2))
@@ -135,11 +156,11 @@ begin
   -- otherwise the apps mark it as worked out afterwards.
   for v_season in
     select distinct private.season_quarter_start(d, c_timezone) as starts_on
-    from (select m.starts_at from sample_matches as m union all select v_now) as days(d)
+    from (select m.starts_at from sample_matches as m union all select p_now) as days(d)
     order by 1
   loop
     perform private.sync_group_seasons(
-      c_group, least(v_now, (v_season.starts_on + 1)::timestamp at time zone c_timezone));
+      c_group, least(p_now, (v_season.starts_on + 1)::timestamp at time zone c_timezone));
   end loop;
   -- They close at the end, once they have their matches.
   update public.group_seasons set status = 'closing', closed_at = null
@@ -206,15 +227,21 @@ begin
   set granted_at = s.ends_at - interval '1 day'
   from public.group_seasons as s
   where a.group_id = c_group and s.group_id = c_group and s.year = a.year and s.quarter = a.quarter
-    and s.ends_at < v_now;
+    and s.ends_at < p_now;
 
   -- Closes each season on the day it was due, with its final result.
   for v_season in
     select s.closes_at from public.group_seasons as s
-    where s.group_id = c_group and s.closes_at <= v_now
+    where s.group_id = c_group and s.closes_at <= p_now
     order by s.starts_on
   loop
     perform private.close_group_seasons(c_group, v_season.closes_at);
   end loop;
+
+  drop table sample_results, sample_matches, sample_players;
 end;
-$sample$;
+$$;
+
+revoke all on function private.refresh_sample_group(timestamptz) from public, anon, authenticated;
+
+select cron.schedule('refresh-sample-group', '30 11 * * *', 'select private.refresh_sample_group()');
