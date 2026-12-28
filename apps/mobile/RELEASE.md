@@ -132,7 +132,8 @@ xcodebuild build -workspace ios/Padelaso.xcworkspace -scheme Padelaso \
 
 ## Crash and error reports
 
-Release builds send crashes and unhandled errors to Sentry: organization
+Release builds send crashes, unhandled errors and failures to register the phone
+for notifications (MAR-831) to Sentry: organization
 `marciobarrios` (EU region), project `padelaso-mobile` (MAR-169). One project
 and one DSN serve every environment; the `environment` field tells them apart.
 Debug builds never report, and neither does a build made without
@@ -141,7 +142,8 @@ Debug builds never report, and neither does a build made without
 **What a report has.** The type of error, its stack trace, the platform, the
 environment, `release` (`<app ID>@<version>+<build number>`), `dist` (the
 build number), the `runtime_version` tag (the native fingerprint, taken when
-the native project is generated), and the phone's model, system and memory.
+the native project is generated), and the phone's model, system and memory. An
+error the app caught and reported can add its code in the `error_code` tag.
 
 **What it never has.** The app strips a report on the phone, before sending
 it: the error's message (only the JavaScript engine's own messages stay,
@@ -187,7 +189,9 @@ Console's data safety form.
 
 The app asks Expo's push service for the phone's token and stores it in the
 account (MAR-818). A build without `EAS_PROJECT_ID` can't get one, so it never
-asks for permission and settings show only the switches.
+asks for permission and settings show only the switches. When the phone can't
+be registered or unregistered, the app reports it to Sentry with the
+`error_code` tag, except when it's offline: it tries again on the next return.
 
 **Setup, once** (owner):
 
