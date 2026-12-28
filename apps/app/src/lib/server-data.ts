@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
-import { listGroupMatchEvents, listGroupMatchVotes, listMatches, listUpcomingMatches } from "@padelaso/data/queries";
+import { hasAdminHandoverNotice, listGroupMatchEvents, listGroupMatchVotes, listMatches, listUpcomingMatches } from "@padelaso/data/queries";
 import { loadCompetition } from "./competition";
 import { createServerSupabaseClient } from "./supabase-server";
 import { mapGroupMember, mapPlayer } from "./mappers";
@@ -63,6 +63,15 @@ export async function requireGroupMembers() {
   const { data, error } = await supabase.from("group_members").select("*").eq("group_id", activeGroup.id).order("joined_at");
   if (error) Sentry.captureException(error, { tags: { operation: "group-members" } });
   return data?.map(mapGroupMember);
+}
+
+/** Whether to tell them the active group is now theirs to run (MAR-423). False when it couldn't be read: Home shows the rest. */
+export async function requireAdminHandoverNotice() {
+  const { activeGroup } = await requireActiveGroup();
+  return hasAdminHandoverNotice(await createServerSupabaseClient(), activeGroup.id).catch((error: unknown) => {
+    Sentry.captureException(error, { tags: { operation: "admin-handover-notice" } });
+    return false;
+  });
 }
 
 /** The active group's seasons and standings; undefined when they couldn't be read, so the browser reads them. */

@@ -19,13 +19,13 @@ import { UpcomingMatches } from "@/components/match/upcoming-matches";
 import { InvitePrompt } from "./invite-prompt";
 import { HomeStats } from "./home-stats";
 
-/** `wrappedBanner`: the yearly Wrapped's banner (MAR-496), when the server decided to show it. */
-export function HomePageContent({ wrappedBanner }: { wrappedBanner?: ReactNode }) {
+/** `banners`: those the server decided to show, such as the yearly Wrapped's (MAR-496). */
+export function HomePageContent({ banners }: { banners?: ReactNode }) {
   const { activeGroup } = useGroup();
-  return <HomeGroupContent key={activeGroup?.id} group={activeGroup} wrappedBanner={wrappedBanner} />;
+  return <HomeGroupContent key={activeGroup?.id} group={activeGroup} banners={banners} />;
 }
 
-function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrappedBanner?: ReactNode }) {
+function HomeGroupContent({ group, banners }: { group: Group | null; banners?: ReactNode }) {
   const groupId = group?.id;
   const t = useTranslations("matches");
   const invite = useTranslations("groups.invite");
@@ -59,7 +59,7 @@ function HomeGroupContent({ group, wrappedBanner }: { group: Group | null; wrapp
         }
       />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-5">
-        {wrappedBanner}
+        {banners}
 
         {group && members.length === 1 && <InvitePrompt group={group} />}
 

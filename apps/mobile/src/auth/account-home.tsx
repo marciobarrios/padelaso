@@ -21,6 +21,7 @@ import { MatchRow } from "../matches/matches";
 import { HomeStats } from "../competition/home-stats";
 import { HomeSeasonCard } from "../competition/home-season-card";
 import { WeekStreakCard } from "../competition/week-streak-card";
+import { AdminHandoverNotice } from "../groups/admin-handover-notice";
 import { InvitePrompt } from "../groups/invite-prompt";
 import { UpcomingMatches } from "../matches/upcoming-matches";
 import { LiveMatchCard } from "../live/live-match-card";
@@ -254,6 +255,7 @@ function Home({ group, groups, userId }: { group: Group; groups: Group[]; userId
         refresh={refreshAll}
       >
         {!sample && <LiveMatchCard userId={userId} groups={groups} />}
+        {!sample && <AdminHandoverNotice groupId={group.id} />}
         {!sample && <InvitePrompt group={group} revision={pulls} />}
         {data && !sample && <UpcomingMatches group={data.group} players={players} userId={userId} played={data.matches.length > 0} revision={pulls} onUnknownPlayer={refresh} />}
         {data ? (

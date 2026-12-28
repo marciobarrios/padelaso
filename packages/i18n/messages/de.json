@@ -360,6 +360,11 @@
   "groups": {
     "addMeLater": "Mich später hinzufügen",
     "admin": "Admin",
+    "adminHandover": {
+      "title": "Du bist jetzt Admin der Gruppe",
+      "body": "Der einzige Admin hat sein Konto gelöscht und du bist am längsten in der Gruppe.",
+      "dismiss": "Hinweis schließen"
+    },
     "back": "Zurück",
     "codePlaceholder": "z. B. ABC123",
     "createError": "Gruppe konnte nicht erstellt werden",
@@ -1078,7 +1083,8 @@
         "season_closing": "Die Saison schließt bald",
         "season_closed": "Die Saison ist abgeschlossen",
         "season_overtaken": "Jemand überholt dich in der Saison",
-        "friend_joined": "Jemand Neues kommt in die Gruppe"
+        "friend_joined": "Jemand Neues kommt in die Gruppe",
+        "admin_handover": "Du wirst Admin der Gruppe"
       },
       "prompt": {
         "title": "Sollen wir dir Bescheid geben?",
@@ -1132,6 +1138,10 @@
     "seasonOvertaken": {
       "title": "{count, plural, one {{players} hat dich überholt} other {{players} haben dich überholt}}",
       "body": "{group}: Du bist jetzt {rank} in der Saison {season}."
+    },
+    "adminHandover": {
+      "title": "Du bist jetzt Admin von {group}",
+      "body": "Der einzige Admin hat sein Konto gelöscht und du bist am längsten in der Gruppe."
     }
   },
   "oauth": {

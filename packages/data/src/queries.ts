@@ -1350,6 +1350,22 @@ export async function registerNotificationDevice(
   if (error) throw error;
 }
 
+/**
+ * Whether the group was handed to the caller when its only admin deleted their
+ * account, and they haven't closed the notice about it yet (MAR-423).
+ */
+export async function hasAdminHandoverNotice(client: SupabaseClient, groupId: string): Promise<boolean> {
+  const { data, error } = await client.rpc('has_admin_handover_notice', { p_group_id: groupId });
+  if (error) throw error;
+  return data === true;
+}
+
+/** Closes that notice for good, on every device. Safe to repeat. */
+export async function dismissAdminHandoverNotice(client: SupabaseClient, groupId: string): Promise<void> {
+  const { error } = await client.rpc('dismiss_admin_handover_notice', { p_group_id: groupId });
+  if (error) throw error;
+}
+
 /** The kinds the caller turned off in the group; the rest are on. RLS returns only their own rows. */
 export async function listNotificationMutes(client: SupabaseClient, groupId: string): Promise<NotificationKind[]> {
   const { data, error } = await client.from('notification_mutes').select('kind').eq('group_id', groupId);
