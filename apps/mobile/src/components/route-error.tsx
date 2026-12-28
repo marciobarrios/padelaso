@@ -1,4 +1,5 @@
 import type { ErrorBoundaryProps } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Ball } from "./ball";
 import { Cover } from "./cover";
@@ -31,12 +32,14 @@ export function RouteError({ error, retry }: ErrorBoundaryProps) {
 
 /**
  * The root layout's boundary renders in place of the layout and its providers,
- * so it picks the phone's language itself (no account: auth is gone too).
+ * so it picks the phone's language itself (no account: auth is gone too), and
+ * the status bar's white text.
  */
 export function RootRouteError(props: ErrorBoundaryProps) {
   const locale = resolveLocale(null, getLocales().map((entry) => entry.languageTag));
   return (
     <IntlProvider locale={locale} messages={catalogs[locale]}>
+      <StatusBar style="light" />
       <RouteError {...props} />
     </IntlProvider>
   );
