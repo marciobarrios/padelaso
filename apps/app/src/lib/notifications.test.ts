@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { sendDueNotifications } from "./notifications";
@@ -59,6 +60,19 @@ test.each<[string, typeof fetch, object]>([
 ])("sending when Expo %s", async (_, respond, outcome) => {
   expo.mockImplementation(respond);
   expect(await report({ messages: [message] })).toEqual([{ id: "delivery", ...outcome }]);
+});
+
+// MAR-836: the database can hand out a kind added after this code was deployed.
+test("a kind this code doesn't know is reported and tried again later, and the others are sent", async () => {
+  const captureException = vi.spyOn(Sentry, "captureException");
+  expo.mockImplementation(answer({ status: "ok", id: "ticket" }));
+  expect(await report({ messages: [{ ...message, id: "unknown", kind: "from_the_future" }, message] })).toEqual([
+    { id: "unknown", outcome: "refused" },
+    { id: "delivery", outcome: "accepted", ticket: "ticket" },
+  ]);
+  expect(captureException).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ message: "Can't read a notification: from_the_future" }), expect.anything(),
+  );
 });
 
 test("receipts: delivered, gone, refused, and not known yet", async () => {
