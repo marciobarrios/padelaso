@@ -40,6 +40,7 @@ import {
   canonicalPairKey as pairKey,
   filterEventsToMatches,
   getGroupResults,
+  getCountedMatches,
   getEventLeaderboards,
   getEventRecords,
   getHeadToHeadStats,
@@ -170,7 +171,7 @@ const match = z.object({
   sets: z.array(z.object({ team1: z.number(), team2: z.number() })),
   winner: z.enum(["team1", "team2"]).nullable().describe("Null for ties and unfinished matches."),
   finished: z.boolean().describe(
-    "False while the match is being scored live: it counts for season points and Elo only once finished. " +
+    "False while the match is being scored live: it counts for stats, season points and Elo only once finished. " +
     "It finishes when someone ends it, when another match with any of its players starts, or after 2 hours without a score change.",
   ),
 });
@@ -194,7 +195,7 @@ const correctable = z.enum(["team1", "team2", "sets", "played_at", "court"]);
 const statsPeriod = z.string()
   .regex(/^(all|\d{4}|\d{4}-Q[1-4])$/, "A period is all, a year such as 2026, or a season such as 2026-Q4.")
   .default("all")
-  .describe("Period: all (every match), a year such as 2026, or a season such as 2026-Q4 (a calendar quarter, " +
+  .describe("Period: all (every finished match), a year such as 2026, or a season such as 2026-Q4 (a calendar quarter, " +
     "as on the stats page's Temporada tab). Years and seasons follow the group's time zone.");
 const periodOut = z.string().describe("The period asked: all, a year such as 2026, or a season such as 2026-Q4.");
 const record = {
@@ -265,7 +266,7 @@ const outputs = {
     matches: z.number(),
     wins: z.number(),
     losses: z.number(),
-    undecided: z.number().describe("Ties and unfinished matches, counted in matches but not in wins or losses."),
+    undecided: z.number().describe("Matches finished without a winner, such as ties: counted in matches but not in wins or losses."),
     winRate: z.number().describe("wins / matches, from 0 to 1."),
     currentStreak: z.number().describe("Positive for consecutive wins, negative for consecutive losses."),
     bestStreak: z.number(),
@@ -300,14 +301,14 @@ const outputs = {
   get_group_stats: z.object({
     group,
     period: periodOut,
-    matches: z.number().describe("Matches played in the period."),
+    matches: z.number().describe("Finished matches played in the period."),
     results: z.object({
       players: z.number().describe("Players with at least one match in the period."),
       top: z.array(z.object({
         id: z.string(),
         name: z.string(),
         ...record,
-        undecided: z.number().describe("Ties and unfinished matches, counted in matches but not in wins or losses."),
+        undecided: z.number().describe("Matches finished without a winner, such as ties: counted in matches but not in wins or losses."),
         currentStreak: z.number().describe("Positive for consecutive wins, negative for consecutive losses."),
       })).describe(
         `Up to ${MAX_RESULTS} players, most matches played first, as the stats page's «Resultados». ` +
@@ -348,7 +349,7 @@ const outputs = {
     }),
     mvp: z.object({
       period: z.literal("all").describe("MVP votes are always counted for all time, as on the stats page, whatever the period."),
-      votes: z.number().describe("MVP votes cast in the group. Play-of-the-match votes are not counted."),
+      votes: z.number().describe("MVP votes cast in the group's finished matches. Play-of-the-match votes are not counted."),
       top: z.array(z.object({ player: teamMember, votes: z.number() })).describe(`Up to ${MAX_MVPS}, most voted first.`),
     }),
   }),
@@ -357,7 +358,7 @@ const outputs = {
     period: periodOut,
     players: z.array(player.extend({
       ...record,
-      undecided: z.number().describe("Ties and unfinished matches, counted in matches but not in wins or losses."),
+      undecided: z.number().describe("Matches finished without a winner, such as ties: counted in matches but not in wins or losses."),
     })).describe("Each player's own record in the period, in the order asked."),
     together: z.object(pairRecord).describe("Their record as partners."),
     against: z.object({
@@ -904,12 +905,17 @@ async function listMatches(caller: Caller,
   };
 }
 
+/** The matches every stats tool counts, as the stats page does. */
+async function listCountedMatches(caller: Caller, groupId: string) {
+  return getCountedMatches(await listAllGroupMatches(caller.client, groupId));
+}
+
 async function getPlayerStats(caller: Caller,
   args: { group_id: string; player_id: string; elo_limit: number; elo_offset: number }) {
   const [found, players, matches, competition] = await Promise.all([
     requireGroup(caller, args.group_id),
     listGroupPlayers(caller.client, args.group_id),
-    listAllGroupMatches(caller.client, args.group_id),
+    listCountedMatches(caller, args.group_id),
     readCompetition(caller, args.group_id),
   ]);
   const subject = requirePlayer(players, args.player_id);
@@ -1125,7 +1131,7 @@ async function readStats(caller: Caller, groupId: string, period: string) {
   const [found, players, all, settings] = await Promise.all([
     requireGroup(caller, groupId),
     listGroupPlayers(caller.client, groupId),
-    listAllGroupMatches(caller.client, groupId),
+    listCountedMatches(caller, groupId),
     period === "all" ? null : getMemberGroupSettings(caller.client, groupId),
   ]);
   if (period !== "all" && !settings) throw new ToolInputError(GROUP_NOT_FOUND);
@@ -1133,7 +1139,7 @@ async function readStats(caller: Caller, groupId: string, period: string) {
   const names = new Map(players.map((p) => [p.id, p.name]));
   const member: Member = (id) => ({ id, name: names.get(id) ?? null });
   const members = (ids: string[]) => ids.map(member);
-  return { found, players, names, member, members, matches };
+  return { found, players, names, member, members, all, matches };
 }
 
 function requireTwoPlayers(players: PlayerSummary[], ids: string[]) {
@@ -1202,7 +1208,7 @@ function mvpStats(votes: StatsVote[], member: Member) {
 }
 
 async function getGroupStats(caller: Caller, args: { group_id: string; period: string; pairs_by: PairOrder }) {
-  const [{ found, players, names, member, members, matches }, { events, votes }] = await Promise.all([
+  const [{ found, players, names, member, members, all, matches }, { events, votes }] = await Promise.all([
     readStats(caller, args.group_id, args.period),
     readEventStats(caller, args.group_id),
   ]);
@@ -1241,7 +1247,7 @@ async function getGroupStats(caller: Caller, args: { group_id: string; period: s
       })),
     },
     events: eventStats(events, matches, member, caller.write),
-    mvp: mvpStats(votes, member),
+    mvp: mvpStats(filterEventsToMatches(votes, all), member),
   };
 }
 

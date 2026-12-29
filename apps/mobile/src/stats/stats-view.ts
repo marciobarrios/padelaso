@@ -3,6 +3,7 @@ import { getSeasonMatches } from "@padelaso/domain/seasons";
 import {
   computeFunAwards,
   filterEventsToMatches,
+  getCountedMatches,
   getEventLeaderboards,
   getEventRecords,
   getGroupResults,
@@ -39,10 +40,10 @@ export function buildStatsView({
   selectedPlayer: PlayerId | null;
   period: StatsPeriod;
 }) {
-  const counted = period ? getSeasonMatches(matches, { timeZone: period.timeZone, season: period.season }) : matches;
-  const countedEvents = period ? filterEventsToMatches(events, counted) : events;
-  const matchIds = period ? new Set(counted.map((match) => match.id)) : null;
-  const countedVotes = matchIds ? votes.filter((vote) => matchIds.has(vote.matchId)) : votes;
+  const finished = getCountedMatches(matches);
+  const counted = period ? getSeasonMatches(finished, { timeZone: period.timeZone, season: period.season }) : finished;
+  const countedEvents = filterEventsToMatches(events, counted);
+  const countedVotes = filterEventsToMatches(votes, counted);
   const filteredEvents = selectedPlayer ? countedEvents.filter((event) => event.playerId === selectedPlayer) : countedEvents;
 
   const results = getGroupResults(playerIds, counted);

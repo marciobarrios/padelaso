@@ -934,6 +934,29 @@ describe("group, pair and rivalry stats", () => {
     expect(result.against).toEqual({ matches: 1, player1Wins: 0, player2Wins: 1 });
   });
 
+  it.each([
+    ["get_player_stats", { player_id: ANA }],
+    ["get_group_stats", {}],
+    ["compare_players", { player_ids: [ANA, LUCIA] }],
+    ["get_pair_stats", { player_ids: [ANA, PABLO] }],
+  ])("%s ignores a match still scored live, with its events and votes (MAR-558)", async (name, args) => {
+    const call = () => stats(name, { group_id: GROUP_ID, ...args });
+    const finishedOnly = await call();
+    const { events, votes } = groupEventStats();
+    eventStatsAnswer = () => ({
+      status: "found",
+      events: [...events, { matchId: "live", playerId: LUCIA, type: "ace" }],
+      votes: [...votes, { matchId: "live", voteType: "mvp", votedForPlayerId: LUCIA }],
+    });
+    const live = { ...match("live", "2026-11-12T19:00:00Z", [ANA, PABLO], [LUCIA, MARTA], [[1, 6]]), finished_at: null };
+    matches.unshift(live);
+    try {
+      expect(await call()).toEqual(finishedOnly);
+    } finally {
+      matches.shift();
+    }
+  });
+
   it("returns empty records for players who never met", async () => {
     const result = await stats("compare_players", { group_id: GROUP_ID, player_ids: [LUCIA, MARTA] });
     expect(result.against).toEqual({ matches: 0, player1Wins: 0, player2Wins: 0 });

@@ -15,6 +15,7 @@ import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStanding } from "@padelaso/domain/seasons";
 import {
   computeFunAwards,
+  getCountedMatches,
   filterEventsToMatches,
   filterMatchesFrom,
   getTimeRangeCutoff,
@@ -85,7 +86,7 @@ export function playerCardImage(
   { player, matches, events, range, since, elo, season }: PlayerCardData,
 ) {
   // The same period and numbers as the cromo on screen.
-  const periodMatches = filterMatchesFrom(matches, range === "all" ? null : (since ?? getTimeRangeCutoff(range)));
+  const periodMatches = filterMatchesFrom(getCountedMatches(matches), range === "all" ? null : (since ?? getTimeRangeCutoff(range)));
   const periodEvents = filterEventsToMatches(events, periodMatches);
   const { results, aciertos, fallos, espectaculo, signature } = calculatePlayerCardStats(
     player.id,

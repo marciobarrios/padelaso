@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { shownElo } from "@padelaso/domain/elo-display";
 import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
 import { ordinal } from "@padelaso/domain/season-copy";
-import { calculatePlayerStats } from "@padelaso/domain/stats";
+import { calculatePlayerStats, getCountedMatches } from "@padelaso/domain/stats";
 import type { Match, Player } from "@padelaso/domain/types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useMessage } from "@/i18n/message";
@@ -33,7 +33,7 @@ export function HomeStats({
   const me = user ? players.find((p) => p.userId === user.id) : undefined;
   if (!me) return null;
 
-  const stats = calculatePlayerStats(me.id, matches);
+  const stats = calculatePlayerStats(me.id, getCountedMatches(matches));
   const current = competition ? currentSeasonStandings(competition.seasons, competition.standings) : null;
   const place = current?.standings.find((standing) => standing.playerId === me.id)?.rank;
   const rating = ratings?.find((r) => r.playerId === me.id);
