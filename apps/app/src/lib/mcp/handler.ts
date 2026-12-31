@@ -1,11 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
 import { after } from "next/server";
 import { PostHog, instrument, withMcpSessionHeader } from "@posthog/mcp";
-import { bearerAuthChallengeResponse, OAuthError, type AuthInfo } from "@modelcontextprotocol/server";
+import { bearerAuthChallengeResponse, OAuthError, type AuthInfo, type McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { verifyMcpAccessToken } from "./auth";
 import { getMcpConfig, RESOURCE_METADATA_PATH } from "./config";
-import { auditMcpRequest } from "./audit";
+import { auditMcpRequest, toolAudit } from "./audit";
 import { checkMcpRateLimit, rateLimitedResponse } from "./rate-limit";
 import { posthogMcpPrivacy } from "./posthog-privacy";
 import { registerTools } from "./tools";
@@ -45,30 +45,42 @@ if (!posthog) console.warn("PostHog MCP analytics disabled: NEXT_PUBLIC_POSTHOG_
 /**
  * Stateless: every request builds a fresh server, so there is no session store
  * or affinity. Tools read the verified token from the request context.
+ * The session header, added on `initialize`, gives calls on 2025-11-25 one `$session_id`.
  */
-const mcp = createMcpHandler((server) => {
-  if (posthog) {
+const createServer = (setUp: (server: McpServer) => void) => withMcpSessionHeader(createMcpHandler(setUp, {
+  serverInfo: { name: "padelaso", version: "1.0.0" },
+  instructions: INSTRUCTIONS,
+  // Announced here because the handshake server registers no tools.
+  capabilities: { tools: { listChanged: true } },
+  // Serverless functions cannot hold subscription streams open.
+  maxSubscriptions: 0,
+}));
+
+const mcp = createServer((server) => {
+  // Only tool calls are reported (posthogMcpPrivacy), and `toolAudit` is set only for them.
+  if (posthog && toolAudit.getStore()) {
     instrument(server, posthog, posthogMcpPrivacy);
   }
   registerTools(server);
-}, {
-  serverInfo: { name: "padelaso", version: "1.0.0" },
-  instructions: INSTRUCTIONS,
-  // Serverless functions cannot hold subscription streams open.
-  maxSubscriptions: 0,
 });
+
+/**
+ * Assistants connect far more than they call tools. These messages never read
+ * the tools, so they skip the CPU of building them.
+ */
+const handshake = createServer(() => {});
+const HANDSHAKE_METHODS = new Set<unknown>(["initialize", "notifications/initialized", "ping",
+  "resources/list", "resources/templates/list", "prompts/list"]);
 
 /**
  * Runs after the token is verified, so budgets are per verified user and
  * client. Over the limit, the request is answered here and never reaches a tool.
  */
-async function rateLimited(request: Request & { auth?: AuthInfo }): Promise<Response> {
+async function rateLimited(request: Request & { auth?: AuthInfo }, method?: unknown): Promise<Response> {
   const retryAfter = request.auth ? await checkMcpRateLimit(request.auth) : null;
-  return retryAfter === null ? mcpWithSession(request) : rateLimitedResponse(retryAfter);
+  if (retryAfter !== null) return rateLimitedResponse(retryAfter);
+  return HANDSHAKE_METHODS.has(method) ? handshake(request) : mcp(request);
 }
-
-/** Adds the session header on `initialize`, so calls on 2025-11-25 share one `$session_id`. */
-const mcpWithSession = withMcpSessionHeader(mcp);
 
 /** Sends queued analytics events once the response is done; serverless functions may freeze after it. */
 function flushAnalytics() {

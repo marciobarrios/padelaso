@@ -7,10 +7,10 @@ const names = new Set(["list_groups", "list_players", "list_matches", "get_match
 
 /** Outside SDK wire/input/output validation; auth has already verified the caller. */
 export async function auditMcpRequest(request: Request, auth: AuthInfo | undefined,
-  dispatch: (request: Request) => Promise<Response>): Promise<Response> {
+  dispatch: (request: Request, method?: unknown) => Promise<Response>): Promise<Response> {
   if (request.method !== "POST") return dispatch(request);
   const body = await request.clone().json().catch(() => null);
-  if (body?.method !== "tools/call") return dispatch(request);
+  if (body?.method !== "tools/call") return dispatch(request, body?.method);
   // Names supplied for unknown tools may themselves contain sensitive data.
   const tool = names.has(body.params?.name) ? body.params.name as string : "unknown";
   const started = performance.now();
