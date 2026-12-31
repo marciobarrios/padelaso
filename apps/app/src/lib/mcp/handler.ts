@@ -5,7 +5,7 @@ import { bearerAuthChallengeResponse, OAuthError, type AuthInfo } from "@modelco
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { verifyMcpAccessToken } from "./auth";
 import { getMcpConfig, RESOURCE_METADATA_PATH } from "./config";
-import { auditMcpRequest } from "./audit";
+import { auditMcpRequest, toolAudit } from "./audit";
 import { checkMcpRateLimit, rateLimitedResponse } from "./rate-limit";
 import { posthogMcpPrivacy } from "./posthog-privacy";
 import { registerTools } from "./tools";
@@ -47,7 +47,9 @@ if (!posthog) console.warn("PostHog MCP analytics disabled: NEXT_PUBLIC_POSTHOG_
  * or affinity. Tools read the verified token from the request context.
  */
 const mcp = createMcpHandler((server) => {
-  if (posthog) {
+  // Only tool calls are reported (posthogMcpPrivacy), and `toolAudit` is set only for them.
+  // Instrumenting the handshake too would double its CPU, and assistants connect far more than they call.
+  if (posthog && toolAudit.getStore()) {
     instrument(server, posthog, posthogMcpPrivacy);
   }
   registerTools(server);
