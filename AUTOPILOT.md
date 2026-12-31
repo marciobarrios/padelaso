@@ -151,7 +151,11 @@ By hand, or when the command fails:
   deployment for every push that doesn't affect a project, PR branches
   included, before it reads `git.deploymentEnabled`, and those use up the
   daily limit too (MAR-659). Off, a push to a branch makes no deployment
-  and a merge to `main` builds both projects (about 1 minute each).
+  and a merge to `main` makes one per project (about 1 minute each).
+- A merge that can't change a site doesn't build it: `ignoreCommand` in each
+  `vercel.json` runs `scripts/vercel-skip-build.sh`, and Vercel shows that
+  deployment as Canceled, which is expected. Redeploying the same commit always
+  builds, such as after changing an environment variable.
 - When Vercel refuses a production deploy over the limit, the hourly
   `Redeploy refused` workflow (`.github/workflows/redeploy-refused.yml`)
   opens a GitHub issue assigned to the owner, asks Vercel to deploy `main`
