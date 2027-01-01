@@ -11,7 +11,7 @@ import { calibrationBadge, shownElo } from "@padelaso/domain/elo-display";
 import { FUN_AWARD_CONFIGS } from "@padelaso/domain/events";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
 import { ordinal, seasonName } from "@padelaso/domain/season-copy";
-import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
+import { currentSeasonStandings, type GroupSeason } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStanding } from "@padelaso/domain/seasons";
 import {
   computeFunAwards,
@@ -109,7 +109,7 @@ export function playerCardImage(
     ? t("stats.period.all")
     : period.length === 4
       ? period
-      : write(seasonName({ year: Number(period.slice(0, 4)), quarter: Number(period.slice(6)) }));
+      : write(seasonName({ year: Number(period.slice(0, 4)), quarter: Number(period.slice(6)) as GroupSeason["quarter"] }));
   const wide = layout.direction === "row";
   const { text, gap } = layout;
   const line = layout.format === "story" ? 6 : 5;
