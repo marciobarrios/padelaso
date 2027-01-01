@@ -1296,7 +1296,6 @@
   "stats.pairs.rivalries": "Rivalidades",
   "stats.pairs.streak": "Racha de {count}",
   "stats.period.all": "Todo el historial",
-  "stats.period.lastDays": "Últimos {days} días",
   "stats.period.title": "Periodo",
   "stats.playerFilter.all": "Todos",
   "stats.playerFilter.title": "Filtrar por jugador",

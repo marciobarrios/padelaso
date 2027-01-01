@@ -1670,7 +1670,6 @@
     },
     "period": {
       "all": "Todo el historial",
-      "lastDays": "Últimos {days} días",
       "title": "Periodo"
     },
     "playerFilter": {

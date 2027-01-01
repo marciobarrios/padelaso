@@ -1670,7 +1670,6 @@
     },
     "period": {
       "all": "All time",
-      "lastDays": "Last {days} days",
       "title": "Period"
     },
     "playerFilter": {

@@ -41,6 +41,8 @@ import {
   filterEventsToMatches,
   getGroupResults,
   getCountedMatches,
+  matchesInPeriod,
+  STATS_PERIOD,
   getEventLeaderboards,
   getEventRecords,
   getHeadToHeadStats,
@@ -57,7 +59,7 @@ import {
 import type { Match, MatchEventType, StatsEvent, StatsVote } from "@padelaso/domain/types";
 import { ELO_CALIBRATION_MATCHES, ELO_INITIAL_RATING, playerRatingHistory, ratingHistoriesByPlayer, type GroupElo } from "@padelaso/domain/elo";
 import { eloLeaderboard, shownElo, shownEloChange } from "@padelaso/domain/elo-display";
-import { getLocalDate, getSeasonKey, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStanding, type SeasonStandingsTable } from "@padelaso/domain/seasons";
+import { getLocalDate, SEASON_MIN_MATCHES, seasonKeyOf, type SeasonStanding, type SeasonStandingsTable } from "@padelaso/domain/seasons";
 import { buildSeasonOptions, defaultSeasonId, type GroupSeason, type GroupSeasons } from "@padelaso/domain/season-lifecycle";
 import { getSeasonAwardState, SEASON_AWARD_TYPES } from "@padelaso/domain/season-awards";
 import { seasonName, seasonStatusLabel } from "@padelaso/domain/season-copy";
@@ -193,7 +195,7 @@ const playedAt = z.iso.datetime({ offset: true });
 /** update_match's field names, as the tool's input calls them. */
 const correctable = z.enum(["team1", "team2", "sets", "played_at", "court"]);
 const statsPeriod = z.string()
-  .regex(/^(all|\d{4}|\d{4}-Q[1-4])$/, "A period is all, a year such as 2026, or a season such as 2026-Q4.")
+  .regex(STATS_PERIOD, "A period is all, a year such as 2026, or a season such as 2026-Q4.")
   .default("all")
   .describe("Period: all (every finished match), a year such as 2026, or a season such as 2026-Q4 (a calendar quarter, " +
     "as on the stats page's Temporada tab). Years and seasons follow the group's time zone.");
@@ -1117,14 +1119,6 @@ async function getEloRatings(caller: Caller, args: { group_id: string; limit: nu
 
 /** A player as a team member: the name is null once the player is deleted. */
 type Member = (id: string) => { id: string; name: string | null };
-
-/** The matches of a period: all, a year («2026») or a season («2026-Q4»), in the group's time zone. */
-function matchesInPeriod(matches: Match[], period: string, timeZone: string) {
-  const periodOf = period.length === 4
-    ? (date: string | Date) => getLocalDate(date, timeZone).slice(0, 4)
-    : (date: string | Date) => getSeasonKey(date, timeZone);
-  return matches.filter((m) => periodOf(m.date) === period);
-}
 
 /** Players and the matches of a period, as the stats page reads them. */
 async function readStats(caller: Caller, groupId: string, period: string) {
