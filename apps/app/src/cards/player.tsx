@@ -5,22 +5,20 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { z } from "zod";
-import { listGroupMatchEvents, listGroupPlayers, listMatches, getGroupCompetition } from "@padelaso/data/queries";
+import { listGroupMatchEvents, listGroupPlayers, listMatches, getGroupCompetition, getMemberGroupSettings } from "@padelaso/data/queries";
 import type { GroupElo } from "@padelaso/domain/elo";
 import { calibrationBadge, shownElo } from "@padelaso/domain/elo-display";
 import { FUN_AWARD_CONFIGS } from "@padelaso/domain/events";
 import { calculatePlayerCardStats } from "@padelaso/domain/player-card";
-import { ordinal } from "@padelaso/domain/season-copy";
-import { currentSeasonStandings } from "@padelaso/domain/season-lifecycle";
+import { ordinal, seasonName } from "@padelaso/domain/season-copy";
+import { currentSeasonStandings, type GroupSeason } from "@padelaso/domain/season-lifecycle";
 import type { SeasonStanding } from "@padelaso/domain/seasons";
 import {
   computeFunAwards,
   getCountedMatches,
   filterEventsToMatches,
-  filterMatchesFrom,
-  getTimeRangeCutoff,
-  TIME_RANGES,
-  type TimeRange,
+  matchesInPeriod,
+  STATS_PERIOD,
 } from "@padelaso/domain/stats";
 import type { Match, MatchEvent } from "@padelaso/domain/types";
 import type { WriteMessage } from "@padelaso/i18n/message";
@@ -37,43 +35,45 @@ const MAX_FUN_AWARDS = 3;
 /** What the player card shows, read from the group's data. */
 export interface PlayerCardData {
   player: { id: string; name: string; emoji: string };
-  /** The group's matches and events; the card keeps those of `range`. */
+  /** The group's matches and events; the card keeps those of `period`. */
   matches: Match[];
   events: MatchEvent[];
-  range: TimeRange;
-  /** When `range` began on the screen (ms), so the image counts the same matches; else from now. */
-  since?: number;
+  /** `all`, a year such as `2026`, or a season such as `2026-Q4`. */
+  period: string;
+  /** The group's time zone, for a year or a season. */
+  timeZone: string;
   /** Null when the group's ratings couldn't be read. */
   elo: GroupElo | null;
   /** The live season's standings, or null when seasons are off or none is live. */
   season: readonly SeasonStanding[] | null;
 }
 
-export const playerCard: CardDefinition<{ player: string; range: TimeRange; since?: number }> = {
+export const playerCard: CardDefinition<{ player: string; period: string }> = {
   name: "player",
   params: z.object({
     player: z.uuid(),
-    range: z.enum(TIME_RANGES).default("all"),
-    since: z.coerce.number().int().nonnegative().optional(),
+    period: z.string().regex(STATS_PERIOD).default("all"),
   }),
-  async render(context, { player: playerId, range, since }) {
+  async render(context, { player: playerId, period }) {
     const { client, group } = context;
-    const [players, matches, events, competition] = await Promise.all([
+    const [players, matches, events, competition, settings] = await Promise.all([
       listGroupPlayers(client, group.id),
       listMatches(client, group.id),
       listGroupMatchEvents(client, group.id),
       getGroupCompetition(client, group.id),
+      period === "all" ? null : getMemberGroupSettings(client, group.id),
     ]);
     const player = players.find((candidate) => candidate.id === playerId);
     if (!player) return null;
+    if (period !== "all" && !settings) return null;
     const found = competition.status === "found" ? competition : null;
     const live = found && currentSeasonStandings(found.seasons, found.standings);
     return playerCardImage(context, {
       player,
       matches,
       events,
-      range,
-      since,
+      period,
+      timeZone: settings?.timezone ?? "",
       elo: found?.elo ?? null,
       season: live ? live.standings : null,
     });
@@ -83,10 +83,10 @@ export const playerCard: CardDefinition<{ player: string; range: TimeRange; sinc
 /** The card for `data`, in `layout`'s size and the reader's language. */
 export function playerCardImage(
   { group, layout, t, write }: { group: { name: string; emoji: string }; layout: CardLayout; t: CardTranslator; write: WriteMessage },
-  { player, matches, events, range, since, elo, season }: PlayerCardData,
+  { player, matches, events, period, timeZone, elo, season }: PlayerCardData,
 ) {
   // The same period and numbers as the cromo on screen.
-  const periodMatches = filterMatchesFrom(getCountedMatches(matches), range === "all" ? null : (since ?? getTimeRangeCutoff(range)));
+  const periodMatches = matchesInPeriod(getCountedMatches(matches), period, timeZone);
   const periodEvents = filterEventsToMatches(events, periodMatches);
   const { results, aciertos, fallos, espectaculo, signature } = calculatePlayerCardStats(
     player.id,
@@ -105,7 +105,11 @@ export function playerCardImage(
     .sort((a, b) => b.count - a.count)
     .slice(0, MAX_FUN_AWARDS);
 
-  const period = range === "all" ? t("stats.period.all") : t("stats.period.lastDays", { days: range === "30d" ? 30 : 90 });
+  const subtitle = period === "all"
+    ? t("stats.period.all")
+    : period.length === 4
+      ? period
+      : write(seasonName({ year: Number(period.slice(0, 4)), quarter: Number(period.slice(6)) as GroupSeason["quarter"] }));
   const wide = layout.direction === "row";
   const { text, gap } = layout;
   const line = layout.format === "story" ? 6 : 5;
@@ -238,7 +242,7 @@ export function playerCardImage(
   );
 
   return (
-    <CardFrame layout={layout} group={group} subtitle={period}>
+    <CardFrame layout={layout} group={group} subtitle={subtitle}>
       <div
         style={{
           display: "flex",

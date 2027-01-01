@@ -10,13 +10,11 @@ import { cardLayout } from "./theme";
 
 const group = { name: "Los del jueves", emoji: "🎾" };
 const ana = { id: "ana", name: "Ana", emoji: "🦊" };
-const DAY = 86_400_000;
-
-const match = (id: string, daysAgo: number, team1: string[], team2: string[], won: boolean): Match => ({
+const match = (id: string, date: string, team1: string[], team2: string[], won: boolean): Match => ({
   id,
   groupId: "g",
-  date: new Date(Date.now() - daysAgo * DAY).toISOString(),
-  createdAt: new Date(Date.now() - daysAgo * DAY).toISOString(),
+  date,
+  createdAt: date,
   team1,
   team2,
   sets: [won ? { team1Score: 6, team2Score: 3 } : { team1Score: 2, team2Score: 6 }],
@@ -26,10 +24,10 @@ let sequence = 0;
 const events = (matchId: string, playerId: string, types: MatchEventType[]): MatchEvent[] =>
   types.map((type) => ({ id: `e${++sequence}`, matchId, playerId, type, createdAt: "2026-12-01T00:00:00Z" }) as MatchEvent);
 
-// A recent win and an old loss: the 30-day card shows only the win.
+// A Q4 win and a Q1 loss: a 2026-Q4 card shows only the win; 2026 keeps both.
 const MATCHES = [
-  match("recent", 5, ["ana", "luis"], ["marta", "nuria"], true),
-  match("old", 200, ["ana", "marta"], ["luis", "nuria"], false),
+  match("recent", "2026-11-15T18:00:00Z", ["ana", "luis"], ["marta", "nuria"], true),
+  match("old", "2026-02-01T18:00:00Z", ["ana", "marta"], ["luis", "nuria"], false),
 ];
 const EVENTS = [
   ...events("recent", "ana", ["vibora", "vibora", "bola_fuera"]),
@@ -49,7 +47,7 @@ async function card(data: Partial<PlayerCardData>, locale: Locale = "es") {
   const [t, write] = await Promise.all([getTranslator(locale), getMessageWriter(locale)]);
   const element = playerCardImage(
     { group, layout: cardLayout("story"), t, write },
-    { player: ana, matches: MATCHES, events: EVENTS, range: "all", elo: null, season: null, ...data },
+    { player: ana, matches: MATCHES, events: EVENTS, period: "all", timeZone: "Europe/Madrid", elo: null, season: null, ...data },
   );
   return renderToStaticMarkup(element).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -63,15 +61,15 @@ describe("player card image", () => {
     expect(all).toContain("Víbora letal ×2");
     expect(all).toContain("Logros 🗣️ Showman");
 
-    const lastMonth = await card({ range: "30d" });
-    expect(lastMonth).toContain("Últimos 30 días");
-    expect(lastMonth).toContain("1 Partidos 1 Victorias 100% % de victorias");
-    expect(lastMonth).toContain("🎯 2 Aciertos 🫠 1 Fallos ✨ 0 Espectáculo");
-    expect(lastMonth).not.toContain("Showman");
+    const season = await card({ period: "2026-Q4" });
+    expect(season).toContain("Temporada T4 2026");
+    expect(season).toContain("1 Partidos 1 Victorias 100% % de victorias");
+    expect(season).toContain("🎯 2 Aciertos 🫠 1 Fallos ✨ 0 Espectáculo");
+    expect(season).not.toContain("Showman");
 
-    // The window the screen computed when the range was picked, not one from now.
-    const pickedLongAgo = await card({ range: "30d", since: Date.now() - 300 * DAY });
-    expect(pickedLongAgo).toContain("2 Partidos 1 Victorias 50% % de victorias");
+    const year = await card({ period: "2026" });
+    expect(year).toContain("2026");
+    expect(year).toContain("2 Partidos 1 Victorias 50% % de victorias");
   });
 
   it("shows a neutral Sello and no achievements for a player without events", async () => {

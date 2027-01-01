@@ -1670,7 +1670,6 @@
     },
     "period": {
       "all": "Tot l'historial",
-      "lastDays": "Últims {days} dies",
       "title": "Període"
     },
     "playerFilter": {

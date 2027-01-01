@@ -14,8 +14,8 @@ let otherGroupId: string;
 let playerId: string;
 let otherPlayerId: string;
 
-const request = (format: CardFormat, group: string, player: string) =>
-  GET(new Request(`${ORIGIN}${cardImagePath({ card: "player", groupId: group, format, params: { player } })}`, {
+const request = (format: CardFormat, group: string, player: string, params: Record<string, string> = {}) =>
+  GET(new Request(`${ORIGIN}${cardImagePath({ card: "player", groupId: group, format, params: { player, ...params } })}`, {
     headers: { authorization: `Bearer ${member.jwt}` },
   }));
 
@@ -68,5 +68,12 @@ describe("player card image", () => {
   it("refuses a player from another group, even one of the caller's", async () => {
     expect((await request("square", groupId, otherPlayerId)).status).toBe(404);
     expect((await request("square", otherGroupId, otherPlayerId)).status).toBe(200);
+  });
+
+  it("accepts a year or a season, falls old range links back to all, and refuses 30 days", async () => {
+    expect((await request("square", groupId, playerId, { period: "2026" })).status).toBe(200);
+    expect((await request("square", groupId, playerId, { period: "2026-Q4" })).status).toBe(200);
+    expect((await request("square", groupId, playerId, { range: "30d", since: "1" })).status).toBe(200);
+    expect((await request("square", groupId, playerId, { period: "30d" })).status).toBe(400);
   });
 });

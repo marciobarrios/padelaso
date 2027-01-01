@@ -10,6 +10,7 @@ import {
 } from "./types";
 import { compareIds, getEligibleMatchResult, getSetWins, sortChronologically, toMicros } from "./matches";
 import { isMatchFinished } from "./season-lifecycle";
+import { getLocalDate, getSeasonKey } from "./seasons";
 import { FUN_AWARD_CONFIGS, type FunAwardConfig } from "./events";
 import { message, messageKeyOf, type Message } from "./message";
 
@@ -36,29 +37,29 @@ export function getCountedMatches<M extends Pick<Match, "finishedAt">>(matches: 
   return matches.filter(isMatchFinished);
 }
 
-// ---------- Time ranges ----------
+// ---------- Periods ----------
+
+/** `all`, a year such as `2026`, or a season such as `2026-Q4`. */
+export const STATS_PERIOD = /^(all|\d{4}|\d{4}-Q[1-4])$/;
 
 /**
- * Periods of the player card image: all time, or the last 90 or 30 days. Only
- * links shared before MAR-520 still ask for 90 or 30 days.
+ * The matches of a period: all, a year, or a season (a calendar quarter), in
+ * the group's time zone. Stats, the player card image and the MCP tools share
+ * this (MAR-520).
  */
-export const TIME_RANGES = ["all", "90d", "30d"] as const;
-export type TimeRange = (typeof TIME_RANGES)[number];
-
-const DAY_MS = 86_400_000;
-const TIME_RANGE_DAYS: Record<Exclude<TimeRange, "all">, number> = { "90d": 90, "30d": 30 };
-
-/** The earliest time a range includes, in milliseconds; null for all time. */
-export function getTimeRangeCutoff(range: TimeRange, now = Date.now()): number | null {
-  return range === "all" ? null : now - TIME_RANGE_DAYS[range] * DAY_MS;
+export function matchesInPeriod<M extends Pick<Match, "date">>(
+  matches: readonly M[],
+  period: string,
+  timeZone: string,
+): M[] {
+  if (period === "all") return matches as M[];
+  const periodOf = period.length === 4
+    ? (date: string | Date) => getLocalDate(date, timeZone).slice(0, 4)
+    : (date: string | Date) => getSeasonKey(date, timeZone);
+  return matches.filter((m) => periodOf(m.date) === period);
 }
 
-/** Matches played at or after the cutoff; all of them without one. */
-export function filterMatchesFrom<M extends Pick<Match, "date">>(matches: M[], cutoffMs: number | null): M[] {
-  return cutoffMs == null ? matches : matches.filter((m) => new Date(m.date).getTime() >= cutoffMs);
-}
-
-/** Events (or votes) of the given matches only, e.g. those of a time range. */
+/** Events (or votes) of the given matches only, e.g. those of a period. */
 export function filterEventsToMatches<E extends Pick<StatsEvent, "matchId">>(
   events: E[],
   matches: Pick<Match, "id">[],

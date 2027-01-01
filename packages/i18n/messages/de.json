@@ -1670,7 +1670,6 @@
     },
     "period": {
       "all": "Gesamter Verlauf",
-      "lastDays": "Letzte {days} Tage",
       "title": "Zeitraum"
     },
     "playerFilter": {

@@ -202,8 +202,8 @@ only: no invite codes, account IDs, creators or internal fields.
 - Stats reuse `@padelaso/domain/stats` (`calculatePlayerStats`, `getRecentForm`,
   `getPartnerStats`) over the group's full history, so they match the app's player page.
 - Group, pair and rivalry stats (MAR-205) use the stats page's own pieces from
-  `@padelaso/domain/stats`: the `range` is the page's period filter (`getTimeRangeCutoff`,
-  `filterMatchesFrom`), `results` is `getGroupResults` (the page's «Resultados»), pairs are `getPairStats` ordered by
+  `@padelaso/domain/stats`: the `period` is `all`, a year or a season (`matchesInPeriod`),
+  `results` is `getGroupResults` (the page's «Resultados»), pairs are `getPairStats` ordered by
   `sortPairStats` (`winRate` lists only pairs with `MIN_MATCHES_FOR_RATE` matches together),
   rivalries are `getHeadToHeadStats`, and `compare_players`'s `against` is
   `getPlayerVersusStats`: every decided match the two played on opposite teams, whoever their

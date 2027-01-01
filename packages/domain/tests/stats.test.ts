@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   calculatePlayerStats,
   filterEventsToMatches,
-  filterMatchesFrom,
   getEventLeaderboards,
   getCombosByMatch,
   getEventRecords,
@@ -13,7 +12,7 @@ import {
   getMvpRankings,
   getPairRivalries,
   getPlayerVersusStats,
-  getTimeRangeCutoff,
+  matchesInPeriod,
   MIN_MATCHES_FOR_RATE,
   rankUnlockedCombos,
   sortPairStats,
@@ -75,24 +74,24 @@ describe("player statistics", () => {
   });
 });
 
-describe("time ranges", () => {
-  const now = Date.parse("2026-11-27T12:00:00Z");
+describe("stats periods", () => {
+  const madrid = "Europe/Madrid";
+  const matches = [
+    match("q4", "2026-11-15T18:00:00Z", ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 0 }]),
+    match("q1", "2026-02-01T18:00:00Z", ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 0 }]),
+    // 22:30 UTC on 30 September is 1 October in Madrid, so the quarter follows the group's zone.
+    match("q3-utc", "2026-09-30T22:30:00Z", ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 0 }]),
+    // 23:30 UTC on New Year's Eve 2025 is 1 January 2026 in Madrid.
+    match("nye", "2025-12-31T23:30:00Z", ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 0 }]),
+  ];
 
-  it("has no cutoff for all time and counts back whole days otherwise", () => {
-    expect(getTimeRangeCutoff("all", now)).toBeNull();
-    expect(getTimeRangeCutoff("30d", now)).toBe(now - 30 * 86_400_000);
-    expect(getTimeRangeCutoff("90d", now)).toBe(now - 90 * 86_400_000);
-  });
-
-  it("keeps matches played at or after the cutoff", () => {
-    const cutoff = getTimeRangeCutoff("30d", now);
-    const matches = [
-      match("old", "2026-10-27T11:59:59Z", ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 0 }]),
-      match("edge", "2026-10-28T12:00:00Z", ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 0 }]),
-      match("new", new Date(now).toISOString(), ["a", "b"], ["c", "d"], [{ team1Score: 6, team2Score: 0 }]),
-    ];
-    expect(filterMatchesFrom(matches, cutoff).map((m) => m.id)).toEqual(["edge", "new"]);
-    expect(filterMatchesFrom(matches, null)).toBe(matches);
+  it("keeps every match for all, a calendar year, or a season, in the group's time zone", () => {
+    expect(matchesInPeriod(matches, "all", madrid).map((m) => m.id)).toEqual(["q4", "q1", "q3-utc", "nye"]);
+    expect(matchesInPeriod(matches, "2026", madrid).map((m) => m.id)).toEqual(["q4", "q1", "q3-utc", "nye"]);
+    expect(matchesInPeriod(matches, "2025", madrid).map((m) => m.id)).toEqual([]);
+    expect(matchesInPeriod(matches, "2026-Q4", madrid).map((m) => m.id)).toEqual(["q4", "q3-utc"]);
+    expect(matchesInPeriod(matches, "2026-Q1", madrid).map((m) => m.id)).toEqual(["q1", "nye"]);
+    expect(matchesInPeriod(matches, "2026-Q3", madrid).map((m) => m.id)).toEqual([]);
   });
 });
 
