@@ -21,13 +21,13 @@
   "devDependencies": {
     "@padelaso/eslint-config": "workspace:*",
     "@padelaso/typescript-config": "workspace:*",
-    "eslint": "^9",
-    "typescript": "^5"
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
     "@padelaso/domain": "workspace:*",
     "@padelaso/i18n": "workspace:*",
-    "@supabase/supabase-js": "2.101.1",
-    "zod": "4.6.6"
+    "@supabase/supabase-js": "2.121.0",
+    "zod": "4.6.7"
   }
 }

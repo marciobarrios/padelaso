@@ -1953,8 +1953,11 @@ describe("the caller's language (MAR-323)", () => {
   });
 
   it("falls back to the client's language when the setting can't be read", async () => {
+    // supabase-js retries GET 503s; Retry-After: 0 skips the backoff so the
+    // fallback still happens inside the test timeout.
     stubSupabase((url) => url.pathname === "/rest/v1/user_preferences"
-      ? Response.json({ message: "unavailable" }, { status: 503 }) : undefined);
+      ? Response.json({ message: "unavailable" }, { status: 503, headers: { "Retry-After": "0" } })
+      : undefined);
     expect(await seasonLabels("en")).toEqual({ name: "Q4 2026 season", statusLabel: "Active" });
     expect(captureException).toHaveBeenCalledWith(expect.anything(), { tags: { operation: "mcp-locale" } });
   });

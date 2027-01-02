@@ -23,8 +23,8 @@ policy for beta and store builds are in [RELEASE.md](RELEASE.md).
 
 ## Pinned toolchain
 
-- Expo SDK **58.0.23**, React Native **0.88.1**, React **19.3.0**
-- Expo Router **58.0.30**, TypeScript **6.0.3**
+- Expo SDK **58.1.5**, React Native **0.88.2**, React **19.3.0**
+- Expo Router **58.1.2**, TypeScript **6.0.3**
 - Node **26.13.1**, pnpm **12.23.0** (pinned in the root `mise.toml`)
 - Optional EAS CLI **27.11.0**, invoked with `pnpm dlx eas-cli@27.11.0`
 

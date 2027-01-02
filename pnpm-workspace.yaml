@@ -6,6 +6,9 @@ packages:
 # patched without changing the SDK's separate plist dependency graph.
 overrides:
   "@expo/plist@0.0.18>@xmldom/xmldom": "0.8.15"
+  # react-native 0.88.2 expects the matching Metro config; the lockfile
+  # otherwise keeps 0.88.1 from the previous React Native patch.
+  "@react-native/metro-config": "0.88.2"
 
 allowBuilds:
   # next-intl's message extractor (unused here) brings these; their

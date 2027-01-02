@@ -40,9 +40,9 @@
   "devDependencies": {
     "@padelaso/eslint-config": "workspace:*",
     "@padelaso/typescript-config": "workspace:*",
-    "eslint": "^9",
+    "eslint": "^9.39.5",
     "jsqr": "1.4.0",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   },
   "dependencies": {
     "uqr": "0.1.3"
