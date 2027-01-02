@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { LanguageMenu } from "@/components/language-menu";
-import { richTags } from "@/components/rich-text";
+import { linkClass, richTags } from "@/components/rich-text";
 import { getPathname, Link } from "@/i18n/navigation";
+import { appleAppStoreId, appleAppStoreUrl } from "@/apple-app-store";
 import { BallLogo } from "./ball-logo";
 
 export const appUrl = "https://app.padelaso.com";
@@ -53,6 +54,16 @@ export function SiteNav({ home = false, current }: { home?: boolean; current?: "
   );
 }
 
+/** App Store download, shown only once the iOS app has a store ID. */
+function AppStoreLink() {
+  const t = useTranslations("home");
+  const id = appleAppStoreId();
+  if (!id) return null;
+  return (
+    <a className={linkClass} href={appleAppStoreUrl(id)}>{t("downloadApp")}</a>
+  );
+}
+
 /** The sky-blue close of every page: a last call to open the app, then the footer. */
 export function Closing({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("home");
@@ -70,6 +81,7 @@ export function Closing({ compact = false }: { compact?: boolean }) {
         </div>
         <footer className="l-foot">
           <p>{t.rich("footer", { privacy: richTags.privacy, terms: richTags.terms })}</p>
+          <AppStoreLink />
           <p>© {new Date().getFullYear()} Padelaso</p>
         </footer>
       </div>
