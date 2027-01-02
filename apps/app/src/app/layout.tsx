@@ -12,6 +12,7 @@ import { LocaleCookieSync } from "@/i18n/locale-cookie-sync";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { loadClientMessages } from "@/i18n/messages";
 import { getAccountLocale } from "@/i18n/request-locale";
+import { appleItunesMetadata } from "@/lib/apple-app-store";
 import { getSampleGroup, getServerAuth } from "@/lib/server-auth";
 import "./padelaso.css";
 
@@ -28,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("tagline"),
     // The Home Screen app draws under the status bar with white text, over our blue strip, instead of fading white into it.
     appleWebApp: { statusBarStyle: "black-translucent" },
+    itunes: appleItunesMetadata(),
   };
 }
 

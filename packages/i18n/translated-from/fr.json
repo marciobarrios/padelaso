@@ -1,6 +1,7 @@
 {
   "auth.signInWithGoogle": "Iniciar sesión con Google",
   "auth.signOut": "Cerrar sesión",
+  "auth.downloadApp": "Descargar en el App Store",
   "awards.names.champion": "Campeón de la temporada",
   "awards.names.podium": "Podio",
   "awards.names.mostImproved": "Mayor subida",

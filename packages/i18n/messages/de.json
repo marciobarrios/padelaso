@@ -1,7 +1,8 @@
 {
   "auth": {
     "signInWithGoogle": "Mit Google anmelden",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "downloadApp": "Im App Store laden"
   },
   "awards": {
     "names": {

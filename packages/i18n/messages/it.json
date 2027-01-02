@@ -1,7 +1,8 @@
 {
   "auth": {
     "signInWithGoogle": "Accedi con Google",
-    "signOut": "Esci"
+    "signOut": "Esci",
+    "downloadApp": "Scarica sull'App Store"
   },
   "awards": {
     "names": {

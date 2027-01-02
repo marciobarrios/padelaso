@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { LoadingFallback } from "@/components/layout/loading-fallback";
+import { appleAppStoreId, appleAppStoreUrl } from "@/lib/apple-app-store";
 import { isSafeInternalPath } from "@/lib/safe-redirect";
 
 function LoginContent() {
@@ -62,7 +63,22 @@ function LoginContent() {
       >
         {t("groups.sample.explore")}
       </Button>
+      <AppStoreLink />
     </div>
+  );
+}
+
+function AppStoreLink() {
+  const t = useTranslations();
+  const id = appleAppStoreId();
+  if (!id) return null;
+  return (
+    <a
+      href={appleAppStoreUrl(id)}
+      className="text-sm text-muted-foreground underline underline-offset-4"
+    >
+      {t("auth.downloadApp")}
+    </a>
   );
 }
 

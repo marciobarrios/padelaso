@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { appleItunesMetadata } from "@/apple-app-store";
 import { alternatesFor, type LocaleParams, localizedPath, ogLocales, resolveLocale, siteUrl } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -34,6 +35,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
       title,
       description: t("shareDescription"),
     },
+    itunes: appleItunesMetadata(),
   };
 }
 

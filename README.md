@@ -48,6 +48,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 `SUPABASE_SERVICE_ROLE_KEY` is required only for server routes that explicitly
 use the administrative client. Never expose it with a `NEXT_PUBLIC_` prefix.
 
+Once the iOS app is on the App Store, set `NEXT_PUBLIC_APPLE_APP_ID` to its
+numeric Apple ID on both Vercel projects (`padelaso` and `padelaso-marketing`)
+and redeploy. Safari on iOS then shows Apple's Smart App Banner, and the
+marketing footer and the web login page link to the App Store. Leave it empty
+until then: both sites omit the banner and the link.
+
 ## Development
 
 ```bash

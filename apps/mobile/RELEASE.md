@@ -274,6 +274,11 @@ Screenshots aren't in the repo yet. Take them from the production app in each
 language on an iPhone simulator and an Android emulator, and upload them in
 App Store Connect and the Play Console.
 
+Once the iOS app is published, copy its numeric Apple ID from App Store
+Connect (App Information) into `NEXT_PUBLIC_APPLE_APP_ID` on the `padelaso`
+and `padelaso-marketing` Vercel projects and redeploy. That turns on Apple's
+Smart App Banner and the App Store download links on the websites.
+
 ### iOS system prompts
 
 Permission prompts and other text iOS shows from `Info.plist` come from

@@ -1,7 +1,8 @@
 {
   "auth": {
     "signInWithGoogle": "Se connecter avec Google",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "downloadApp": "Télécharger sur l'App Store"
   },
   "awards": {
     "names": {
